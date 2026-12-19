@@ -6319,6 +6319,9 @@ impl NoteCraftApp {
         if olds.is_empty() {
             return Ok(());
         }
+        if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.locked) {
+            return Ok(());
+        }
         let Some(pad) = self.pad.as_ref() else { return Ok(()) };
         // Stage successful sources separately. A missing or oversized sheet must not block
         // other valid sources, and its reference must not be removed.
@@ -6355,13 +6358,46 @@ impl NoteCraftApp {
             self.pad = Some(combined.with_kept());
             self.tell_kept_ink();
         }
-        if !transferred.is_empty() {
-            if let Some(ed) = self.editor.as_mut() {
-                ed.blocks.retain(|b| !matches!(b, Block::Image { src, .. } if transferred.contains(src.trim())));
-                ed.rebuild_body();
-                Self::mark_dirty_from_blocks(ed);
+        if !transferred.is_empty()
+            && let Some(ed) = self.editor.as_mut()
+        {
+            for at in (0..ed.blocks.len()).rev() {
+                if matches!(&ed.blocks[at], Block::Image { src, .. } if transferred.contains(src.trim())) {
+                    ed.blocks.remove(at);
+                    let (cols, justified) = ed.blocks_removed(at..at + 1);
+                    ed.pending_layout.0 |= cols;
+                    ed.pending_layout.1 |= justified;
+                }
             }
-            self.sync_ink_reference();
+            ed.ink_files = notecraft_store::page::ink_files(dir);
+            let (renamed, (cols, justified)) = Self::name_ink(ed);
+            ed.pending_layout.0 |= cols;
+            ed.pending_layout.1 |= justified;
+            if !renamed {
+                ed.rebuild_body();
+            }
+            Self::mark_dirty_from_blocks(ed);
+            // Save the cleaned references during this open, not at the next idle autosave.
+            // Older builds do not understand the receipt and should see the cleaned body
+            // after a normal open. If interrupted, this build can still resume.
+            let body = ed.body_to_save();
+            let expected = ed.saved_body.clone();
+            let mut save = params(&[("path", &path_str(dir)), ("body", &body), ("expected_body", &expected)]);
+            if ed.pending_layout.0 {
+                save.insert("columns".into(), notecraft_model::tablecols::write(&ed.columns));
+            }
+            if ed.pending_layout.1 {
+                save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
+            }
+            match self.session.run_with_page("page.save", &save, dir, &expected) {
+                Ok((Output::Text(saved_at), snapshot)) => {
+                    ed.saved_body = snapshot.map_or(body, |saved| saved.body);
+                    ed.last_saved = Some(saved_at);
+                    ed.dirty_since = None;
+                    ed.pending_layout = (false, false);
+                }
+                _ => refused = true,
+            }
         }
         // Leave the original files alone: a prior page version can still point to them.
         // Receipts make resuming safe even when the app stopped before saving the changed body.
@@ -24701,10 +24737,13 @@ mod literal_formatting_tests {
         let original = svg::write_editable(&old).expect("old drawing");
         std::fs::write(&sheet, &original).expect("source");
         let stale = format!("![Old drawing]({src})\n\n![Missing drawing]({missing})");
-        notecraft_store::page::save_body(&page, &stale).expect("save old references");
         for _ in 0..2 {
-            // Leaving the disk body unchanged exercises reopening after an interruption.
+            // Restore the stale disk body to simulate an interruption after committing ink.
+            notecraft_store::page::save_body(&page, &stale).expect("save old references");
             app.open_page_inner(&page);
+            let saved = notecraft_store::page::load_page(&page).expect("cleaned body saved before leaving").body;
+            assert!(!saved.contains(src));
+            assert!(saved.contains(missing));
             assert!(app.status_is_error, "the missing source still gets a warning");
             let ed = app.editor.as_ref().expect("page");
             assert!(!ed.blocks.iter().any(|b| matches!(b, Block::Image { src: path, .. } if path == src)));

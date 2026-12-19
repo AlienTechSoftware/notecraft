@@ -132,16 +132,6 @@ fn write_chunks<E>(drawing: &Drawing, flavour: Flavour, mut emit: impl FnMut(&st
     if flavour == Flavour::Editable {
         out.push_str(&format!(" xmlns:nc=\"{NS}\""));
     }
-    if flavour == Flavour::Editable && !drawing.migrated_sheets.is_empty() {
-        let mut receipts = drawing.migrated_sheets.iter().filter(|(name, content)| receipt_digest(name) && receipt_digest(content));
-        if let Some((name, content)) = receipts.next() {
-            out.push_str(&format!(" nc:migrated=\"{name}.{content}"));
-            for (name, content) in receipts {
-                out.push_str(&format!(" {name}.{content}"));
-            }
-            out.push('"');
-        }
-    }
     out.push_str(&format!(
         " width=\"{w}\" height=\"{h}\" viewBox=\"{x} {y} {w} {h}\">\n",
         x = num(drawing.view_x),
@@ -150,6 +140,16 @@ fn write_chunks<E>(drawing: &Drawing, flavour: Flavour, mut emit: impl FnMut(&st
         h = num(drawing.height)
     ));
     out.push_str("  <title>Ink</title>\n");
+    if flavour == Flavour::Editable && !drawing.migrated_sheets.is_empty() {
+        let mut receipts = drawing.migrated_sheets.iter().filter(|(name, content)| receipt_digest(name) && receipt_digest(content));
+        if let Some((name, content)) = receipts.next() {
+            out.push_str(&format!("  <metadata nc:migrated=\"{name}.{content}"));
+            for (name, content) in receipts {
+                out.push_str(&format!(" {name}.{content}"));
+            }
+            out.push_str("\"/>\n");
+        }
+    }
     emit(&out)?;
     for stroke in &drawing.strokes {
         // One closed subpath for a solid line, one for each dash or dot of another.
@@ -257,7 +257,9 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
     let view_box = attr(open, "viewBox").as_deref().and_then(parse_view_box).unwrap_or([0.0, 0.0, width, height]);
     let mut drawing = Drawing::new(view_box[2], view_box[3]);
     drawing.set_view_box(view_box[0], view_box[1], view_box[2], view_box[3]);
-    if let Some(receipts) = attr(open, "nc:migrated") {
+    // Older receipt-bearing files put them on the root tag. Keep reading those files.
+    let receipts = tags(text, "<metadata").find_map(|tag| attr(tag, "nc:migrated")).or_else(|| attr(open, "nc:migrated"));
+    if let Some(receipts) = receipts {
         drawing.migrated_sheets.extend(
             receipts
                 .split_ascii_whitespace()
@@ -450,6 +452,23 @@ mod tests {
         let mut backup = Vec::new();
         write_recovery(&drawing, &mut backup).expect("recovery remains available above the editable limit");
         assert!(backup.len() < MAX_BYTES);
+    }
+
+    #[test]
+    fn receipts_do_not_push_the_opening_tag_past_ink_detection() {
+        let mut drawing = sample();
+        for n in 0..64 {
+            drawing.migrated_sheets.push((format!("{n:064x}"), format!("{:064x}", n + 100)));
+        }
+        let ink = write_editable(&drawing).expect("sheet with many receipts");
+        assert!(is_ink(&ink));
+        let (reopened, skipped) = read(&ink).expect("reopen receipts");
+        assert_eq!(reopened.migrated_sheets, drawing.migrated_sheets);
+        assert_eq!(skipped, 0);
+        assert!(!write(&drawing, Flavour::Plain).contains("nc:migrated"));
+        let first = &drawing.migrated_sheets[0];
+        let old = format!(r#"<svg xmlns:nc="{NS}" nc:migrated="{}.{}"></svg>"#, first.0, first.1);
+        assert_eq!(read(&old).expect("read earlier receipt format").0.migrated_sheets, [first.clone()]);
     }
 
     #[test]

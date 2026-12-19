@@ -323,9 +323,13 @@ impl Pad {
             expected: self.saved_bytes.clone(),
             // A copy of the strokes, not the file: writing the file out takes time that grows with
             // the page, and it is done where the save is made, off the window's thread.
-            drawing: (!self.drawing.is_empty()).then(|| self.drawing.clone()),
+            drawing: self.has_ink_file_data().then(|| self.drawing.clone()),
             keep_first: self.incomplete,
         }
+    }
+
+    fn has_ink_file_data(&self) -> bool {
+        !self.drawing.is_empty() || !self.drawing.migrated_sheets.is_empty()
     }
 
     /// Whether the page had an ink file when it was read or last written.
@@ -351,7 +355,7 @@ impl Pad {
 
     /// Encode before creating a recovery page so unreadable ink cannot leave a partial copy.
     pub fn prepare_copy(&self) -> std::io::Result<InkCopy> {
-        let text = (!self.drawing.is_empty()).then(|| svg_text(&self.drawing)).transpose()?;
+        let text = self.has_ink_file_data().then(|| svg_text(&self.drawing)).transpose()?;
         Ok(InkCopy { text, keep_first: self.incomplete })
     }
 
@@ -361,16 +365,24 @@ impl Pad {
         self.apply_save(written, true)
     }
 
-    /// Keep a standalone picture with the pen readings. Never put it where the page loader
-    /// expects ink.svg, or clear the in-memory edit just because the backup was written.
+    /// Keep the unsaved page's title, source and standalone ink in one private recovery archive.
+    /// Never publish the recovery picture as editable page ink or clear the live edits.
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-    pub fn export_recovery(&self, folder: &Path) -> std::io::Result<PathBuf> {
+    pub fn export_recovery(&self, folder: &Path, title: &str, body: &str) -> std::io::Result<PathBuf> {
+        use std::io::Write as _;
         std::fs::create_dir_all(folder)?;
         let mut pending = tempfile::NamedTempFile::new_in(folder)?;
-        svg::write_recovery(&self.drawing, pending.as_file_mut())?;
-        pending.as_file().sync_all()?;
+        let mut archive = zip::ZipWriter::new(pending.as_file_mut());
+        let options = zip::write::SimpleFileOptions::default().large_file(true);
+        archive.start_file("title.txt", options).map_err(std::io::Error::other)?;
+        archive.write_all(title.as_bytes())?;
+        archive.start_file("page-source.txt", options).map_err(std::io::Error::other)?;
+        archive.write_all(body.as_bytes())?;
+        archive.start_file("drawing.svg", options).map_err(std::io::Error::other)?;
+        svg::write_recovery(&self.drawing, &mut archive)?;
+        archive.finish().map_err(std::io::Error::other)?.sync_all()?;
         for n in 1..=10_000 {
-            let name = folder.join(format!("ink-recovery-{n}.svg"));
+            let name = folder.join(format!("page-recovery-{n}.zip"));
             match pending.persist_noclobber(&name) {
                 Ok(_) => return Ok(name),
                 Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
@@ -2663,13 +2675,48 @@ fn replace_ink<T>(
 ) -> std::io::Result<T> {
     let folder = file.parent().unwrap_or_else(|| Path::new("."));
     let pending = folder.join(format!(".ink-{}.tmp", notecraft_model::id::new_id()));
-    let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).open(&pending)?;
-    let staged_result = write(&mut staged).and_then(|()| staged.sync_all());
-    drop(staged);
-    let result = staged_result.and_then(|()| before_replace()).and_then(|out| {
-        std::fs::rename(&pending, file)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        // A new temporary file must not expose a private drawing while it is written.
+        options.mode(0o600);
+    }
+    let mut staged = options.open(&pending)?;
+    let staged_result = write(&mut staged);
+
+    let staged_path = &pending;
+    let result = (move || {
+        staged_result?;
+        match std::fs::symlink_metadata(file) {
+            Ok(meta) if meta.is_file() => {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt as _;
+                    let candidate = staged.metadata()?;
+                    // Keep access tied to the same owner and group; otherwise fail closed.
+                    if (meta.uid(), meta.gid()) != (candidate.uid(), candidate.gid()) {
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::PermissionDenied,
+                            "The replacement would change the ink file's owner or group.",
+                        ));
+                    }
+                }
+                // A directory's rename permission should not sidestep a read-only drawing.
+                std::fs::OpenOptions::new().write(true).open(file)?;
+                staged.set_permissions(meta.permissions())?;
+            }
+            Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        staged.sync_all()?;
+        let out = before_replace()?;
+        drop(staged);
+        std::fs::rename(staged_path, file)?;
         Ok(out)
-    });
+    })();
     if result.is_err() {
         let _ = std::fs::remove_file(&pending);
     }
@@ -2696,14 +2743,27 @@ fn keep_original(file: &Path) -> std::io::Result<PathBuf> {
             Err(e) => return Err(e),
         }
         #[cfg(not(target_arch = "wasm32"))]
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&kept) {
-            Ok(mut out) => {
-                let mut original = std::fs::File::open(file)?;
-                std::io::copy(&mut original, &mut out)?;
-                return Ok(kept);
+        {
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt as _;
+                options.mode(0o600);
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e),
+            match options.open(&kept) {
+                Ok(mut out) => {
+                    let copied = std::fs::File::open(file).and_then(|mut original| std::io::copy(&mut original, &mut out));
+                    drop(out);
+                    if let Err(e) = copied {
+                        let _ = std::fs::remove_file(&kept);
+                        return Err(e);
+                    }
+                    return Ok(kept);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
         }
     }
     Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every name for keeping the original ink file is taken"))
@@ -2733,6 +2793,48 @@ mod tests {
         assert!(pad.settle());
         assert!(pad.undo());
         assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn staged_ink_is_private_and_preserves_the_existing_mode() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("ink-permissions");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "private original").expect("original");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).expect("restricted original");
+        let bytes = b"replacement ink";
+        replace_ink(
+            &file,
+            |staged| {
+                assert_eq!(staged.metadata()?.permissions().mode() & 0o077, 0, "staging is not readable by group or others");
+                std::io::Write::write_all(staged, bytes)
+            },
+            || Ok(()),
+        )
+        .expect("replace ink");
+        assert_eq!(std::fs::metadata(&file).expect("permissions").permissions().mode() & 0o777, 0o640);
+        assert_eq!(std::fs::read(file).expect("replacement"), bytes);
+    }
+
+    #[test]
+    fn erasing_migrated_ink_retains_its_receipt_when_the_body_is_stale() {
+        let t = TempDir::new("ink-empty-receipt");
+        let old_path = "assets/drawing-1.svg";
+        std::fs::create_dir(t.path().join("assets")).expect("assets");
+        let mut drawing = Drawing::new(SHEET_W, SHEET_H);
+        assert!(drawing.add(stroke(10.0)));
+        std::fs::write(t.path().join(old_path), svg::write_editable(&drawing).expect("legacy ink")).expect("source");
+        let mut pad = Pad::of_page(t.path());
+        assert_eq!(pad.absorb(t.path(), old_path), Some(1));
+        pad.save().expect("write migrated ink");
+        pad.drawing.strokes.clear();
+        pad.dirty = true;
+        pad.save().expect("write erasure and keep receipts");
+        let mut reopened = Pad::of_page(t.path());
+        assert_eq!(reopened.absorb(t.path(), old_path), Some(0));
+        assert_eq!(reopened.strokes(), 0);
+        assert!(!reopened.dirty);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -2787,6 +2889,16 @@ mod tests {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    fn recovered_file(path: &Path, name: &str) -> String {
+        use std::io::Read as _;
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(path).expect("recovery archive")).expect("read archive");
+        let mut entry = archive.by_name(name).expect("recovery part");
+        let mut text = String::new();
+        entry.read_to_string(&mut text).expect("read recovery part");
+        text
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     #[test]
     fn recovery_export_never_replaces_the_live_file_or_an_earlier_picture() {
         let t = TempDir::new("ink-recovery-export");
@@ -2798,14 +2910,17 @@ mod tests {
         assert!(pad.drawing.add(mark.clone()));
         pad.dirty = true;
         let folder = t.path().join("recovery");
-        let first = pad.export_recovery(&folder).expect("picture");
-        let second = pad.export_recovery(&folder).expect("second picture");
+        let first = pad.export_recovery(&folder, "Unsaved title", "<p>Unsaved body</p>").expect("recovery");
+        let second = pad.export_recovery(&folder, "Newer title", "Newer body").expect("second recovery");
         assert_ne!(first, second);
-        let text = std::fs::read_to_string(first).expect("recovery bytes");
+        assert_eq!(recovered_file(&first, "title.txt"), "Unsaved title");
+        assert_eq!(recovered_file(&first, "page-source.txt"), "<p>Unsaved body</p>");
+        assert_eq!(recovered_file(&second, "title.txt"), "Newer title");
+        let text = recovered_file(&first, "drawing.svg");
         let (recovered, skipped) = svg::read(&text).expect("editable readings");
         assert_eq!(skipped, 0);
         assert_eq!(recovered.strokes, [mark]);
-        assert_eq!(std::fs::read_to_string(second).expect("second copy"), text);
+        assert_eq!(recovered_file(&second, "drawing.svg"), text);
         assert_eq!(std::fs::read_to_string(file).expect("live ink unchanged"), "another writer's ink");
         assert!(pad.dirty);
     }
@@ -2827,8 +2942,9 @@ mod tests {
         }
         pad.dirty = true;
         assert!(pad.prepare_copy().is_err(), "oversized ink may not become the editable page");
-        let recovered = pad.export_recovery(&t.path().join("recovery")).expect("export independent of page limit");
-        let picture = std::fs::read_to_string(&recovered).expect("standalone SVG");
+        let recovered = pad.export_recovery(&t.path().join("recovery"), "Title", "Body").expect("export independent of page limit");
+        let picture = recovered_file(&recovered, "drawing.svg");
+        assert_eq!(recovered_file(&recovered, "page-source.txt"), "Body");
         assert!(picture.len() > svg::MAX_BYTES);
         assert_eq!(picture.matches("nc:line=\"dotted\"").count(), strokes);
         assert!(picture.ends_with("</svg>\n"));

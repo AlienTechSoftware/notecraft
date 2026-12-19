@@ -350,12 +350,12 @@ impl NoteCraftApp {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-    fn export_conflicted_ink(&mut self) {
-        let Some(pad) = self.pad.as_ref() else { return };
+    fn export_conflicted_page(&mut self) {
+        let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
         let folder = self.session.settings.path().with_file_name("ink-recovery");
-        match pad.export_recovery(&folder) {
-            Ok(path) => self.say(crate::i18n::format_message_id("ui.saved_the_drawing_as_a_picture_path", &[("path", &self.shown(&path))])),
-            Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_picture_error", &[("error", &e.to_string())])),
+        match pad.export_recovery(&folder, &ed.title_buf, &ed.body_to_save()) {
+            Ok(path) => self.say(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &self.shown(&path))])),
+            Err(e) => self.complain(&crate::i18n::format_message_id("ui.could_not_save_the_copy_why", &[("why", &e.to_string())])),
         }
     }
 
@@ -385,9 +385,9 @@ impl NoteCraftApp {
             }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0)
-                && ui.button(crate::tl_id!("ui.window_export_ink_recovery")).clicked()
+                && ui.button(crate::tl_id!("ui.save_a_copy")).on_hover_text(crate::tl_id!("ui.window_export_ink_recovery")).clicked()
             {
-                self.export_conflicted_ink();
+                self.export_conflicted_page();
             }
             if ui.button(crate::tl_id!("ui.window_reload")).clicked() {
                 self.reload_conflicted_page();
