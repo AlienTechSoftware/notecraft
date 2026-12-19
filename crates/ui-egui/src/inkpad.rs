@@ -347,15 +347,21 @@ impl Pad {
         self.saved_bytes.is_some()
     }
 
+    /// Keep only the retry information from a failed staged save, leaving live ink untouched.
+    pub(super) fn remember_interrupted_first_save(&mut self, _error: &std::io::Error) {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if self.saved_bytes.is_none()
+            && let Some(interrupted) = _error.get_ref().and_then(|cause| cause.downcast_ref::<InterruptedFirstInk>())
+        {
+            self.first_ink_retry = Some(interrupted.retry.clone());
+        }
+    }
+
     /// Takes in a write made from [`Pad::prepare_save`]. `still_current`: nothing was drawn
     /// since it was prepared, so the drawing is now all on disk.
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
-        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
-        if self.saved_bytes.is_none()
-            && let Err(error) = &written
-            && let Some(interrupted) = error.get_ref().and_then(|cause| cause.downcast_ref::<InterruptedFirstInk>())
-        {
-            self.first_ink_retry = Some(interrupted.retry.clone());
+        if let Err(error) = &written {
+            self.remember_interrupted_first_save(error);
         }
         let written = written?;
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
@@ -3177,17 +3183,11 @@ mod tests {
         let folder = TempDir::new("ink-first-save-interrupted");
         let file = folder.path().join(FILE);
         let moved = folder.path().join("interrupted.svg");
-        let error = write_first_ink(
-            &file,
-            None,
-            b"partial",
-            |f, b| std::io::Write::write(f, b),
-            |_| {
-                std::fs::rename(&file, &moved)?;
-                std::fs::write(&file, b"other writer's drawing")?;
-                Err(std::io::Error::other("injected write failure"))
-            },
-        )
+        let error = write_first_ink(&file, None, b"partial", std::io::Write::write, |_| {
+            std::fs::rename(&file, &moved)?;
+            std::fs::write(&file, b"other writer's drawing")?;
+            Err(std::io::Error::other("injected write failure"))
+        })
         .expect_err("save must fail");
         assert_eq!(error.to_string(), "injected write failure");
         assert_eq!(std::fs::read(&file).expect("replacement survives"), b"other writer's drawing");
@@ -3231,16 +3231,24 @@ mod tests {
         let mut pad = Pad::of_page(folder.path());
         assert!(pad.drawing.add(stroke(10.0)));
         pad.dirty = true;
-        let pending = write_first_ink(
-            &pad.file,
-            None,
-            b"uncommitted bytes",
-            |f, b| std::io::Write::write(f, b),
-            |_| Err(std::io::Error::other("injected sync failure")),
-        )
-        .expect_err("write interrupted");
+        let pending =
+            write_first_ink(&pad.file, None, b"uncommitted bytes", std::io::Write::write, |_| Err(std::io::Error::other("injected sync failure")))
+                .expect_err("write interrupted");
         assert!(pad.apply_save(Err(pending), true).is_err());
         assert!(pad.dirty && !pad.on_disk() && pad.matches_disk());
+
+        // A failed staged conversion updates the on-disk retry fingerprint, not the live strokes.
+        let mut staged = pad.clone();
+        staged.drawing = Drawing::default();
+        let again = write_first_ink(&staged.file, staged.first_ink_retry.as_ref(), b"staged conversion bytes", std::io::Write::write, |_| {
+            Err(std::io::Error::other("injected staged sync failure"))
+        })
+        .expect_err("staged write interrupted");
+        let again = staged.apply_save(Err(again), true).expect_err("staging failed");
+        assert!(!pad.matches_disk() && staged.matches_disk());
+        pad.remember_interrupted_first_save(&again);
+        assert!(pad.matches_disk() && pad.dirty && !pad.on_disk());
+        assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
         assert!(pad.drawing.add(stroke(80.0)));
         let saved = pad.prepare_save().run();
         pad.apply_save(saved, true).expect("retry first save");

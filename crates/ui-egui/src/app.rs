@@ -6362,7 +6362,10 @@ impl NoteCraftApp {
             }
         }
         if let Some(ink) = prepared {
-            if combined.save_prepared(ink).is_err() {
+            if let Err(error) = combined.save_prepared(ink) {
+                if let Some(live) = &mut self.pad {
+                    live.remember_interrupted_first_save(&error);
+                }
                 self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
                 return Err(());
             }
@@ -12941,6 +12944,11 @@ impl NoteCraftApp {
             }
             Ok(())
         });
+        if let Err(error) = &saved
+            && let Some(live) = &mut self.pad
+        {
+            live.remember_interrupted_first_save(error);
+        }
         if !body_saved && let Err(error) = &saved {
             if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
                 (ed.body, ed.boxes, ed.blocks, ed.caret, ed.arranged, ed.dirty_since, ed.ink_files, ed.columns, ed.justified) = before;
@@ -26435,6 +26443,25 @@ mod page_open_tests {
             assert!(h.state().dialog.is_none());
             assert!(!h.state().attachment_consent.allows(Path::new("lesson.txt")));
         }
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn an_external_section_lock_blocks_unprotected_ink_recovery() {
+        let (t, sample, mut h) = window("protected-ink-recovery");
+        let app = h.state_mut();
+        assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
+        assert!(app.pad.is_some());
+        let section = sample.html_page.parent().expect("section");
+        let recovery = t.path().join("ink-recovery");
+        assert!(!recovery.exists());
+        // Protect from outside this view; the unclosed editor still holds the original page.
+        notecraft_store::protect::protect(section, "passphrase").expect("protect from another view");
+        assert!(!sample.html_page.exists());
+        app.export_conflicted_page();
+        assert!(app.status_is_error);
+        assert!(!recovery.exists());
+        assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
     }
 
     #[test]

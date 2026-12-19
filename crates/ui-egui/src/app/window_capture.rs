@@ -350,8 +350,14 @@ impl NoteCraftApp {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-    fn export_conflicted_page(&mut self) {
+    pub(super) fn export_conflicted_page(&mut self) {
         let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
+        // This archive lives outside the notebook and is not password-protected. The
+        // section marker survives a lock by another window even if the page is gone.
+        if notecraft_store::protect::section_of(&ed.dir).is_some() {
+            self.complain(crate::tl_id!("ui.this_section_is_password_protected"));
+            return;
+        }
         let folder = self.session.settings.path().with_file_name("ink-recovery");
         match pad.export_recovery(&folder, &ed.title_buf, &ed.body_to_save()) {
             Ok(path) => self.say(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &self.shown(&path))])),
@@ -384,10 +390,18 @@ impl NoteCraftApp {
                 self.status_is_error = true;
             }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-            if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0)
-                && ui.button(crate::tl_id!("ui.save_a_copy")).on_hover_text(crate::tl_id!("ui.window_export_ink_recovery")).clicked()
-            {
-                self.export_conflicted_page();
+            if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0) {
+                let can_export = self.editor.as_ref().is_some_and(|ed| notecraft_store::protect::section_of(&ed.dir).is_none());
+                let help =
+                    if can_export { crate::tl_id!("ui.window_export_ink_recovery") } else { crate::tl_id!("ui.this_section_is_password_protected") };
+                if ui
+                    .add_enabled(can_export, egui::Button::new(crate::tl_id!("ui.save_a_copy")))
+                    .on_disabled_hover_text(help)
+                    .on_hover_text(help)
+                    .clicked()
+                {
+                    self.export_conflicted_page();
+                }
             }
             if ui.button(crate::tl_id!("ui.window_reload")).clicked() {
                 self.reload_conflicted_page();
