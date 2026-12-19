@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	追加のノート ウィンドウはデスクトップ アプリで使用できます。このブラウザーまたはモバイル アプリでは、代わりに別のタブまたはページを開いてください。
 @id	ui.window_conflict_title	このページは別の場所で変更されました
 @id	ui.window_conflict_detail	未保存の変更内容はまだ残っています。新しいページとして保持するか、破棄して新しい方のページを再読み込みしてください。ウィンドウを閉じる前に解決してください。
+@id	ui.window_export_ink_recovery	インク描画を復元用画像として保存
 @id	ui.window_keep_copy	編集内容を新しいページとして保持
 @id	ui.window_reload	編集内容を破棄して再読み込み
 @id	ui.window_quick_title	クイック ノート - NoteCraft

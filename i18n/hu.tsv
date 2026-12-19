@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	További jegyzetablakok az asztali alkalmazásban érhetők el. Ebben a böngészőben vagy mobilalkalmazásban inkább nyiss meg egy másik lapot vagy oldalt.
 @id	ui.window_conflict_title	Ez az oldal máshol megváltozott
 @id	ui.window_conflict_detail	A nem mentett módosításaid még itt vannak. Tartsd meg őket új oldalként, vagy dobd el őket, és töltsd be újra az újabb oldalt. Az ablak bezárása előtt oldd fel ezt az ütközést.
+@id	ui.window_export_ink_recovery	A tintarajz mentése helyreállítási képként
 @id	ui.window_keep_copy	A módosításaim megtartása új oldalként
 @id	ui.window_reload	A módosításaim elvetése és újratöltés
 @id	ui.window_quick_title	Gyorsjegyzetek - NoteCraft

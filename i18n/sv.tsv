@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Fler anteckningsfönster finns i skrivbordsappen. I den här webbläsaren eller mobilappen öppnar du i stället en annan flik eller sida.
 @id	ui.window_conflict_title	Sidan har ändrats på annat håll
 @id	ui.window_conflict_detail	Dina osparade ändringar finns kvar här. Behåll dem som en ny sida, eller ignorera dem och läs in den nyare sidan igen. Lös detta innan du stänger fönstret.
+@id	ui.window_export_ink_recovery	Spara bläckritningen som en återställningsbild
 @id	ui.window_keep_copy	Behåll mina ändringar som en ny sida
 @id	ui.window_reload	Ignorera mina ändringar och läs in igen
 @id	ui.window_quick_title	Snabbanteckningar - NoteCraft

@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Extra notitievensters zijn beschikbaar in de desktop-app. Open in deze browser of mobiele app een ander tabblad of een andere pagina.
 @id	ui.window_conflict_title	Deze pagina is elders gewijzigd
 @id	ui.window_conflict_detail	Je niet-opgeslagen wijzigingen zijn nog beschikbaar. Bewaar ze als een nieuwe pagina of verwijder ze en laad de nieuwere pagina opnieuw. Los dit op voordat je het venster sluit.
+@id	ui.window_export_ink_recovery	Inkttekening opslaan als herstelafbeelding
 @id	ui.window_keep_copy	Mijn wijzigingen bewaren als nieuwe pagina
 @id	ui.window_reload	Mijn wijzigingen verwijderen en opnieuw laden
 @id	ui.window_quick_title	Snelle notities - NoteCraft

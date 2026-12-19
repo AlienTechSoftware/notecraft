@@ -1400,6 +1400,7 @@
 @id	ui.window_native_only	桌面应用支持更多笔记窗口。在此浏览器或移动应用中，请改为打开另一个标签页或页面。
 @id	ui.window_conflict_title	此页面已在别处更改
 @id	ui.window_conflict_detail	你未保存的更改仍在此处。可将其保留为新页面，或放弃更改并重新加载较新的页面。请在关闭窗口前解决此问题。
+@id	ui.window_export_ink_recovery	将墨迹绘图保存为恢复用图片
 @id	ui.window_keep_copy	将我的编辑保留为新页面
 @id	ui.window_reload	放弃我的编辑并重新加载
 @id	ui.window_quick_title	快速笔记 - NoteCraft

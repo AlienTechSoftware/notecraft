@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	Les fenêtres de notes supplémentaires sont disponibles dans l'application de bureau. Dans ce navigateur ou cette application mobile, ouvrez plutôt un autre onglet ou une autre page.
 @id	ui.window_conflict_title	Cette page a été modifiée ailleurs
 @id	ui.window_conflict_detail	Vos modifications non enregistrées sont toujours là. Conservez-les dans une nouvelle page, ou abandonnez-les et rechargez la page plus récente. Résolvez ce conflit avant de fermer la fenêtre.
+@id	ui.window_export_ink_recovery	Enregistrer le tracé manuscrit en image de récupération
 @id	ui.window_keep_copy	Conserver mes modifications dans une nouvelle page
 @id	ui.window_reload	Abandonner mes modifications et recharger
 @id	ui.window_quick_title	Notes rapides - NoteCraft

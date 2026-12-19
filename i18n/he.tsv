@@ -1301,6 +1301,7 @@
 @id	ui.window_native_only	חלונות הערות נוספים זמינים באפליקציית שולחן העבודה. בדפדפן או באפליקציה לנייד, פתחו לשונית או דף אחרים במקום זאת.
 @id	ui.window_conflict_title	דף זה שונה במקום אחר
 @id	ui.window_conflict_detail	השינויים שלא נשמרו עדיין כאן. שמרו אותם כדף חדש, או בטלו אותם וטענו מחדש את הדף החדש יותר. יש לפתור זאת לפני סגירת החלון.
+@id	ui.window_export_ink_recovery	שמירת ציור הדיו כתמונת שחזור
 @id	ui.window_keep_copy	שמור את העריכות שלי כדף חדש
 @id	ui.window_reload	בטל את העריכות שלי וטען מחדש
 @id	ui.window_quick_title	הערות מהירות - NoteCraft

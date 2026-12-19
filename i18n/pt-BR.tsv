@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Janelas de nota adicionais estão disponíveis no aplicativo para desktop. Neste navegador ou aplicativo móvel, abra outra aba ou página.
 @id	ui.window_conflict_title	Esta página foi alterada em outro lugar
 @id	ui.window_conflict_detail	Suas alterações não salvas ainda estão aqui. Mantenha-as como uma nova página, ou descarte-as e recarregue a página mais recente. Resolva isto antes de fechar a janela.
+@id	ui.window_export_ink_recovery	Salvar o desenho à tinta como imagem de recuperação
 @id	ui.window_keep_copy	Manter minhas edições como uma nova página
 @id	ui.window_reload	Descartar minhas edições e recarregar
 @id	ui.window_quick_title	Notas Rápidas - NoteCraft

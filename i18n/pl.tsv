@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Dodatkowe okna notatek są dostępne w aplikacji komputerowej. W tej przeglądarce lub aplikacji mobilnej otwórz zamiast tego kolejną kartę lub stronę.
 @id	ui.window_conflict_title	Ta strona została zmieniona w innym miejscu
 @id	ui.window_conflict_detail	Twoje niezapisane zmiany nadal tu są. Zachowaj je jako nową stronę albo odrzuć je i wczytaj ponownie nowszą wersję strony. Rozwiąż ten konflikt przed zamknięciem okna.
+@id	ui.window_export_ink_recovery	Zapisz rysunek odręczny jako obraz do odzyskania
 @id	ui.window_keep_copy	Zachowaj moje zmiany jako nową stronę
 @id	ui.window_reload	Odrzuć moje zmiany i wczytaj ponownie
 @id	ui.window_quick_title	Szybkie notatki - NoteCraft

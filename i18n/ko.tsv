@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	추가 노트 창은 데스크톱 앱에서 사용할 수 있습니다. 이 브라우저나 모바일 앱에서는 대신 다른 탭이나 페이지를 여세요.
 @id	ui.window_conflict_title	이 페이지가 다른 곳에서 변경되었습니다
 @id	ui.window_conflict_detail	저장하지 않은 변경 내용은 아직 여기에 있습니다. 새 페이지로 보관하거나, 삭제하고 최신 페이지를 다시 불러오세요. 창을 닫기 전에 해결하세요.
+@id	ui.window_export_ink_recovery	잉크 그림을 복구용 이미지로 저장
 @id	ui.window_keep_copy	내 편집 내용을 새 페이지로 보관
 @id	ui.window_reload	내 편집 내용을 삭제하고 다시 불러오기
 @id	ui.window_quick_title	빠른 메모 - NoteCraft

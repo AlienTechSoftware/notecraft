@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	Zusätzliche Notizfenster sind in der Desktop-App verfügbar. Öffnen Sie in diesem Browser oder in der mobilen App stattdessen einen weiteren Tab oder eine andere Seite.
 @id	ui.window_conflict_title	Diese Seite wurde an anderer Stelle geändert
 @id	ui.window_conflict_detail	Ihre nicht gespeicherten Änderungen sind noch vorhanden. Behalten Sie sie als neue Seite oder verwerfen Sie sie und laden Sie die neuere Seite. Klären Sie dies, bevor Sie das Fenster schließen.
+@id	ui.window_export_ink_recovery	Tintenzeichnung als Wiederherstellungsbild speichern
 @id	ui.window_keep_copy	Meine Änderungen als neue Seite behalten
 @id	ui.window_reload	Meine Änderungen verwerfen und neu laden
 @id	ui.window_quick_title	Schnellnotizen - NoteCraft

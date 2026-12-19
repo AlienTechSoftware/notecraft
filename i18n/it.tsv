@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Nell'app desktop sono disponibili finestre delle note aggiuntive. In questo browser o app mobile, apri invece un'altra scheda o pagina.
 @id	ui.window_conflict_title	Questa pagina è cambiata altrove
 @id	ui.window_conflict_detail	Le modifiche non salvate sono ancora qui. Conservali come una nuova pagina oppure scartali e ricarica la pagina più recente. Risolvi questo problema prima di chiudere la finestra.
+@id	ui.window_export_ink_recovery	Salva il disegno a inchiostro come immagine di recupero
 @id	ui.window_keep_copy	Mantieni le mie modifiche come una nuova pagina
 @id	ui.window_reload	Elimina le mie modifiche e ricarica
 @id	ui.window_quick_title	Note rapide - NoteCraft

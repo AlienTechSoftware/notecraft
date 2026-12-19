@@ -1736,6 +1736,7 @@
 @id	ui.window_native_only	Ek not pencereleri masaüstü uygulamasında kullanılabilir. Bu tarayıcıda veya mobil uygulamada bunun yerine başka bir sekme ya da sayfa açın.
 @id	ui.window_conflict_title	Bu sayfa başka bir yerde değiştirildi
 @id	ui.window_conflict_detail	Kaydedilmemiş değişiklikleriniz hâlâ burada. Bunları yeni bir sayfa olarak saklayın veya yok sayıp daha yeni sayfayı yeniden yükleyin. Pencereyi kapatmadan önce bunu çözümleyin.
+@id	ui.window_export_ink_recovery	Mürekkep çizimini kurtarma görseli olarak kaydet
 @id	ui.window_keep_copy	Düzenlemelerimi yeni sayfa olarak sakla
 @id	ui.window_reload	Düzenlemelerimi yok say ve yeniden yükle
 @id	ui.window_quick_title	Hızlı Notlar - NoteCraft

@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	Las ventanas de notas adicionales están disponibles en la aplicación de escritorio. En este navegador o aplicación móvil, abre otra pestaña u otra página.
 @id	ui.window_conflict_title	Esta página ha cambiado en otro lugar
 @id	ui.window_conflict_detail	Tus cambios sin guardar siguen aquí. Consérvalos como una página nueva, o descártalos y recarga la página más reciente. Resuelve esto antes de cerrar la ventana.
+@id	ui.window_export_ink_recovery	Guardar un dibujo de tinta como imagen de recuperación
 @id	ui.window_keep_copy	Conservar mis cambios como una página nueva
 @id	ui.window_reload	Descartar mis cambios y recargar
 @id	ui.window_quick_title	Notas rápidas - NoteCraft
