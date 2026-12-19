@@ -12,7 +12,7 @@ use crate::ribbon_icons::{self, Mark};
 use crate::theme::Tokens;
 use egui::{Align2, Color32, Rect, Sense, Ui, vec2};
 use notecraft_ink::rack::{self, Nib};
-use notecraft_ink::{Rgb, Tool};
+use notecraft_ink::{LineType, Rgb, Tool};
 use notecraft_model::{PageFormat, Tag};
 
 /// The tabs, in order. "Source" only appears while the page source is shown, the way Office
@@ -561,11 +561,14 @@ pub enum CaseEdit {
     Use(usize),
     /// Change the case's pen at this place to this; the rack is left alone.
     SetPen(usize, Nib),
+    /// Save as New Pen: put the case's pen at this place back as it was (the pen given), and put
+    /// in the pen as it is now as a new one.
+    SaveAsNew(usize, Nib),
     /// Fold it to one button (true) or open it.
     Fold(bool),
     /// Fold it after a tool is chosen in it, or not.
     AutoFold(bool),
-    /// Customize Pencil Case: tick the commands it holds.
+    /// Customize Pencil Case: arrange it and choose its pens, shapes, erasers and commands.
     Customize,
 }
 
@@ -4415,9 +4418,7 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
 /// hard you have to press to get there. Turned up, a light hand already lays down a broad
 /// line; turned down, it takes a firm press. The pen's own readings are kept as they came
 /// either way, so a stroke drawn at one setting can be re-weighted later.
-/// `beside` is drawn on the row under the wedge, after the value, so a small control can share the
-/// column without making the tab wider.
-fn sensitivity(ui: &mut Ui, now: u8, pressure_available: bool, t: &Tokens, acts: &mut Vec<Act>, beside: impl FnOnce(&mut Ui, &mut Vec<Act>)) {
+fn sensitivity(ui: &mut Ui, now: u8, pressure_available: bool, t: &Tokens, acts: &mut Vec<Act>) {
     rows(ui, |ui| {
         ui.add_space(2.0);
         // Issue #375: one named control. Its heading says whether pressure is on, which depends on
@@ -4496,7 +4497,6 @@ fn sensitivity(ui: &mut Ui, now: u8, pressure_available: bool, t: &Tokens, acts:
             if pressure_available {
                 ui.label(egui::RichText::new(format!("{now}")).size(11.5).color(t.text));
             }
-            beside(ui, acts);
         });
     });
 }
@@ -4639,27 +4639,6 @@ fn away(ui: &Ui, area: &egui::Response, button: &egui::Response) -> bool {
         button.request_focus();
     }
     out || escaped
-}
-
-/// Draw > Pencil Case: a small case with a pen in it, lit while the case is out. It is named for
-/// screen readers and in its tooltip, as the pens beside it are.
-fn pencil_case_slot(ui: &mut Ui, shown: bool, t: &Tokens) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(SMALL_W + 6.0, SMALL_H), Sense::click());
-    let enabled = ui.is_enabled();
-    resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, shown, crate::tl_id!("ui.pencil_case")));
-    let painter = ui.painter_at(rect);
-    if shown {
-        painter.rect_filled(rect, 4.0, crate::theme::mix(t.panel, t.accent, 0.10));
-        painter.rect_stroke(rect, 4.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
-    } else if resp.hovered() {
-        painter.rect_filled(rect, 4.0, t.row_hover);
-    }
-    // The case: a rounded box with a pen in it.
-    let case = Rect::from_center_size(rect.center(), vec2(rect.width() - 6.0, rect.height() - 4.0));
-    let edge = if shown { t.accent } else { t.text };
-    painter.rect_stroke(case, 4.0, egui::Stroke::new(1.3, edge), egui::StrokeKind::Inside);
-    icons::paint(&painter, Rect::from_center_size(case.center(), vec2(12.0, 12.0)), Icon::Pen, edge);
-    resp.on_hover_text(format!("{}\n{}", crate::tl_id!("ui.pencil_case"), crate::tl_id!("ui.pencil_case_tip")))
 }
 
 /// A command's button opens, on a right-click, a long press or Shift+F10, a menu that puts the
@@ -4840,8 +4819,8 @@ fn pressure_unavailable_tip() -> &'static str {
     }
 }
 
-/// The thicknesses as dots and the colours as a grid, each under a heading that says what is chosen
-/// now, as Modify Tool shows them. Returns the nib the person chose this frame, if any; the rack
+/// The thicknesses as dots, the line types and the colours as a grid, each under a heading, as
+/// Modify Tool shows them. Returns the nib the person chose this frame, if any; the rack
 /// and the pencil case each keep it their own way.
 pub(crate) fn nib_look(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
     let mut chosen = None;
@@ -4868,10 +4847,15 @@ pub(crate) fn nib_look(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
             let tip = name.clone();
             resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, here, name.clone()));
             if resp.on_hover_text(tip).clicked() {
-                chosen = Some(Nib::new(nib.tool, nib.colour, tenths));
+                chosen = Some(Nib::new(nib.tool, nib.colour, tenths).with_line(nib.line));
             }
         }
     });
+
+    ui.add_space(2.0);
+    if let Some(line) = line_row(ui, nib, t) {
+        chosen = Some(nib.with_line(line));
+    }
 
     ui.add_space(2.0);
     ui.label(
@@ -4879,10 +4863,70 @@ pub(crate) fn nib_look(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
             .size(11.5)
             .color(t.muted),
     );
+    if let Some(colour) = palette(ui, nib.colour, t) {
+        chosen = Some(Nib { colour, ..nib });
+    }
+    chosen
+}
+
+/// What a line type is called in the window.
+pub(crate) fn line_name(line: LineType) -> &'static str {
+    match line {
+        LineType::Solid => crate::tl_id!("ui.line_solid"),
+        LineType::Dashed => crate::tl_id!("ui.line_dashed"),
+        LineType::Dotted => crate::tl_id!("ui.line_dotted"),
+    }
+}
+
+/// The line types under their heading, each a short line drawn that way, the one the pen draws
+/// ringed. Returns the line type chosen this frame, if any.
+pub(crate) fn line_row(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<LineType> {
+    let mut chosen = None;
+    ui.label(egui::RichText::new(crate::tl_id!("ui.line_type")).size(11.5).color(t.muted));
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for line in LineType::ALL {
+            let here = nib.line == line;
+            let (cell, resp) = ui.allocate_exact_size(vec2(56.0, 24.0), Sense::click());
+            let painter = ui.painter_at(cell);
+            if here {
+                painter.rect_filled(cell, 4.0, crate::theme::mix(t.panel, t.accent, 0.12));
+                painter.rect_stroke(cell, 4.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
+            } else if resp.hovered() || resp.has_focus() {
+                painter.rect_filled(cell, 4.0, t.row_hover);
+            }
+            let ends = [cell.left_center() + vec2(9.0, 0.0), cell.right_center() - vec2(9.0, 0.0)];
+            let pen = egui::Stroke::new(2.0, t.text);
+            match line {
+                LineType::Solid => {
+                    painter.line_segment(ends, pen);
+                }
+                LineType::Dashed => {
+                    painter.extend(egui::Shape::dashed_line(&ends, pen, 6.0, 4.0));
+                }
+                LineType::Dotted => {
+                    painter.extend(egui::Shape::dotted_line(&ends, t.text, 5.0, 1.2));
+                }
+            }
+            let enabled = ui.is_enabled();
+            let name = line_name(line);
+            resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, here, name));
+            if resp.on_hover_text(name).clicked() && !here {
+                chosen = Some(line);
+            }
+        }
+    });
+    chosen
+}
+
+/// The pen colours as a grid, the one in use ringed. Each is named by its colour and its hex,
+/// so it can be chosen without seeing it. Returns the colour chosen this frame, if any.
+pub(crate) fn palette(ui: &mut Ui, current: Rgb, t: &Tokens) -> Option<Rgb> {
+    let mut chosen = None;
     for row in rack::PALETTE {
         ui.horizontal(|ui| {
             for colour in row {
-                let here = nib.colour == colour;
+                let here = current == colour;
                 let (cell, resp) = ui.allocate_exact_size(vec2(26.0, 20.0), Sense::click());
                 let painter = ui.painter_at(cell);
                 painter.rect_filled(cell.shrink(2.0), 3.0, egui::Color32::from_rgb(colour.0, colour.1, colour.2));
@@ -4893,7 +4937,7 @@ pub(crate) fn nib_look(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
                 let tip = name.clone();
                 resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, here, name.clone()));
                 if resp.on_hover_text(tip).clicked() {
-                    chosen = Some(Nib::new(nib.tool, colour, nib.tenths));
+                    chosen = Some(colour);
                 }
             }
         });
@@ -4920,7 +4964,7 @@ fn modify_tool(ui: &mut Ui, id: egui::Id, under: Rect, i: usize, nib: Nib, rack_
                 // The stroke this tool makes, drawn by the code that draws the page's ink,
                 // so the sample cannot say one thing and the page another.
                 let (sample, _) = ui.allocate_exact_size(vec2(180.0, 26.0), Sense::hover());
-                let mut stroke = notecraft_ink::Stroke::new(nib.tool, nib.colour, nib.width());
+                let mut stroke = notecraft_ink::Stroke { line: nib.line, ..notecraft_ink::Stroke::new(nib.tool, nib.colour, nib.width()) };
                 for (at, press) in [(0.04, 0.12), (0.3, 0.55), (0.62, 1.0), (0.96, 0.3)] {
                     stroke.dabs.push(notecraft_ink::Dab::new(sample.width() * at, 13.0 + (at * 9.0).sin() * 3.0, press));
                 }
@@ -4938,10 +4982,7 @@ fn modify_tool(ui: &mut Ui, id: egui::Id, under: Rect, i: usize, nib: Nib, rack_
                 if more_colours {
                     let mut colour = egui::Color32::from_rgb(nib.colour.0, nib.colour.1, nib.colour.2);
                     if egui::color_picker::color_picker_color32(ui, &mut colour, egui::color_picker::Alpha::Opaque) {
-                        acts.push(Act::InkRack(RackEdit::Set(
-                            i,
-                            Nib::new(nib.tool, notecraft_ink::Rgb(colour.r(), colour.g(), colour.b()), nib.tenths),
-                        )));
+                        acts.push(Act::InkRack(RackEdit::Set(i, Nib { colour: notecraft_ink::Rgb(colour.r(), colour.g(), colour.b()), ..nib })));
                         more_colours = false;
                         done = true;
                     }
@@ -5036,6 +5077,41 @@ fn eraser_on_rack(ui: &mut Ui, chosen: bool, eraser: crate::inkpad::Eraser, t: &
     let (stand, _) = rack_spots(rect);
     let tall = (stand.height() - 14.0).clamp(16.0, 38.0);
     let top = stand.center().y - tall / 2.0 - 2.0 + drop;
+    paint_eraser(&painter, cx, top, tall, eraser);
+    // The chevron on the eraser in hand opens its menu of erasers, as a pen's opens its
+    // editor; a right click opens the same menu (issue #545).
+    let mut menu_from = None;
+    if chosen {
+        let chev = egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.max.y - 5.0), vec2(14.0, 11.0));
+        let hit = ui.interact(chev, resp.id.with("eraser-chevron"), Sense::click());
+        chevron(&painter, chev.center(), if hit.hovered() || hit.has_focus() { t.accent } else { t.muted });
+        hit.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, crate::tl_id!("ui.eraser_options")));
+        let hit = hit.on_hover_text(crate::tl_id!("ui.eraser_options"));
+        menu_from = Some(hit);
+    }
+    let pick = |ui: &mut Ui, acts: &mut Vec<Act>| {
+        for e in crate::inkpad::Eraser::ALL {
+            if ui.add(egui::Button::selectable(e == eraser, crate::tl!(e.label()))).clicked() {
+                acts.push(Act::InkEraser(e));
+                ui.close();
+            }
+        }
+        ui.separator();
+        if ui.button(crate::tl_id!("ui.add_to_pencil_case")).clicked() {
+            acts.push(Act::PencilCase(CaseEdit::Add(crate::pencil_case::Item::Eraser(eraser))));
+            ui.close();
+        }
+    };
+    if let Some(hit) = &menu_from {
+        egui::Popup::menu(hit).show(|ui| pick(ui, acts));
+    }
+    floating::row_menu(&resp, |ui| pick(ui, acts));
+    resp.on_hover_text(crate::tl_id!("ui.rub_out_whatever_the_pointer_passes_over"))
+}
+
+/// The eraser as the rack draws it, `tall` high from `top`, centred on `cx`: the rack and the
+/// pencil case both show this one.
+pub(crate) fn paint_eraser(painter: &egui::Painter, cx: f32, top: f32, tall: f32, eraser: crate::inkpad::Eraser) {
     let foot = top + tall;
     // A block rubber seen square on: a pale grey body with a flat foot, and the band of
     // rubber at the bottom in the lilac OneNote gives it. No dome and no wedge; the
@@ -5066,35 +5142,6 @@ fn eraser_on_rack(ui: &mut Ui, chosen: bool, eraser: crate::inkpad::Eraser, t: &
     if dot > 0.0 {
         painter.circle_filled(egui::pos2(cx, (top + band) / 2.0), dot, body_edge);
     }
-    // The chevron on the eraser in hand opens its menu of erasers, as a pen's opens its
-    // editor; a right click opens the same menu (issue #545).
-    let mut menu_from = None;
-    if chosen {
-        let chev = egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.max.y - 5.0), vec2(14.0, 11.0));
-        let hit = ui.interact(chev, resp.id.with("eraser-chevron"), Sense::click());
-        chevron(&painter, chev.center(), if hit.hovered() || hit.has_focus() { t.accent } else { t.muted });
-        hit.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, crate::tl_id!("ui.eraser_options")));
-        let hit = hit.on_hover_text(crate::tl_id!("ui.eraser_options"));
-        menu_from = Some(hit);
-    }
-    let pick = |ui: &mut Ui, acts: &mut Vec<Act>| {
-        for e in crate::inkpad::Eraser::ALL {
-            if ui.add(egui::Button::selectable(e == eraser, crate::tl!(e.label()))).clicked() {
-                acts.push(Act::InkEraser(e));
-                ui.close();
-            }
-        }
-        ui.separator();
-        if ui.button(crate::tl_id!("ui.add_to_pencil_case")).clicked() {
-            acts.push(Act::PencilCase(CaseEdit::Add(crate::pencil_case::Item::Eraser(eraser))));
-            ui.close();
-        }
-    };
-    if let Some(hit) = &menu_from {
-        egui::Popup::menu(hit).show(|ui| pick(ui, acts));
-    }
-    floating::row_menu(&resp, |ui| pick(ui, acts));
-    resp.on_hover_text(crate::tl_id!("ui.rub_out_whatever_the_pointer_passes_over"))
 }
 
 /// Draws one drawing tool upright inside `rect`, the way OneNote draws its rack.
@@ -5288,14 +5335,8 @@ fn shape_button(ui: &mut Ui, shape: notecraft_ink::shapes::Shape, here: bool, t:
     if here || resp.hovered() {
         ui.painter().rect_filled(rect, 3.0, if here { t.row_selected } else { t.row_hover });
     }
-    // The shape is traced with the same code that draws it on the page, so the button
-    // cannot show one thing and the pen draw another.
     let box_ = egui::Rect::from_min_size(egui::pos2(rect.min.x + 4.0, rect.min.y + 4.0), vec2(12.0, 12.0));
-    let dabs = notecraft_ink::shapes::trace(shape, (box_.min.x, box_.min.y), (box_.max.x, box_.max.y), 1.0);
-    let points: Vec<egui::Pos2> = dabs.iter().map(|d| egui::pos2(d.x, d.y)).collect();
-    if points.len() >= 2 {
-        ui.painter().add(egui::Shape::line(points, egui::Stroke::new(1.2, if here { t.accent } else { t.text })));
-    }
+    paint_shape_glyph(ui.painter(), box_, shape, if here { t.accent } else { t.text });
     let at = egui::pos2(rect.min.x + 24.0, rect.center().y);
     let shape_label = crate::tl!(shape.label());
     ui.painter().text(at, egui::Align2::LEFT_CENTER, shape_label, egui::FontId::proportional(11.5), t.text);
@@ -5303,6 +5344,21 @@ fn shape_button(ui: &mut Ui, shape: notecraft_ink::shapes::Shape, here: bool, t:
     let enabled = ui.is_enabled();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, here, shape_label));
     resp.on_hover_text(crate::i18n::format_message_id("ui.shape_drag_on_the_page_to_draw_one", &[("shape", shape_label)]))
+}
+
+/// A shape's icon, as the Shapes group and the pencil case show it: traced in `rect` with the
+/// same code that draws it on the page, so an icon cannot show one thing and the pen draw
+/// another. Every line of it is drawn, a hidden edge dashed and an axis in its own colour.
+pub(crate) fn paint_shape_glyph(painter: &egui::Painter, rect: Rect, shape: notecraft_ink::shapes::Shape, colour: Color32) {
+    for line in notecraft_ink::shapes::strokes(shape, (rect.min.x, rect.min.y), (rect.max.x, rect.max.y), 1.0) {
+        let points: Vec<egui::Pos2> = line.dabs.iter().map(|d| egui::pos2(d.x, d.y)).collect();
+        let colour = line.colour.map_or(colour, |c| Color32::from_rgb(c.0, c.1, c.2));
+        if line.hidden {
+            painter.extend(egui::Shape::dashed_line(&points, egui::Stroke::new(1.0, colour), 2.5, 2.0));
+        } else {
+            painter.add(egui::Shape::line(points, egui::Stroke::new(1.2, colour)));
+        }
+    }
 }
 
 /// OneNote's History tab, with the same groups and controls.
@@ -5563,15 +5619,14 @@ fn draw_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             }
         }
         add_menu(ui, t, acts);
-        // The person's own case of tools, floating over the page and kept out in Full Page View. It
-        // sits under the pressure wedge, in room the column already has: the tab is already wider
-        // than most windows, and a button of its own pushed Ink Help and Ink Replay off the end.
+        // The person's own case of tools, floating over the page and kept out in Full Page View: a
+        // button of its own beside Add, lit while the case is out. A tab wider than the window
+        // scrolls and shows its arrows, so nothing past the end is lost.
         let shown = view.pencil_case;
-        sensitivity(ui, view.sensitivity, view.pressure_available, t, acts, |ui, acts| {
-            if pencil_case_slot(ui, shown, t).clicked() {
-                acts.push(Act::PencilCase(CaseEdit::Show(!shown)));
-            }
-        });
+        if big_on(ui, Icon::Pen, crate::tl_id!("ui.pencil_case_2"), crate::tl_id!("ui.pencil_case_tip"), shown, t).clicked() {
+            acts.push(Act::PencilCase(CaseEdit::Show(!shown)));
+        }
+        sensitivity(ui, view.sensitivity, view.pressure_available, t, acts);
     });
     group(ui, crate::tl_id!("ui.input_mode"), t, |ui| {
         // A mode like the pens: on until another tool (or Type) is chosen, or it is pressed again.
@@ -6189,7 +6244,7 @@ mod tests {
                 for value in [0, 50, 100] {
                     let ctx = egui::Context::default();
                     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-                        sensitivity(ui, value, available, &t, &mut Vec::new(), |_, _| {});
+                        sensitivity(ui, value, available, &t, &mut Vec::new());
                     });
                     out.textures_delta.clear();
                     let track_fill = crate::theme::mix(t.panel, t.text, 0.14);

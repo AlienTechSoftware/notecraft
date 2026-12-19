@@ -483,7 +483,7 @@ Keep the pencil case: what is in it, whether it is out, where it stands.
 
 Parameters:
 
-- items (optional): the case's contents in order, pen=<kind:#rrggbb:tenths>|eraser=<id>|command=<id>; empty for none
+- items (optional): the case's contents in order, at most 48, pen=<kind:#rrggbb:tenths[:dashed|dotted]>|shape=<id>|eraser=<id>|command=<id>; empty for none
 - shown (optional): true to put the case out, false to put it away
 - place (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh
 - auto_fold (optional): true to fold the case after a tool is chosen in it

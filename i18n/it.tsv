@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Condividi ed esporta
 @id	ui.file_about	Informazioni
 @id	ui.pencil_case	Astuccio
-@id	ui.pencil_case_tip	Tira fuori il tuo astuccio di penne, gomme e comandi. Resta sopra la pagina e rimane visibile nella visualizzazione pagina intera.
+@id	ui.pencil_case_2	Astuccio
+@id	ui.pencil_case_tip	Tira fuori il tuo astuccio di penne, forme, gomme e comandi. Fluttua sopra la pagina e resta visibile nella visualizzazione a pagina intera.
 @id	ui.add_to_pencil_case	Aggiungi all'astuccio
 @id	ui.remove_from_pencil_case	Rimuovi dall'astuccio
 @id	ui.pencil_case_item	{item} (astuccio)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Comprimi astuccio
 @id	ui.move_pencil_case	Sposta astuccio
 @id	ui.hide_pencil_case	Metti via l'astuccio
-@id	ui.pencil_case_empty	Fai clic con il pulsante destro su una penna o un comando e scegli Aggiungi all'astuccio.
+@id	ui.pencil_case_empty	Premi + per mettere penne, forme e gomme.
 @id	ui.pencil_case_options	Opzioni astuccio
 @id	ui.pencil_case_fold_after_use	Comprimi dopo aver scelto uno strumento
 @id	ui.customize_pencil_case	Personalizza astuccio...
 @id	ui.customize_pencil_case_title	Personalizza astuccio
-@id	ui.customize_pencil_case_about	Seleziona i comandi da tenere nell'astuccio. Penne e gomme si aggiungono dai rispettivi menu nella scheda Disegno.
+@id	ui.customize_pencil_case_about	Trascina gli strumenti dell'astuccio nell'ordine che preferisci, oppure fai clic con il pulsante destro su uno per toglierlo. Dalle schede qui sotto aggiungi penne di ogni tipo e colore, forme, gomme e comandi.
+@id	ui.pencil_case_add_tools	Aggiungi strumenti all'astuccio
+@id	ui.pencil_case_pens	Penne
+@id	ui.pencil_case_erasers	Gomme
+@id	ui.pencil_case_commands	Comandi
+@id	ui.pen_kind	Tipo di penna
+@id	ui.line_type	Tipo di linea
+@id	ui.line_solid	Continua
+@id	ui.line_dashed	Tratteggiata
+@id	ui.line_dotted	Punteggiata
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Forme piane
+@id	ui.solid_shapes	Solidi
+@id	ui.add_pen_to_pencil_case	Aggiungi la penna all'astuccio
+@id	ui.save_as_new_pen	Salva come nuova penna
+@id	ui.more_commands_in_customize	Altri comandi...
+@id	ui.in_the_pencil_case	Nell'astuccio
+@id	ui.double_arrow	Doppia freccia
+@id	ui.parallelogram	Parallelogramma
+@id	ui.trapezoid	Trapezio
+@id	ui.pentagon	Pentagono
+@id	ui.hexagon	Esagono
+@id	ui.octagon	Ottagono
+@id	ui.axes	Assi
+@id	ui.axes_3d	Assi 3D
+@id	ui.cube	Cubo
+@id	ui.cuboid	Parallelepipedo
+@id	ui.cylinder	Cilindro
+@id	ui.cone	Cono
+@id	ui.sphere	Sfera
+@id	ui.triangular_prism	Prisma triangolare
+@id	ui.triangular_pyramid	Piramide triangolare
+@id	ui.square_pyramid	Piramide quadrata
 @id	ribbon_custom.lasso	Selezione lazo
 @id	ribbon_custom.panning_hand	Mano per spostare
 @id	ribbon_custom.undo_stroke	Annulla tratto

@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	שיתוף וייצוא
 @id	ui.file_about	אודות
 @id	ui.pencil_case	קלמר
-@id	ui.pencil_case_tip	הוציאו קלמר משלכם עם עטים, מחקים ופקודות. הוא צף מעל הדף ונשאר גלוי בתצוגת דף מלא.
+@id	ui.pencil_case_2	קלמר
+@id	ui.pencil_case_tip	הוציאו קלמר משלכם עם עטים, צורות, מחקים ופקודות. הוא צף מעל הדף ונשאר גלוי בתצוגת עמוד מלא.
 @id	ui.add_to_pencil_case	הוספה לקלמר
 @id	ui.remove_from_pencil_case	הסרה מהקלמר
 @id	ui.pencil_case_item	{item} (קלמר)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	קיפול הקלמר
 @id	ui.move_pencil_case	הזזת הקלמר
 @id	ui.hide_pencil_case	הסתרת הקלמר
-@id	ui.pencil_case_empty	לחצו לחיצה ימנית על עט או פקודה ובחרו הוספה לקלמר.
+@id	ui.pencil_case_empty	לחצו על + כדי להכניס עטים, צורות ומחקים.
 @id	ui.pencil_case_options	אפשרויות הקלמר
 @id	ui.pencil_case_fold_after_use	קיפול לאחר בחירת כלי
 @id	ui.customize_pencil_case	התאמה אישית של הקלמר...
 @id	ui.customize_pencil_case_title	התאמה אישית של הקלמר
-@id	ui.customize_pencil_case_about	סמנו את הפקודות שיישמרו בקלמר. עטים ומחקים מתווספים מהתפריטים שלהם בכרטיסייה ציור.
+@id	ui.customize_pencil_case_about	גררו את הכלים שבקלמר לסדר הרצוי, או לחצו לחיצה ימנית על כלי כדי להוציא אותו. הוסיפו עטים מכל סוג וצבע, צורות, מחקים ופקודות מהכרטיסיות שלמטה.
+@id	ui.pencil_case_add_tools	הוספת כלים לקלמר
+@id	ui.pencil_case_pens	עטים
+@id	ui.pencil_case_erasers	מחקים
+@id	ui.pencil_case_commands	פקודות
+@id	ui.pen_kind	סוג עט
+@id	ui.line_type	סוג קו
+@id	ui.line_solid	רציף
+@id	ui.line_dashed	מקווקו
+@id	ui.line_dotted	מנוקד
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} מ״מ
+@id	ui.flat_shapes	צורות שטוחות
+@id	ui.solid_shapes	גופים
+@id	ui.add_pen_to_pencil_case	הוספת העט לקלמר
+@id	ui.save_as_new_pen	שמירה כעט חדש
+@id	ui.more_commands_in_customize	פקודות נוספות...
+@id	ui.in_the_pencil_case	בקלמר
+@id	ui.double_arrow	חץ כפול
+@id	ui.parallelogram	מקבילית
+@id	ui.trapezoid	טרפז
+@id	ui.pentagon	מחומש
+@id	ui.hexagon	משושה
+@id	ui.octagon	מתומן
+@id	ui.axes	צירים
+@id	ui.axes_3d	צירים בתלת־ממד
+@id	ui.cube	קובייה
+@id	ui.cuboid	תיבה
+@id	ui.cylinder	גליל
+@id	ui.cone	חרוט
+@id	ui.sphere	כדור
+@id	ui.triangular_prism	מנסרה משולשת
+@id	ui.triangular_pyramid	פירמידה משולשת
+@id	ui.square_pyramid	פירמידה מרובעת
 @id	ribbon_custom.lasso	בחירת לאסו
 @id	ribbon_custom.panning_hand	יד הזזה
 @id	ribbon_custom.undo_stroke	ביטול משיכה

@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Dela och exportera
 @id	ui.file_about	Om
 @id	ui.pencil_case	Pennskrin
-@id	ui.pencil_case_tip	Ta fram ditt eget pennskrin med pennor, suddgummin och kommandon. Det svävar över sidan och syns även i helsidesvyn.
+@id	ui.pencil_case_2	Pennskrin
+@id	ui.pencil_case_tip	Ta fram ditt eget pennskrin med pennor, former, suddgummin och kommandon. Det svävar över sidan och syns även i helsidesvyn.
 @id	ui.add_to_pencil_case	Lägg till i pennskrinet
 @id	ui.remove_from_pencil_case	Ta bort från pennskrinet
 @id	ui.pencil_case_item	{item} (pennskrin)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Fäll ihop pennskrinet
 @id	ui.move_pencil_case	Flytta pennskrinet
 @id	ui.hide_pencil_case	Lägg undan pennskrinet
-@id	ui.pencil_case_empty	Högerklicka på en penna eller ett kommando och välj Lägg till i pennskrinet.
+@id	ui.pencil_case_empty	Tryck på + för att lägga i pennor, former och suddgummin.
 @id	ui.pencil_case_options	Alternativ för pennskrin
 @id	ui.pencil_case_fold_after_use	Fäll ihop efter att ett verktyg valts
 @id	ui.customize_pencil_case	Anpassa pennskrinet...
 @id	ui.customize_pencil_case_title	Anpassa pennskrinet
-@id	ui.customize_pencil_case_about	Markera de kommandon som ska finnas i pennskrinet. Pennor och suddgummin läggs till från sina egna menyer på fliken Rita.
+@id	ui.customize_pencil_case_about	Dra verktygen i pennskrinet till den ordning du vill ha, eller högerklicka på ett för att ta ut det. Lägg i pennor av alla slag och färger, former, suddgummin och kommandon från flikarna nedan.
+@id	ui.pencil_case_add_tools	Lägg till verktyg i pennskrinet
+@id	ui.pencil_case_pens	Pennor
+@id	ui.pencil_case_erasers	Suddgummin
+@id	ui.pencil_case_commands	Kommandon
+@id	ui.pen_kind	Typ av penna
+@id	ui.line_type	Linjetyp
+@id	ui.line_solid	Heldragen
+@id	ui.line_dashed	Streckad
+@id	ui.line_dotted	Prickad
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Platta former
+@id	ui.solid_shapes	Kroppar
+@id	ui.add_pen_to_pencil_case	Lägg till pennan i pennskrinet
+@id	ui.save_as_new_pen	Spara som ny penna
+@id	ui.more_commands_in_customize	Fler kommandon...
+@id	ui.in_the_pencil_case	I pennskrinet
+@id	ui.double_arrow	Dubbelpil
+@id	ui.parallelogram	Parallellogram
+@id	ui.trapezoid	Parallelltrapets
+@id	ui.pentagon	Femhörning
+@id	ui.hexagon	Sexhörning
+@id	ui.octagon	Åttahörning
+@id	ui.axes	Axlar
+@id	ui.axes_3d	3D-axlar
+@id	ui.cube	Kub
+@id	ui.cuboid	Rätblock
+@id	ui.cylinder	Cylinder
+@id	ui.cone	Kon
+@id	ui.sphere	Klot
+@id	ui.triangular_prism	Tresidigt prisma
+@id	ui.triangular_pyramid	Tresidig pyramid
+@id	ui.square_pyramid	Fyrsidig pyramid
 @id	ribbon_custom.lasso	Lassomarkering
 @id	ribbon_custom.panning_hand	Panoreringshand
 @id	ribbon_custom.undo_stroke	Ångra drag

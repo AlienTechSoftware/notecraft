@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
 @id	ui.pencil_case	Пенал
-@id	ui.pencil_case_tip	Дістаньте свій пенал із ручками, гумками та командами. Він плаває над сторінкою і лишається видимим у режимі перегляду на всю сторінку.
+@id	ui.pencil_case_2	Пенал
+@id	ui.pencil_case_tip	Викладіть власний пенал із ручками, фігурами, гумками й командами. Він плаває над сторінкою й лишається видимим у повносторінковому режимі.
 @id	ui.add_to_pencil_case	Додати до пенала
 @id	ui.remove_from_pencil_case	Вилучити з пенала
 @id	ui.pencil_case_item	{item} (пенал)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Згорнути пенал
 @id	ui.move_pencil_case	Перемістити пенал
 @id	ui.hide_pencil_case	Сховати пенал
-@id	ui.pencil_case_empty	Клацніть правою кнопкою ручку або команду й виберіть «Додати до пенала».
+@id	ui.pencil_case_empty	Натисніть +, щоб покласти ручки, фігури й гумки.
 @id	ui.pencil_case_options	Параметри пенала
 @id	ui.pencil_case_fold_after_use	Згортати після вибору інструмента
 @id	ui.customize_pencil_case	Налаштувати пенал...
 @id	ui.customize_pencil_case_title	Налаштування пенала
-@id	ui.customize_pencil_case_about	Позначте команди, які треба тримати в пеналі. Ручки й гумки додаються з їхніх власних меню на вкладці «Малювання».
+@id	ui.customize_pencil_case_about	Перетягніть інструменти в пеналі в потрібному порядку або клацніть один правою кнопкою, щоб вийняти його. На вкладках нижче можна додати ручки будь-якого виду й кольору, фігури, гумки та команди.
+@id	ui.pencil_case_add_tools	Додати інструменти до пенала
+@id	ui.pencil_case_pens	Ручки
+@id	ui.pencil_case_erasers	Гумки
+@id	ui.pencil_case_commands	Команди
+@id	ui.pen_kind	Вид ручки
+@id	ui.line_type	Тип лінії
+@id	ui.line_solid	Суцільна
+@id	ui.line_dashed	Штрихова
+@id	ui.line_dotted	Пунктирна
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} мм
+@id	ui.flat_shapes	Плоскі фігури
+@id	ui.solid_shapes	Об'ємні фігури
+@id	ui.add_pen_to_pencil_case	Додати ручку до пенала
+@id	ui.save_as_new_pen	Зберегти як нову ручку
+@id	ui.more_commands_in_customize	Інші команди...
+@id	ui.in_the_pencil_case	У пеналі
+@id	ui.double_arrow	Подвійна стрілка
+@id	ui.parallelogram	Паралелограм
+@id	ui.trapezoid	Трапеція
+@id	ui.pentagon	П'ятикутник
+@id	ui.hexagon	Шестикутник
+@id	ui.octagon	Восьмикутник
+@id	ui.axes	Осі
+@id	ui.axes_3d	Осі 3D
+@id	ui.cube	Куб
+@id	ui.cuboid	Прямокутний паралелепіпед
+@id	ui.cylinder	Циліндр
+@id	ui.cone	Конус
+@id	ui.sphere	Куля
+@id	ui.triangular_prism	Трикутна призма
+@id	ui.triangular_pyramid	Трикутна піраміда
+@id	ui.square_pyramid	Чотирикутна піраміда
 @id	ribbon_custom.lasso	Виділення ласо
 @id	ribbon_custom.panning_hand	Рука для переміщення
 @id	ribbon_custom.undo_stroke	Скасувати штрих

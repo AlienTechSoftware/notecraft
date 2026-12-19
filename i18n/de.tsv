@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Freigeben und Exportieren
 @id	ui.file_about	Info
 @id	ui.pencil_case	Federmäppchen
-@id	ui.pencil_case_tip	Legen Sie Ihr eigenes Federmäppchen mit Stiften, Radierern und Befehlen bereit. Es schwebt über der Seite und bleibt in der Ganzseitenansicht sichtbar.
+@id	ui.pencil_case_2	Federmäppchen
+@id	ui.pencil_case_tip	Legen Sie Ihr eigenes Federmäppchen mit Stiften, Formen, Radierern und Befehlen bereit. Es schwebt über der Seite und bleibt in der Ganzseitenansicht sichtbar.
 @id	ui.add_to_pencil_case	Zum Federmäppchen hinzufügen
 @id	ui.remove_from_pencil_case	Aus dem Federmäppchen entfernen
 @id	ui.pencil_case_item	{item} (Federmäppchen)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Federmäppchen einklappen
 @id	ui.move_pencil_case	Federmäppchen verschieben
 @id	ui.hide_pencil_case	Federmäppchen wegräumen
-@id	ui.pencil_case_empty	Klicken Sie mit der rechten Maustaste auf einen Stift oder Befehl und wählen Sie Zum Federmäppchen hinzufügen.
+@id	ui.pencil_case_empty	Drücken Sie +, um Stifte, Formen und Radierer hineinzulegen.
 @id	ui.pencil_case_options	Federmäppchen-Optionen
 @id	ui.pencil_case_fold_after_use	Nach Auswahl eines Werkzeugs einklappen
 @id	ui.customize_pencil_case	Federmäppchen anpassen...
 @id	ui.customize_pencil_case_title	Federmäppchen anpassen
-@id	ui.customize_pencil_case_about	Markieren Sie die Befehle, die im Federmäppchen bleiben sollen. Stifte und Radierer kommen über ihre eigenen Menüs auf der Registerkarte Zeichnen hinein.
+@id	ui.customize_pencil_case_about	Ziehen Sie die Werkzeuge im Federmäppchen in die gewünschte Reihenfolge, oder klicken Sie mit der rechten Maustaste auf eines, um es herauszunehmen. Über die Registerkarten unten kommen Stifte jeder Art und Farbe, Formen, Radierer und Befehle hinein.
+@id	ui.pencil_case_add_tools	Werkzeuge zum Federmäppchen hinzufügen
+@id	ui.pencil_case_pens	Stifte
+@id	ui.pencil_case_erasers	Radierer
+@id	ui.pencil_case_commands	Befehle
+@id	ui.pen_kind	Stiftart
+@id	ui.line_type	Linienart
+@id	ui.line_solid	Durchgezogen
+@id	ui.line_dashed	Gestrichelt
+@id	ui.line_dotted	Gepunktet
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Flächen
+@id	ui.solid_shapes	Körper
+@id	ui.add_pen_to_pencil_case	Stift zum Federmäppchen hinzufügen
+@id	ui.save_as_new_pen	Als neuen Stift speichern
+@id	ui.more_commands_in_customize	Weitere Befehle...
+@id	ui.in_the_pencil_case	Im Federmäppchen
+@id	ui.double_arrow	Doppelpfeil
+@id	ui.parallelogram	Parallelogramm
+@id	ui.trapezoid	Trapez
+@id	ui.pentagon	Fünfeck
+@id	ui.hexagon	Sechseck
+@id	ui.octagon	Achteck
+@id	ui.axes	Achsen
+@id	ui.axes_3d	3D-Achsen
+@id	ui.cube	Würfel
+@id	ui.cuboid	Quader
+@id	ui.cylinder	Zylinder
+@id	ui.cone	Kegel
+@id	ui.sphere	Kugel
+@id	ui.triangular_prism	Dreiecksprisma
+@id	ui.triangular_pyramid	Dreieckspyramide
+@id	ui.square_pyramid	Quadratische Pyramide
 @id	ribbon_custom.lasso	Lasso-Auswahl
 @id	ribbon_custom.panning_hand	Hand zum Verschieben
 @id	ribbon_custom.undo_stroke	Strich rückgängig

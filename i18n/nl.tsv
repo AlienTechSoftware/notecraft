@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Delen en exporteren
 @id	ui.file_about	Over
 @id	ui.pencil_case	Etui
-@id	ui.pencil_case_tip	Zet je eigen etui met pennen, gummen en opdrachten klaar. Het zweeft boven de pagina en blijft zichtbaar in Volledige paginaweergave.
+@id	ui.pencil_case_2	Etui
+@id	ui.pencil_case_tip	Zet uw eigen etui met pennen, vormen, gummen en opdrachten klaar. Het zweeft boven de pagina en blijft zichtbaar in de weergave Volledige pagina.
 @id	ui.add_to_pencil_case	Toevoegen aan etui
 @id	ui.remove_from_pencil_case	Verwijderen uit etui
 @id	ui.pencil_case_item	{item} (etui)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Etui inklappen
 @id	ui.move_pencil_case	Etui verplaatsen
 @id	ui.hide_pencil_case	Etui opbergen
-@id	ui.pencil_case_empty	Klik met de rechtermuisknop op een pen of opdracht en kies Toevoegen aan etui.
+@id	ui.pencil_case_empty	Druk op + om pennen, vormen en gummen toe te voegen.
 @id	ui.pencil_case_options	Opties voor etui
 @id	ui.pencil_case_fold_after_use	Inklappen na het kiezen van een hulpmiddel
 @id	ui.customize_pencil_case	Etui aanpassen...
 @id	ui.customize_pencil_case_title	Etui aanpassen
-@id	ui.customize_pencil_case_about	Vink de opdrachten aan die in het etui moeten. Pennen en gummen voeg je toe via hun eigen menu's op het tabblad Tekenen.
+@id	ui.customize_pencil_case_about	Sleep de hulpmiddelen in het etui in de gewenste volgorde, of klik met de rechtermuisknop op een ervan om het eruit te halen. Voeg via de tabbladen hieronder pennen van elk soort en elke kleur, vormen, gummen en opdrachten toe.
+@id	ui.pencil_case_add_tools	Hulpmiddelen toevoegen aan etui
+@id	ui.pencil_case_pens	Pennen
+@id	ui.pencil_case_erasers	Gummen
+@id	ui.pencil_case_commands	Opdrachten
+@id	ui.pen_kind	Soort pen
+@id	ui.line_type	Lijntype
+@id	ui.line_solid	Doorgetrokken
+@id	ui.line_dashed	Gestreept
+@id	ui.line_dotted	Gestippeld
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Vlakke vormen
+@id	ui.solid_shapes	Ruimtelijke vormen
+@id	ui.add_pen_to_pencil_case	Pen toevoegen aan etui
+@id	ui.save_as_new_pen	Opslaan als nieuwe pen
+@id	ui.more_commands_in_customize	Meer opdrachten...
+@id	ui.in_the_pencil_case	In het etui
+@id	ui.double_arrow	Dubbele pijl
+@id	ui.parallelogram	Parallellogram
+@id	ui.trapezoid	Trapezium
+@id	ui.pentagon	Vijfhoek
+@id	ui.hexagon	Zeshoek
+@id	ui.octagon	Achthoek
+@id	ui.axes	Assen
+@id	ui.axes_3d	3D-assen
+@id	ui.cube	Kubus
+@id	ui.cuboid	Balk
+@id	ui.cylinder	Cilinder
+@id	ui.cone	Kegel
+@id	ui.sphere	Bol
+@id	ui.triangular_prism	Driezijdig prisma
+@id	ui.triangular_pyramid	Driezijdige piramide
+@id	ui.square_pyramid	Vierzijdige piramide
 @id	ribbon_custom.lasso	Lassoselectie
 @id	ribbon_custom.panning_hand	Pannen met hand
 @id	ribbon_custom.undo_stroke	Streek ongedaan maken

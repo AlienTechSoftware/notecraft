@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Compartilhar e exportar
 @id	ui.file_about	Sobre
 @id	ui.pencil_case	Estojo
-@id	ui.pencil_case_tip	Abra seu próprio estojo de canetas, borrachas e comandos. Ele flutua sobre a página e continua visível na Exibição de página inteira.
+@id	ui.pencil_case_2	Estojo
+@id	ui.pencil_case_tip	Coloque para fora seu próprio estojo de canetas, formas, borrachas e comandos. Ele flutua sobre a página e continua visível no modo de página inteira.
 @id	ui.add_to_pencil_case	Adicionar ao estojo
 @id	ui.remove_from_pencil_case	Remover do estojo
 @id	ui.pencil_case_item	{item} (estojo)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Recolher estojo
 @id	ui.move_pencil_case	Mover estojo
 @id	ui.hide_pencil_case	Guardar estojo
-@id	ui.pencil_case_empty	Clique com o botão direito em uma caneta ou comando e escolha Adicionar ao estojo.
+@id	ui.pencil_case_empty	Pressione + para colocar canetas, formas e borrachas.
 @id	ui.pencil_case_options	Opções do estojo
 @id	ui.pencil_case_fold_after_use	Recolher após escolher uma ferramenta
 @id	ui.customize_pencil_case	Personalizar estojo...
 @id	ui.customize_pencil_case_title	Personalizar estojo
-@id	ui.customize_pencil_case_about	Marque os comandos que devem ficar no estojo. Canetas e borrachas entram pelos próprios menus na guia Desenhar.
+@id	ui.customize_pencil_case_about	Arraste as ferramentas do estojo para a ordem que quiser ou clique com o botão direito em uma para tirá-la. Coloque canetas de qualquer tipo e cor, formas, borrachas e comandos pelas guias abaixo.
+@id	ui.pencil_case_add_tools	Adicionar ferramentas ao estojo
+@id	ui.pencil_case_pens	Canetas
+@id	ui.pencil_case_erasers	Borrachas
+@id	ui.pencil_case_commands	Comandos
+@id	ui.pen_kind	Tipo de caneta
+@id	ui.line_type	Tipo de linha
+@id	ui.line_solid	Sólida
+@id	ui.line_dashed	Tracejada
+@id	ui.line_dotted	Pontilhada
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Formas planas
+@id	ui.solid_shapes	Sólidos
+@id	ui.add_pen_to_pencil_case	Adicionar caneta ao estojo
+@id	ui.save_as_new_pen	Salvar como nova caneta
+@id	ui.more_commands_in_customize	Mais comandos...
+@id	ui.in_the_pencil_case	No estojo
+@id	ui.double_arrow	Seta dupla
+@id	ui.parallelogram	Paralelogramo
+@id	ui.trapezoid	Trapézio
+@id	ui.pentagon	Pentágono
+@id	ui.hexagon	Hexágono
+@id	ui.octagon	Octógono
+@id	ui.axes	Eixos
+@id	ui.axes_3d	Eixos 3D
+@id	ui.cube	Cubo
+@id	ui.cuboid	Paralelepípedo
+@id	ui.cylinder	Cilindro
+@id	ui.cone	Cone
+@id	ui.sphere	Esfera
+@id	ui.triangular_prism	Prisma triangular
+@id	ui.triangular_pyramid	Pirâmide triangular
+@id	ui.square_pyramid	Pirâmide quadrangular
 @id	ribbon_custom.lasso	Seleção com laço
 @id	ribbon_custom.panning_hand	Mão de movimento
 @id	ribbon_custom.undo_stroke	Desfazer traço

@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	साझा करें और निर्यात करें
 @id	ui.file_about	परिचय
 @id	ui.pencil_case	पेंसिल बॉक्स
-@id	ui.pencil_case_tip	पेन, इरेज़र और कमांड वाला अपना पेंसिल बॉक्स निकालें। यह पेज के ऊपर तैरता है और पूर्ण पृष्ठ दृश्य में भी दिखता रहता है।
+@id	ui.pencil_case_2	पेंसिल\nबॉक्स
+@id	ui.pencil_case_tip	पेन, आकृतियों, इरेज़र और कमांड का अपना पेंसिल बॉक्स निकालें। यह पेज के ऊपर तैरता है और पूर्ण पेज दृश्य में भी दिखता रहता है।
 @id	ui.add_to_pencil_case	पेंसिल बॉक्स में जोड़ें
 @id	ui.remove_from_pencil_case	पेंसिल बॉक्स से हटाएँ
 @id	ui.pencil_case_item	{item} (पेंसिल बॉक्स)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	पेंसिल बॉक्स समेटें
 @id	ui.move_pencil_case	पेंसिल बॉक्स खिसकाएँ
 @id	ui.hide_pencil_case	पेंसिल बॉक्स छिपाएँ
-@id	ui.pencil_case_empty	किसी पेन या कमांड पर राइट-क्लिक करें और पेंसिल बॉक्स में जोड़ें चुनें।
+@id	ui.pencil_case_empty	पेन, आकृतियाँ और इरेज़र डालने के लिए + दबाएँ।
 @id	ui.pencil_case_options	पेंसिल बॉक्स विकल्प
 @id	ui.pencil_case_fold_after_use	टूल चुनने के बाद समेटें
 @id	ui.customize_pencil_case	पेंसिल बॉक्स अनुकूलित करें...
 @id	ui.customize_pencil_case_title	पेंसिल बॉक्स अनुकूलित करें
-@id	ui.customize_pencil_case_about	पेंसिल बॉक्स में रखने वाले कमांड चुनें। पेन और इरेज़र ड्रॉ टैब पर उनके अपने मेनू से जोड़े जाते हैं।
+@id	ui.customize_pencil_case_about	पेंसिल बॉक्स के टूल को मनचाहे क्रम में खींचें, या किसी को निकालने के लिए उस पर राइट-क्लिक करें। नीचे के टैब से किसी भी प्रकार और रंग के पेन, आकृतियाँ, इरेज़र और कमांड जोड़ें।
+@id	ui.pencil_case_add_tools	पेंसिल बॉक्स में टूल जोड़ें
+@id	ui.pencil_case_pens	पेन
+@id	ui.pencil_case_erasers	इरेज़र
+@id	ui.pencil_case_commands	कमांड
+@id	ui.pen_kind	पेन का प्रकार
+@id	ui.line_type	रेखा का प्रकार
+@id	ui.line_solid	ठोस
+@id	ui.line_dashed	डैश वाली
+@id	ui.line_dotted	बिंदीदार
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} मिमी
+@id	ui.flat_shapes	समतल आकृतियाँ
+@id	ui.solid_shapes	ठोस आकृतियाँ
+@id	ui.add_pen_to_pencil_case	पेन को पेंसिल बॉक्स में जोड़ें
+@id	ui.save_as_new_pen	नए पेन के रूप में सहेजें
+@id	ui.more_commands_in_customize	और कमांड...
+@id	ui.in_the_pencil_case	पेंसिल बॉक्स में
+@id	ui.double_arrow	दोहरा तीर
+@id	ui.parallelogram	समांतर चतुर्भुज
+@id	ui.trapezoid	समलंब
+@id	ui.pentagon	पंचभुज
+@id	ui.hexagon	षट्भुज
+@id	ui.octagon	अष्टभुज
+@id	ui.axes	अक्ष
+@id	ui.axes_3d	3D अक्ष
+@id	ui.cube	घन
+@id	ui.cuboid	घनाभ
+@id	ui.cylinder	बेलन
+@id	ui.cone	शंकु
+@id	ui.sphere	गोला
+@id	ui.triangular_prism	त्रिकोणीय प्रिज्म
+@id	ui.triangular_pyramid	त्रिकोणीय पिरामिड
+@id	ui.square_pyramid	वर्गाकार पिरामिड
 @id	ribbon_custom.lasso	लैसो चयन
 @id	ribbon_custom.panning_hand	पैनिंग हैंड
 @id	ribbon_custom.undo_stroke	स्ट्रोक पूर्ववत करें
