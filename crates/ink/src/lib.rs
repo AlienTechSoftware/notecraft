@@ -136,6 +136,42 @@ impl Tool {
     }
 }
 
+/// How a stroke's line is drawn: whole, in dashes, or in dots. It is how the ink is shown, not
+/// ink of its own: the readings stay one unbroken stroke, so it can be rubbed out, picked and
+/// restyled like any other, and the gaps still count as the stroke.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LineType {
+    #[default]
+    Solid,
+    Dashed,
+    Dotted,
+}
+
+impl LineType {
+    /// Every line type, in the order the pen editor offers them.
+    pub const ALL: [LineType; 3] = [LineType::Solid, LineType::Dashed, LineType::Dotted];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            LineType::Solid => "solid",
+            LineType::Dashed => "dashed",
+            LineType::Dotted => "dotted",
+        }
+    }
+
+    pub fn parse(id: &str) -> Option<LineType> {
+        LineType::ALL.into_iter().find(|t| t.id() == id.trim())
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            LineType::Solid => "Solid",
+            LineType::Dashed => "Dashed",
+            LineType::Dotted => "Dotted",
+        }
+    }
+}
+
 /// A colour as it is written in a file: red, green, blue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Rgb(pub u8, pub u8, pub u8);
@@ -184,11 +220,13 @@ pub struct Stroke {
     /// The group the stroke is in (#738), shared with the strokes and boxes picked up and moved
     /// with it; 0 is none.
     pub group: u32,
+    /// Whole, dashed or dotted ([`shape::outlines`]).
+    pub line: LineType,
 }
 
 impl Default for Stroke {
     fn default() -> Self {
-        Self { tool: Tool::Pen, colour: Rgb::BLACK, width: 3.0, gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new(), group: 0 }
+        Self::new(Tool::Pen, Rgb::BLACK, 3.0)
     }
 }
 
@@ -210,7 +248,17 @@ pub const MAX_STROKES: usize = 20_000;
 
 impl Stroke {
     pub fn new(tool: Tool, colour: Rgb, width: f32) -> Self {
-        Self { tool, colour, width: Self::sane_width(width), gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new(), group: 0 }
+        Self {
+            tool,
+            colour,
+            width: Self::sane_width(width),
+            gain: 1.0,
+            fountain_flipped: false,
+            brush_trim: [0.0; 2],
+            dabs: Vec::new(),
+            group: 0,
+            line: LineType::Solid,
+        }
     }
 
     /// The same, drawn with a pen set to answer pressure more or less readily.
@@ -603,6 +651,27 @@ mod tests {
         assert!(!hit(&drawing, 8.0, 23.0), "cutting the middle added ink near the original tip");
         assert!(hit(&drawing, 100.0, 22.0));
         assert!(!hit(&drawing, 50.0, 20.0));
+    }
+
+    /// A line type is how a stroke is drawn, not ink of its own: the point eraser leaves pieces
+    /// drawn as the stroke was, and a stroke's gaps still count as the stroke when it is picked.
+    #[test]
+    fn a_dashed_stroke_cut_in_two_stays_dashed_and_its_gaps_still_pick_it() {
+        let mut drawing = Drawing::new(200.0, 100.0);
+        let mut stroke = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        stroke.line = LineType::Dashed;
+        stroke.dabs = vec![Dab::new(0.0, 20.0, 1.0), Dab::new(160.0, 20.0, 1.0)];
+        // Dashes of 6 with gaps of 4: 7 is in the first gap.
+        assert!(shape::touches(&stroke, 7.0, 20.0, 0.0), "a gap is still the stroke");
+        drawing.add(stroke);
+        assert!(drawing.erase_points_at(80.0, 20.0, 5.0));
+        assert_eq!(drawing.strokes.len(), 2);
+        assert!(drawing.strokes.iter().all(|s| s.line == LineType::Dashed), "both pieces are dashed");
+        assert_eq!(Stroke::default().line, LineType::Solid, "a stroke is solid unless it says otherwise");
+        for line in LineType::ALL {
+            assert_eq!(LineType::parse(line.id()), Some(line));
+        }
+        assert_eq!(LineType::parse("wavy"), None);
     }
 
     #[test]

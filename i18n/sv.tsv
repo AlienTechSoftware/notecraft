@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Dela och exportera
 @id	ui.file_about	Om
 @id	ui.pencil_case	Pennskrin
+@id	ui.pencil_case_2	Pennskrin
 @id	ui.pencil_case_tip	Ta fram ditt eget pennskrin med pennor, former, suddgummin och kommandon. Det svävar över sidan och syns även i helsidesvyn.
 @id	ui.add_to_pencil_case	Lägg till i pennskrinet
 @id	ui.remove_from_pencil_case	Ta bort från pennskrinet
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Suddgummin
 @id	ui.pencil_case_commands	Kommandon
 @id	ui.pen_kind	Typ av penna
+@id	ui.line_type	Linjetyp
+@id	ui.line_solid	Heldragen
+@id	ui.line_dashed	Streckad
+@id	ui.line_dotted	Prickad
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Platta former
 @id	ui.solid_shapes	Kroppar

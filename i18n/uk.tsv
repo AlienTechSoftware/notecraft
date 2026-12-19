@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
 @id	ui.pencil_case	Пенал
+@id	ui.pencil_case_2	Пенал
 @id	ui.pencil_case_tip	Викладіть власний пенал із ручками, фігурами, гумками й командами. Він плаває над сторінкою й лишається видимим у повносторінковому режимі.
 @id	ui.add_to_pencil_case	Додати до пенала
 @id	ui.remove_from_pencil_case	Вилучити з пенала
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Гумки
 @id	ui.pencil_case_commands	Команди
 @id	ui.pen_kind	Вид ручки
+@id	ui.line_type	Тип лінії
+@id	ui.line_solid	Суцільна
+@id	ui.line_dashed	Штрихова
+@id	ui.line_dotted	Пунктирна
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} мм
 @id	ui.flat_shapes	Плоскі фігури
 @id	ui.solid_shapes	Об'ємні фігури

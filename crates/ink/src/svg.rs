@@ -11,12 +11,15 @@
 //! part of it later, or change its weight, or redraw it at another size. [`Flavour::Plain`]
 //! leaves them out, for a drawing that is going somewhere else.
 //!
+//! A dashed or dotted stroke (`nc:line`) is written as its dashes or dots, one closed subpath
+//! each, so other programs draw it as NoteCraft does; its readings stay one unbroken line.
+//!
 //! Reading is deliberately small and forgiving: it looks for `<path>` elements and reads
 //! the attributes it put there. A file it cannot make sense of gives an error, never a
 //! panic, and a file with some good strokes and some bad gives the good ones.
 
 use crate::thin;
-use crate::{Dab, Drawing, MAX_STROKES, Rgb, Stroke, Tool, shape};
+use crate::{Dab, Drawing, LineType, MAX_STROKES, Rgb, Stroke, Tool, shape};
 
 /// Our namespace for the readings kept beside the drawn outline.
 pub const NS: &str = "https://notecraft.org/ns/ink";
@@ -103,19 +106,24 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
     ));
     out.push_str("  <title>Ink</title>\n");
     for stroke in &drawing.strokes {
-        let ring = lean(shape::outline(stroke));
-        if ring.is_empty() {
+        // One closed subpath for a solid line, one for each dash or dot of another.
+        let mut d = String::new();
+        for ring in shape::outlines(stroke).into_iter().map(lean).filter(|r| !r.is_empty()) {
+            if !d.is_empty() {
+                d.push(' ');
+            }
+            for (i, (x, y)) in ring.iter().enumerate() {
+                d.push_str(if i == 0 { "M" } else { "L" });
+                d.push_str(&num(*x));
+                d.push(' ');
+                d.push_str(&num(*y));
+                d.push(' ');
+            }
+            d.push('Z');
+        }
+        if d.is_empty() {
             continue;
         }
-        let mut d = String::with_capacity(ring.len() * 12);
-        for (i, (x, y)) in ring.iter().enumerate() {
-            d.push_str(if i == 0 { "M" } else { "L" });
-            d.push_str(&num(*x));
-            d.push(' ');
-            d.push_str(&num(*y));
-            d.push(' ');
-        }
-        d.push('Z');
         out.push_str("  <path");
         if flavour == Flavour::Editable {
             out.push_str(&format!(" nc:tool=\"{}\" nc:width=\"{}\"", stroke.tool.id(), num(stroke.width)));
@@ -131,6 +139,9 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
             }
             if stroke.group != 0 {
                 out.push_str(&format!(" nc:group=\"{}\"", stroke.group));
+            }
+            if stroke.line != LineType::Solid {
+                out.push_str(&format!(" nc:line=\"{}\"", stroke.line.id()));
             }
             out.push_str(&format!(" nc:dabs=\"{}\"", dabs_text(&stroke.dabs)));
         }
@@ -222,6 +233,8 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
                 .unwrap_or_default(),
             dabs: dabs_from(&dabs),
             group: attr(tag, "nc:group").and_then(|v| v.trim().parse().ok()).unwrap_or(0),
+            // A line type a later build added is drawn solid here rather than lost.
+            line: attr(tag, "nc:line").and_then(|v| LineType::parse(&v)).unwrap_or_default(),
         }
         .sane();
         if stroke.is_empty() {
@@ -469,6 +482,34 @@ mod tests {
         let (back, _) = read(&text).expect("read");
         assert_eq!(back.strokes.iter().map(|s| s.group).collect::<Vec<_>>(), vec![4, 0]);
         assert!(!write(&drawing, Flavour::Plain).contains("group"), "the plain copy is only a picture");
+    }
+
+    /// A dashed or dotted stroke is written as the dashes any program draws, one subpath each,
+    /// and keeps its unbroken readings and its line type for NoteCraft. A solid stroke writes
+    /// the line it always did, and the plain copy says nothing of line types.
+    #[test]
+    fn a_stroke_keeps_its_line_type_and_is_drawn_dashed_everywhere() {
+        let mut drawing = sample();
+        drawing.strokes[0].line = LineType::Dashed;
+        drawing.strokes[1].line = LineType::Dotted;
+        let text = write(&drawing, Flavour::Editable);
+        assert_eq!(text.matches("nc:line=\"dashed\"").count(), 1, "{text}");
+        assert_eq!(text.matches("nc:line=\"dotted\"").count(), 1, "{text}");
+        let paths: Vec<String> = tags(&text, "<path").filter_map(|t| attr(t, "d")).collect();
+        assert!(paths.iter().all(|d| d.matches('M').count() > 2), "each dash and dot is its own subpath");
+        let (back, flat) = read(&text).expect("read");
+        assert_eq!(flat, 0);
+        assert_eq!(back.strokes, drawing.strokes, "the readings come back unbroken, with their line types");
+        assert_eq!(write(&back, Flavour::Editable), text);
+
+        assert!(!write(&sample(), Flavour::Editable).contains("nc:line"), "a solid stroke says nothing");
+        let plain = write(&drawing, Flavour::Plain);
+        assert!(!plain.contains("nc:"), "the plain copy is only a picture");
+        assert!(plain.matches('M').count() > 4, "but its dashes are drawn");
+
+        let odd = text.replacen("nc:line=\"dashed\"", "nc:line=\"wavy\"", 1);
+        let (back, _) = read(&odd).expect("read");
+        assert_eq!(back.strokes[0].line, LineType::Solid, "a line type this build does not know is drawn solid");
     }
 
     #[test]

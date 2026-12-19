@@ -11142,6 +11142,7 @@ impl NoteCraftApp {
             auto_shapes: self.auto_shapes,
             eraser: self.eraser,
             scratch_out: self.scratch_out,
+            line: nib.line,
         }
     }
 
@@ -11242,7 +11243,7 @@ impl NoteCraftApp {
         });
     }
 
-    /// Gives the ink picked up the chosen pen's kind, colour and thickness (issue #664), and writes
+    /// Gives the ink picked up the chosen pen's kind, colour, thickness (issue #664) and line type, and writes
     /// the drawing.
     fn restyle_held_ink(&mut self) {
         if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.locked) || self.show_source || self.page_conflict {
@@ -11251,7 +11252,7 @@ impl NoteCraftApp {
         self.take_ink_save(true);
         let nib = self.nib_in_hand();
         let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0) else { return };
-        if !pad.restyle_held(nib.tool, nib.colour, nib.width()) {
+        if !pad.restyle_held(nib.tool, nib.colour, nib.width(), nib.line) {
             return;
         }
         match pad.save() {
@@ -12846,7 +12847,7 @@ impl NoteCraftApp {
         if let Some((i, colour)) = crate::inkpad::take_eyedropped(ctx)
             && let Some(nib) = self.rack.get(i).copied()
         {
-            self.edit_rack(ribbon::RackEdit::Set(i, notecraft_ink::rack::Nib::new(nib.tool, colour, nib.tenths)));
+            self.edit_rack(ribbon::RackEdit::Set(i, notecraft_ink::rack::Nib { colour, ..nib }));
             self.pointer = ribbon::Pointer::Draw;
             self.pen_picked_by_pen = false;
             self.say(crate::i18n::format_message_id("ui.the_pen_takes_colour", &[("colour", &colour.hex())]));

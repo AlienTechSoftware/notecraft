@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Share and Export
 @id	ui.file_about	About
 @id	ui.pencil_case	Pencil Case
+@id	ui.pencil_case_2	Pencil\nCase
 @id	ui.pencil_case_tip	Put out your own case of pens, shapes, erasers and commands. It floats over the page and stays out in Full Page View.
 @id	ui.add_to_pencil_case	Add to Pencil Case
 @id	ui.remove_from_pencil_case	Remove from Pencil Case
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Erasers
 @id	ui.pencil_case_commands	Commands
 @id	ui.pen_kind	Kind of pen
+@id	ui.line_type	Line type
+@id	ui.line_solid	Solid
+@id	ui.line_dashed	Dashed
+@id	ui.line_dotted	Dotted
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Flat shapes
 @id	ui.solid_shapes	Solid shapes

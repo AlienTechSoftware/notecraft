@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Partager et exporter
 @id	ui.file_about	À propos
 @id	ui.pencil_case	Trousse
+@id	ui.pencil_case_2	Trousse
 @id	ui.pencil_case_tip	Sortez votre propre trousse de stylos, formes, gommes et commandes. Elle flotte au-dessus de la page et reste visible en mode Page entière.
 @id	ui.add_to_pencil_case	Ajouter à la trousse
 @id	ui.remove_from_pencil_case	Retirer de la trousse
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Gommes
 @id	ui.pencil_case_commands	Commandes
 @id	ui.pen_kind	Type de stylo
+@id	ui.line_type	Type de trait
+@id	ui.line_solid	Plein
+@id	ui.line_dashed	Tirets
+@id	ui.line_dotted	Pointillés
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Formes planes
 @id	ui.solid_shapes	Solides

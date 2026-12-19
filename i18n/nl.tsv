@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Delen en exporteren
 @id	ui.file_about	Over
 @id	ui.pencil_case	Etui
+@id	ui.pencil_case_2	Etui
 @id	ui.pencil_case_tip	Zet uw eigen etui met pennen, vormen, gummen en opdrachten klaar. Het zweeft boven de pagina en blijft zichtbaar in de weergave Volledige pagina.
 @id	ui.add_to_pencil_case	Toevoegen aan etui
 @id	ui.remove_from_pencil_case	Verwijderen uit etui
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Gummen
 @id	ui.pencil_case_commands	Opdrachten
 @id	ui.pen_kind	Soort pen
+@id	ui.line_type	Lijntype
+@id	ui.line_solid	Doorgetrokken
+@id	ui.line_dashed	Gestreept
+@id	ui.line_dotted	Gestippeld
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Vlakke vormen
 @id	ui.solid_shapes	Ruimtelijke vormen

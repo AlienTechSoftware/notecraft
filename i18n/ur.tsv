@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	شیئر اور ایکسپورٹ کریں
 @id	ui.file_about	تعارف
 @id	ui.pencil_case	پنسل باکس
+@id	ui.pencil_case_2	پنسل\nباکس
 @id	ui.pencil_case_tip	قلم، شکلوں، ربڑ اور کمانڈز والا اپنا پنسل باکس نکالیں۔ یہ صفحے کے اوپر تیرتا ہے اور مکمل صفحہ منظر میں بھی دکھائی دیتا ہے۔
 @id	ui.add_to_pencil_case	پنسل باکس میں شامل کریں
 @id	ui.remove_from_pencil_case	پنسل باکس سے ہٹائیں
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	ربڑ
 @id	ui.pencil_case_commands	کمانڈز
 @id	ui.pen_kind	قلم کی قسم
+@id	ui.line_type	لائن کی قسم
+@id	ui.line_solid	ٹھوس
+@id	ui.line_dashed	ڈیش والی
+@id	ui.line_dotted	نقطے دار
+@id	ui.pen_line	{pen}، {line}
 @id	ui.size_mm	{size} ملی میٹر
 @id	ui.flat_shapes	ہموار شکلیں
 @id	ui.solid_shapes	ٹھوس شکلیں

@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de
 @id	ui.pencil_case	Estuche
+@id	ui.pencil_case_2	Estuche
 @id	ui.pencil_case_tip	Saque su propio estuche de plumas, formas, borradores y comandos. Flota sobre la página y sigue visible en la vista de página completa.
 @id	ui.add_to_pencil_case	Agregar al estuche
 @id	ui.remove_from_pencil_case	Quitar del estuche
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Borradores
 @id	ui.pencil_case_commands	Comandos
 @id	ui.pen_kind	Tipo de pluma
+@id	ui.line_type	Tipo de línea
+@id	ui.line_solid	Continua
+@id	ui.line_dashed	Discontinua
+@id	ui.line_dotted	Punteada
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Formas planas
 @id	ui.solid_shapes	Cuerpos geométricos

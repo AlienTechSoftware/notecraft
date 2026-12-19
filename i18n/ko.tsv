@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	공유 및 내보내기
 @id	ui.file_about	프로그램 정보
 @id	ui.pencil_case	필통
+@id	ui.pencil_case_2	필통
 @id	ui.pencil_case_tip	펜, 도형, 지우개, 명령을 담은 나만의 필통을 꺼냅니다. 페이지 위에 떠 있으며 전체 페이지 보기에서도 계속 표시됩니다.
 @id	ui.add_to_pencil_case	필통에 추가
 @id	ui.remove_from_pencil_case	필통에서 제거
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	지우개
 @id	ui.pencil_case_commands	명령
 @id	ui.pen_kind	펜 종류
+@id	ui.line_type	선 종류
+@id	ui.line_solid	실선
+@id	ui.line_dashed	파선
+@id	ui.line_dotted	점선
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size}mm
 @id	ui.flat_shapes	평면 도형
 @id	ui.solid_shapes	입체 도형

@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Condividi ed esporta
 @id	ui.file_about	Informazioni
 @id	ui.pencil_case	Astuccio
+@id	ui.pencil_case_2	Astuccio
 @id	ui.pencil_case_tip	Tira fuori il tuo astuccio di penne, forme, gomme e comandi. Fluttua sopra la pagina e resta visibile nella visualizzazione a pagina intera.
 @id	ui.add_to_pencil_case	Aggiungi all'astuccio
 @id	ui.remove_from_pencil_case	Rimuovi dall'astuccio
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Gomme
 @id	ui.pencil_case_commands	Comandi
 @id	ui.pen_kind	Tipo di penna
+@id	ui.line_type	Tipo di linea
+@id	ui.line_solid	Continua
+@id	ui.line_dashed	Tratteggiata
+@id	ui.line_dotted	Punteggiata
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Forme piane
 @id	ui.solid_shapes	Solidi

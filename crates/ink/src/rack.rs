@@ -6,7 +6,7 @@
 //! part of it that has nothing to do with drawing a window: what a nib is, what the rack
 //! starts as, and how it survives being written to a settings file.
 
-use crate::{Rgb, Tool};
+use crate::{LineType, Rgb, Tool};
 
 /// One tool on the rack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +16,8 @@ pub struct Nib {
     /// Width at full pressure, in tenths of a point, so a nib can be compared and written
     /// down without a floating point number in the way.
     pub tenths: u16,
+    /// Whole, dashed or dotted.
+    pub line: LineType,
 }
 
 /// The thinnest and thickest a nib may be, in tenths of a point.
@@ -28,7 +30,12 @@ pub const MAX_NIBS: usize = 24;
 
 impl Nib {
     pub fn new(tool: Tool, colour: Rgb, tenths: u16) -> Nib {
-        Nib { tool, colour, tenths: tenths.clamp(MIN_TENTHS, MAX_TENTHS) }
+        Nib { tool, colour, tenths: tenths.clamp(MIN_TENTHS, MAX_TENTHS), line: LineType::Solid }
+    }
+
+    /// The same nib, drawing `line`.
+    pub fn with_line(self, line: LineType) -> Nib {
+        Nib { line, ..self }
     }
 
     /// Width in points, which is what a stroke is drawn with.
@@ -36,27 +43,33 @@ impl Nib {
         f32::from(self.tenths) / 10.0
     }
 
-    /// `kind:#rrggbb:tenths`.
+    /// `kind:#rrggbb:tenths`, and `:dashed` or `:dotted` after it for a line that is not
+    /// solid, so a solid nib writes the line older builds read.
     pub fn write(self) -> String {
-        format!("{}:{}:{}", self.tool.id(), self.colour.hex(), self.tenths)
+        let line = if self.line == LineType::Solid { String::new() } else { format!(":{}", self.line.id()) };
+        format!("{}:{}:{}{line}", self.tool.id(), self.colour.hex(), self.tenths)
     }
 
     /// Reads one back. Anything it cannot make sense of is `None`, so a damaged line costs
     /// that nib and not the whole rack.
     pub fn parse(text: &str) -> Option<Nib> {
-        let (tool, colour, tenths) = Self::parse_fields(text)?;
-        Some(Self::new(tool, colour, tenths))
+        let (tool, colour, tenths, line) = Self::parse_fields(text)?;
+        Some(Self::new(tool, colour, tenths).with_line(line))
     }
 
-    fn parse_fields(text: &str) -> Option<(Tool, Rgb, u16)> {
+    fn parse_fields(text: &str) -> Option<(Tool, Rgb, u16, LineType)> {
         let mut parts = text.trim().split(':');
         let tool = Tool::parse(parts.next()?)?;
         let colour = Rgb::parse(parts.next()?)?;
         let tenths: u16 = parts.next()?.trim().parse().ok()?;
+        let line = match parts.next() {
+            Some(id) => LineType::parse(id)?,
+            None => LineType::Solid,
+        };
         if parts.next().is_some() {
             return None;
         }
-        Some((tool, colour, tenths))
+        Some((tool, colour, tenths, line))
     }
 }
 
@@ -120,11 +133,11 @@ pub fn read_file(text: &str) -> Option<Vec<Nib>> {
     }
     let mut nibs = Vec::new();
     for line in lines {
-        let (tool, colour, tenths) = Nib::parse_fields(line)?;
+        let (tool, colour, tenths, line) = Nib::parse_fields(line)?;
         if nibs.len() == MAX_NIBS || !(MIN_TENTHS..=MAX_TENTHS).contains(&tenths) {
             return None;
         }
-        nibs.push(Nib::new(tool, colour, tenths));
+        nibs.push(Nib::new(tool, colour, tenths).with_line(line));
     }
     (!nibs.is_empty()).then_some(nibs)
 }
@@ -176,9 +189,26 @@ mod tests {
             assert_eq!(Nib::parse(&nib.write()), Some(nib), "{}", nib.write());
         }
         assert_eq!(Nib::parse("pen:#202020:30"), Some(Nib::new(Tool::Pen, Rgb(0x20, 0x20, 0x20), 30)));
-        for junk in ["", "pen", "pen:#202020", "crayon:#202020:30", "pen:nonsense:30", "pen:#202020:lots", "pen:#202020:30:extra"] {
+        for junk in
+            ["", "pen", "pen:#202020", "crayon:#202020:30", "pen:nonsense:30", "pen:#202020:lots", "pen:#202020:30:wavy", "pen:#202020:30:dashed:x"]
+        {
             assert_eq!(Nib::parse(junk), None, "{junk:?} is not a nib");
         }
+    }
+
+    /// A pen may draw dashed or dotted lines. Its line type is a fourth field, written only
+    /// when it is not solid, so a solid pen writes the line older builds read.
+    #[test]
+    fn a_nib_keeps_its_line_type() {
+        let dashed = Nib::new(Tool::Pen, Rgb(0xd0, 0x21, 0x21), 30).with_line(LineType::Dashed);
+        assert_eq!(dashed.write(), "pen:#d02121:30:dashed");
+        assert_eq!(Nib::parse("pen:#d02121:30:dashed"), Some(dashed));
+        let dotted = Nib::new(Tool::Highlighter, Rgb(0xff, 0xdd, 0x33), 140).with_line(LineType::Dotted);
+        assert_eq!(Nib::parse(&dotted.write()), Some(dotted));
+        assert_eq!(Nib::new(Tool::Pen, Rgb::BLACK, 30).write(), "pen:#202020:30", "solid writes three fields");
+        assert_eq!(Nib::parse("pen:#202020:30:solid"), Some(Nib::new(Tool::Pen, Rgb::BLACK, 30)));
+        let rack = vec![dashed, dotted];
+        assert_eq!(read_file(&write_file(&rack)), Some(rack), "a pens file carries line types too");
     }
 
     #[test]

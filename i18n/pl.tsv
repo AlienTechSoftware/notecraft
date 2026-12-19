@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie
 @id	ui.pencil_case	Piórnik
+@id	ui.pencil_case_2	Piórnik
 @id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, kształtami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
 @id	ui.add_to_pencil_case	Dodaj do piórnika
 @id	ui.remove_from_pencil_case	Usuń z piórnika
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Gumki
 @id	ui.pencil_case_commands	Polecenia
 @id	ui.pen_kind	Rodzaj pióra
+@id	ui.line_type	Typ linii
+@id	ui.line_solid	Ciągła
+@id	ui.line_dashed	Kreskowana
+@id	ui.line_dotted	Kropkowana
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Figury płaskie
 @id	ui.solid_shapes	Bryły

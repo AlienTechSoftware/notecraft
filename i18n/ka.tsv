@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ
 @id	ui.pencil_case	პენალი
+@id	ui.pencil_case_2	პენალი
 @id	ui.pencil_case_tip	გამოიტანეთ საკუთარი პენალი კალმებით, ფიგურებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
 @id	ui.add_to_pencil_case	პენალში დამატება
 @id	ui.remove_from_pencil_case	პენალიდან ამოღება
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	საშლელები
 @id	ui.pencil_case_commands	ბრძანებები
 @id	ui.pen_kind	კალმის სახე
+@id	ui.line_type	ხაზის ტიპი
+@id	ui.line_solid	უწყვეტი
+@id	ui.line_dashed	შტრიხიანი
+@id	ui.line_dotted	წერტილოვანი
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} მმ
 @id	ui.flat_shapes	ბრტყელი ფიგურები
 @id	ui.solid_shapes	სხეულები

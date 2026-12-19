@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	اشتراک‌گذاری و صدور
 @id	ui.file_about	درباره
 @id	ui.pencil_case	جامدادی
+@id	ui.pencil_case_2	جامدادی
 @id	ui.pencil_case_tip	جامدادی خودتان را با قلم‌ها، شکل‌ها، پاک‌کن‌ها و فرمان‌ها بیرون بگذارید. روی صفحه شناور است و در نمای تمام‌صفحه هم می‌ماند.
 @id	ui.add_to_pencil_case	افزودن به جامدادی
 @id	ui.remove_from_pencil_case	حذف از جامدادی
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	پاک‌کن‌ها
 @id	ui.pencil_case_commands	فرمان‌ها
 @id	ui.pen_kind	نوع قلم
+@id	ui.line_type	نوع خط
+@id	ui.line_solid	پیوسته
+@id	ui.line_dashed	خط‌چین
+@id	ui.line_dotted	نقطه‌چین
+@id	ui.pen_line	{pen}، {line}
 @id	ui.size_mm	{size} میلی‌متر
 @id	ui.flat_shapes	شکل‌های تخت
 @id	ui.solid_shapes	احجام

@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Paylaş ve dışa aktar
 @id	ui.file_about	Hakkında
 @id	ui.pencil_case	Kalem Kutusu
+@id	ui.pencil_case_2	Kalem\nKutusu
 @id	ui.pencil_case_tip	Kalemler, şekiller, silgiler ve komutlarla kendi kalem kutunuzu çıkarın. Sayfanın üzerinde durur ve Tam Sayfa Görünümünde de görünür kalır.
 @id	ui.add_to_pencil_case	Kalem Kutusuna Ekle
 @id	ui.remove_from_pencil_case	Kalem Kutusundan Kaldır
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Silgiler
 @id	ui.pencil_case_commands	Komutlar
 @id	ui.pen_kind	Kalem türü
+@id	ui.line_type	Çizgi türü
+@id	ui.line_solid	Düz
+@id	ui.line_dashed	Kesik çizgili
+@id	ui.line_dotted	Noktalı
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Düz şekiller
 @id	ui.solid_shapes	Katı cisimler

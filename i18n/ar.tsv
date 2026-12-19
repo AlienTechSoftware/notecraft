@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	مشاركة وتصدير
 @id	ui.file_about	حول
 @id	ui.pencil_case	مقلمة
+@id	ui.pencil_case_2	مقلمة
 @id	ui.pencil_case_tip	أخرج مقلمتك الخاصة من الأقلام والأشكال والممحاة والأوامر. تطفو فوق الصفحة وتبقى ظاهرة في عرض الصفحة الكاملة.
 @id	ui.add_to_pencil_case	إضافة إلى المقلمة
 @id	ui.remove_from_pencil_case	إزالة من المقلمة
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	الممحاة
 @id	ui.pencil_case_commands	الأوامر
 @id	ui.pen_kind	نوع القلم
+@id	ui.line_type	نوع الخط
+@id	ui.line_solid	متصل
+@id	ui.line_dashed	متقطع
+@id	ui.line_dotted	منقط
+@id	ui.pen_line	{pen}، {line}
 @id	ui.size_mm	{size} مم
 @id	ui.flat_shapes	أشكال مسطحة
 @id	ui.solid_shapes	مجسمات

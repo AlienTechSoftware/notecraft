@@ -1,6 +1,6 @@
 # Pencil case: pens, shapes and solids
 
-Status: phase 1 built on `feat/pencil-case-tools`, uncommitted. Phase 2 not started.
+Status: phase 1 committed on `feat/pencil-case-tools` (86c79d4b). Phase 2 built, uncommitted.
 Date: 2026-12-19
 
 ## Goal
@@ -40,12 +40,33 @@ Changing a pen's kind keeps its thickness, except between a highlighter and a pe
 the new kind's own thickness. Save as New Pen puts the edited pen back as it was and adds the
 change as a new pen.
 
-## Phase 2 (remaining)
+## Phase 2 (built)
 
-- Line type per pen: solid, dashed, dotted. Shapes use the pen's line type.
-- This changes the ink format (SVG readings and both page formats): design under `nc-dom-ser`
-  first, with round-trip and format parity tests, then the owner's approval.
-- Once a stroke can be dashed, a solid's hidden edges can become one dashed stroke each.
+The owner approved the design and its four proposals on 2026-12-19.
+
+- `notecraft_ink::LineType` (solid, dashed, dotted) on `Stroke` and on `Nib`. A nib writes it as
+  an optional fourth field, `pen:#d02121:30:dashed`; solid writes the three fields older builds
+  read. Older builds drop only a dashed or dotted pen.
+- `ink.svg`: `nc:line` on a dashed or dotted path, and the `d` holds one closed subpath per dash
+  or dot, so other programs draw it dashed. `nc:dabs` stays one unbroken line. Page files do not
+  change. A solid stroke writes exactly what it did, so `demo-check` stays identical.
+- `shape::pieces` cuts the ribbon a stroke already has: dash 3 widths (at least 4 pt) and gap 2
+  widths (at least 3 pt), round ends included; a dot is the pen's width, every 2 widths. A brush
+  tapers over the whole stroke. The SVG writer and the screen both use it.
+- Erasing a part keeps the line type on both pieces; a gap still picks the stroke.
+- Shapes take the pen's line type; a solid's hidden edges are one dashed stroke each (a cube is
+  now 6 strokes, not dozens of short dashes). Solids drawn in phase 1 stay as they were.
+- Line type row in the case pen editor and in the ribbon's Modify Tool. Choosing a pen with ink
+  picked up restyles its line type as well (`Pad::restyle_held`).
+- A pen in the case with a line type is named so, for example "Pen black, Dashed".
+- Strings in all 24 catalogs: `ui.line_type`, `ui.line_solid`, `ui.line_dashed`, `ui.line_dotted`,
+  `ui.pen_line`.
+
+- Owner follow-up, 2026-12-19: the case uses NoteCraft's own drawings (a shape as the Shapes
+  group draws it, `ribbon::paint_shape_glyph`; an eraser as the rack draws it,
+  `ribbon::paint_eraser`). Axes are drawn x red, y green, z blue whatever the pen. Draw >
+  Pencil Case is a big button beside Add, in place of the small one under the pressure wedge.
+  There is no pencil case icon in the icon set, so it shows the existing pen icon.
 
 ## Not covered
 

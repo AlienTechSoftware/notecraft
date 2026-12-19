@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Freigeben und Exportieren
 @id	ui.file_about	Info
 @id	ui.pencil_case	Federmäppchen
+@id	ui.pencil_case_2	Federmäppchen
 @id	ui.pencil_case_tip	Legen Sie Ihr eigenes Federmäppchen mit Stiften, Formen, Radierern und Befehlen bereit. Es schwebt über der Seite und bleibt in der Ganzseitenansicht sichtbar.
 @id	ui.add_to_pencil_case	Zum Federmäppchen hinzufügen
 @id	ui.remove_from_pencil_case	Aus dem Federmäppchen entfernen
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Radierer
 @id	ui.pencil_case_commands	Befehle
 @id	ui.pen_kind	Stiftart
+@id	ui.line_type	Linienart
+@id	ui.line_solid	Durchgezogen
+@id	ui.line_dashed	Gestrichelt
+@id	ui.line_dotted	Gepunktet
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Flächen
 @id	ui.solid_shapes	Körper

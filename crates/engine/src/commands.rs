@@ -1608,7 +1608,7 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
     CommandSpec {
         id: "ink.pencil_case",
         label: "Keep the pencil case: what is in it, whether it is out, where it stands",
-        params: "items (optional): the case's contents in order, at most 48, pen=<kind:#rrggbb:tenths>|shape=<id>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
+        params: "items (optional): the case's contents in order, at most 48, pen=<kind:#rrggbb:tenths[:dashed|dotted]>|shape=<id>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
         changes_tree: false,
         run: pencil_case_set,
     },
@@ -1949,8 +1949,13 @@ mod tests {
         assert_eq!(PENCIL_CASE_MOST_ITEMS, 48);
         s.run("ink.pencil_case", &p(&[("items", &full.join("|"))])).expect("a full case with a shape in it");
         assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY), Some(full.join("|")));
+        // A pen that draws dashes is a pen of its own beside the solid one; solid is not written.
+        let lines = "pen=pen:#d02121:30|pen=pen:#d02121:30:dashed|pen=highlighter:#ffdd33:140:dotted";
+        s.run("ink.pencil_case", &p(&[("items", &format!("{lines}|pen=pen:#202020:30:solid"))])).expect("line types");
+        assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY), Some(format!("{lines}|pen=pen:#202020:30")));
         s.run("ink.pencil_case", &p(&[("items", "pen=pen:#d02121:1")])).expect("back to one pen");
         for bad in [
+            p(&[("items", "pen=pen:#d02121:30:wavy")]),
             p(&[("items", "shape=blob")]),
             p(&[("items", "shape=cube|shape=cube")]),
             p(&[("items", "pen=pen:#d02121:30|pen=pen:#d02121:30")]),

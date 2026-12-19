@@ -11,10 +11,10 @@
 //!
 //! Axes and the solid shapes (a cube, a cylinder, a cone and the rest) take several lines
 //! ([`strokes`]). A solid is drawn as a school drawing shows one: seen from above and to the
-//! right, with the edges it hides drawn dashed, each dash a short stroke of its own. The window
+//! right, with the edges it hides drawn dashed, each one stroke with a dashed line type. The window
 //! keeps a solid's lines together as one group, so they are picked up and moved as one.
 
-use crate::Dab;
+use crate::{Dab, Rgb};
 
 /// The shapes offered: the flat ones the ribbon shows, in its order, then the flat ones the
 /// pencil case adds, then the solids.
@@ -197,32 +197,47 @@ impl Shape {
 /// few enough that the file does not carry hundreds of points for one shape.
 const ROUND_STEPS: usize = 48;
 
-/// How long a dash of a hidden edge is, and the gap after it, in page points.
-pub const DASH: f32 = 6.0;
-const GAP: f32 = 5.0;
-
 /// The dabs of the first line of `shape` between the two corners of the drag: the whole of a
 /// flat shape, which is drawn in one line. [`strokes`] gives every line of a shape.
 ///
 /// `pressure` is the same at every dab: a drawn shape has an even line, not the swell of a
 /// hand stroke. A drag that went nowhere gives no dabs, so a click does not leave a dot.
 pub fn trace(shape: Shape, from: (f32, f32), to: (f32, f32), pressure: f32) -> Vec<Dab> {
-    strokes(shape, from, to, pressure).into_iter().next().unwrap_or_default()
+    strokes(shape, from, to, pressure).into_iter().next().map(|line| line.dabs).unwrap_or_default()
 }
 
-/// The dabs of every line of `shape` between the two corners of the drag, one stroke each: one
-/// line for a flat shape, several for axes and a solid, whose hidden edges come as many short
-/// dashes. Empty for a drag that went nowhere.
-pub fn strokes(shape: Shape, from: (f32, f32), to: (f32, f32), pressure: f32) -> Vec<Vec<Dab>> {
+/// One line of a drawn shape, one stroke on the page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    /// The dabs along the line.
+    pub dabs: Vec<Dab>,
+    /// True for an edge a solid hides. The window draws it as one dashed stroke.
+    pub hidden: bool,
+    /// The colour an axis is drawn in, whatever the pen's ([AXIS_X], [AXIS_Y], [AXIS_Z]);
+    /// None for every other line, which takes the pen's.
+    pub colour: Option<Rgb>,
+}
+
+/// The colours axes are drawn in, as a school drawing gives them: x red, y green, z blue. They are
+/// the red, green and blue of the pen colours.
+pub const AXIS_X: Rgb = Rgb(0xd0, 0x21, 0x21);
+pub const AXIS_Y: Rgb = Rgb(0x16, 0x7f, 0x3d);
+pub const AXIS_Z: Rgb = Rgb(0x18, 0x55, 0xc4);
+
+/// Every line of `shape` between the two corners of the drag, one stroke each: one line for a
+/// flat shape, several for axes and a solid, whose hidden edges are marked. Empty for a drag
+/// that went nowhere.
+pub fn strokes(shape: Shape, from: (f32, f32), to: (f32, f32), pressure: f32) -> Vec<Line> {
     let Some(b) = Drag::of(shape, from, to) else { return Vec::new() };
-    let mut out = Vec::new();
-    for piece in outline(shape, &b) {
-        match piece {
-            Piece::Seen(points) => out.push(along(&points, pressure)),
-            Piece::Hidden(points) => out.extend(dashes(&points).iter().map(|d| along(d, pressure))),
-        }
-    }
-    out.retain(|line| line.len() >= 2);
+    let mut out: Vec<Line> = outline(shape, &b)
+        .into_iter()
+        .map(|piece| match piece {
+            Piece::Seen(points) => Line { dabs: along(&points, pressure), hidden: false, colour: None },
+            Piece::Hidden(points) => Line { dabs: along(&points, pressure), hidden: true, colour: None },
+            Piece::Axis(points, colour) => Line { dabs: along(&points, pressure), hidden: false, colour: Some(colour) },
+        })
+        .collect();
+    out.retain(|line| line.dabs.len() >= 2);
     out
 }
 
@@ -279,11 +294,13 @@ impl Drag {
 enum Piece {
     Seen(Vec<(f32, f32)>),
     Hidden(Vec<(f32, f32)>),
+    /// An axis, in its own colour.
+    Axis(Vec<(f32, f32)>, Rgb),
 }
 
 /// The lines of `shape` in the drag `b`, corner by corner.
 fn outline(shape: Shape, b: &Drag) -> Vec<Piece> {
-    use Piece::{Hidden, Seen};
+    use Piece::{Axis, Hidden, Seen};
     let (left, top, right, bottom) = (b.left, b.top, b.right, b.bottom);
     let (cx, cy) = b.middle();
     let (rx, ry) = (b.width() / 2.0, b.height() / 2.0);
@@ -310,13 +327,14 @@ fn outline(shape: Shape, b: &Drag) -> Vec<Piece> {
         Shape::Pentagon => vec![Seen(regular(cx, cy, rx, 5, 0.0))],
         Shape::Hexagon => vec![Seen(regular(cx, cy, rx, 6, 0.0))],
         Shape::Octagon => vec![Seen(regular(cx, cy, rx, 8, 0.5))],
-        Shape::Axes => vec![Seen(double_arrow_points((left, cy), (right, cy))), Seen(double_arrow_points((cx, bottom), (cx, top)))],
+        Shape::Axes => vec![Axis(double_arrow_points((left, cy), (right, cy)), AXIS_X), Axis(double_arrow_points((cx, bottom), (cx, top)), AXIS_Y)],
         Shape::Axes3d => {
             let origin = (left + b.width() * 0.35, top + b.height() * 0.6);
             vec![
-                Seen(arrow_points(origin, (origin.0, top))),
-                Seen(arrow_points(origin, (right, origin.1))),
-                Seen(arrow_points(origin, (left, bottom))),
+                // z up, y to the right, x towards the reader.
+                Axis(arrow_points(origin, (origin.0, top)), AXIS_Z),
+                Axis(arrow_points(origin, (right, origin.1)), AXIS_Y),
+                Axis(arrow_points(origin, (left, bottom)), AXIS_X),
             ]
         }
         Shape::Cube | Shape::Cuboid => {
@@ -399,39 +417,6 @@ fn regular(cx: f32, cy: f32, r: f32, n: usize, turn: f32) -> Vec<(f32, f32)> {
             (cx + r * a.cos(), cy + r * a.sin())
         })
         .collect()
-}
-
-/// A hidden edge as dashes: [`DASH`] long with a [`GAP`] after each, along the corners given.
-fn dashes(points: &[(f32, f32)]) -> Vec<Vec<(f32, f32)>> {
-    // Where each corner is along the line.
-    let mut at = vec![0.0f32];
-    for pair in points.windows(2) {
-        let last = at.last().copied().unwrap_or_default();
-        at.push(last + (pair[1].0 - pair[0].0).hypot(pair[1].1 - pair[0].1));
-    }
-    let total = at.last().copied().unwrap_or_default();
-    let point = |s: f32| {
-        let i = at.windows(2).position(|w| s <= w[1]).unwrap_or(points.len().saturating_sub(2));
-        let span = (at[i + 1] - at[i]).max(f32::EPSILON);
-        let t = ((s - at[i]) / span).clamp(0.0, 1.0);
-        (points[i].0 + (points[i + 1].0 - points[i].0) * t, points[i].1 + (points[i + 1].1 - points[i].1) * t)
-    };
-    let mut out = Vec::new();
-    if points.len() < 2 {
-        return out;
-    }
-    let mut start = 0.0;
-    while start < total {
-        let end = (start + DASH).min(total);
-        let mut dash = vec![point(start)];
-        dash.extend(at.iter().enumerate().filter(|(_, s)| **s > start && **s < end).map(|(i, _)| points[i]));
-        dash.push(point(end));
-        if end - start > 0.5 {
-            out.push(dash);
-        }
-        start += DASH + GAP;
-    }
-    out
 }
 
 /// The dabs tracing the straight lines between `points`, corners kept sharp: for a shape that
@@ -570,8 +555,9 @@ mod tests {
     fn every_shape_stays_inside_the_drag() {
         for shape in Shape::ALL {
             let lines = strokes(shape, (10.0, 20.0), (110.0, 120.0), 0.6);
-            assert!(!lines.is_empty() && lines.iter().all(|l| l.len() >= 2), "{}: every line of a shape has a length", shape.id());
-            let all: Vec<Dab> = lines.concat();
+            assert!(!lines.is_empty() && lines.iter().all(|l| l.dabs.len() >= 2), "{}: every line of a shape has a length", shape.id());
+            assert_eq!(lines.iter().any(|l| l.hidden), shape.solid(), "{}: a solid hides an edge, a flat shape none", shape.id());
+            let all: Vec<Dab> = lines.into_iter().flat_map(|l| l.dabs).collect();
             let (left, top, right, bottom) = box_of(&all);
             assert!(
                 left >= 9.9 && top >= 19.9 && right <= 110.1 && bottom <= 120.1,
@@ -591,7 +577,7 @@ mod tests {
             let several = shape.solid() || matches!(shape, Shape::Axes | Shape::Axes3d);
             assert_eq!(lines.len() > 1, several, "{}: {} lines", shape.id(), lines.len());
             if !several {
-                assert_eq!(lines[0], trace(shape, (0.0, 0.0), (120.0, 90.0), 0.5), "{}: the one line is the traced one", shape.id());
+                assert_eq!(lines[0].dabs, trace(shape, (0.0, 0.0), (120.0, 90.0), 0.5), "{}: the one line is the traced one", shape.id());
             }
         }
         assert!(Shape::ALL.iter().filter(|s| s.solid()).count() == 8, "eight solid shapes");
@@ -605,17 +591,59 @@ mod tests {
         let lines = strokes(Shape::Cube, (0.0, 0.0), (100.0, 100.0), 0.5);
         let hidden = [((30.0, 0.0), (30.0, 70.0)), ((30.0, 70.0), (100.0, 70.0)), ((0.0, 100.0), (30.0, 70.0))];
         let on_hidden = |d: &Dab| hidden.iter().any(|(a, b)| off_segment((d.x, d.y), *a, *b) < 0.5);
-        let (dashes, solid): (Vec<&Vec<Dab>>, Vec<&Vec<Dab>>) = lines.iter().partition(|l| l.iter().all(on_hidden));
-        assert!(dashes.len() >= 9, "each hidden edge is several dashes: {}", dashes.len());
-        assert!(dashes.iter().all(|d| length(d) <= DASH + 0.01), "a dash is short");
-        let dashed: f32 = dashes.iter().map(|d| length(d)).sum();
+        let (dashed, solid): (Vec<&Line>, Vec<&Line>) = lines.iter().partition(|l| l.hidden);
+        assert_eq!(dashed.len(), 3, "one whole line per hidden edge, dashed by its line type");
+        assert!(dashed.iter().all(|l| l.dabs.iter().all(on_hidden)), "hidden lines lie on hidden edges");
+        let drawn: f32 = dashed.iter().map(|l| length(&l.dabs)).sum();
         let hidden_length = 70.0 + 70.0 + 30.0 * std::f32::consts::SQRT_2;
-        assert!(dashed > hidden_length * 0.4 && dashed < hidden_length * 0.7, "about half of each hidden edge is drawn: {dashed}");
+        assert!((drawn - hidden_length).abs() < 1.0, "each hidden edge is one full line: {drawn} against {hidden_length}");
         // The front face, the top and the right side are solid lines, none of them on a hidden edge.
-        let visible: f32 = solid.iter().map(|l| length(l)).sum();
+        let visible: f32 = solid.iter().map(|l| length(&l.dabs)).sum();
         let edges = 4.0 * 70.0 + 2.0 * 70.0 + 3.0 * 30.0 * std::f32::consts::SQRT_2;
         assert!((visible - edges).abs() < 1.0, "nine edges, each drawn once: {visible} against {edges}");
-        assert!(solid.iter().all(|l| !l.iter().all(on_hidden)));
+        assert!(solid.iter().all(|l| !l.dabs.iter().all(on_hidden)));
+    }
+
+    /// Axes are drawn in the colours a school drawing gives them: x red, y green, z blue. Flat
+    /// axes have x across and y up; 3D axes have z up, y to the right and x coming towards the
+    /// reader, down and to the left. Every other line keeps the pen's colour.
+    #[test]
+    fn each_axis_has_its_own_colour() {
+        let lines = strokes(Shape::Axes, (0.0, 0.0), (100.0, 100.0), 0.5);
+        let colour_along = |wide: bool| {
+            lines
+                .iter()
+                .find(|l| {
+                    let (left, top, right, bottom) = box_of(&l.dabs);
+                    (right - left > bottom - top) == wide
+                })
+                .and_then(|l| l.colour)
+        };
+        assert_eq!(colour_along(true), Some(AXIS_X), "x runs across, in red");
+        assert_eq!(colour_along(false), Some(AXIS_Y), "y runs up, in green");
+
+        // The 3D axes meet at (35, 60) in a drag from (0, 0) to (100, 100). Each line's tip is the
+        // dab furthest from there.
+        let lines = strokes(Shape::Axes3d, (0.0, 0.0), (100.0, 100.0), 0.5);
+        let tip = |l: &Line| {
+            l.dabs.iter().map(|d| (d.x - 35.0, d.y - 60.0)).fold((0.0f32, 0.0f32), |far, p| if p.0.hypot(p.1) > far.0.hypot(far.1) { p } else { far })
+        };
+        let colour_towards = |dx: f32, dy: f32| {
+            lines
+                .iter()
+                .find(|l| {
+                    let (x, y) = tip(l);
+                    x * dx + y * dy > 20.0
+                })
+                .and_then(|l| l.colour)
+        };
+        assert_eq!(colour_towards(0.0, -1.0), Some(AXIS_Z), "z points up, in blue");
+        assert_eq!(colour_towards(1.0, 0.0), Some(AXIS_Y), "y points right, in green");
+        assert_eq!(colour_towards(-0.7, 0.7), Some(AXIS_X), "x comes towards the reader, in red");
+
+        for shape in Shape::ALL.into_iter().filter(|s| !matches!(s, Shape::Axes | Shape::Axes3d)) {
+            assert!(strokes(shape, (0.0, 0.0), (100.0, 80.0), 0.5).iter().all(|l| l.colour.is_none()), "{shape:?} keeps the pen's colour");
+        }
     }
 
     #[test]

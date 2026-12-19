@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Поделиться и экспорт
 @id	ui.file_about	О программе
 @id	ui.pencil_case	Пенал
+@id	ui.pencil_case_2	Пенал
 @id	ui.pencil_case_tip	Выложите свой пенал с ручками, фигурами, ластиками и командами. Он плавает над страницей и остаётся на виду в полностраничном режиме.
 @id	ui.add_to_pencil_case	Добавить в пенал
 @id	ui.remove_from_pencil_case	Убрать из пенала
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Ластики
 @id	ui.pencil_case_commands	Команды
 @id	ui.pen_kind	Вид ручки
+@id	ui.line_type	Тип линии
+@id	ui.line_solid	Сплошная
+@id	ui.line_dashed	Штриховая
+@id	ui.line_dotted	Пунктирная
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} мм
 @id	ui.flat_shapes	Плоские фигуры
 @id	ui.solid_shapes	Объёмные фигуры

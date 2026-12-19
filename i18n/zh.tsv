@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	共享和导出
 @id	ui.file_about	关于
 @id	ui.pencil_case	笔袋
+@id	ui.pencil_case_2	笔袋
 @id	ui.pencil_case_tip	拿出你自己的笔袋，里面有笔、形状、橡皮擦和命令。它浮在页面上方，在整页视图中也会保留。
 @id	ui.add_to_pencil_case	添加到笔袋
 @id	ui.remove_from_pencil_case	从笔袋中移除
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	橡皮擦
 @id	ui.pencil_case_commands	命令
 @id	ui.pen_kind	笔的种类
+@id	ui.line_type	线型
+@id	ui.line_solid	实线
+@id	ui.line_dashed	虚线
+@id	ui.line_dotted	点线
+@id	ui.pen_line	{pen}，{line}
 @id	ui.size_mm	{size} 毫米
 @id	ui.flat_shapes	平面图形
 @id	ui.solid_shapes	立体图形

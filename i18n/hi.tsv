@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	साझा करें और निर्यात करें
 @id	ui.file_about	परिचय
 @id	ui.pencil_case	पेंसिल बॉक्स
+@id	ui.pencil_case_2	पेंसिल\nबॉक्स
 @id	ui.pencil_case_tip	पेन, आकृतियों, इरेज़र और कमांड का अपना पेंसिल बॉक्स निकालें। यह पेज के ऊपर तैरता है और पूर्ण पेज दृश्य में भी दिखता रहता है।
 @id	ui.add_to_pencil_case	पेंसिल बॉक्स में जोड़ें
 @id	ui.remove_from_pencil_case	पेंसिल बॉक्स से हटाएँ
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	इरेज़र
 @id	ui.pencil_case_commands	कमांड
 @id	ui.pen_kind	पेन का प्रकार
+@id	ui.line_type	रेखा का प्रकार
+@id	ui.line_solid	ठोस
+@id	ui.line_dashed	डैश वाली
+@id	ui.line_dotted	बिंदीदार
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} मिमी
 @id	ui.flat_shapes	समतल आकृतियाँ
 @id	ui.solid_shapes	ठोस आकृतियाँ

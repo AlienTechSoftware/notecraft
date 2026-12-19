@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Compartilhar e exportar
 @id	ui.file_about	Sobre
 @id	ui.pencil_case	Estojo
+@id	ui.pencil_case_2	Estojo
 @id	ui.pencil_case_tip	Coloque para fora seu próprio estojo de canetas, formas, borrachas e comandos. Ele flutua sobre a página e continua visível no modo de página inteira.
 @id	ui.add_to_pencil_case	Adicionar ao estojo
 @id	ui.remove_from_pencil_case	Remover do estojo
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Borrachas
 @id	ui.pencil_case_commands	Comandos
 @id	ui.pen_kind	Tipo de caneta
+@id	ui.line_type	Tipo de linha
+@id	ui.line_solid	Sólida
+@id	ui.line_dashed	Tracejada
+@id	ui.line_dotted	Pontilhada
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Formas planas
 @id	ui.solid_shapes	Sólidos

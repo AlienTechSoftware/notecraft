@@ -15,9 +15,9 @@ use crate::ribbon_custom::Command;
 use crate::theme::Tokens;
 use egui::accesskit::Role;
 use egui::{Context, Id, Rect, Sense, Ui, Vec2, pos2, vec2};
-use notecraft_ink::Tool;
 use notecraft_ink::rack::{self, Nib};
 use notecraft_ink::shapes::Shape;
+use notecraft_ink::{LineType, Tool};
 
 /// One tool's place in the case.
 const SLOT: f32 = 38.0;
@@ -72,15 +72,7 @@ fn millimetres(nib: Nib) -> String {
 /// taken.
 fn of_kind(nib: Nib, tool: Tool) -> Nib {
     let tenths = if (nib.tool == Tool::Highlighter) == (tool == Tool::Highlighter) { nib.tenths } else { rack::new_nib(tool).tenths };
-    Nib::new(tool, nib.colour, tenths)
-}
-
-/// Draws a shape in `rect` with the code that draws it on the page, every line of it.
-fn paint_shape(painter: &egui::Painter, rect: Rect, shape: Shape, colour: egui::Color32) {
-    for line in notecraft_ink::shapes::strokes(shape, (rect.min.x, rect.min.y), (rect.max.x, rect.max.y), 1.0) {
-        let points: Vec<egui::Pos2> = line.iter().map(|d| pos2(d.x, d.y)).collect();
-        painter.add(egui::Shape::line(points, egui::Stroke::new(1.2, colour)));
-    }
+    Nib::new(tool, nib.colour, tenths).with_line(nib.line)
 }
 
 /// A row of tabs; returns the one clicked, if any.
@@ -116,14 +108,14 @@ fn heading(ui: &mut Ui, text: &str, t: &Tokens) -> egui::Response {
     ui.label(egui::RichText::new(text).size(11.5).color(t.muted))
 }
 
-/// A pen's kind, thickness and colour, under a stroke drawn as the pen draws it. Returns the pen
+/// A pen's kind, thickness, line type and colour, under a stroke drawn as the pen draws it. Returns the pen
 /// as it was changed this frame, if it was.
 fn pen_maker(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
     let mut chosen = None;
     // The stroke this pen makes, drawn by the code that draws the page's ink, so the sample
     // cannot say one thing and the page another.
     let (sample, _) = ui.allocate_exact_size(vec2(PANEL - 16.0, 34.0), Sense::hover());
-    let mut stroke = notecraft_ink::Stroke::new(nib.tool, nib.colour, nib.width());
+    let mut stroke = notecraft_ink::Stroke { line: nib.line, ..notecraft_ink::Stroke::new(nib.tool, nib.colour, nib.width()) };
     for (at, press) in [(0.04, 0.12), (0.3, 0.55), (0.62, 1.0), (0.96, 0.3)] {
         stroke.dabs.push(notecraft_ink::Dab::new(sample.width() * at, 17.0 + (at * 9.0).sin() * 4.0, press));
     }
@@ -166,13 +158,18 @@ fn pen_maker(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
     let slider =
         ui.add(egui::Slider::new(&mut tenths, f32::from(rack::MIN_TENTHS)..=200.0).logarithmic(true).show_value(false)).labelled_by(label.id);
     if slider.changed() {
-        chosen = Some(Nib::new(nib.tool, chosen.unwrap_or(nib).colour, tenths.round() as u16));
+        chosen = Some(Nib::new(nib.tool, chosen.unwrap_or(nib).colour, tenths.round() as u16).with_line(nib.line));
+    }
+
+    ui.add_space(4.0);
+    if let Some(line) = ribbon::line_row(ui, nib, t) {
+        chosen = Some(nib.with_line(line));
     }
 
     ui.add_space(4.0);
     heading(ui, crate::tl_id!("ui.colour"), t);
     if let Some(colour) = ribbon::palette(ui, nib.colour, t) {
-        chosen = Some(Nib::new(nib.tool, colour, nib.tenths));
+        chosen = Some(Nib { colour, ..nib });
     }
     chosen
 }
@@ -197,7 +194,7 @@ fn shape_grid(ui: &mut Ui, items: &[Item], t: &Tokens, edits: &mut Vec<CaseEdit>
                     } else if resp.hovered() || resp.has_focus() {
                         painter.rect_filled(cell, 6.0, t.row_hover);
                     }
-                    paint_shape(&painter, cell.shrink(9.0), shape, if here { t.accent } else { t.text });
+                    ribbon::paint_shape_glyph(&painter, cell.shrink(9.0), shape, if here { t.accent } else { t.text });
                     let name = crate::tl!(shape.label());
                     resp.widget_info(move || egui::WidgetInfo::selected(Role::CheckBox, true, here, name));
                     if resp.on_hover_text(name).clicked() {
@@ -281,10 +278,17 @@ fn tools_panel(ui: &mut Ui, items: &[Item], every_command: bool, t: &Tokens) -> 
 /// apart from the same tool on the ribbon.
 fn item_name(item: Item) -> String {
     let name = match item {
-        Item::Pen(nib) => crate::i18n::format_message_id(
-            "ui.tool_colour",
-            &[("tool", crate::tl!(nib.tool.label())), ("colour", crate::tl!(ribbon::swatch_name(nib.colour)))],
-        ),
+        Item::Pen(nib) => {
+            let pen = crate::i18n::format_message_id(
+                "ui.tool_colour",
+                &[("tool", crate::tl!(nib.tool.label())), ("colour", crate::tl!(ribbon::swatch_name(nib.colour)))],
+            );
+            // Two pens of one colour may differ only in how they draw.
+            match nib.line {
+                LineType::Solid => pen,
+                line => crate::i18n::format_message_id("ui.pen_line", &[("pen", &pen), ("line", ribbon::line_name(line))]),
+            }
+        }
         Item::Shape(shape) => crate::tl!(shape.label()).to_string(),
         Item::Eraser(eraser) => crate::tl!(eraser.label()).to_string(),
         Item::Command(command) => command.label().to_string(),
@@ -297,8 +301,8 @@ fn item_name(item: Item) -> String {
 fn paint_item(painter: &egui::Painter, rect: Rect, item: Item, t: &Tokens) {
     match item {
         Item::Pen(nib) => paint_pen(painter, rect, nib, t, true),
-        Item::Shape(shape) => paint_shape(painter, rect.shrink(9.0), shape, t.text),
-        Item::Eraser(_) => icons::paint(painter, rect.shrink(9.0), Icon::Eraser, t.text),
+        Item::Shape(shape) => ribbon::paint_shape_glyph(painter, rect.shrink(9.0), shape, t.text),
+        Item::Eraser(eraser) => ribbon::paint_eraser(painter, rect.center().x, rect.min.y + 4.0, rect.height() - 8.0, eraser),
         Item::Command(command) => icons::paint(painter, rect.shrink(9.0), command.icon(), t.text),
     }
 }
@@ -314,8 +318,16 @@ fn paint_pen(painter: &egui::Painter, rect: Rect, nib: Nib, t: &Tokens, sized: b
     let y = rect.max.y - 4.0;
     let width = nib.width().clamp(2.0, 4.0);
     let end = if sized { rect.min.x + 13.0 } else { rect.max.x - 7.0 };
-    painter
-        .line_segment([egui::pos2(rect.min.x + 5.0, y), egui::pos2(end, y)], egui::Stroke::new(width, egui::Color32::from_rgb(ink.0, ink.1, ink.2)));
+    let ends = [egui::pos2(rect.min.x + 5.0, y), egui::pos2(end, y)];
+    let colour = egui::Color32::from_rgb(ink.0, ink.1, ink.2);
+    // The short stroke is drawn the way the pen draws, so a dashed pen reads as one at a glance.
+    match nib.line {
+        LineType::Solid => {
+            painter.line_segment(ends, egui::Stroke::new(width, colour));
+        }
+        LineType::Dashed => painter.extend(egui::Shape::dashed_line(&ends, egui::Stroke::new(width, colour), 3.0, 2.0)),
+        LineType::Dotted => painter.extend(egui::Shape::dotted_line(&ends, colour, width + 1.5, width / 2.0)),
+    }
     if sized {
         painter.text(egui::pos2(rect.max.x - 2.0, y + 1.5), egui::Align2::RIGHT_BOTTOM, millimetres(nib), egui::FontId::proportional(8.5), t.muted);
     }
@@ -537,8 +549,8 @@ impl NoteCraftApp {
                         }
                         match pointer {
                             Pointer::Draw => paint_pen(ui.painter(), rect, in_hand, &t, false),
-                            Pointer::Shape(shape) => paint_shape(ui.painter(), rect.shrink(9.0), shape, t.text),
-                            Pointer::Erase => icons::paint(ui.painter(), rect.shrink(8.0), Icon::Eraser, t.text),
+                            Pointer::Shape(shape) => ribbon::paint_shape_glyph(ui.painter(), rect.shrink(9.0), shape, t.text),
+                            Pointer::Erase => ribbon::paint_eraser(ui.painter(), rect.center().x, rect.min.y + 4.0, rect.height() - 8.0, eraser),
                             _ => icons::paint(ui.painter(), rect.shrink(8.0), Icon::Pen, t.muted),
                         }
                         let name = crate::tl_id!("ui.open_pencil_case");

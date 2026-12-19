@@ -2436,6 +2436,7 @@
 @id	ui.file_share_and_export	Megosztás és exportálás
 @id	ui.file_about	Névjegy
 @id	ui.pencil_case	Tolltartó
+@id	ui.pencil_case_2	Tolltartó
 @id	ui.pencil_case_tip	Tegye ki saját tolltartóját tollakkal, alakzatokkal, radírokkal és parancsokkal. Az oldal fölött lebeg, és teljes oldalas nézetben is látható marad.
 @id	ui.add_to_pencil_case	Hozzáadás a tolltartóhoz
 @id	ui.remove_from_pencil_case	Eltávolítás a tolltartóból
@@ -2458,6 +2459,11 @@
 @id	ui.pencil_case_erasers	Radírok
 @id	ui.pencil_case_commands	Parancsok
 @id	ui.pen_kind	Tolltípus
+@id	ui.line_type	Vonaltípus
+@id	ui.line_solid	Folytonos
+@id	ui.line_dashed	Szaggatott
+@id	ui.line_dotted	Pontozott
+@id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} mm
 @id	ui.flat_shapes	Síkidomok
 @id	ui.solid_shapes	Testek
