@@ -59,11 +59,9 @@ impl eframe::App for Shell {
     }
 }
 
-/// What the window is cleared to before each frame: the panel colour, with no transparency.
-/// eframe's own default is a dark grey at 70% cover, there for windows that ask to be see-through.
-/// This one never does, but a compositor that blends the window's colours with what is behind
-/// it would wash the whole window out wherever that cover shows (issue #822, on an NVIDIA laptop
-/// after a resize or a change of focus), so the window gives it nothing to blend.
+/// What the framebuffer is cleared to before each frame: the panel colour at full alpha.
+/// eframe's default clear colour has alpha 0.7. This avoids partial alpha in the clear colour
+/// without changing window transparency. Whether this helps the washout in issue #822 is unverified.
 fn opaque_clear(visuals: &egui::Visuals) -> [f32; 4] {
     let fill = visuals.panel_fill;
     egui::Color32::from_rgb(fill.r(), fill.g(), fill.b()).to_normalized_gamma_f32()
@@ -613,8 +611,6 @@ mod tests {
         assert!(!keep_own_frame(false, true, Some(Backends::DX12)), "the system's frame chosen stays chosen");
     }
 
-    /// Issue #1039: a driver with fewer inter-stage values or smaller textures than egui asks for,
-    /// like the Raspberry Pi 5's, gets a device within its limits; a bigger one keeps egui's.
     #[test]
     fn the_window_is_cleared_to_an_opaque_colour() {
         for visuals in [egui::Visuals::dark(), egui::Visuals::light()] {
@@ -623,6 +619,8 @@ mod tests {
         }
     }
 
+    /// Issue #1039: a driver with fewer inter-stage values or smaller textures than egui asks for,
+    /// like the Raspberry Pi 5's, gets a device within its limits; a bigger one keeps egui's.
     #[test]
     fn device_limits_fit_what_the_adapter_has() {
         use eframe::wgpu::Limits;

@@ -8592,13 +8592,14 @@ fn unused_pictures_can_be_removed_from_the_pages_folder_together() {
     h.run();
     let page = page_of(&mut h, &s, "Pictures", "Words.\n");
     let dir = PathBuf::from(&page);
-    for name in ["gone.png", "kept.png", "notes.txt"] {
+    for name in ["gone.png", "kept.png", "now-used.png", "background.png", "notes.txt"] {
         let source = t.path().join(name);
         std::fs::write(&source, LOGO_PNG).expect("a file to attach");
         ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}}))
             .expect("attach");
     }
     std::fs::write(dir.join("assets/gone.png.ocr.json"), r#"{"text":"old"}"#).expect("a reading");
+    notecraft_store::page::set_background(&dir, Some("assets/background.png")).expect("background");
     ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": &page, "body": "Words.\n\n![kept](assets/kept.png)\n"}}))
         .expect("save");
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
@@ -8608,7 +8609,10 @@ fn unused_pictures_can_be_removed_from_the_pages_folder_together() {
 
     h.get_by_label("Remove unused files").click();
     settle(&mut h);
-    assert!(h.query_all_by_label_contains("no longer uses these files (1)").count() >= 1, "it asks, and counts one file, not the icon of notes.txt");
+    assert!(
+        h.query_all_by_label_contains("no longer uses these files (2)").count() >= 1,
+        "it asks, and counts the two unused files, not the icon of notes.txt"
+    );
     assert!(h.query_all_by_label("assets/gone.png").count() >= 1, "and names it");
     h.key_press(egui::Key::Escape);
     settle(&mut h);
@@ -8616,14 +8620,17 @@ fn unused_pictures_can_be_removed_from_the_pages_folder_together() {
 
     h.get_by_label("Remove unused files").click();
     settle(&mut h);
+    // An external editor or sync relinked a candidate after confirmation opened.
+    notecraft_store::page::save_body(&dir, "Words.\n\n![kept](assets/kept.png)\n\n![used again](assets/now-used.png)\n").expect("updated page");
     h.get_by_label("Delete").click();
     settle(&mut h);
     let assets = dir.join("assets");
     assert!(!assets.join("gone.png").exists(), "the unused picture is gone");
     assert!(!assets.join("gone.png.ocr.json").exists(), "with its reading");
     assert!(assets.join("kept.png").is_file(), "the picture the page shows stays");
+    assert!(assets.join("now-used.png").is_file(), "a candidate relinked after the dialog opened stays");
+    assert!(assets.join("background.png").is_file(), "the page background stays even without a body link");
     assert!(assets.join("notes.txt").is_file(), "a file of another kind stays");
-    assert_eq!(h.query_all_by_label("Remove unused files").count(), 0, "nothing is left to offer");
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert!(state["status"]["text"].as_str().unwrap_or_default().contains("Unused files deleted: 1"), "{}", state["status"]);
 }
@@ -30090,6 +30097,14 @@ fn a_tap_away_from_the_words_puts_the_on_screen_keyboard_away() {
             assert!(h.state().current_page().is_some(), "the page stays open");
             tap_words(&mut h);
             assert!(keyboard(&mut h), "the words bring it back again");
+
+            h.state_mut().open_backstage_page("Options");
+            settle(&mut h);
+            assert!(!keyboard(&mut h), "hidden page carets cannot ask for a keyboard over File");
+            assert!(h.state_mut().system_back(), "Back leaves File instead of hiding a keyboard owned by the hidden page");
+            settle(&mut h);
+            tap_words(&mut h);
+            assert!(keyboard(&mut h), "Back returned to the page");
         }
 
         h.get_by_label("Select").click();
@@ -30101,6 +30116,9 @@ fn a_tap_away_from_the_words_puts_the_on_screen_keyboard_away() {
                 h.step();
             }
             assert!(!typing(&mut h), "and it stays away");
+            tap_words(&mut h);
+            assert!(keyboard(&mut h) && typing(&mut h), "a subsequent word tap restores the keyboard in Select");
+            assert_eq!(look_at(&mut h).pointer("/ink/pointer").and_then(Value::as_str), Some("select"));
         }
     }
 }

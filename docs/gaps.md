@@ -974,10 +974,10 @@ browser build has not been tried on a physical phone.
   NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot
   open, startup reports the error. A working fallback is remembered only if settings can be saved;
   otherwise the notice explains how to choose it again. Not tested with Controlled folder access.
-- **The window is cleared to an opaque colour** (issue #822). eframe's default leaves 30% of the
-  window see-through wherever nothing is drawn; NoteCraft now clears to the panel colour with no
-  transparency. A washed-out window after a resize was reported on an NVIDIA RTX 4060 laptop;
-  whether this was the cause is not known, and it has not been tried there.
+- **The window is cleared to an opaque colour** (issue #822). eframe's default clear colour has alpha 0.7;
+  NoteCraft now clears to the panel colour with alpha 1.0. This does not enable or change
+  desktop-window transparency. A washed-out window after a resize was reported on an NVIDIA RTX
+  4060 laptop; whether this helps is not known, and it has not been tried there.
 - **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
   for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
   (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.

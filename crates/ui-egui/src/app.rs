@@ -4515,8 +4515,7 @@ impl NoteCraftApp {
         };
         // The on-screen keyboard goes first, as it does in every Android app (issue #1058).
         if self.soft_keyboard && !self.keyboard_away && self.dialog.is_none() && self.keyboard_caret_rect().is_some() {
-            self.keyboard_away = true;
-            self.keyboard_away_at = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).map(|c| (c.block, c.cell));
+            self.dismiss_page_keyboard();
             return true;
         }
         if let Some(dialog) = &self.dialog {
@@ -4564,10 +4563,15 @@ impl NoteCraftApp {
     pub fn keyboard_caret_rect(&self) -> Option<egui::Rect> {
         let ed = self.editor.as_ref()?;
         ed.caret.as_ref()?;
-        if self.show_source || self.dialog.is_some() || self.compact_list_fills() || self.keyboard_put_away() {
+        if self.show_source || self.backstage.is_some() || self.dialog.is_some() || self.compact_list_fills() || self.keyboard_put_away() {
             return None;
         }
         self.page_rect
+    }
+
+    fn dismiss_page_keyboard(&mut self) {
+        self.keyboard_away = true;
+        self.keyboard_away_at = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).map(|c| (c.block, c.cell));
     }
 
     /// Whether the on-screen keyboard is put away (issue #1058). Always false on a desktop.
@@ -4590,9 +4594,8 @@ impl NoteCraftApp {
             // A tap put the caret in other words, or a command moved it: the keyboard comes back.
             self.keyboard_away = false;
         }
-        if self.pointer != ribbon::Pointer::Write {
-            self.keyboard_away = true;
-            self.keyboard_away_at = caret;
+        if !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick) {
+            self.dismiss_page_keyboard();
             return;
         }
         let press = ctx.input(|i| if i.pointer.any_pressed() { i.pointer.press_origin() } else { None });
@@ -8713,7 +8716,11 @@ impl NoteCraftApp {
                     Err(e) => self.complain(&e.to_string()),
                 },
                 backstage::Act::SetDateFormats(formats) => {
-                    let params = Params::from([("date".into(), formats.date.clone()), ("time".into(), formats.time.clone())]);
+                    let params = Params::from([
+                        ("date".into(), formats.date.clone()),
+                        ("time".into(), formats.time.clone()),
+                        ("between".into(), formats.between.clone()),
+                    ]);
                     match self.session.run("settings.date_time_formats.set", &params) {
                         Ok(_) => {
                             self.date_formats = formats;
@@ -10567,7 +10574,12 @@ impl NoteCraftApp {
             ribbon::Act::Align(align) => self.apply_align(align),
             ribbon::Act::PageDirection(d) => self.apply_page_direction(d),
             ribbon::Act::Embedding(d) => self.apply_embedding(d),
-            ribbon::Act::InkPointer(p) => self.pointer = p,
+            ribbon::Act::InkPointer(p) => {
+                self.pointer = p;
+                if self.soft_keyboard && p == ribbon::Pointer::Pick {
+                    self.dismiss_page_keyboard();
+                }
+            }
             ribbon::Act::InkPen(i) => {
                 self.nib = i.min(self.rack.len().saturating_sub(1));
                 // A pen from the rack puts the pencil case's pen down.
@@ -17525,7 +17537,16 @@ impl NoteCraftApp {
                 // The code view: the page's files on the left, the one picked on the
                 // right. The page itself is not drawn while it is open, so there is only
                 // ever one editable copy of the page on screen.
-                let named = pageedit::links_in(&ed.blocks);
+                let mut named = if code.page_edited {
+                    // Saving Source updates the body, but doesn't rebuild the live editor until Source closes.
+                    pageedit::links_in(&notecraft_formats::boxes::read(ed.format, &ed.body).0)
+                } else {
+                    pageedit::links_in(&ed.blocks)
+                };
+                named.extend(ed.background.iter().cloned());
+                if code.page_edited {
+                    named.extend(notecraft_store::page::background(&ed.dir).ok().flatten());
+                }
                 let entries = crate::codeview::files(&ed.dir, ed.format.page_file(), &named);
                 let out = crate::codeview::show(ui, &mut code, &entries, &ed.dir, &tokens, height);
                 wrote_file = out.wrote;
@@ -19834,19 +19855,60 @@ impl NoteCraftApp {
                     keep = false;
                 }
                 if go && !cancel {
-                    let (page, names) = (page.clone(), names.clone());
+                    let page = page.clone();
+                    self.take_saves(true);
+                    // Source edits and sync can add a reference after the list was shown.
+                    // A stale confirmation is not consent to delete a now-referenced file.
+                    let page_stamp = |file: &Path| {
+                        let meta = std::fs::metadata(file).ok()?;
+                        Some((meta.modified().ok()?, meta.len()))
+                    };
+                    let still_unused =
+                        self.editor.as_ref().filter(|ed| ed.dir == page && ed.writable && !self.page_conflict && !self.code.dirty).and_then(|ed| {
+                            let (_, file) = notecraft_store::tree::page_file(&page)?;
+                            let stamp = page_stamp(&file)?;
+                            let disk = notecraft_store::page::load_page(&page).ok()?;
+                            if disk.read_only || disk.format != ed.format {
+                                return None;
+                            }
+                            let current = notecraft_formats::boxes::read(ed.format, &disk.body).0;
+                            let mut named = pageedit::links_in(&current);
+                            named.extend(pageedit::links_in(&ed.blocks));
+                            named.extend(ed.background.iter().cloned());
+                            named.extend(notecraft_store::page::background(&page).ok()?);
+                            let entries = crate::codeview::files(&page, ed.format.page_file(), &named);
+                            let unused = crate::codeview::unused_media(&page, &entries);
+                            // The Source view can contain markup the block model doesn't preserve.
+                            // When either version literally names an asset, keep it conservatively.
+                            let names: Vec<_> = names
+                                .iter()
+                                .filter(|name| unused.contains(name))
+                                .filter(|name| {
+                                    let reference = format!("assets/{name}");
+                                    !disk.body.contains(&reference) && !ed.body.contains(&reference)
+                                })
+                                .cloned()
+                                .collect();
+                            Some((file, stamp, names))
+                        });
                     let mut removed = 0usize;
-                    for name in &names {
-                        if self.run("page.detach", &params(&[("path", &path_str(&page)), ("name", name)])).is_some() {
-                            removed += 1;
-                            // A picture's reading (OCR) goes with it: it belongs to that picture alone.
-                            let reading = format!("{name}.ocr.json");
-                            if page.join("assets").join(&reading).is_file() {
-                                let _ = notecraft_store::assets::remove(&page, &reading);
+                    if let Some((file, stamp, names)) = still_unused {
+                        for name in &names {
+                            // If another writer changes the source while the batch runs, stop.
+                            if page_stamp(&file) != Some(stamp) {
+                                break;
+                            }
+                            if self.run("page.detach", &params(&[("path", &path_str(&page)), ("name", name)])).is_some() {
+                                removed += 1;
+                                // A picture's reading (OCR) goes with it: it belongs to that picture alone.
+                                let reading = format!("{name}.ocr.json");
+                                if page.join("assets").join(&reading).is_file() {
+                                    let _ = notecraft_store::assets::remove(&page, &reading);
+                                }
                             }
                         }
                     }
-                    if let Some(ed) = self.editor.as_mut() {
+                    if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
                         ed.attachments = notecraft_store::assets::list(&page);
                     }
                     self.say(crate::i18n::format_message_id("ui.unused_files_deleted_count", &[("count", &removed.to_string())]));
@@ -25063,7 +25125,7 @@ mod structural_undo_tests {
         settle(&mut h);
         h.get_by_label("Date and time formats").click();
         settle(&mut h);
-        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into(), ..Default::default() };
+        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into(), between: " ".into() };
         let draft_id = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
         ctx.data_mut(|data| data.insert_temp(draft_id, draft.clone()));
         settle(&mut h);
