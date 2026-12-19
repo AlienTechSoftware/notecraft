@@ -350,12 +350,31 @@ impl NoteCraftApp {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    fn conflict_archive_unavailable(ed: &Editor) -> Option<&'static str> {
+        // Missing ancestry is not evidence the old content was public: another view may
+        // have locked and moved the section. Never export content opened under protection.
+        if ed.opened_in_protected_section || notecraft_store::protect::section_of(&ed.dir).is_some() {
+            Some(crate::tl_id!("ui.this_section_is_password_protected"))
+        } else if ed.page_id.is_none() || notecraft_store::tree::page_file(&ed.dir).is_none() {
+            Some(crate::tl_id!("ui.the_page_changed_try_again"))
+        } else {
+            None
+        }
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(super) fn export_conflicted_page(&mut self) {
         let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
-        // This archive lives outside the notebook and is not password-protected. The
-        // section marker survives a lock by another window even if the page is gone.
-        if notecraft_store::protect::section_of(&ed.dir).is_some() {
-            self.complain(crate::tl_id!("ui.this_section_is_password_protected"));
+        if let Some(reason) = Self::conflict_archive_unavailable(ed) {
+            self.complain(reason);
+            return;
+        }
+        // Recheck identity on click, not on every frame: the path may now hold
+        // a different page. This ZIP is not protected by the notebook password.
+        if !notecraft_store::tree::read_node(&ed.dir)
+            .is_some_and(|node| node.kind == NodeKind::Page && ed.page_id.as_deref() == Some(node.id.as_str()))
+        {
+            self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
             return;
         }
         let folder = self.session.settings.path().with_file_name("ink-recovery");
@@ -391,9 +410,9 @@ impl NoteCraftApp {
             }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0) {
-                let can_export = self.editor.as_ref().is_some_and(|ed| notecraft_store::protect::section_of(&ed.dir).is_none());
-                let help =
-                    if can_export { crate::tl_id!("ui.window_export_ink_recovery") } else { crate::tl_id!("ui.this_section_is_password_protected") };
+                let unavailable = self.editor.as_ref().and_then(Self::conflict_archive_unavailable);
+                let can_export = self.editor.is_some() && unavailable.is_none();
+                let help = unavailable.unwrap_or_else(|| crate::tl_id!("ui.window_export_ink_recovery"));
                 if ui
                     .add_enabled(can_export, egui::Button::new(crate::tl_id!("ui.save_a_copy")))
                     .on_disabled_hover_text(help)

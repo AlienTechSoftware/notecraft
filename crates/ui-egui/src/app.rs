@@ -1348,6 +1348,9 @@ struct Editor {
     generation: u64,
     dir: PathBuf,
     page_id: Option<String>,
+    /// A stale editor keeps the protection of the content it opened, not its current pathname.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    opened_in_protected_section: bool,
     format: PageFormat,
     title: String,
     title_buf: String,
@@ -6212,6 +6215,8 @@ impl NoteCraftApp {
                 authors: notecraft_store::authors::of(dir),
                 dir: dir.to_path_buf(),
                 page_id: notecraft_store::tree::read_node(dir).map(|n| n.id).filter(|id| !id.is_empty()),
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                opened_in_protected_section: notecraft_store::protect::section_of(dir).is_some(),
                 format: page.format,
                 title_buf,
                 reset_title_history: another_page || self.editor.as_ref().is_some_and(|ed| ed.reset_title_history),
@@ -26462,6 +26467,25 @@ mod page_open_tests {
         assert!(app.status_is_error);
         assert!(!recovery.exists());
         assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn missing_source_blocks_unprotected_ink_recovery() {
+        let (t, sample, mut h) = window("missing-ink-recovery-source");
+        let app = h.state_mut();
+        assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
+        assert!(app.pad.is_some());
+        let recovery = t.path().join("ink-recovery");
+        assert!(!recovery.exists());
+        app.export_conflicted_page();
+        assert!(!app.status_is_error);
+        let count = || std::fs::read_dir(&recovery).expect("recoverable ordinary page").count();
+        assert_eq!(count(), 1);
+        std::fs::rename(&sample.html_page, t.path().join("moved-page")).expect("move source page");
+        app.export_conflicted_page();
+        assert!(app.status_is_error);
+        assert_eq!(count(), 1);
     }
 
     #[test]
