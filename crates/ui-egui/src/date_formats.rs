@@ -97,7 +97,8 @@ pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens
     let mut draft = ui.data(|data| data.get_temp::<StampFormats>(id)).unwrap_or_else(|| saved.clone());
     ui.horizontal_wrapped(|ui| {
         for (date, time) in [("%Y-%m-%d", "%H:%M"), ("%d/%m/%Y", "%H:%M"), ("%m/%d/%Y", "%I:%M %p")] {
-            let preset = StampFormats { date: date.into(), time: time.into() };
+            // A preset sets the two patterns and keeps what goes between them.
+            let preset = StampFormats { date: date.into(), time: time.into(), between: draft.between.clone() };
             if ui.selectable_label(draft == preset, preset.display(FORMAT_EXAMPLE)).clicked() {
                 draft = preset;
             }
@@ -125,7 +126,9 @@ pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens
     };
     field(&mut draft.date, crate::tl_id!("ui.date_format"), "%Y-%m-%d");
     field(&mut draft.time, crate::tl_id!("ui.time_format"), "%H:%M");
+    field(&mut draft.between, crate::tl_id!("ui.between_the_date_and_the_time"), ", ");
     ui.label(egui::RichText::new(crate::tl_id!("ui.date_time_format_hint")).small().color(t.muted));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.date_time_format_hint_bare")).small().color(t.muted));
     let valid = draft.is_valid();
     if valid {
         ui.label(draft.display(FORMAT_EXAMPLE));
@@ -146,7 +149,7 @@ pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens
 fn custom_stamp_display_reformats_a_plain_span_but_leaves_mixed_styles_alone() {
     use notecraft_formats::Span;
     let ctx = egui::Context::default();
-    set_display(&ctx, &StampFormats { date: "%Y".into(), time: "%H.%M".into() });
+    set_display(&ctx, &StampFormats { date: "%Y".into(), time: "%H.%M".into(), ..Default::default() });
     let plain = Block::Paragraph(vec![Span { text: "Saturday, 3 February 2001, 17:08".into(), ..Default::default() }], vec![]);
     let mixed = Block::Paragraph(
         vec![

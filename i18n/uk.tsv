@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Ще не реалізовано
 @id	ui.not_drawn_why	Не намальовано: {why}
 @id	ui.not_used_by_the_page	не використовується сторінкою
+@id	ui.remove_unused_files	Вилучити невикористані файли
+@id	ui.the_page_no_longer_uses_these_files_count	Сторінка більше не використовує ці файли ({count}). Видалити їх з її папки?
+@id	ui.unused_files_are_removed_from_disk	Їх буде видалено з диска: скасування їх не поверне, а давніша версія сторінки, що їх показувала, більше їх не покаже.
+@id	ui.unused_files_deleted_count	Видалено невикористаних файлів: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Нотатки й організація на чистому Rust. Ваші нотатки — це звичайні папки та файли.
 @id	ui.notebook	Блокнот
 @id	ui.notebook_closed_its_files_are_still_on_disk	Блокнот закрито; його файли все ще на диску
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Формат дати
 @id	ui.time_format	Формат часу
 @id	ui.date_time_format_hint	Залиште поле порожнім, щоб використати типове значення. Коди дати: %Y %y %m %d %e %A %a %B %b. Коди часу: %H %I %M %p. Використовуйте %% для знака відсотка.
+@id	ui.between_the_date_and_the_time	Між датою й часом
+@id	ui.date_time_format_hint_bare	Поставте - після %, щоб прибрати початковий нуль числа: %-d %-m %-y %-H %-I %-M. Між датою й часом стоїть те, що ви введете, навіть один пробіл; якщо порожньо — кома й пробіл.
 @id	ui.date_time_format_invalid	Недійсний формат
 @id	ui.date_time_format_save	Зберегти формати
 @id	ui.date_time_formats	Формати дати й часу

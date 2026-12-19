@@ -811,6 +811,10 @@
 @id	ui.not_built_yet	טרם נבנה
 @id	ui.not_drawn_why	לא צויר: {why}
 @id	ui.not_used_by_the_page	לא בשימוש על ידי הדף
+@id	ui.remove_unused_files	הסרת קבצים שאינם בשימוש
+@id	ui.the_page_no_longer_uses_these_files_count	הדף כבר לא משתמש בקבצים האלה ({count}). למחוק אותם מהתיקייה שלו?
+@id	ui.unused_files_are_removed_from_disk	הם נמחקים מהדיסק: ביטול לא מחזיר אותם, וגרסה קודמת של הדף שהציגה אותם לא תציג אותם עוד.
+@id	ui.unused_files_deleted_count	קבצים שאינם בשימוש נמחקו: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	כתיבת הערות וארגון ב-Rust טהור. ההערות שלך הם תיקיות וקבצים רגילים.
 @id	ui.notebook	מחברת
 @id	ui.notebook_closed_its_files_are_still_on_disk	המחברת נסגרה; הקבצים שלה עדיין על הכונן
@@ -1956,6 +1960,8 @@
 @id	ui.date_format	תבנית תאריך
 @id	ui.time_format	תבנית שעה
 @id	ui.date_time_format_hint	השאירו שדה ריק כדי להשתמש בברירת המחדל. קודי תאריך: %Y %y %m %d %e %A %a %B %b. קודי שעה: %H %I %M %p. השתמשו ב־%% לסימן אחוז.
+@id	ui.between_the_date_and_the_time	בין התאריך לשעה
+@id	ui.date_time_format_hint_bare	הוסיפו - אחרי % כדי להשמיט את האפס המוביל של מספר: %-d %-m %-y %-H %-I %-M. בין התאריך לשעה יופיע מה שתקלידו, גם רווח יחיד; אם נשאר ריק, זהו פסיק ורווח.
 @id	ui.date_time_format_invalid	תבנית לא תקינה
 @id	ui.date_time_format_save	שמירת תבניות
 @id	ui.date_time_formats	תבניות תאריך ושעה

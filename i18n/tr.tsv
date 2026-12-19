@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Henüz geliştirilmedi
 @id	ui.not_drawn_why	Çizilmedi: {why}
 @id	ui.not_used_by_the_page	sayfa tarafından kullanılmıyor
+@id	ui.remove_unused_files	Kullanılmayan dosyaları kaldır
+@id	ui.the_page_no_longer_uses_these_files_count	Sayfa artık bu dosyaları kullanmıyor ({count}). Klasöründen silinsin mi?
+@id	ui.unused_files_are_removed_from_disk	Diskten kaldırılırlar: Geri Al onları geri getirmez ve onları gösteren eski bir sayfa sürümü artık göstermez.
+@id	ui.unused_files_deleted_count	Silinen kullanılmayan dosyalar: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Saf Rust ile not alma ve düzenleme. Notlarınız düz klasörler ve dosyalardır.
 @id	ui.notebook	Not defteri
 @id	ui.notebook_closed_its_files_are_still_on_disk	Not defteri kapatıldı; dosyaları hâlâ diskte
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Tarih biçimi
 @id	ui.time_format	Saat biçimi
 @id	ui.date_time_format_hint	Varsayılanı kullanmak için alanı boş bırakın. Tarih kodları: %Y %y %m %d %e %A %a %B %b. Saat kodları: %H %I %M %p. Yüzde işareti için %% kullanın.
+@id	ui.between_the_date_and_the_time	Tarih ile saat arasında
+@id	ui.date_time_format_hint_bare	Bir sayının baştaki sıfırını atmak için % işaretinden sonra - koyun: %-d %-m %-y %-H %-I %-M. Tarih ile saat arasına ne yazarsanız o gelir, tek bir boşluk bile; boş bırakılırsa virgül ve boşluktur.
 @id	ui.date_time_format_invalid	Geçersiz biçim
 @id	ui.date_time_format_save	Biçimleri kaydet
 @id	ui.date_time_formats	Tarih ve saat biçimleri

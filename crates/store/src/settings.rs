@@ -156,15 +156,23 @@ impl Settings {
 
     /// Presentation preferences for dates and times. Older settings use the built-in defaults.
     pub fn date_time_formats(&self) -> notecraft_model::time::StampFormats {
-        let Some([date, time]) = self.get("date_time_formats").and_then(|value| serde_json::from_str::<[String; 2]>(&value).ok()) else {
-            return notecraft_model::time::StampFormats::default();
-        };
-        notecraft_model::time::StampFormats { date, time }
+        // `[date, time]`, and from issue #1047 `[date, time, between]`.
+        let saved = self.get("date_time_formats").and_then(|value| serde_json::from_str::<Vec<String>>(&value).ok()).unwrap_or_default();
+        let mut saved = saved.into_iter();
+        match (saved.next(), saved.next()) {
+            (Some(date), Some(time)) => notecraft_model::time::StampFormats { date, time, between: saved.next().unwrap_or_default() },
+            _ => notecraft_model::time::StampFormats::default(),
+        }
     }
 
-    /// Store both preferences in one settings update.
+    /// Store the preferences in one settings update.
     pub fn set_date_time_formats(&self, formats: &notecraft_model::time::StampFormats) -> Result<()> {
-        self.set("date_time_formats", &serde_json::json!([formats.date, formats.time]).to_string())
+        let saved = if formats.between.is_empty() {
+            serde_json::json!([formats.date, formats.time])
+        } else {
+            serde_json::json!([formats.date, formats.time, formats.between])
+        };
+        self.set("date_time_formats", &saved.to_string())
     }
 
     /// Whether first-use setup is unfinished or was explicitly requested again.
@@ -317,6 +325,20 @@ impl Settings {
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[test]
+    fn the_date_time_separator_is_kept_and_older_settings_still_read() {
+        let t = TempDir::new("settings-stamp-between");
+        let s = Settings::at(t.path().join("settings.toml"));
+        s.set("date_time_formats", r#"["%d.%m.%Y","%H.%M"]"#).unwrap();
+        let older = s.date_time_formats();
+        assert_eq!((older.date.as_str(), older.time.as_str(), older.between.as_str()), ("%d.%m.%Y", "%H.%M", ""));
+        let finnish = notecraft_model::time::StampFormats { date: "%-d.%-m.%Y".into(), time: "%-H.%M".into(), between: " ".into() };
+        s.set_date_time_formats(&finnish).unwrap();
+        assert_eq!(s.date_time_formats(), finnish, "issue #1047: a single space survives");
+        s.set_date_time_formats(&older).unwrap();
+        assert_eq!(s.get("date_time_formats").as_deref(), Some(r#"["%d.%m.%Y","%H.%M"]"#), "no separator, the older shape");
+    }
 
     #[test]
     fn built_in_default_is_html() {

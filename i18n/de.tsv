@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	Noch nicht implementiert
 @id	ui.not_drawn_why	Nicht gezeichnet: {why}
 @id	ui.not_used_by_the_page	wird von der Seite nicht verwendet
+@id	ui.remove_unused_files	Nicht verwendete Dateien entfernen
+@id	ui.the_page_no_longer_uses_these_files_count	Die Seite verwendet diese Dateien nicht mehr ({count}). Aus ihrem Ordner löschen?
+@id	ui.unused_files_are_removed_from_disk	Sie werden vom Datenträger entfernt: Rückgängig holt sie nicht zurück, und eine ältere Version der Seite, die sie zeigte, zeigt sie nicht mehr.
+@id	ui.unused_files_deleted_count	Nicht verwendete Dateien gelöscht: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Notizen erstellen und organisieren in reinem Rust. Ihre Notizen sind einfache Ordner und Dateien.
 @id	ui.notebook	Notizbuch
 @id	ui.notebook_closed_its_files_are_still_on_disk	Notizbuch geschlossen; seine Dateien befinden sich noch auf der Festplatte
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Datumsformat
 @id	ui.time_format	Uhrzeitformat
 @id	ui.date_time_format_hint	Ein leeres Feld verwendet die Standardeinstellung. Datumscodes: %Y %y %m %d %e %A %a %B %b. Uhrzeitcodes: %H %I %M %p. Für ein Prozentzeichen %% eingeben.
+@id	ui.between_the_date_and_the_time	Zwischen Datum und Uhrzeit
+@id	ui.date_time_format_hint_bare	Setzen Sie - nach %, um die führende Null einer Zahl wegzulassen: %-d %-m %-y %-H %-I %-M. Zwischen Datum und Uhrzeit steht, was Sie eingeben, auch ein einzelnes Leerzeichen; leer bleibt es ein Komma mit Leerzeichen.
 @id	ui.date_time_format_invalid	Ungültiges Format
 @id	ui.date_time_format_save	Formate speichern
 @id	ui.date_time_formats	Datums- und Uhrzeitformate

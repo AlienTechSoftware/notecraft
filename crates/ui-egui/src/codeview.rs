@@ -423,7 +423,29 @@ pub enum FileAction {
     OpenFolder(std::path::PathBuf),
     OpenShell(std::path::PathBuf),
     Delete(String),
+    /// Remove unused files: the pictures, videos and sounds in `assets/` the page no longer
+    /// shows, named as `Delete` names one (issue #1018).
+    DeleteUnused(Vec<String>),
     AddFile,
+}
+
+/// The files in `assets/` that the page no longer uses and that are safe to offer for removal
+/// together: pictures, videos and sounds, as they are left behind when one is deleted from the
+/// page (issue #1018). A drawing, a reading of a picture, a table's CSV or any other file stays
+/// out of it: only the user can tell whether it is still wanted. Named without `assets/`.
+pub fn unused_media(dir: &Path, entries: &[Entry]) -> Vec<String> {
+    let candidates: Vec<_> = entries
+        .iter()
+        .filter(|e| !e.used && matches!(e.kind, Kind::Picture | Kind::Svg | Kind::Other))
+        .filter_map(|e| e.name.strip_prefix("assets/"))
+        .filter(|name| notecraft_store::assets::media_kind(name) != notecraft_store::assets::MediaKind::Other)
+        .collect();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    // Reuse the store's ownership records, not a name that can belong to an ordinary picture.
+    let independent: std::collections::HashSet<_> = notecraft_store::assets::list(dir).into_iter().map(|(name, _)| name).collect();
+    candidates.into_iter().filter(|name| independent.contains(*name)).map(str::to_string).collect()
 }
 
 fn delete_action(entry: &Entry) -> Option<FileAction> {
@@ -435,6 +457,8 @@ fn delete_action(entry: &Entry) -> Option<FileAction> {
 /// `named` is what the page's text links to, so a file nothing names can be marked as an
 /// orphan rather than quietly listed as if it were in use.
 pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
+    // A picture can be drawn from a percent-encoded URL, not only a literal file name.
+    let resolved: std::collections::HashSet<_> = named.iter().filter_map(|target| crate::preview::page_asset_path(dir, target.trim())).collect();
     let mut beside: Vec<Entry> = Vec::new();
     let mut assets: Vec<Entry> = Vec::new();
     let mut page = None;
@@ -448,7 +472,7 @@ pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
             let name = format!("{prefix}{file}");
             let bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
             let kind = kind_of(&entry.path(), &name, page_file);
-            let used = kind == Kind::PageFile || named.iter().any(|n| n.trim() == name);
+            let used = kind == Kind::PageFile || named.iter().any(|n| n.trim() == name) || resolved.contains(&entry.path());
             let row = Entry { name, kind, bytes, used };
             match (kind, prefix) {
                 (Kind::PageFile, _) => page = Some(row),
@@ -727,6 +751,10 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
             ui.set_min_width(list_width);
             ui.set_max_width(list_width);
             ui.label(egui::RichText::new(crate::tl_id!("ui.files_in_this_page")).small().color(t.muted));
+            let unused = unused_media(dir, entries);
+            if !unused.is_empty() && ui.small_button(crate::tl_id!("ui.remove_unused_files")).clicked() {
+                out.file_action = Some(FileAction::DeleteUnused(unused));
+            }
             ui.add_space(2.0);
             egui::ScrollArea::vertical().id_salt("code-files").max_height(height - 24.0).show(ui, |ui| {
                 for entry in entries {
@@ -1428,6 +1456,20 @@ mod tests {
 
         assert!(Kind::PageFile.editable() && Kind::Ink.editable(), "ours can be typed in");
         assert!(!Kind::Picture.editable() && !Kind::Text.editable() && !Kind::Other.editable());
+    }
+
+    #[test]
+    fn a_picture_referenced_by_an_encoded_url_is_not_unused() {
+        let t = notecraft_store::testing::TempDir::new("codeview-encoded-asset");
+        let dir = t.path();
+        std::fs::create_dir(dir.join("assets")).expect("assets");
+        std::fs::write(dir.join("assets/cat photo.png"), b"picture").expect("referenced picture");
+        std::fs::write(dir.join("assets/orphan.png"), b"picture").expect("unreferenced picture");
+        std::fs::write(dir.join("assets/report.pdf"), b"attachment").expect("document");
+        std::fs::write(dir.join("assets/report.pdf.png"), b"picture").expect("independent picture");
+        let named = vec!["assets/cat%20photo.png".to_string()];
+        let entries = files(dir, "index.html", &named);
+        assert_eq!(unused_media(dir, &entries), ["orphan.png", "report.pdf.png"]);
     }
 
     use crate::theme::Theme;

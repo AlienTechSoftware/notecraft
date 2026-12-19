@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	لم يتم بناؤه بعد
 @id	ui.not_drawn_why	لم يُرسم: {why}
 @id	ui.not_used_by_the_page	غير مستخدم من قبل الصفحة
+@id	ui.remove_unused_files	إزالة الملفات غير المستخدمة
+@id	ui.the_page_no_longer_uses_these_files_count	لم تعد الصفحة تستخدم هذه الملفات ({count}). هل تريد حذفها من مجلدها؟
+@id	ui.unused_files_are_removed_from_disk	تُزال من القرص: لا يعيدها التراجع، ولن تعرضها نسخة أقدم من الصفحة كانت تعرضها.
+@id	ui.unused_files_deleted_count	الملفات غير المستخدمة المحذوفة: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	تدوين الملاحظات والتنظيم بـ Rust النقي. ملاحظاتك هي مجلدات وملفات عادية.
 @id	ui.notebook	دفتر
 @id	ui.notebook_closed_its_files_are_still_on_disk	تم إغلاق الدفتر؛ لا تزال ملفاته على القرص
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	تنسيق التاريخ
 @id	ui.time_format	تنسيق الوقت
 @id	ui.date_time_format_hint	اترك الحقل فارغًا لاستخدام الإعداد الافتراضي. رموز التاريخ: %Y %y %m %d %e %A %a %B %b. رموز الوقت: %H %I %M %p. استخدم %% لعلامة النسبة المئوية.
+@id	ui.between_the_date_and_the_time	بين التاريخ والوقت
+@id	ui.date_time_format_hint_bare	ضع - بعد % لحذف الصفر البادئ من الرقم: %-d %-m %-y %-H %-I %-M. بين التاريخ والوقت يوضع ما تكتبه، حتى مسافة واحدة؛ وإن تُرك فارغًا فهو فاصلة ومسافة.
 @id	ui.date_time_format_invalid	تنسيق غير صالح
 @id	ui.date_time_format_save	حفظ التنسيقات
 @id	ui.date_time_formats	تنسيقات التاريخ والوقت

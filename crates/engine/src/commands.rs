@@ -658,7 +658,8 @@ fn default_format_set(s: &mut Session, p: &Params) -> Result<Output, EngineError
 }
 
 fn date_time_formats_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    let formats = notecraft_model::time::StampFormats { date: req(p, "date")?.into(), time: req(p, "time")?.into() };
+    let between = p.get("between").cloned().unwrap_or_default();
+    let formats = notecraft_model::time::StampFormats { date: req(p, "date")?.into(), time: req(p, "time")?.into(), between };
     if !formats.is_valid() {
         return Err(EngineError::BadParam("Invalid date or time format".into()));
     }
@@ -1607,7 +1608,7 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
     CommandSpec {
         id: "settings.date_time_formats.set",
         label: "Set how NoteCraft displays and inserts dates and times",
-        params: "date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %% for a percent sign. An empty string restores the default for that field",
+        params: "date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %- before a number's code (%-d, %-H) drops its leading zero; %% for a percent sign. An empty string restores the default for that field. between (optional): what goes between the date and the time, `, ` when empty",
         changes_tree: false,
         run: date_time_formats_set,
     },

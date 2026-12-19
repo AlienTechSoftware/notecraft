@@ -88,6 +88,11 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   `InputView`'s input connection. Checked with Gboard on the emulator for Latin text; no CJK input
   method, swipe typing or physical phone has been tried. The keyboard does not capitalize sentence
   starts by itself, since it cannot see the text before the caret.
+- **The soft keyboard goes away** (issue #1058): a tap anywhere but the words the caret is in (the
+  ribbon, open paper), a tool that draws rather than types, or Back puts it away; the caret keeps
+  its place, and tapping words brings the keyboard back. Checked in the window's tests with the
+  keyboard treated as on-screen, not on a phone. The tap that puts it away still restarts the
+  keyboard for a moment first, as every tap does (#727), so it may flicker before it goes.
 - **TalkBack reads the window** (issue #673) through the vendored `accesskit_winit`. On the
   emulator TalkBack saw the ribbon, buttons and page text, placed where they are drawn.
   Explore-by-touch and double-tap were not tried (the emulator could not inject them), nor focus
@@ -833,8 +838,10 @@ browser build has not been tried on a physical phone.
 - **A spreadsheet goes to GridCraft**, the open spreadsheet from the same workshop, where
   OneNote converts a table to Excel. The Table tab writes the table out as a CSV file
   beside the page and opens it; the Insert tab starts an empty one and links it from the
-  page. GridCraft is looked for on the PATH and in the folder its installer uses
-  (`%ProgramFiles%\GridCraft` on Windows). Without it, Insert > Spreadsheet adds a 3 by 3 table to
+  page. GridCraft is looked for on the PATH, in the folders its installer and the ArtCraft
+  Launcher use (`%ProgramFiles%\GridCraft`, `%ProgramFiles%\ArtCraft\GridCraft`), and on Windows
+  wherever its installer recorded it, so a copy installed to another folder is found (issue
+  #997). Without it, Insert > Spreadsheet adds a 3 by 3 table to
   the page and says why (issue #916), and the Table tab's Convert is greyed. Checked
   against GridCraft 0.8.0 on 2026-10-19: a table with a comma and a quote in it opens in
   the right cells. The table goes out and comes back: Read back
@@ -853,7 +860,12 @@ browser build has not been tried on a physical phone.
 - **A file in a page's folder** is listed under the page, and each row has a Delete that
   asks before it removes the file from disk. Undo does not bring a file back: the page's
   history holds the page, not the files beside it. A line that linked to the file is left
-  as it was written, and shows as a link to something no longer there.
+  as it was written, and shows as a link to something no longer there. A picture deleted from
+  the page leaves its file behind, so an Undo can bring it back; **Remove unused files** in the
+  Source view lists the pictures, videos and sounds in `assets/` that the page no longer shows
+  and deletes them, with their readings, once confirmed (issue #1018). Nothing is removed on its
+  own, and drawings, readings, CSV files and other files the page does not name are left alone.
+  An older saved version of the page that showed a removed picture no longer shows it.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
@@ -962,6 +974,10 @@ browser build has not been tried on a physical phone.
   NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot
   open, startup reports the error. A working fallback is remembered only if settings can be saved;
   otherwise the notice explains how to choose it again. Not tested with Controlled folder access.
+- **The window is cleared to an opaque colour** (issue #822). eframe's default clear colour has alpha 0.7;
+  NoteCraft now clears to the panel colour with alpha 1.0. This does not enable or change
+  desktop-window transparency. A washed-out window after a resize was reported on an NVIDIA RTX
+  4060 laptop; whether this helps is not known, and it has not been tried there.
 - **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
   for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
   (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.

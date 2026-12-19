@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Még nincs kész
 @id	ui.not_drawn_why	Nincs megrajzolva: {why}
 @id	ui.not_used_by_the_page	az oldal nem használja
+@id	ui.remove_unused_files	Nem használt fájlok eltávolítása
+@id	ui.the_page_no_longer_uses_these_files_count	Az oldal már nem használja ezeket a fájlokat ({count}). Törli őket a mappájából?
+@id	ui.unused_files_are_removed_from_disk	A lemezről törlődnek: a Visszavonás nem hozza vissza őket, és az oldal egy korábbi változata, amely mutatta őket, már nem fogja mutatni.
+@id	ui.unused_files_deleted_count	Törölt nem használt fájlok: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Jegyzetelés és rendszerezés tisztán Rust nyelven. A jegyzeteid egyszerű mappák és fájlok.
 @id	ui.notebook	Jegyzetfüzet
 @id	ui.notebook_closed_its_files_are_still_on_disk	A jegyzetfüzet bezárva; a fájljai még a lemezen vannak
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Dátumformátum
 @id	ui.time_format	Időformátum
 @id	ui.date_time_format_hint	Hagyj üresen egy mezőt az alapértelmezés használatához. Dátumkódok: %Y %y %m %d %e %A %a %B %b. Időkódok: %H %I %M %p. Százalékjelhez használd a %% kódot.
+@id	ui.between_the_date_and_the_time	A dátum és az idő között
+@id	ui.date_time_format_hint_bare	Tegyen - jelet a % után, hogy a szám elejéről elmaradjon a nulla: %-d %-m %-y %-H %-I %-M. A dátum és az idő közé az kerül, amit beír, akár egyetlen szóköz is; üresen hagyva vessző és szóköz.
 @id	ui.date_time_format_invalid	Érvénytelen formátum
 @id	ui.date_time_format_save	Formátumok mentése
 @id	ui.date_time_formats	Dátum- és időformátumok

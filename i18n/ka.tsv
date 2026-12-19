@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	ჯერ არ არის შექმნილი
 @id	ui.not_drawn_why	არ დაიხატა: {why}
 @id	ui.not_used_by_the_page	გვერდი არ იყენებს
+@id	ui.remove_unused_files	გამოუყენებელი ფაილების წაშლა
+@id	ui.the_page_no_longer_uses_these_files_count	გვერდი აღარ იყენებს ამ ფაილებს ({count}). წავშალო ისინი მისი საქაღალდიდან?
+@id	ui.unused_files_are_removed_from_disk	ისინი დისკიდან წაიშლება: გაუქმება მათ ვერ დააბრუნებს და გვერდის ძველი ვერსია, რომელიც მათ აჩვენებდა, აღარ აჩვენებს.
+@id	ui.unused_files_deleted_count	წაშლილი გამოუყენებელი ფაილები: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	შენიშვნები და მათი ორგანიზება სუფთა Rust-ზე. თქვენი შენიშვნები ჩვეულებრივი საქაღალდეები და ფაილებია.
 @id	ui.notebook	ბლოკნოტი
 @id	ui.notebook_closed_its_files_are_still_on_disk	ბლოკნოტი დაიხურა; მისი ფაილები დისკზე რჩება
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	თარიღის ფორმატი
 @id	ui.time_format	დროის ფორმატი
 @id	ui.date_time_format_hint	ნაგულისხმევის გამოსაყენებლად ველი ცარიელი დატოვეთ. თარიღის კოდები: %Y %y %m %d %e %A %a %B %b. დროის კოდები: %H %I %M %p. პროცენტის ნიშნისთვის გამოიყენეთ %%.
+@id	ui.between_the_date_and_the_time	თარიღსა და დროს შორის
+@id	ui.date_time_format_hint_bare	რიცხვის წინა ნულის მოსაშორებლად % -ის შემდეგ დაწერეთ -: %-d %-m %-y %-H %-I %-M. თარიღსა და დროს შორის ჩაიწერება ის, რასაც აკრეფთ, თუნდაც ერთი გამოტოვება; ცარიელის შემთხვევაში ეს არის მძიმე და გამოტოვება.
 @id	ui.date_time_format_invalid	არასწორი ფორმატი
 @id	ui.date_time_format_save	ფორმატების შენახვა
 @id	ui.date_time_formats	თარიღისა და დროის ფორმატები

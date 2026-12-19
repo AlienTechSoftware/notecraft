@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	まだ構築されていません
 @id	ui.not_drawn_why	描画されていません: {why}
 @id	ui.not_used_by_the_page	ページで使用されていません
+@id	ui.remove_unused_files	使われていないファイルを削除
+@id	ui.the_page_no_longer_uses_these_files_count	このページはこれらのファイルを使わなくなりました（{count} 件）。フォルダーから削除しますか?
+@id	ui.unused_files_are_removed_from_disk	ディスクから削除されます。元に戻すでは戻らず、これらを表示していた以前のバージョンのページにも表示されなくなります。
+@id	ui.unused_files_deleted_count	削除した未使用のファイル: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	純粋な Rust によるノート作成と整理。あなたのノートはプレーンなフォルダとファイルです。
 @id	ui.notebook	ノートブック
 @id	ui.notebook_closed_its_files_are_still_on_disk	ノートブックが閉じられました; ファイルはディスク上に残っています
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	日付の形式
 @id	ui.time_format	時刻の形式
 @id	ui.date_time_format_hint	既定の形式を使うには、欄を空にします。日付コード: %Y %y %m %d %e %A %a %B %b。時刻コード: %H %I %M %p。パーセント記号には %% を使います。
+@id	ui.between_the_date_and_the_time	日付と時刻の間
+@id	ui.date_time_format_hint_bare	% の後に - を付けると数字の先頭の 0 を省きます: %-d %-m %-y %-H %-I %-M。日付と時刻の間には入力したものがそのまま入ります（スペース 1 つでも可）。空欄の場合はカンマとスペースです。
 @id	ui.date_time_format_invalid	無効な形式
 @id	ui.date_time_format_save	形式を保存
 @id	ui.date_time_formats	日付と時刻の形式

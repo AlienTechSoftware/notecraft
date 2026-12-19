@@ -13,18 +13,32 @@ use std::path::{Path, PathBuf};
 
 /// Where GridCraft is, if it is installed.
 ///
-/// Looked for in the places an installed app is: on the PATH, and in the folder the
-/// Windows installer uses. Nothing is run to find out, so this is cheap enough to ask
-/// every frame.
+/// Looked for in the places an installed app is: on the PATH, in the folders the Windows
+/// installer and the ArtCraft Launcher use, and on Windows wherever the installer recorded
+/// it, so a copy installed to a folder of the user's choosing is found too (issue #997).
+/// Nothing is run to find out; the window asks once, when it opens.
 pub fn installed() -> Option<PathBuf> {
     let name = if cfg!(target_os = "windows") { "gridcraft.exe" } else { "gridcraft" };
     let on_path = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
     found_in(on_path.iter().chain(known_homes().iter()), name)
+        .or_else(registered)
         // macOS keeps an app in a bundle, with the binary inside it.
         .or_else(|| {
             let bundle = PathBuf::from("/Applications/GridCraft.app/Contents/MacOS/gridcraft");
             bundle.is_file().then_some(bundle)
         })
+}
+
+/// Where the Windows installer recorded GridCraft: its `App Paths` entry, or the folder of its
+/// uninstall record. A GridCraft installed to `D:\Tools` is found here and nowhere else.
+#[cfg(windows)]
+fn registered() -> Option<PathBuf> {
+    craft_update::detect::windows::registered_exe(&craft_update::suite::GRIDCRAFT)
+}
+
+#[cfg(not(windows))]
+fn registered() -> Option<PathBuf> {
+    None
 }
 
 /// The first of `dirs` that holds a file called `name`.
@@ -37,12 +51,23 @@ fn known_homes() -> Vec<PathBuf> {
     let mut homes = Vec::new();
     for var in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
         if let Some(dir) = std::env::var_os(var) {
-            homes.push(PathBuf::from(&dir).join("GridCraft"));
-            homes.push(PathBuf::from(dir).join("Programs").join("GridCraft"));
+            homes.extend(homes_under(&PathBuf::from(dir)));
         }
     }
     homes.push(PathBuf::from("/usr/local/bin"));
     homes.push(PathBuf::from("/usr/bin"));
+    homes
+}
+
+/// The folders under one Windows root (Program Files, or local app data) that an installer
+/// may put GridCraft in: its own folder, the per-user `Programs` folder, and the ArtCraft
+/// Launcher's `ArtCraft` folder for the suite.
+fn homes_under(root: &Path) -> Vec<PathBuf> {
+    let mut homes = Vec::new();
+    for base in [root.to_path_buf(), root.join("Programs")] {
+        homes.push(base.join("GridCraft"));
+        homes.push(base.join("ArtCraft").join("GridCraft"));
+    }
     homes
 }
 
@@ -81,6 +106,15 @@ mod tests {
         assert_eq!(found_in(dirs.iter(), "gridcraft.exe"), Some(here.join("gridcraft.exe")));
         assert_eq!(found_in(dirs.iter(), "something-else.exe"), None, "nothing is invented");
         assert_eq!(found_in(std::iter::empty(), "gridcraft.exe"), None);
+    }
+
+    #[test]
+    fn the_artcraft_launchers_folder_is_one_of_the_homes() {
+        let root = PathBuf::from("C:/Program Files");
+        let homes = homes_under(&root);
+        assert!(homes.contains(&root.join("ArtCraft").join("GridCraft")), "{homes:?}");
+        assert!(homes.contains(&root.join("GridCraft")), "{homes:?}");
+        assert!(homes.contains(&root.join("Programs").join("ArtCraft").join("GridCraft")), "{homes:?}");
     }
 
     #[test]

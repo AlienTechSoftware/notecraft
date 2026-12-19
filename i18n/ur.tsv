@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	ابھی تیار نہیں
 @id	ui.not_drawn_why	ڈرا نہیں گیا: {why}
 @id	ui.not_used_by_the_page	صفحے کے ذریعے استعمال نہیں ہوا
+@id	ui.remove_unused_files	غیر استعمال شدہ فائلیں ہٹائیں
+@id	ui.the_page_no_longer_uses_these_files_count	صفحہ اب ان فائلوں کو استعمال نہیں کرتا ({count})۔ انہیں اس کے فولڈر سے حذف کریں؟
+@id	ui.unused_files_are_removed_from_disk	یہ ڈسک سے ہٹا دی جاتی ہیں: کالعدم کرنا انہیں واپس نہیں لاتا، اور صفحے کا پرانا ورژن جو انہیں دکھاتا تھا اب انہیں نہیں دکھائے گا۔
+@id	ui.unused_files_deleted_count	حذف شدہ غیر استعمال شدہ فائلیں: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	خالص Rust میں نوٹ لکھنا اور تنظیم۔ آپ کے نوٹس سادہ فولڈرز اور فائلیں ہیں۔
 @id	ui.notebook	نوٹ بک
 @id	ui.notebook_closed_its_files_are_still_on_disk	نوٹ بک بند کر دی گئی؛ اس کی فائلیں ابھی بھی ڈسک پر ہیں
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	تاریخ کی وضع
 @id	ui.time_format	وقت کی وضع
 @id	ui.date_time_format_hint	طے شدہ وضع کے لیے خانہ خالی چھوڑ دیں۔ تاریخ کے کوڈ: %Y %y %m %d %e %A %a %B %b۔ وقت کے کوڈ: %H %I %M %p۔ فیصد کے نشان کے لیے %% استعمال کریں۔
+@id	ui.between_the_date_and_the_time	تاریخ اور وقت کے درمیان
+@id	ui.date_time_format_hint_bare	کسی عدد کا شروع والا صفر ہٹانے کے لیے % کے بعد - لگائیں: %-d %-m %-y %-H %-I %-M. تاریخ اور وقت کے درمیان وہی آتا ہے جو آپ ٹائپ کریں، ایک خالی جگہ بھی؛ خالی چھوڑنے پر یہ ایک کاما اور ایک خالی جگہ ہے۔
 @id	ui.date_time_format_invalid	غلط وضع
 @id	ui.date_time_format_save	وضعیں محفوظ کریں
 @id	ui.date_time_formats	تاریخ اور وقت کی وضعیں

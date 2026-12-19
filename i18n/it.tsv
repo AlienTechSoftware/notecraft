@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Non ancora costruito
 @id	ui.not_drawn_why	Non disegnato: {why}
 @id	ui.not_used_by_the_page	non utilizzato dalla pagina
+@id	ui.remove_unused_files	Rimuovi file inutilizzati
+@id	ui.the_page_no_longer_uses_these_files_count	La pagina non usa più questi file ({count}). Eliminarli dalla sua cartella?
+@id	ui.unused_files_are_removed_from_disk	Vengono rimossi dal disco: Annulla non li riporta indietro, e una versione precedente della pagina che li mostrava non li mostrerà più.
+@id	ui.unused_files_deleted_count	File inutilizzati eliminati: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Presa di appunti e organizzazione in puro Rust. Le note sono semplici cartelle e file.
 @id	ui.notebook	Taccuino
 @id	ui.notebook_closed_its_files_are_still_on_disk	Taccuino chiuso; i suoi file sono ancora sul disco
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Formato data
 @id	ui.time_format	Formato ora
 @id	ui.date_time_format_hint	Lasciare un campo vuoto per utilizzare quello predefinito. Codici data: %Y %y %m %d %e %A %a %B %b. Codici temporali: %H %I %M %p. Utilizzare %% per il segno di percentuale.
+@id	ui.between_the_date_and_the_time	Tra la data e l’ora
+@id	ui.date_time_format_hint_bare	Metti - dopo % per togliere lo zero iniziale di un numero: %-d %-m %-y %-H %-I %-M. Tra la data e l’ora va ciò che scrivi, anche un solo spazio; se lasciato vuoto, è una virgola e uno spazio.
 @id	ui.date_time_format_invalid	Formato non valido
 @id	ui.date_time_format_save	Salva formati
 @id	ui.date_time_formats	Formati data e ora

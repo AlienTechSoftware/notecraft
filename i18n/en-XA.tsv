@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	$$$Not built yet@@@
 @id	ui.not_drawn_why	$$$Not drawn: {why}@@@
 @id	ui.not_used_by_the_page	$$$not used by the page@@@
+@id	ui.remove_unused_files	$$$Remove unused files@@@
+@id	ui.the_page_no_longer_uses_these_files_count	$$$The page no longer uses these files ({count}). Delete them from its folder?@@@
+@id	ui.unused_files_are_removed_from_disk	$$$They are removed from disk: Undo does not bring them back, and an older version of the page that showed them will not show them again.@@@
+@id	ui.unused_files_deleted_count	$$$Unused files deleted: {count}@@@
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	$$$Note taking and organization in pure Rust. Your notes are plain folders and files.@@@
 @id	ui.notebook	$$$Notebook@@@
 @id	ui.notebook_closed_its_files_are_still_on_disk	$$$Notebook closed; its files are still on disk@@@
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	$$$Date format@@@
 @id	ui.time_format	$$$Time format@@@
 @id	ui.date_time_format_hint	$$$Leave a field empty to use the default. Date codes: %Y %y %m %d %e %A %a %B %b. Time codes: %H %I %M %p. Use %% for a percent sign.@@@
+@id	ui.between_the_date_and_the_time	$$$Between the date and the time@@@
+@id	ui.date_time_format_hint_bare	$$$Put - after % to drop a number's leading zero: %-d %-m %-y %-H %-I %-M. Between the date and the time goes whatever you type, a single space included; left empty, it is a comma and a space.@@@
 @id	ui.date_time_format_invalid	$$$Invalid format@@@
 @id	ui.date_time_format_save	$$$Save formats@@@
 @id	ui.date_time_formats	$$$Date and time formats@@@

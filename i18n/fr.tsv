@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	Pas encore disponible
 @id	ui.not_drawn_why	Non dessiné : {why}
 @id	ui.not_used_by_the_page	non utilisé par la page
+@id	ui.remove_unused_files	Supprimer les fichiers inutilisés
+@id	ui.the_page_no_longer_uses_these_files_count	La page n’utilise plus ces fichiers ({count}). Les supprimer de son dossier ?
+@id	ui.unused_files_are_removed_from_disk	Ils sont effacés du disque : Annuler ne les rétablit pas, et une version antérieure de la page qui les affichait ne les affichera plus.
+@id	ui.unused_files_deleted_count	Fichiers inutilisés supprimés : {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Prise de notes et organisation en Rust pur. Vos notes sont de simples dossiers et fichiers.
 @id	ui.notebook	Notebook
 @id	ui.notebook_closed_its_files_are_still_on_disk	Carnet fermé ; ses fichiers sont toujours sur le disque
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Format de date
 @id	ui.time_format	Format d’heure
 @id	ui.date_time_format_hint	Laissez le champ vide pour utiliser le format par défaut. Codes de date : %Y %y %m %d %e %A %a %B %b. Codes d’heure : %H %I %M %p. Utilisez %% pour le signe de pourcentage.
+@id	ui.between_the_date_and_the_time	Entre la date et l’heure
+@id	ui.date_time_format_hint_bare	Mettez - après % pour retirer le zéro initial d’un nombre : %-d %-m %-y %-H %-I %-M. Entre la date et l’heure se place ce que vous tapez, même une seule espace ; laissé vide, c’est une virgule et une espace.
 @id	ui.date_time_format_invalid	Format non valide
 @id	ui.date_time_format_save	Enregistrer les formats
 @id	ui.date_time_formats	Formats de date et d'heure

@@ -53,6 +53,18 @@ impl eframe::App for Shell {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.windows.show(ui);
     }
+
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        opaque_clear(visuals)
+    }
+}
+
+/// What the framebuffer is cleared to before each frame: the panel colour at full alpha.
+/// eframe's default clear colour has alpha 0.7. This avoids partial alpha in the clear colour
+/// without changing window transparency. Whether this helps the washout in issue #822 is unverified.
+fn opaque_clear(visuals: &egui::Visuals) -> [f32; 4] {
+    let fill = visuals.panel_fill;
+    egui::Color32::from_rgb(fill.r(), fill.g(), fill.b()).to_normalized_gamma_f32()
 }
 
 fn use_own_window_frame(settings: &Settings) -> bool {
@@ -597,6 +609,14 @@ mod tests {
         assert!(keep_own_frame(true, true, None), "a graphics instance given from outside: as the setting says");
         assert!(keep_own_frame(true, false, Some(Backends::GL)), "OpenGL elsewhere keeps it");
         assert!(!keep_own_frame(false, true, Some(Backends::DX12)), "the system's frame chosen stays chosen");
+    }
+
+    #[test]
+    fn the_window_is_cleared_to_an_opaque_colour() {
+        for visuals in [egui::Visuals::dark(), egui::Visuals::light()] {
+            let [_, _, _, alpha] = opaque_clear(&visuals);
+            assert_eq!(alpha, 1.0, "issue #822: nothing behind the window shows through");
+        }
     }
 
     /// Issue #1039: a driver with fewer inter-stage values or smaller textures than egui asks for,

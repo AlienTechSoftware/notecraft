@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	هنوز ساخته نشده
 @id	ui.not_drawn_why	نقاشی نشده: {why}
 @id	ui.not_used_by_the_page	توسط صفحه استفاده نمی‌شود
+@id	ui.remove_unused_files	حذف فایل‌های استفاده‌نشده
+@id	ui.the_page_no_longer_uses_these_files_count	صفحه دیگر از این فایل‌ها استفاده نمی‌کند ({count}). از پوشهٔ آن حذف شوند؟
+@id	ui.unused_files_are_removed_from_disk	از دیسک پاک می‌شوند: واگرد آن‌ها را برنمی‌گرداند و نسخهٔ قدیمی‌تر صفحه که آن‌ها را نشان می‌داد دیگر نشانشان نمی‌دهد.
+@id	ui.unused_files_deleted_count	فایل‌های استفاده‌نشدهٔ حذف‌شده: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	یادداشت‌برداری و سازماندهی در Rust خالص. یادداشت‌های شما پوشه‌ها و فایل‌های ساده هستند.
 @id	ui.notebook	دفترچه
 @id	ui.notebook_closed_its_files_are_still_on_disk	دفترچه بسته شد؛ فایل‌های آن همچنان روی دیسک هستند
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	قالب تاریخ
 @id	ui.time_format	قالب زمان
 @id	ui.date_time_format_hint	برای استفاده از قالب پیش‌فرض، کادر را خالی بگذارید. کدهای تاریخ: %Y %y %m %d %e %A %a %B %b. کدهای زمان: %H %I %M %p. برای علامت درصد از %% استفاده کنید.
+@id	ui.between_the_date_and_the_time	میان تاریخ و ساعت
+@id	ui.date_time_format_hint_bare	برای حذف صفر ابتدای عدد، پس از % علامت - بگذارید: %-d %-m %-y %-H %-I %-M. میان تاریخ و ساعت هرچه بنویسید می‌آید، حتی یک فاصله؛ اگر خالی بماند، یک ویرگول و یک فاصله است.
 @id	ui.date_time_format_invalid	قالب نامعتبر
 @id	ui.date_time_format_save	ذخیرهٔ قالب‌ها
 @id	ui.date_time_formats	قالب‌های تاریخ و زمان

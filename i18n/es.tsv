@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	Aún no disponible
 @id	ui.not_drawn_why	No dibujado: {why}
 @id	ui.not_used_by_the_page	no utilizado por la página
+@id	ui.remove_unused_files	Quitar archivos sin usar
+@id	ui.the_page_no_longer_uses_these_files_count	La página ya no usa estos archivos ({count}). ¿Eliminarlos de su carpeta?
+@id	ui.unused_files_are_removed_from_disk	Se quitan del disco: Deshacer no los recupera, y una versión anterior de la página que los mostraba ya no los mostrará.
+@id	ui.unused_files_deleted_count	Archivos sin usar eliminados: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Toma de notas y organización en puro Rust. Tus notas son carpetas y archivos planos.
 @id	ui.notebook	Cuaderno
 @id	ui.notebook_closed_its_files_are_still_on_disk	Cuaderno cerrado; sus archivos siguen en el disco
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Formato de fecha
 @id	ui.time_format	Formato de hora
 @id	ui.date_time_format_hint	Deja el campo vacío para usar el valor predeterminado. Códigos de fecha: %Y %y %m %d %e %A %a %B %b. Códigos de hora: %H %I %M %p. Usa %% para el signo de porcentaje.
+@id	ui.between_the_date_and_the_time	Entre la fecha y la hora
+@id	ui.date_time_format_hint_bare	Pon - después de % para quitar el cero inicial de un número: %-d %-m %-y %-H %-I %-M. Entre la fecha y la hora va lo que escribas, incluso un solo espacio; si se deja vacío, es una coma y un espacio.
 @id	ui.date_time_format_invalid	Formato no válido
 @id	ui.date_time_format_save	Guardar formatos
 @id	ui.date_time_formats	Formatos de fecha y hora
