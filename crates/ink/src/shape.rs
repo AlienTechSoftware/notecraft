@@ -276,11 +276,14 @@ pub fn outlines(stroke: &Stroke) -> Vec<Vec<(f32, f32)>> {
     }
     let (line, left, right) = ribbon_every(stroke, STEP);
     let reach = heading_reach(stroke);
-    pieces(stroke, &line, &left, &right).into_iter().map(|(line, left, right)| ring(&line, left, right, reach)).collect()
+    pieces(stroke, &line, &left, &right, 1.0).into_iter().map(|(line, left, right)| ring(&line, left, right, reach)).collect()
 }
 
 /// One stretch of a ribbon: its middle and its two edges, point for point.
 pub type Piece = (Vec<Dab>, Vec<(f32, f32)>, Vec<(f32, f32)>);
+
+/// Bound the number of separate meshes or SVG subpaths a single stroke produces.
+const MAX_PATTERN_PIECES: u16 = 4096;
 
 /// The stretches of a ribbon ([`ribbon_every`]) a stroke's line type inks: the whole of it for a
 /// solid line, a stretch per dash, and a single point per dot. The ribbon is cut, not worked out
@@ -288,11 +291,14 @@ pub type Piece = (Vec<Dab>, Vec<(f32, f32)>, Vec<(f32, f32)>);
 ///
 /// Each dash, round ends and all, is three widths long with two widths to the next, and never
 /// less than 4 points with 3 between, so a fine pen's dashes still read as dashes. Each dot is
-/// as wide as the pen and two widths from the next.
-pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32, f32)]) -> Vec<Piece> {
+/// as wide as the pen and two widths from the next. `scale` converts page points to
+/// the supplied ribbon's units. Very long patterns spread the pieces out over the whole stroke
+/// rather than allocating without a limit or leaving the end of the stroke unpainted.
+pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32, f32)], scale: f32) -> Vec<Piece> {
     let n = line.len().min(left.len()).min(right.len());
+    let whole = || vec![(line[..n].to_vec(), left[..n].to_vec(), right[..n].to_vec())];
     if stroke.line == LineType::Solid || n < 2 {
-        return vec![(line[..n].to_vec(), left[..n].to_vec(), right[..n].to_vec())];
+        return whole();
     }
     // How far along the middle each point is.
     let mut at = Vec::with_capacity(n);
@@ -304,6 +310,9 @@ pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32,
         at.push(run);
     }
     let total = run;
+    if !total.is_finite() || !scale.is_finite() || scale <= 0.0 {
+        return whole();
+    }
     let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t;
     let lerp2 = |a: (f32, f32), b: (f32, f32), t: f32| (lerp(a.0, b.0, t), lerp(a.1, b.1, t));
     // The ribbon at `s` along it, between the points either side. `s` only grows, so the search
@@ -322,15 +331,24 @@ pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32,
     let (inked, period) = match stroke.line {
         // The round ends add half a width at each end of a dash's middle.
         LineType::Dashed => {
-            let (dash, gap) = ((3.0 * width).max(4.0), (2.0 * width).max(3.0));
+            let (dash, gap) = ((3.0 * width).max(4.0 * scale), (2.0 * width).max(3.0 * scale));
             ((dash - width).max(0.0), dash + gap)
         }
-        _ => (0.0, (2.0 * width).max(1.5)),
+        _ => (0.0, (2.0 * width).max(1.5 * scale)),
     };
+    if !period.is_finite() || period <= 0.0 {
+        return whole();
+    }
+    let step = period.max(total / f32::from(MAX_PATTERN_PIECES));
+    let inked = (inked / period) * step;
     let mut out = Vec::new();
-    let mut start = 0.0f32;
     let mut cursor = 0;
-    loop {
+    for index in 0..MAX_PATTERN_PIECES {
+        let start = f32::from(index) * step;
+        // Always keep the first piece, but omit one that starts at the very end.
+        if index != 0 && start > total - 0.01 * scale {
+            break;
+        }
         let end = (start + inked).min(total);
         let (m, l, r) = point(start, &mut cursor);
         let mut piece: Piece = (vec![m], vec![l], vec![r]);
@@ -346,12 +364,8 @@ pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32,
             piece.2.push(r);
         }
         out.push(piece);
-        start += period;
-        // A dash that would start at the very end is left off.
-        if start > total - 0.01 {
-            return out;
-        }
     }
+    out
 }
 
 /// The closed polygon round one stretch of ribbon: down one side, round the end, back up the
@@ -543,8 +557,32 @@ mod tests {
         s.dabs = (0..crate::MAX_DABS).map(|i| Dab::new(i as f32 * 0.5, (i as f32 * 0.05).sin() * 30.0, 1.0)).collect();
         let started = std::time::Instant::now();
         let dots = outlines(&s);
-        assert!(dots.len() > 10_000);
+        assert_eq!(dots.len(), usize::from(MAX_PATTERN_PIECES));
+        let last = dots.last().expect("last dot");
+        let end = s.dabs.last().expect("last reading");
+        assert!(last.iter().any(|(x, y)| (x - end.x).hypot(y - end.y) < 12.0), "dots cover the end of the path");
         assert!(started.elapsed() < std::time::Duration::from_millis(300), "{:?}", started.elapsed());
+    }
+
+    #[test]
+    fn minimum_pattern_spacing_scales_with_the_page() {
+        for (kind, width) in [(LineType::Dotted, 0.4), (LineType::Dashed, 1.0)] {
+            let cuts = |scale| {
+                let mut s = Stroke::new(Tool::Pen, Rgb::BLACK, width * scale);
+                s.line = kind;
+                s.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(40.0 * scale, 0.0, 1.0)];
+                let (mid, left, right) = ribbon_every(&s, STEP);
+                pieces(&s, &mid, &left, &right, scale)
+            };
+            let (page, zoomed) = (cuts(1.0), cuts(2.0));
+            assert_eq!(page.len(), zoomed.len());
+            assert!(page.len() > 1);
+            for (a, b) in page.iter().zip(&zoomed) {
+                for (a, b) in [(&a.0[0], &b.0[0]), (a.0.last().expect("end"), b.0.last().expect("end"))] {
+                    assert!((a.x - b.x / 2.0).abs() < 0.001);
+                }
+            }
+        }
     }
 
     /// A brush comes to a point at both ends of the whole stroke, not at each dash.

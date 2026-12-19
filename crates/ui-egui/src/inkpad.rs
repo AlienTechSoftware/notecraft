@@ -2076,7 +2076,7 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32, zo
         return ribbon_shape(stroke, origin, feather, step, zoom, colour, (line, left, right));
     }
     // A dashed or dotted line is the same ribbon cut into pieces, so it draws as the file does.
-    let shapes: Vec<egui::Shape> = shape::pieces(stroke, &line, &left, &right)
+    let shapes: Vec<egui::Shape> = shape::pieces(stroke, &line, &left, &right, zoom)
         .into_iter()
         .filter_map(|piece| ribbon_shape(stroke, origin, feather, step, zoom, colour, piece))
         .collect();
@@ -2501,10 +2501,10 @@ pub struct InkWrite {
 }
 
 /// The drawing as its file keeps it.
-fn svg_text(drawing: &Drawing) -> String {
+fn svg_text(drawing: &Drawing) -> std::io::Result<String> {
     #[cfg(test)]
     SVG_WRITES.with(|n| n.set(n.get() + 1));
-    svg::write(drawing, svg::Flavour::Editable)
+    svg::write_editable(drawing).map_err(|_| std::io::Error::other("This drawing is too large to save. The existing ink file was not changed."))
 }
 
 #[cfg(test)]
@@ -2534,9 +2534,13 @@ impl Written {
 impl InkWrite {
     /// Writes the ink, or takes the file away when nothing is drawn.
     pub fn run(self) -> std::io::Result<Written> {
+        self.run_with(svg_text)
+    }
+
+    fn run_with(self, encode: impl FnOnce(&Drawing) -> std::io::Result<String>) -> std::io::Result<Written> {
         // Written out first, the slow part: the file is then checked for a change made by another
         // window as late as it can be, just before it is written.
-        let text = self.drawing.as_ref().map(svg_text);
+        let text = self.drawing.as_ref().map(encode).transpose()?;
         let current = match std::fs::read(&self.file) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -2712,6 +2716,22 @@ mod tests {
         assert!(written.on_disk());
         pad.apply_save(Ok(written), true).expect("taken in");
         assert!(!pad.dirty, "the saved drawing is the one on disk");
+    }
+
+    #[test]
+    fn an_ink_encoding_error_leaves_the_previous_file_and_unsaved_edit_in_place() {
+        let t = TempDir::new("ink-encoding-error");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        pad.save().expect("original ink");
+        let before = std::fs::read(t.path().join(FILE)).expect("read original");
+        assert!(pad.drawing.add(stroke(100.0)));
+        pad.dirty = true;
+        let saved = pad.prepare_save().run_with(|_| Err(std::io::Error::other("refused during encoding")));
+        assert!(pad.apply_save(saved, true).is_err());
+        assert_eq!(std::fs::read(t.path().join(FILE)).expect("old ink file still exists"), before);
+        assert!(pad.dirty, "the unsaved edit still needs attention");
+        assert_eq!(pad.drawing.strokes.len(), 2, "both strokes are still on the page");
     }
 
     /// A page of thousands of strokes took seconds a frame when every stroke was handed to the
