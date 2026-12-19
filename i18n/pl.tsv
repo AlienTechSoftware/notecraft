@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie
 @id	ui.pencil_case	Piórnik
-@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
+@id	ui.pencil_case_2	Piórnik
+@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, kształtami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
 @id	ui.add_to_pencil_case	Dodaj do piórnika
 @id	ui.remove_from_pencil_case	Usuń z piórnika
 @id	ui.pencil_case_item	{item} (piórnik)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Zwiń piórnik
 @id	ui.move_pencil_case	Przenieś piórnik
 @id	ui.hide_pencil_case	Schowaj piórnik
-@id	ui.pencil_case_empty	Kliknij prawym przyciskiem pióro lub polecenie i wybierz Dodaj do piórnika.
+@id	ui.pencil_case_empty	Naciśnij +, aby włożyć pióra, kształty i gumki.
 @id	ui.pencil_case_options	Opcje piórnika
 @id	ui.pencil_case_fold_after_use	Zwiń po wybraniu narzędzia
 @id	ui.customize_pencil_case	Dostosuj piórnik...
 @id	ui.customize_pencil_case_title	Dostosuj piórnik
-@id	ui.customize_pencil_case_about	Zaznacz polecenia, które mają być w piórniku. Pióra i gumki dodaje się z ich własnych menu na karcie Rysowanie.
+@id	ui.customize_pencil_case_about	Przeciągnij narzędzia w piórniku w wybranej kolejności lub kliknij jedno prawym przyciskiem, aby je wyjąć. Na kartach poniżej dodasz pióra dowolnego rodzaju i koloru, kształty, gumki i polecenia.
+@id	ui.pencil_case_add_tools	Dodaj narzędzia do piórnika
+@id	ui.pencil_case_pens	Pióra
+@id	ui.pencil_case_erasers	Gumki
+@id	ui.pencil_case_commands	Polecenia
+@id	ui.pen_kind	Rodzaj pióra
+@id	ui.line_type	Typ linii
+@id	ui.line_solid	Ciągła
+@id	ui.line_dashed	Kreskowana
+@id	ui.line_dotted	Kropkowana
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Figury płaskie
+@id	ui.solid_shapes	Bryły
+@id	ui.add_pen_to_pencil_case	Dodaj pióro do piórnika
+@id	ui.save_as_new_pen	Zapisz jako nowe pióro
+@id	ui.more_commands_in_customize	Więcej poleceń...
+@id	ui.in_the_pencil_case	W piórniku
+@id	ui.double_arrow	Podwójna strzałka
+@id	ui.parallelogram	Równoległobok
+@id	ui.trapezoid	Trapez
+@id	ui.pentagon	Pięciokąt
+@id	ui.hexagon	Sześciokąt
+@id	ui.octagon	Ośmiokąt
+@id	ui.axes	Osie
+@id	ui.axes_3d	Osie 3D
+@id	ui.cube	Sześcian
+@id	ui.cuboid	Prostopadłościan
+@id	ui.cylinder	Walec
+@id	ui.cone	Stożek
+@id	ui.sphere	Kula
+@id	ui.triangular_prism	Graniastosłup trójkątny
+@id	ui.triangular_pyramid	Ostrosłup trójkątny
+@id	ui.square_pyramid	Ostrosłup czworokątny
 @id	ribbon_custom.lasso	Zaznaczanie lassem
 @id	ribbon_custom.panning_hand	Rączka do przesuwania
 @id	ribbon_custom.undo_stroke	Cofnij pociągnięcie

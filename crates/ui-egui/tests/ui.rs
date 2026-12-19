@@ -6758,6 +6758,296 @@ fn the_pencil_case_floats_folds_and_stays_out_in_full_page_view() {
     review(&mut h, "pencil_case_full_page_view");
 }
 
+/// Clicks a tab of the pencil case's add panel or of Customize Pencil Case.
+fn case_tab(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::Tab, name).click();
+}
+
+/// Clicks a choice that is one of several, such as a kind of pen or a colour.
+fn choose(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::RadioButton, name).click();
+}
+
+/// The + on the pencil case: pens of any kind in any colour go in, each colour a pen of its own,
+/// and shapes go in from their own tab. A solid shape from the case is drawn as several lines
+/// that are one thing: a click picks the whole of it up, and one Undo takes it away.
+#[test]
+fn the_pencil_case_takes_pens_of_any_kind_and_colour_and_solid_shapes() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-add");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    choose(&h, "Fountain Pen");
+    settle(&mut h);
+    choose(&h, "red #d02121");
+    settle(&mut h);
+    h.get_by_label("Add Pen to Pencil Case").click();
+    settle(&mut h);
+    choose(&h, "blue #1855c4");
+    settle(&mut h);
+    h.get_by_label("Add Pen to Pencil Case").click();
+    settle(&mut h);
+    // Another kind of pen keeps the thickness chosen, here the new pen's 3 points.
+    assert_eq!(
+        pencil_case(&mut h)["items"].as_str(),
+        Some("pen=fountain-pen:#d02121:30|pen=fountain-pen:#1855c4:30"),
+        "two fountain pens, one for each colour"
+    );
+    review(&mut h, "pencil_case_add_pens");
+
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cube");
+    settle(&mut h);
+    tick(&h, "Hexagon");
+    settle(&mut h);
+    let items = pencil_case(&mut h)["items"].as_str().unwrap_or_default().to_string();
+    assert!(items.ends_with("|shape=cube|shape=hexagon"), "the shapes went in after the pens: {items}");
+    review(&mut h, "pencil_case_add_shapes");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    // The cube from the case is in hand, drawn with the pen in hand.
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    h.get_by_label("Cube (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("cube"));
+    let body = h.state().page_rect().expect("the page");
+    let from = body.min + egui::vec2(80.0, 160.0);
+    drag(&mut h, from, from + egui::vec2(120.0, 120.0));
+    let drawn = ink(&mut h);
+    let lines = drawn["strokes"].as_u64().unwrap_or_default();
+    assert_eq!(lines, 6, "a cube is three lines that show and three hidden edges, each one stroke: {drawn}");
+    review(&mut h, "pencil_case_cube_drawn");
+
+    // A click on the top of its front face picks up the whole cube. A side of 120 has a depth of
+    // 36, so that edge is 36 below where the drag began.
+    ask(&mut h, "ui.click", json!({"x": from.x + 40.0, "y": from.y + 36.0})).expect("click the cube");
+    settle(&mut h);
+    let picked = ink(&mut h);
+    assert_eq!(picked["holding"].as_u64(), Some(lines), "all of it is picked up: {picked}");
+    assert_eq!(picked["strokes"].as_u64(), Some(lines), "and nothing more was drawn");
+
+    h.get_by_label("Undo stroke").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(0), "one Undo takes the whole cube away");
+}
+
+/// A pen in the case is changed in place, kind and colour alike, or kept as a new pen beside
+/// the one it started as.
+#[test]
+fn a_pen_in_the_pencil_case_is_changed_or_saved_as_a_new_pen() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-edit");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+    add_to_pencil_case(&mut h, "Pen red");
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+
+    choose(&h, "Brush Pen");
+    settle(&mut h);
+    choose(&h, "violet #8b63d6");
+    settle(&mut h);
+    let now = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(now["pencilCase"]["items"].as_str(), Some("pen=brush-pen:#8b63d6:30"), "changed in place: {}", now["pencilCase"]);
+    assert_eq!((now["ink"]["tool"].as_str(), now["ink"]["colour"].as_str()), (Some("brush-pen"), Some("#8b63d6")));
+    review(&mut h, "pencil_case_pen_editor");
+
+    h.get_by_label("Save as New Pen").click();
+    settle(&mut h);
+    let case = pencil_case(&mut h);
+    assert_eq!(case["items"].as_str(), Some("pen=pen:#d02121:30|pen=brush-pen:#8b63d6:30"), "the red pen is back and the new one beside it: {case}");
+    assert_eq!(case["inHand"], json!(1), "the new pen is in hand");
+}
+
+/// A pen draws solid, dashed or dotted lines. A dashed pen from the case draws a cube in dashes
+/// whose hidden edges are dashed too, the file says so, and Modify Tool turns the cube, picked
+/// up, dotted and red in one step.
+#[test]
+fn a_pen_draws_dashed_or_dotted_lines_and_restyles_picked_up_ink() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-line");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    choose(&h, "Dashed");
+    settle(&mut h);
+    h.get_by_label("Add Pen to Pencil Case").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cube");
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#202020:30:dashed|shape=cube"), "the pen keeps its line type");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    // Its name says how it draws, so two pens of one colour are told apart without seeing them.
+    h.get_by_label("Pen black, Dashed (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["inHand"], json!(0));
+    h.get_by_label("Cube (Pencil Case)").click();
+    settle(&mut h);
+    let body = h.state().page_rect().expect("the page");
+    let from = body.min + egui::vec2(80.0, 160.0);
+    drag(&mut h, from, from + egui::vec2(120.0, 120.0));
+    let drawn = ink(&mut h);
+    let lines = drawn["strokes"].as_u64().unwrap_or_default();
+    assert_eq!(lines, 6, "a cube is three lines that show and three hidden edges: {drawn}");
+    // The drawing is written in the background: under the load of the whole suite it lands some
+    // frames later, so the file is read again until it says what is looked for, or gives up.
+    let file = s.md_page.join("ink.svg");
+    let saved_with = |h: &mut Harness<'_, NoteCraftApp>, said: &str| {
+        let mut text = String::new();
+        for _ in 0..40 {
+            text = std::fs::read_to_string(&file).unwrap_or_default();
+            if text.matches(said).count() as u64 == lines {
+                break;
+            }
+            settle(h);
+        }
+        text
+    };
+    let saved = saved_with(&mut h, "nc:line=\"dashed\"");
+    assert_eq!(saved.matches("nc:line=\"dashed\"").count() as u64, lines, "every line of it is dashed, hidden ones too:\n{saved}");
+    review(&mut h, "pencil_case_dashed_cube");
+
+    // Picked up, it takes a dotted red line from Modify Tool.
+    ask(&mut h, "ui.click", json!({"x": from.x + 40.0, "y": from.y + 36.0})).expect("click the cube");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(lines));
+    h.get_by_label("Pen red").click_secondary();
+    h.run_steps(2);
+    h.get_by_label("Modify Tool").click();
+    h.run_steps(2);
+    review(&mut h, "modify_tool_line_type");
+    choose(&h, "Dotted");
+    settle(&mut h);
+    let rack = ink(&mut h)["rack"].as_str().unwrap_or_default().to_string();
+    assert!(rack.split('|').nth(1).is_some_and(|n| n == "pen:#d02121:30:dotted"), "the red pen draws dots now: {rack}");
+    let saved = saved_with(&mut h, "nc:line=\"dotted\"");
+    assert_eq!(saved.matches("nc:line=\"dotted\"").count() as u64, lines, "the picked-up cube is dotted:\n{saved}");
+    assert_eq!(saved.matches("fill=\"#d02121\"").count() as u64, lines, "and red");
+    review(&mut h, "pencil_case_dotted_cube");
+}
+
+/// Axes from the case are drawn in their own colours whatever the pen in hand: x red, y green and
+/// z blue. The case is opened from its own button beside Add.
+#[test]
+fn axes_are_drawn_red_green_and_blue() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-axes");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Pencil Case").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["shown"], json!(true), "the button puts the case out");
+    review(&mut h, "pencil_case_button");
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "3D Axes");
+    settle(&mut h);
+    tick(&h, "Cube");
+    settle(&mut h);
+    case_tab(&h, "Erasers");
+    settle(&mut h);
+    tick(&h, "Medium Eraser");
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    review(&mut h, "pencil_case_axes_icons");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    h.get_by_label("3D Axes (Pencil Case)").click();
+    settle(&mut h);
+    let body = h.state().page_rect().expect("the page");
+    let from = body.min + egui::vec2(80.0, 160.0);
+    drag(&mut h, from, from + egui::vec2(140.0, 140.0));
+    let drawn = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    let mut colours: Vec<String> = drawn["strokeColours"].as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_string)).collect();
+    colours.sort();
+    assert_eq!(colours, vec!["#167f3d", "#1855c4", "#d02121"], "one axis each in green, blue and red, not the black pen: {drawn}");
+    review(&mut h, "pencil_case_axes_drawn");
+}
+
+/// A case holds 48 things. Fuller than the window is long, it scrolls rather than running off
+/// the screen, and one more is refused.
+#[test]
+fn a_full_pencil_case_fits_the_window_and_refuses_one_more() {
+    let _pixel_test = support::gui::pixel_test();
+    let t = TempDir::new("ui-pencil-case-full");
+    let mut sess = session(&t);
+    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let pens: Vec<String> = (0..47).map(|n| format!("pen=pen:#{:02x}2020:30", n * 5)).collect();
+    sess.settings.set("pencil_case", &pens.join("|")).expect("a nearly full case");
+    sess.settings.set("pencil_case_shown", "true").expect("out");
+    let mut app = NoteCraftApp::new(sess);
+    app.set_redact_paths(true);
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1200.0, 700.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cone");
+    settle(&mut h);
+    tick(&h, "Sphere");
+    settle(&mut h);
+    let items = pencil_case(&mut h)["items"].as_str().unwrap_or_default().to_string();
+    assert_eq!(items.split('|').count(), 48, "the 48th went in and the 49th did not");
+    assert!(items.ends_with("|shape=cone"), "{items}");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    let screen = h.ctx.content_rect();
+    for edge in [egui::pos2(screen.center().x, screen.max.y - 4.0), egui::pos2(screen.min.x + 6.0, screen.center().y)] {
+        let grip = control(&h, "Move Pencil Case").center();
+        drag(&mut h, grip, edge);
+        let case = pencil_case(&mut h);
+        let at = egui::pos2(case["at"][0].as_f64().unwrap_or(-1.0) as f32, case["at"][1].as_f64().unwrap_or(-1.0) as f32);
+        let size = egui::vec2(case["size"][0].as_f64().unwrap_or(0.0) as f32, case["size"][1].as_f64().unwrap_or(0.0) as f32);
+        let rect = egui::Rect::from_min_size(at, size);
+        assert!(screen.expand(0.5).contains_rect(rect), "the full case fits the window: {rect:?} in {screen:?}");
+        assert!(h.query_by_label("Add Tools to Pencil Case").is_some(), "and its + is still there");
+    }
+    review(&mut h, "pencil_case_full_upright");
+}
+
 /// The case is arranged in place: dragged into another order, a tool taken out from its own
 /// menu, commands chosen in Customize Pencil Case, and, when asked, it folds itself away after
 /// a tool is chosen.
@@ -6791,11 +7081,20 @@ fn the_pencil_case_can_be_arranged_customized_and_fold_after_use() {
     settle(&mut h);
     assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=ruler"));
 
-    // Customize Pencil Case lists every command a case can hold; a tick puts one in, and
-    // taking the tick off takes it out again.
+    // Customize Pencil Case keeps the tools in tabs; its Commands tab lists every command a
+    // case can hold. A tick puts one in, and taking the tick off takes it out again.
     h.get_by_label("Pencil Case options").click();
     h.run_steps(2);
     h.get_by_label("Customize Pencil Case...").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cylinder");
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=ruler|shape=cylinder"));
+    review(&mut h, "pencil_case_customize_shapes");
+    tick(&h, "Cylinder");
+    case_tab(&h, "Commands");
     settle(&mut h);
     tick(&h, "Spelling");
     settle(&mut h);
@@ -10701,7 +11000,8 @@ fn view_page_colour_uses_the_existing_palette_and_persists_only_on_its_page() {
 #[test]
 fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
     let (_t, app, s) = sample_app("ui-page-paper");
-    let mut h = harness(app, LIGHT);
+    // Wide enough that Draw > Format Background is on the screen to be clicked.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
     h.run();
     let page = s.md_page.to_string_lossy().into_owned();
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
@@ -10761,7 +11061,8 @@ fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
     for (page, file, line) in [(true, "index.md", "rule-color: blue"), (false, "index.html", "notecraft:rule-color")] {
         let (_t, app, s) = sample_app("ui-rule-colour");
-        let mut h = harness(app, LIGHT);
+        // Wide enough that Draw > Format Background is on the screen to be clicked.
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
         h.run();
         let (dir, other) = if page { (&s.md_page, &s.html_page) } else { (&s.html_page, &s.md_page) };
         ask(&mut h, "ui.open", json!({"path": dir.to_string_lossy()})).expect("open");
@@ -19563,7 +19864,7 @@ fn the_immersive_reader_shows_the_page_as_reading_and_changes_nothing() {
 #[test]
 fn ink_help_opens_the_drawing_page_of_the_welcome_notebook() {
     let (t, app, _s) = sample_app("ui-ink-help");
-    let mut h = sized_harness(app, LIGHT, egui::vec2(2200.0, 900.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2400.0, 900.0));
     h.run();
     h.get_by_label("Draw").click();
     settle(&mut h);
@@ -19701,7 +20002,7 @@ fn automatic_shapes_redraws_a_hand_drawn_box_and_undo_brings_it_back() {
 #[test]
 fn ink_replay_plays_the_strokes_in_order_and_changes_nothing() {
     let (_t, app, s) = sample_app("ui-ink-replay");
-    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2200.0, 900.0));
     h.state_mut().open_path(&s.html_page.to_string_lossy());
     settle(&mut h);
     h.get_by_label("Draw").click();
@@ -19716,7 +20017,17 @@ fn ink_replay_plays_the_strokes_in_order_and_changes_nothing() {
     draw_through(&mut h, &[(200.0, 360.0), (260.0, 370.0), (320.0, 360.0)]);
     draw_through(&mut h, &[(200.0, 420.0), (260.0, 430.0), (320.0, 420.0)]);
     let ink_file = s.html_page.join("ink.svg");
-    let saved = std::fs::read_to_string(&ink_file).expect("ink saved");
+    // The drawing is written in the background: under the load of the whole suite the third
+    // stroke reaches the file some frames later, so wait for it before taking the file as it was.
+    let mut saved = String::new();
+    for _ in 0..40 {
+        saved = std::fs::read_to_string(&ink_file).unwrap_or_default();
+        if saved.matches("<path").count() == 3 {
+            break;
+        }
+        settle(&mut h);
+    }
+    assert_eq!(saved.matches("<path").count(), 3, "all three strokes are saved");
     let replay = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"]["replay"].clone();
 
     h.get_by_label("Ink Replay").click();

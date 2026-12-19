@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	مشاركة وتصدير
 @id	ui.file_about	حول
 @id	ui.pencil_case	مقلمة
-@id	ui.pencil_case_tip	أخرج مقلمتك الخاصة بالأقلام والممحاة والأوامر. تطفو فوق الصفحة وتبقى ظاهرة في عرض الصفحة الكاملة.
+@id	ui.pencil_case_2	مقلمة
+@id	ui.pencil_case_tip	أخرج مقلمتك الخاصة من الأقلام والأشكال والممحاة والأوامر. تطفو فوق الصفحة وتبقى ظاهرة في عرض الصفحة الكاملة.
 @id	ui.add_to_pencil_case	إضافة إلى المقلمة
 @id	ui.remove_from_pencil_case	إزالة من المقلمة
 @id	ui.pencil_case_item	{item} (المقلمة)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	طي المقلمة
 @id	ui.move_pencil_case	نقل المقلمة
 @id	ui.hide_pencil_case	إخفاء المقلمة
-@id	ui.pencil_case_empty	انقر بزر الماوس الأيمن على قلم أو أمر واختر إضافة إلى المقلمة.
+@id	ui.pencil_case_empty	اضغط + لإضافة أقلام وأشكال وممحاة.
 @id	ui.pencil_case_options	خيارات المقلمة
 @id	ui.pencil_case_fold_after_use	الطي بعد اختيار أداة
 @id	ui.customize_pencil_case	تخصيص المقلمة...
 @id	ui.customize_pencil_case_title	تخصيص المقلمة
-@id	ui.customize_pencil_case_about	حدد الأوامر التي تريد إبقاءها في المقلمة. تُضاف الأقلام والممحاة من قوائمها الخاصة في علامة التبويب رسم.
+@id	ui.customize_pencil_case_about	اسحب الأدوات في المقلمة إلى الترتيب الذي تريده، أو انقر بزر الماوس الأيمن على إحداها لإخراجها. أضف أقلامًا من أي نوع ولون، وأشكالًا وممحاة وأوامر من علامات التبويب أدناه.
+@id	ui.pencil_case_add_tools	إضافة أدوات إلى المقلمة
+@id	ui.pencil_case_pens	الأقلام
+@id	ui.pencil_case_erasers	الممحاة
+@id	ui.pencil_case_commands	الأوامر
+@id	ui.pen_kind	نوع القلم
+@id	ui.line_type	نوع الخط
+@id	ui.line_solid	متصل
+@id	ui.line_dashed	متقطع
+@id	ui.line_dotted	منقط
+@id	ui.pen_line	{pen}، {line}
+@id	ui.size_mm	{size} مم
+@id	ui.flat_shapes	أشكال مسطحة
+@id	ui.solid_shapes	مجسمات
+@id	ui.add_pen_to_pencil_case	إضافة القلم إلى المقلمة
+@id	ui.save_as_new_pen	حفظ كقلم جديد
+@id	ui.more_commands_in_customize	مزيد من الأوامر...
+@id	ui.in_the_pencil_case	في المقلمة
+@id	ui.double_arrow	سهم مزدوج
+@id	ui.parallelogram	متوازي أضلاع
+@id	ui.trapezoid	شبه منحرف
+@id	ui.pentagon	خماسي
+@id	ui.hexagon	سداسي
+@id	ui.octagon	ثماني
+@id	ui.axes	محاور
+@id	ui.axes_3d	محاور ثلاثية الأبعاد
+@id	ui.cube	مكعب
+@id	ui.cuboid	متوازي مستطيلات
+@id	ui.cylinder	أسطوانة
+@id	ui.cone	مخروط
+@id	ui.sphere	كرة
+@id	ui.triangular_prism	منشور ثلاثي
+@id	ui.triangular_pyramid	هرم ثلاثي
+@id	ui.square_pyramid	هرم رباعي
 @id	ribbon_custom.lasso	تحديد بالحبل
 @id	ribbon_custom.panning_hand	يد التحريك
 @id	ribbon_custom.undo_stroke	تراجع عن الخط

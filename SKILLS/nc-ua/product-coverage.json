@@ -8,15 +8,15 @@
   "features": [
     {
       "id": "pencil-case",
-      "name": "Keep favourite pens, erasers and commands in a floating pencil case",
+      "name": "Keep favourite pens, shapes, erasers and commands in a floating pencil case",
       "product_status": "implemented",
-      "discoverability": "draw-tab-pencil-case-and-add-to-pencil-case-menus",
+      "discoverability": "draw-tab-pencil-case-its-plus-panel-and-add-to-pencil-case-menus",
       "demo": "not_covered",
       "redmesa": "unknown",
       "online": "unknown",
-      "verification_path": "cargo test -p notecraft-ui-egui --test ui pencil_case; cargo test -p notecraft-engine pencil_case",
-      "limitation": "One case. Commands come from Customize the Ribbon's list plus seven Draw tools; other ribbon buttons cannot go in yet.",
-      "notes": "Headless UI tests cover adding, using, copying pens, dragging, edge orientation, folding, Full Page View, reordering and Customize Pencil Case with mouse input. Strings are in every catalog. Android long press and Windows pen input were not tried on a device."
+      "verification_path": "cargo test -p notecraft-ui-egui --test ui pencil_case; cargo test -p notecraft-engine pencil_case; cargo test -p notecraft-ink shapes",
+      "limitation": "One case of at most 48 things. Commands come from Customize the Ribbon's list plus seven Draw tools; other ribbon buttons cannot go in yet. The 16 extra shapes, solids among them, are offered only through the pencil case.",
+      "notes": "Headless UI tests cover the + panel (pens of any kind and colour, shapes), the pen editor with Save as New Pen, a cube drawn as one grouped shape with dashed hidden edges, a dashed pen and a dotted restyle of picked-up ink from Modify Tool, a full case that scrolls, adding, using, copying pens, dragging, edge orientation, folding, Full Page View, reordering and Customize Pencil Case with mouse input. Strings are in every catalog. Android long press and Windows pen input were not tried on a device."
     },
     {
       "id": "custom-date-time-formats",

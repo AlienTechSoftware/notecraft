@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ
 @id	ui.pencil_case	პენალი
-@id	ui.pencil_case_tip	გამოიღეთ საკუთარი პენალი კალმებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
+@id	ui.pencil_case_2	პენალი
+@id	ui.pencil_case_tip	გამოიტანეთ საკუთარი პენალი კალმებით, ფიგურებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
 @id	ui.add_to_pencil_case	პენალში დამატება
 @id	ui.remove_from_pencil_case	პენალიდან ამოღება
 @id	ui.pencil_case_item	{item} (პენალი)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	პენალის ჩაკეცვა
 @id	ui.move_pencil_case	პენალის გადატანა
 @id	ui.hide_pencil_case	პენალის დამალვა
-@id	ui.pencil_case_empty	დააწკაპუნეთ მარჯვენა ღილაკით კალამზე ან ბრძანებაზე და აირჩიეთ პენალში დამატება.
+@id	ui.pencil_case_empty	დააჭირეთ +-ს კალმების, ფიგურებისა და საშლელების ჩასადებად.
 @id	ui.pencil_case_options	პენალის პარამეტრები
 @id	ui.pencil_case_fold_after_use	ჩაკეცვა ხელსაწყოს არჩევის შემდეგ
 @id	ui.customize_pencil_case	პენალის მორგება...
 @id	ui.customize_pencil_case_title	პენალის მორგება
-@id	ui.customize_pencil_case_about	მონიშნეთ ბრძანებები, რომლებიც პენალში უნდა იყოს. კალმები და საშლელები ემატება მათივე მენიუებიდან ხატვის ჩანართზე.
+@id	ui.customize_pencil_case_about	გადაათრიეთ პენალის ხელსაწყოები სასურველი თანმიმდევრობით, ან ამოსაღებად დააწკაპუნეთ მარჯვენა ღილაკით. ქვემოთ მოცემული ჩანართებიდან ჩადეთ ნებისმიერი სახისა და ფერის კალმები, ფიგურები, საშლელები და ბრძანებები.
+@id	ui.pencil_case_add_tools	ხელსაწყოების პენალში დამატება
+@id	ui.pencil_case_pens	კალმები
+@id	ui.pencil_case_erasers	საშლელები
+@id	ui.pencil_case_commands	ბრძანებები
+@id	ui.pen_kind	კალმის სახე
+@id	ui.line_type	ხაზის ტიპი
+@id	ui.line_solid	უწყვეტი
+@id	ui.line_dashed	შტრიხიანი
+@id	ui.line_dotted	წერტილოვანი
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} მმ
+@id	ui.flat_shapes	ბრტყელი ფიგურები
+@id	ui.solid_shapes	სხეულები
+@id	ui.add_pen_to_pencil_case	კალმის პენალში დამატება
+@id	ui.save_as_new_pen	ახალ კალმად შენახვა
+@id	ui.more_commands_in_customize	მეტი ბრძანება...
+@id	ui.in_the_pencil_case	პენალში
+@id	ui.double_arrow	ორმხრივი ისარი
+@id	ui.parallelogram	პარალელოგრამი
+@id	ui.trapezoid	ტრაპეცია
+@id	ui.pentagon	ხუთკუთხედი
+@id	ui.hexagon	ექვსკუთხედი
+@id	ui.octagon	რვაკუთხედი
+@id	ui.axes	ღერძები
+@id	ui.axes_3d	3D ღერძები
+@id	ui.cube	კუბი
+@id	ui.cuboid	მართკუთხა პარალელეპიპედი
+@id	ui.cylinder	ცილინდრი
+@id	ui.cone	კონუსი
+@id	ui.sphere	სფერო
+@id	ui.triangular_prism	სამკუთხა პრიზმა
+@id	ui.triangular_pyramid	სამკუთხა პირამიდა
+@id	ui.square_pyramid	ოთხკუთხა პირამიდა
 @id	ribbon_custom.lasso	ლასოთი მონიშვნა
 @id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
 @id	ribbon_custom.undo_stroke	შტრიხის გაუქმება

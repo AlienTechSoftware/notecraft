@@ -748,12 +748,27 @@ browser build has not been tried on a physical phone.
   it away. A stroke begun just outside one of its long edges is laid along that edge, so it
   comes out straight. The ruler is not page content and is not saved; it lies where it was put
   until it is put away. Only mouse and pen are handled: there is no two-finger turn yet.
-  Draw > Pencil Case puts out a case of the person's own over the page. A pen or the eraser
-  goes in from its right-click menu, and a command from the right-click menu of its button
-  or from Customize Pencil Case. The commands offered are Customize the Ribbon's list plus
-  Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
-  other ribbon buttons cannot go in yet. A pen in the case is a copy, so changing its colour
-  or thickness leaves the rack alone. The case is dragged by its grip, stands up along the
+  Draw > Pencil Case, a button of its own beside Add, puts out a case of the person's own over the page, empty at first and
+  holding at most 48 things. Its + button opens a panel with tabs for pens (any of the five
+  kinds, any thickness, any colour, each colour a pen of its own), shapes, erasers and the Draw
+  tab's commands; Customize Pencil Case has the same tabs with every command, above the case's
+  contents in order. A pen or the eraser also goes in from its right-click menu, and a command
+  from the right-click menu of its button. The commands offered are Customize the Ribbon's list
+  plus Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
+  other ribbon buttons cannot go in yet. The shapes are the ribbon's ten plus a double arrow,
+  parallelogram, trapezoid, pentagon, hexagon, octagon, 2D and 3D axes, and eight solids (cube,
+  cuboid, cylinder, cone, sphere, triangular prism, triangular and square pyramid); the extra
+  sixteen are offered only through the case. A shape is drawn with the pen in hand. Axes and
+  solids are several strokes kept in one group, so they are picked up and moved as one and one
+  Undo takes them away; a solid's hidden edges are each one dashed stroke, and an axis is drawn
+  in its own colour whatever the pen: x red, y green, z blue. The case shows a shape with the
+  Shapes group's own drawing of it and an eraser as the rack draws it. A pen draws a solid,
+  dashed or dotted line, set in the pen editor or the ribbon's Modify Tool, and a shape takes the
+  pen's line type; dashes are three widths long with two widths between. Choosing a pen with ink
+  picked up gives that ink the pen's line type too. A pen in the case is a copy, so changing its
+  kind, colour, thickness or line type leaves the rack alone; its editor writes the thickness in
+  millimetres and can keep the change as a new pen. A case longer than the window scrolls. The
+  case is dragged by its grip, stands up along the
   left or right edge and lies down along the top or bottom, folds to one button showing the
   tool in hand, and stays out in Full Page View. Tools are reordered by dragging. It is kept
   in the settings through `ink.pencil_case`, the same in every notebook. Verified with mouse

@@ -246,6 +246,11 @@ It says what is built, what is decided but not built, and what is open.
   `highlighter`), `nc:width`, `nc:gain` when it is not 1, and `nc:dabs`, a list of `x,y,pressure`
   readings. Other programs ignore an attribute in a namespace they do not know. The readings are
   what lets a stroke be rubbed out in part or smoothed later, and an outline alone cannot do that.
+  A dashed or dotted stroke says so in `nc:line` (`dashed` or `dotted`; a solid stroke writes
+  nothing), and its `d` holds one closed subpath per dash or dot, so other programs draw it
+  dashed too. Its readings stay one unbroken line: the line type is how the stroke is drawn, so
+  erasing, picking and restyling treat it as one stroke. A line type a build does not know is drawn
+  solid. The page files do not change; both formats name the same `ink.svg`.
   So every stroke is stored twice: the outline to be seen, the readings to be edited. The weight is
   not shared evenly between the two, which is worth knowing before anybody tries to make ink
   smaller: in the demo notebook's drawing, measured on 2026-10-19, two strokes came to 31 KB, of

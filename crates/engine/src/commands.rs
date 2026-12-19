@@ -683,7 +683,8 @@ fn draw_with_touch_set(s: &mut Session, p: &Params) -> Result<Output, EngineErro
     Ok(Output::None)
 }
 
-/// Draw > Pencil Case: what is in the case, `pen=<nib>|eraser=<id>|command=<id>` in order.
+/// Draw > Pencil Case: what is in the case, `pen=<nib>|eraser=<id>|command=<id>|shape=<id>` in
+/// order.
 pub const PENCIL_CASE_KEY: &str = "pencil_case";
 /// Whether the pencil case is out: "true" or "false".
 pub const PENCIL_CASE_SHOWN_KEY: &str = "pencil_case_shown";
@@ -691,8 +692,8 @@ pub const PENCIL_CASE_SHOWN_KEY: &str = "pencil_case_shown";
 pub const PENCIL_CASE_PLACE_KEY: &str = "pencil_case_place";
 /// Whether choosing a tool folds the pencil case: "true" or "false".
 pub const PENCIL_CASE_AUTO_FOLD_KEY: &str = "pencil_case_auto_fold";
-/// No pencil case holds more than this.
-pub const PENCIL_CASE_MOST_ITEMS: usize = 24;
+/// No pencil case holds more than this. A case longer than the window scrolls.
+pub const PENCIL_CASE_MOST_ITEMS: usize = 48;
 
 fn true_or_false(value: &str, name: &str) -> Result<&'static str, EngineError> {
     match value.trim() {
@@ -702,8 +703,9 @@ fn true_or_false(value: &str, name: &str) -> Result<&'static str, EngineError> {
     }
 }
 
-/// The case's items, checked: each a known kind, a pen a readable nib, an eraser or a command a
-/// plain name, none twice and no more than [`PENCIL_CASE_MOST_ITEMS`].
+/// The case's items, checked: each a known kind, a pen a readable nib, a shape one the pen can
+/// draw, an eraser or a command a plain name, none twice and no more than
+/// [`PENCIL_CASE_MOST_ITEMS`].
 fn pencil_case_items(text: &str) -> Result<String, EngineError> {
     let bad = |why: String| EngineError::BadParam(format!("items: {why}"));
     let mut items: Vec<String> = Vec::new();
@@ -712,8 +714,9 @@ fn pencil_case_items(text: &str) -> Result<String, EngineError> {
         let plain = |v: &str| !v.is_empty() && v.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
         let item = match kind.trim() {
             "pen" => format!("pen={}", notecraft_ink::rack::Nib::parse(value).ok_or_else(|| bad(format!("{value} is not a pen")))?.write()),
+            "shape" => format!("shape={}", notecraft_ink::shapes::Shape::parse(value).ok_or_else(|| bad(format!("{value} is not a shape")))?.id()),
             "eraser" | "command" if plain(value.trim()) => format!("{}={}", kind.trim(), value.trim()),
-            _ => return Err(bad(format!("{item} is not a pen, eraser or command"))),
+            _ => return Err(bad(format!("{item} is not a pen, shape, eraser or command"))),
         };
         if items.contains(&item) {
             return Err(bad(format!("{item} is in twice")));
@@ -1629,7 +1632,7 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
     CommandSpec {
         id: "ink.pencil_case",
         label: "Keep the pencil case: what is in it, whether it is out, where it stands",
-        params: "items (optional): the case's contents in order, pen=<kind:#rrggbb:tenths>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
+        params: "items (optional): the case's contents in order, at most 48, pen=<kind:#rrggbb:tenths[:dashed|dotted]>|shape=<id>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
         changes_tree: false,
         run: pencil_case_set,
     },
@@ -1965,7 +1968,20 @@ mod tests {
         // A pen too thin is kept as the thinnest a pen may be, as the rack keeps it.
         s.run("ink.pencil_case", &p(&[("items", "pen=pen:#d02121:1")])).expect("clamped");
         assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY).as_deref(), Some("pen=pen:#d02121:4"));
+        // Shapes go in by name, and a case holds 48 things.
+        let full: Vec<String> = (0..PENCIL_CASE_MOST_ITEMS - 1).map(|n| format!("pen=pen:#{n:06x}:30")).chain(["shape=cube".into()]).collect();
+        assert_eq!(PENCIL_CASE_MOST_ITEMS, 48);
+        s.run("ink.pencil_case", &p(&[("items", &full.join("|"))])).expect("a full case with a shape in it");
+        assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY), Some(full.join("|")));
+        // A pen that draws dashes is a pen of its own beside the solid one; solid is not written.
+        let lines = "pen=pen:#d02121:30|pen=pen:#d02121:30:dashed|pen=highlighter:#ffdd33:140:dotted";
+        s.run("ink.pencil_case", &p(&[("items", &format!("{lines}|pen=pen:#202020:30:solid"))])).expect("line types");
+        assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY), Some(format!("{lines}|pen=pen:#202020:30")));
+        s.run("ink.pencil_case", &p(&[("items", "pen=pen:#d02121:1")])).expect("back to one pen");
         for bad in [
+            p(&[("items", "pen=pen:#d02121:30:wavy")]),
+            p(&[("items", "shape=blob")]),
+            p(&[("items", "shape=cube|shape=cube")]),
             p(&[("items", "pen=pen:#d02121:30|pen=pen:#d02121:30")]),
             p(&[("items", "pen=nonsense")]),
             p(&[("items", "brush=pen:#d02121:30")]),

@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	共有とエクスポート
 @id	ui.file_about	バージョン情報
 @id	ui.pencil_case	ペンケース
-@id	ui.pencil_case_tip	ペン、消しゴム、コマンドを入れた自分用のペンケースを表示します。ページの上に浮かび、全画面表示でも表示されたままです。
+@id	ui.pencil_case_2	ペンケース
+@id	ui.pencil_case_tip	ペン、図形、消しゴム、コマンドを入れた自分のペンケースを出します。ページの上に浮かび、全画面表示でも表示されたままです。
 @id	ui.add_to_pencil_case	ペンケースに追加
 @id	ui.remove_from_pencil_case	ペンケースから削除
 @id	ui.pencil_case_item	{item} (ペンケース)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	ペンケースを折りたたむ
 @id	ui.move_pencil_case	ペンケースを移動
 @id	ui.hide_pencil_case	ペンケースをしまう
-@id	ui.pencil_case_empty	ペンまたはコマンドを右クリックし、[ペンケースに追加] を選びます。
+@id	ui.pencil_case_empty	+ を押して、ペン、図形、消しゴムを入れます。
 @id	ui.pencil_case_options	ペンケースのオプション
 @id	ui.pencil_case_fold_after_use	ツールを選んだ後に折りたたむ
 @id	ui.customize_pencil_case	ペンケースのカスタマイズ...
 @id	ui.customize_pencil_case_title	ペンケースのカスタマイズ
-@id	ui.customize_pencil_case_about	ペンケースに入れるコマンドにチェックを付けます。ペンと消しゴムは [描画] タブのそれぞれのメニューから追加します。
+@id	ui.customize_pencil_case_about	ペンケースの道具をドラッグして好きな順に並べます。取り出すには右クリックします。下のタブから、任意の種類と色のペン、図形、消しゴム、コマンドを入れられます。
+@id	ui.pencil_case_add_tools	ペンケースに道具を追加
+@id	ui.pencil_case_pens	ペン
+@id	ui.pencil_case_erasers	消しゴム
+@id	ui.pencil_case_commands	コマンド
+@id	ui.pen_kind	ペンの種類
+@id	ui.line_type	線の種類
+@id	ui.line_solid	実線
+@id	ui.line_dashed	破線
+@id	ui.line_dotted	点線
+@id	ui.pen_line	{pen}、{line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	平面図形
+@id	ui.solid_shapes	立体図形
+@id	ui.add_pen_to_pencil_case	ペンをペンケースに追加
+@id	ui.save_as_new_pen	新しいペンとして保存
+@id	ui.more_commands_in_customize	その他のコマンド...
+@id	ui.in_the_pencil_case	ペンケースの中身
+@id	ui.double_arrow	両矢印
+@id	ui.parallelogram	平行四辺形
+@id	ui.trapezoid	台形
+@id	ui.pentagon	五角形
+@id	ui.hexagon	六角形
+@id	ui.octagon	八角形
+@id	ui.axes	座標軸
+@id	ui.axes_3d	3D 座標軸
+@id	ui.cube	立方体
+@id	ui.cuboid	直方体
+@id	ui.cylinder	円柱
+@id	ui.cone	円錐
+@id	ui.sphere	球
+@id	ui.triangular_prism	三角柱
+@id	ui.triangular_pyramid	三角錐
+@id	ui.square_pyramid	四角錐
 @id	ribbon_custom.lasso	なげなわ選択
 @id	ribbon_custom.panning_hand	パン ツール
 @id	ribbon_custom.undo_stroke	ストロークを元に戻す

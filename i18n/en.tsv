@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Share and Export
 @id	ui.file_about	About
 @id	ui.pencil_case	Pencil Case
-@id	ui.pencil_case_tip	Put out your own case of pens, erasers and commands. It floats over the page and stays out in Full Page View.
+@id	ui.pencil_case_2	Pencil\nCase
+@id	ui.pencil_case_tip	Put out your own case of pens, shapes, erasers and commands. It floats over the page and stays out in Full Page View.
 @id	ui.add_to_pencil_case	Add to Pencil Case
 @id	ui.remove_from_pencil_case	Remove from Pencil Case
 @id	ui.pencil_case_item	{item} (Pencil Case)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Fold Pencil Case
 @id	ui.move_pencil_case	Move Pencil Case
 @id	ui.hide_pencil_case	Put Pencil Case Away
-@id	ui.pencil_case_empty	Right-click a pen or a command and choose Add to Pencil Case.
+@id	ui.pencil_case_empty	Press + to put in pens, shapes and erasers.
 @id	ui.pencil_case_options	Pencil Case options
 @id	ui.pencil_case_fold_after_use	Fold after choosing a tool
 @id	ui.customize_pencil_case	Customize Pencil Case...
 @id	ui.customize_pencil_case_title	Customize Pencil Case
-@id	ui.customize_pencil_case_about	Tick the commands to keep in the pencil case. Pens and erasers go in from their own menus on the Draw tab.
+@id	ui.customize_pencil_case_about	Drag the tools in the case into the order you want, or right-click one to take it out. Put in pens of any kind and colour, shapes, erasers and commands from the tabs below.
+@id	ui.pencil_case_add_tools	Add Tools to Pencil Case
+@id	ui.pencil_case_pens	Pens
+@id	ui.pencil_case_erasers	Erasers
+@id	ui.pencil_case_commands	Commands
+@id	ui.pen_kind	Kind of pen
+@id	ui.line_type	Line type
+@id	ui.line_solid	Solid
+@id	ui.line_dashed	Dashed
+@id	ui.line_dotted	Dotted
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Flat shapes
+@id	ui.solid_shapes	Solid shapes
+@id	ui.add_pen_to_pencil_case	Add Pen to Pencil Case
+@id	ui.save_as_new_pen	Save as New Pen
+@id	ui.more_commands_in_customize	More Commands...
+@id	ui.in_the_pencil_case	In the pencil case
+@id	ui.double_arrow	Double Arrow
+@id	ui.parallelogram	Parallelogram
+@id	ui.trapezoid	Trapezoid
+@id	ui.pentagon	Pentagon
+@id	ui.hexagon	Hexagon
+@id	ui.octagon	Octagon
+@id	ui.axes	Axes
+@id	ui.axes_3d	3D Axes
+@id	ui.cube	Cube
+@id	ui.cuboid	Cuboid
+@id	ui.cylinder	Cylinder
+@id	ui.cone	Cone
+@id	ui.sphere	Sphere
+@id	ui.triangular_prism	Triangular Prism
+@id	ui.triangular_pyramid	Triangular Pyramid
+@id	ui.square_pyramid	Square Pyramid
 @id	ribbon_custom.lasso	Lasso Select
 @id	ribbon_custom.panning_hand	Panning Hand
 @id	ribbon_custom.undo_stroke	Undo Stroke

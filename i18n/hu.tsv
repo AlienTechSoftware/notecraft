@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	Megosztás és exportálás
 @id	ui.file_about	Névjegy
 @id	ui.pencil_case	Tolltartó
-@id	ui.pencil_case_tip	Vegye elő saját tolltartóját tollakkal, radírokkal és parancsokkal. Az oldal fölött lebeg, és teljes oldalas nézetben is látható marad.
+@id	ui.pencil_case_2	Tolltartó
+@id	ui.pencil_case_tip	Tegye ki saját tolltartóját tollakkal, alakzatokkal, radírokkal és parancsokkal. Az oldal fölött lebeg, és teljes oldalas nézetben is látható marad.
 @id	ui.add_to_pencil_case	Hozzáadás a tolltartóhoz
 @id	ui.remove_from_pencil_case	Eltávolítás a tolltartóból
 @id	ui.pencil_case_item	{item} (tolltartó)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	Tolltartó összecsukása
 @id	ui.move_pencil_case	Tolltartó áthelyezése
 @id	ui.hide_pencil_case	Tolltartó elrakása
-@id	ui.pencil_case_empty	Kattintson a jobb gombbal egy tollra vagy parancsra, és válassza a Hozzáadás a tolltartóhoz lehetőséget.
+@id	ui.pencil_case_empty	Nyomja meg a + gombot tollak, alakzatok és radírok berakásához.
 @id	ui.pencil_case_options	Tolltartó beállításai
 @id	ui.pencil_case_fold_after_use	Összecsukás eszköz kiválasztása után
 @id	ui.customize_pencil_case	Tolltartó testreszabása...
 @id	ui.customize_pencil_case_title	Tolltartó testreszabása
-@id	ui.customize_pencil_case_about	Jelölje be a tolltartóban tartandó parancsokat. A tollak és radírok a Rajzolás lap saját menüiből kerülnek bele.
+@id	ui.customize_pencil_case_about	Húzza a tolltartó eszközeit a kívánt sorrendbe, vagy kattintson a jobb gombbal egyre a kivételéhez. Az alábbi lapokon bármilyen fajtájú és színű tollat, alakzatot, radírt és parancsot berakhat.
+@id	ui.pencil_case_add_tools	Eszközök hozzáadása a tolltartóhoz
+@id	ui.pencil_case_pens	Tollak
+@id	ui.pencil_case_erasers	Radírok
+@id	ui.pencil_case_commands	Parancsok
+@id	ui.pen_kind	Tolltípus
+@id	ui.line_type	Vonaltípus
+@id	ui.line_solid	Folytonos
+@id	ui.line_dashed	Szaggatott
+@id	ui.line_dotted	Pontozott
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Síkidomok
+@id	ui.solid_shapes	Testek
+@id	ui.add_pen_to_pencil_case	Toll hozzáadása a tolltartóhoz
+@id	ui.save_as_new_pen	Mentés új tollként
+@id	ui.more_commands_in_customize	További parancsok...
+@id	ui.in_the_pencil_case	A tolltartóban
+@id	ui.double_arrow	Kettős nyíl
+@id	ui.parallelogram	Paralelogramma
+@id	ui.trapezoid	Trapéz
+@id	ui.pentagon	Ötszög
+@id	ui.hexagon	Hatszög
+@id	ui.octagon	Nyolcszög
+@id	ui.axes	Tengelyek
+@id	ui.axes_3d	3D tengelyek
+@id	ui.cube	Kocka
+@id	ui.cuboid	Téglatest
+@id	ui.cylinder	Henger
+@id	ui.cone	Kúp
+@id	ui.sphere	Gömb
+@id	ui.triangular_prism	Háromszög alapú hasáb
+@id	ui.triangular_pyramid	Háromszög alapú gúla
+@id	ui.square_pyramid	Négyzet alapú gúla
 @id	ribbon_custom.lasso	Lasszós kijelölés
 @id	ribbon_custom.panning_hand	Mozgatókéz
 @id	ribbon_custom.undo_stroke	Vonás visszavonása

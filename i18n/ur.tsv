@@ -2448,7 +2448,8 @@
 @id	ui.file_share_and_export	شیئر اور ایکسپورٹ کریں
 @id	ui.file_about	تعارف
 @id	ui.pencil_case	پنسل باکس
-@id	ui.pencil_case_tip	قلم، ربڑ اور کمانڈز والا اپنا پنسل باکس نکالیں۔ یہ صفحے کے اوپر تیرتا ہے اور مکمل صفحہ منظر میں بھی دکھائی دیتا ہے۔
+@id	ui.pencil_case_2	پنسل\nباکس
+@id	ui.pencil_case_tip	قلم، شکلوں، ربڑ اور کمانڈز والا اپنا پنسل باکس نکالیں۔ یہ صفحے کے اوپر تیرتا ہے اور مکمل صفحہ منظر میں بھی دکھائی دیتا ہے۔
 @id	ui.add_to_pencil_case	پنسل باکس میں شامل کریں
 @id	ui.remove_from_pencil_case	پنسل باکس سے ہٹائیں
 @id	ui.pencil_case_item	{item} (پنسل باکس)
@@ -2459,12 +2460,45 @@
 @id	ui.fold_pencil_case	پنسل باکس سمیٹیں
 @id	ui.move_pencil_case	پنسل باکس منتقل کریں
 @id	ui.hide_pencil_case	پنسل باکس چھپائیں
-@id	ui.pencil_case_empty	کسی قلم یا کمانڈ پر دائیں کلک کریں اور پنسل باکس میں شامل کریں منتخب کریں۔
+@id	ui.pencil_case_empty	قلم، شکلیں اور ربڑ رکھنے کے لیے + دبائیں۔
 @id	ui.pencil_case_options	پنسل باکس کے اختیارات
 @id	ui.pencil_case_fold_after_use	ٹول منتخب کرنے کے بعد سمیٹیں
 @id	ui.customize_pencil_case	پنسل باکس حسب ضرورت بنائیں...
 @id	ui.customize_pencil_case_title	پنسل باکس حسب ضرورت بنائیں
-@id	ui.customize_pencil_case_about	وہ کمانڈز منتخب کریں جو پنسل باکس میں رکھنی ہیں۔ قلم اور ربڑ ڈرا ٹیب پر اپنے مینو سے شامل ہوتے ہیں۔
+@id	ui.customize_pencil_case_about	پنسل باکس کے اوزار اپنی پسند کی ترتیب میں گھسیٹیں، یا کسی کو نکالنے کے لیے اس پر دائیں کلک کریں۔ نیچے کے ٹیبز سے ہر قسم اور رنگ کے قلم، شکلیں، ربڑ اور کمانڈز شامل کریں۔
+@id	ui.pencil_case_add_tools	پنسل باکس میں اوزار شامل کریں
+@id	ui.pencil_case_pens	قلم
+@id	ui.pencil_case_erasers	ربڑ
+@id	ui.pencil_case_commands	کمانڈز
+@id	ui.pen_kind	قلم کی قسم
+@id	ui.line_type	لائن کی قسم
+@id	ui.line_solid	ٹھوس
+@id	ui.line_dashed	ڈیش والی
+@id	ui.line_dotted	نقطے دار
+@id	ui.pen_line	{pen}، {line}
+@id	ui.size_mm	{size} ملی میٹر
+@id	ui.flat_shapes	ہموار شکلیں
+@id	ui.solid_shapes	ٹھوس شکلیں
+@id	ui.add_pen_to_pencil_case	قلم کو پنسل باکس میں شامل کریں
+@id	ui.save_as_new_pen	نئے قلم کے طور پر محفوظ کریں
+@id	ui.more_commands_in_customize	مزید کمانڈز...
+@id	ui.in_the_pencil_case	پنسل باکس میں
+@id	ui.double_arrow	دوہرا تیر
+@id	ui.parallelogram	متوازی الاضلاع
+@id	ui.trapezoid	منحرف
+@id	ui.pentagon	مخمس
+@id	ui.hexagon	مسدس
+@id	ui.octagon	مثمن
+@id	ui.axes	محور
+@id	ui.axes_3d	سہ جہتی محور
+@id	ui.cube	مکعب
+@id	ui.cuboid	مستطیلی مکعب
+@id	ui.cylinder	اسطوانہ
+@id	ui.cone	مخروط
+@id	ui.sphere	کُرہ
+@id	ui.triangular_prism	مثلثی منشور
+@id	ui.triangular_pyramid	مثلثی اہرام
+@id	ui.square_pyramid	مربع اہرام
 @id	ribbon_custom.lasso	لاسو انتخاب
 @id	ribbon_custom.panning_hand	پیننگ ہینڈ
 @id	ribbon_custom.undo_stroke	اسٹروک کالعدم کریں

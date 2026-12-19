@@ -10,7 +10,7 @@
 //! All of it is plain arithmetic on points, so it is tested without a window and draws the
 //! same everywhere.
 
-use crate::{Dab, Stroke, Tool};
+use crate::{Dab, LineType, Stroke, Tool};
 
 /// How far apart the points of the smoothed curve are, in points. Smaller is smoother and
 /// slower; at a third of a point the joins are invisible at any zoom a page is read at.
@@ -265,6 +265,103 @@ pub fn outline(stroke: &Stroke) -> Vec<(f32, f32)> {
     if line.len() == 1 {
         return circle(first.x, first.y, width_at(stroke, first.pressure) / 2.0);
     }
+    ring(&line, left, right, heading_reach(stroke))
+}
+
+/// The closed polygons to fill for one stroke, as [`outline`] for a solid line and one for each
+/// dash or dot of a dashed or dotted one ([`pieces`]). Empty for a stroke with no readings.
+pub fn outlines(stroke: &Stroke) -> Vec<Vec<(f32, f32)>> {
+    if stroke.line == LineType::Solid {
+        return Some(outline(stroke)).filter(|r| !r.is_empty()).into_iter().collect();
+    }
+    let (line, left, right) = ribbon_every(stroke, STEP);
+    let reach = heading_reach(stroke);
+    pieces(stroke, &line, &left, &right).into_iter().map(|(line, left, right)| ring(&line, left, right, reach)).collect()
+}
+
+/// One stretch of a ribbon: its middle and its two edges, point for point.
+pub type Piece = (Vec<Dab>, Vec<(f32, f32)>, Vec<(f32, f32)>);
+
+/// The stretches of a ribbon ([`ribbon_every`]) a stroke's line type inks: the whole of it for a
+/// solid line, a stretch per dash, and a single point per dot. The ribbon is cut, not worked out
+/// again for each dash, so a brush's taper and a pencil's grain run along the whole stroke.
+///
+/// Each dash, round ends and all, is three widths long with two widths to the next, and never
+/// less than 4 points with 3 between, so a fine pen's dashes still read as dashes. Each dot is
+/// as wide as the pen and two widths from the next.
+pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32, f32)]) -> Vec<Piece> {
+    let n = line.len().min(left.len()).min(right.len());
+    if stroke.line == LineType::Solid || n < 2 {
+        return vec![(line[..n].to_vec(), left[..n].to_vec(), right[..n].to_vec())];
+    }
+    // How far along the middle each point is.
+    let mut at = Vec::with_capacity(n);
+    let mut run = 0.0f32;
+    for i in 0..n {
+        if i > 0 {
+            run += line[i - 1].distance_to(line[i]);
+        }
+        at.push(run);
+    }
+    let total = run;
+    let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t;
+    let lerp2 = |a: (f32, f32), b: (f32, f32), t: f32| (lerp(a.0, b.0, t), lerp(a.1, b.1, t));
+    // The ribbon at `s` along it, between the points either side. `s` only grows, so the search
+    // for the points either side carries on from `from` rather than starting again.
+    let point = |s: f32, from: &mut usize| {
+        while *from < n - 2 && s > at[*from + 1] {
+            *from += 1;
+        }
+        let i = *from;
+        let t = ((s - at[i]) / (at[i + 1] - at[i]).max(f32::EPSILON)).clamp(0.0, 1.0);
+        let (a, b) = (line[i], line[i + 1]);
+        let middle = Dab { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), pressure: lerp(a.pressure, b.pressure, t) };
+        (middle, lerp2(left[i], left[i + 1], t), lerp2(right[i], right[i + 1], t))
+    };
+    let width = stroke.width;
+    let (inked, period) = match stroke.line {
+        // The round ends add half a width at each end of a dash's middle.
+        LineType::Dashed => {
+            let (dash, gap) = ((3.0 * width).max(4.0), (2.0 * width).max(3.0));
+            ((dash - width).max(0.0), dash + gap)
+        }
+        _ => (0.0, (2.0 * width).max(1.5)),
+    };
+    let mut out = Vec::new();
+    let mut start = 0.0f32;
+    let mut cursor = 0;
+    loop {
+        let end = (start + inked).min(total);
+        let (m, l, r) = point(start, &mut cursor);
+        let mut piece: Piece = (vec![m], vec![l], vec![r]);
+        if end > start {
+            for i in (cursor..n).skip_while(|i| at[*i] <= start).take_while(|i| at[*i] < end) {
+                piece.0.push(line[i]);
+                piece.1.push(left[i]);
+                piece.2.push(right[i]);
+            }
+            let (m, l, r) = point(end, &mut cursor);
+            piece.0.push(m);
+            piece.1.push(l);
+            piece.2.push(r);
+        }
+        out.push(piece);
+        start += period;
+        // A dash that would start at the very end is left off.
+        if start > total - 0.01 {
+            return out;
+        }
+    }
+}
+
+/// The closed polygon round one stretch of ribbon: down one side, round the end, back up the
+/// other, round the start. A stretch of one point is a dot as wide as the ribbon is there.
+fn ring(line: &[Dab], left: Vec<(f32, f32)>, right: Vec<(f32, f32)>, reach: usize) -> Vec<(f32, f32)> {
+    let Some(first) = line.first().copied() else { return Vec::new() };
+    if line.len() == 1 {
+        let r = left.first().zip(right.first()).map_or(0.0, |(l, r)| (l.0 - r.0).hypot(l.1 - r.1) / 2.0);
+        return circle(first.x, first.y, r);
+    }
     let last = line.last().copied().unwrap_or(first);
     // Each end is as wide as the ribbon arrives there, which a nib may have thinned: a brush's
     // point stays a point, a fountain pen's hairline ends in a hairline.
@@ -274,7 +371,7 @@ pub fn outline(stroke: &Stroke) -> Vec<(f32, f32)> {
     // Where the readings give no direction, `sides` assumed the pen was going across the
     // page, left to right; each end assumes the same, so a tap still closes into a dot.
     // The ends face the way the ribbon's edges arrive there, read over the same reach.
-    let reach = heading_reach(stroke).min(line.len() - 1);
+    let reach = reach.min(line.len() - 1);
     out.extend(half_circle(last, r_last, line.get(line.len().saturating_sub(1 + reach)).copied().unwrap_or(first), (1.0, 0.0)));
     out.extend(right.into_iter().rev());
     out.extend(half_circle(first, r_first, line.get(reach).copied().unwrap_or(last), (-1.0, 0.0)));
@@ -392,6 +489,75 @@ mod tests {
             s.dabs.push(Dab::new(*x, *y, *p));
         }
         s
+    }
+
+    fn painted(rings: &[Vec<(f32, f32)>], x: f32, y: f32) -> bool {
+        rings.iter().any(|r| encloses(r, x, y))
+    }
+
+    /// A dash is three widths long with a gap of two widths after it, round ends and all, and
+    /// never shorter than 4 points with a gap of 3, so a fine pen's dashes still read as dashes.
+    /// A dot is a round dot the width of the pen, two widths from the next. The test works the
+    /// places out itself.
+    #[test]
+    fn a_line_type_cuts_the_stroke_by_its_width() {
+        let straight = |width: f32, line: crate::LineType| {
+            let mut s = Stroke::new(Tool::Pen, Rgb::BLACK, width);
+            s.line = line;
+            s.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(100.0, 0.0, 1.0)];
+            s
+        };
+        let solid = outlines(&straight(2.0, crate::LineType::Solid));
+        assert_eq!(solid, vec![outline(&straight(2.0, crate::LineType::Solid))], "a solid stroke is the outline it always was");
+
+        // Width 10: dashes 30 long, gaps 20. The ends are round, so ink shows over -5 to 25 and
+        // 45 to 75, and the third dash would start at the very end.
+        let wide = outlines(&straight(10.0, crate::LineType::Dashed));
+        assert_eq!(wide.len(), 2, "two dashes");
+        for x in [15.0, 65.0] {
+            assert!(painted(&wide, x, 0.0), "{x} is in a dash");
+        }
+        for x in [40.0, 90.0] {
+            assert!(!painted(&wide, x, 0.0), "{x} is in a gap");
+        }
+
+        // Width 1: 3 and 2 are below the least, so dashes of 4 and gaps of 3, starting every 7
+        // up to 98: 15 in all. Ink shows over -0.5 to 3.5, then 6.5 to 10.5.
+        let fine = outlines(&straight(1.0, crate::LineType::Dashed));
+        assert_eq!(fine.len(), 15);
+        assert!(painted(&fine, 2.0, 0.0) && !painted(&fine, 5.5, 0.0) && painted(&fine, 9.0, 0.0));
+
+        // Width 4: dots of radius 2 every 8.
+        let dots = outlines(&straight(4.0, crate::LineType::Dotted));
+        assert_eq!(dots.len(), 13, "a dot at 0, 8, ... 96");
+        assert!(painted(&dots, 8.0, 1.5) && painted(&dots, 96.0, 0.0));
+        assert!(!painted(&dots, 4.0, 0.0) && !painted(&dots, 8.0, 2.5), "a dot is no wider than the pen");
+    }
+
+    /// Cutting a stroke into dashes walks it once: a fine pen's minutes-long line has thousands
+    /// of dashes and dots, and looking each one up from the start took seconds.
+    #[test]
+    fn a_very_long_fine_dotted_line_is_not_slow() {
+        let mut s = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        s.line = crate::LineType::Dotted;
+        s.dabs = (0..crate::MAX_DABS).map(|i| Dab::new(i as f32 * 0.5, (i as f32 * 0.05).sin() * 30.0, 1.0)).collect();
+        let started = std::time::Instant::now();
+        let dots = outlines(&s);
+        assert!(dots.len() > 10_000);
+        assert!(started.elapsed() < std::time::Duration::from_millis(300), "{:?}", started.elapsed());
+    }
+
+    /// A brush comes to a point at both ends of the whole stroke, not at each dash.
+    #[test]
+    fn a_dashed_brush_tapers_over_the_whole_stroke() {
+        let mut s = Stroke::new(Tool::BrushPen, Rgb::BLACK, 10.0);
+        s.line = crate::LineType::Dashed;
+        s.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(200.0, 0.0, 1.0)];
+        let rings = outlines(&s);
+        let half_height = |ring: &Vec<(f32, f32)>| ring.iter().map(|p| p.1.abs()).fold(0.0, f32::max);
+        assert_eq!(rings.len(), 4);
+        assert!(half_height(&rings[0]) < 4.7, "the first dash still starts at the brush's point");
+        assert!(half_height(&rings[2]) > 4.9, "a dash in the middle is the full width");
     }
 
     #[test]
