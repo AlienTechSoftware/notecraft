@@ -464,10 +464,7 @@ pub fn files(dir: &Path, roots: &[std::path::PathBuf], page_file: &str, named: &
         .iter()
         .flat_map(|target| {
             let image = crate::preview::page_asset_path(dir, target.trim());
-            let link = match notecraft_store::links::resolve_in(roots, dir, target) {
-                notecraft_store::links::Link::File(path) => Some(path),
-                _ => None,
-            };
+            let link = notecraft_store::links::resolve_file_in(roots, dir, target);
             image.into_iter().chain(link)
         })
         .filter_map(|target| local_asset_name(dir, &target))
@@ -1479,12 +1476,16 @@ mod tests {
         for name in ["cat photo.png", "dog photo.png", "orphan.png"] {
             std::fs::write(dir.join("assets").join(name), b"picture").expect("picture");
         }
-        let named = vec!["./assets/cat%20photo.png#caption".to_string(), "notecraft:Book/Section/Page/assets/dog%20photo.png".to_string()];
+        let named = vec![
+            "./assets/cat%20photo.png#caption".to_string(),
+            "notecraft:Book/Section/Page/assets/dog%20photo.png".to_string(),
+            "notecraft:Book/Section/Page/assets/orphan.png?id=missing-page".to_string(),
+        ];
         let entries = files(&dir, &[root.to_path_buf()], "index.html", &named);
         let by = |name: &str| entries.iter().find(|e| e.name == name).expect("row").used;
         assert!(by("assets/cat photo.png"), "relative encoded link");
         assert!(by("assets/dog photo.png"), "root-relative NoteCraft link");
-        assert!(!by("assets/orphan.png"), "no reference on this page");
+        assert!(!by("assets/orphan.png"), "a page-ID link never refers to an attachment");
     }
 
     use crate::theme::Theme;
