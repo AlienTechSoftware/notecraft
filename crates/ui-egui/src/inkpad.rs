@@ -2803,7 +2803,7 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
     };
     let out = before_write()?;
     let fail_changed = || std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload.");
-    if let Some(old) = expected {
+    let file = if let Some(old) = expected {
         let mut file = existing.ok_or_else(fail_changed)?;
         check_ink_handle(path, &file)?;
         let mut current = Vec::new();
@@ -2824,9 +2824,7 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
             }
             return Err(error);
         }
-        // If an outside writer replaced the path while we wrote, leave the live drawing
-        // dirty so the window never reports that the detached write reached the page.
-        check_ink_handle(path, &file)?;
+        file
     } else {
         let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
         if let Err(error) = file.write_all(new).and_then(|()| file.sync_all()) {
@@ -2834,7 +2832,11 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
             let _ = std::fs::remove_file(path);
             return Err(error);
         }
-    }
+        file
+    };
+    // If an outside writer replaced the path while we wrote, leave the live drawing
+    // dirty so the window never reports that the detached write reached the page.
+    check_ink_handle(path, &file)?;
     Ok(out)
 }
 
@@ -2963,6 +2965,17 @@ mod tests {
         std::fs::hard_link(&file, &link).expect("second name for the same file");
         write_ink_in_place(&file, Some(b"original drawing"), b"new ink", || Ok(())).expect("update original");
         assert_eq!(std::fs::read(&link).expect("same file"), b"new ink");
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn first_in_place_ink_save_creates_the_file_without_clobbering() {
+        let folder = TempDir::new("ink-first-save");
+        let file = folder.path().join(FILE);
+        write_ink_in_place(&file, None, b"first drawing", || Ok(())).expect("create drawing");
+        let error = write_ink_in_place(&file, None, b"another drawing", || Ok(())).expect_err("refuse to overwrite");
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&file).expect("original"), b"first drawing");
     }
 
     #[cfg(unix)]
