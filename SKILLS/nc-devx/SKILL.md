@@ -145,11 +145,8 @@ CHECK_ONLY=1 bash SKILLS/nc-devx/scripts/setup.mac.sh
 Mobile shells are separate products over the shared core. See
 [`SKILLS/nc-arch-x-products/SKILL.md`](../nc-arch-x-products/SKILL.md).
 
-- **Kotlin Android** (`mobile-ui/kotlin-android`): Gradle wrapper, JDK 21 and the Android SDK. Use
-  the setup in "Android development" above for the SDK and NDK. The Gradle wrapper is in
-  `mobile-ui/kotlin-android`. The debug build task is expected to be `:app:assembleDebug`; this
-  has not been run on this checkout yet, so confirm it with `./gradlew tasks` before relying on it.
-  The first build downloads dependencies, so it needs network access.
+- **Kotlin Android**: lives in its own repository, `AlienTechSoftware/notecraft-android`. Its README has the build steps
+  (JDK 21, the Android SDK and NDK, `cargo-ndk`).
 - **iOS** (`ios/`): Xcode on macOS only, through `setup.mac.sh`. There is no iOS project yet. Do not
   claim an iOS build until one exists and has been run.
 - **Placeholders**: a folder with no `Cargo.toml` is excluded from the Cargo workspace, so `cargo

@@ -116,8 +116,8 @@ mod tests {
     use notecraft_store::testing::TempDir;
     use std::io::{Cursor, Write};
 
-    /// The generated Welcome notebook, found from whichever crate compiles this file: the egui
-    /// shell (`android`) and the Kotlin app's bridge (`mobile-ui/kotlin-android/bridge`) both do.
+    /// The generated Welcome notebook, found from whichever crate compiles this file: today the egui
+    /// shell (`android`). The Kotlin app's bridge now lives in AlienTechSoftware/notecraft-android.
     fn demo_notebook() -> PathBuf {
         let here = Path::new(env!("CARGO_MANIFEST_DIR"));
         here.ancestors()

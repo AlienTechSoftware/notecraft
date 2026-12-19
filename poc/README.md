@@ -10,7 +10,7 @@ RFC: `docs/rfc/architecture/0001-one-repo-separate-uis.md` (PR #878, draft,
 
 | Place | State |
 |---|---|
-| `mobile-ui/kotlin-android/` | Real: the Kotlin Android app, PR #858, merged into this POC branch only |
+| Kotlin Android app | Moved to its own repository, `AlienTechSoftware/notecraft-android` |
 | `docs/rfc/architecture/0001-one-repo-separate-uis.md` | Real: the draft RFC |
 | `crates/core/`, `crates/ui-desktop/`, `crates/ui-touch/`, `crates/ui-mobile/` | Placeholder `README.md` only |
 | `apps/notecraft-touch/`, `ios/`, `mobile-ui/README.md` | Placeholder `README.md` only |
@@ -26,7 +26,7 @@ Hello-world snippets live in each placeholder README. They are not compiled.
 2. Walk the tree: products at the top, UI shells under them,
    `crates/core/` at the bottom. Every UI depends on core.
    Core depends on no UI.
-3. Open `mobile-ui/kotlin-android/` for the one real new UI.
+3. The one real new UI, the Kotlin Android app, is in `AlienTechSoftware/notecraft-android`.
 
 ## Rules shown by this shape
 
