@@ -2086,6 +2086,8 @@
 @id	ui.linked_notes_open	Apri origine
 @id	ui.linked_notes_unlink	Rimuovi collegamento
 @id	ui.section_lock_save_first	Non è stato possibile salvare la pagina aperta in questa sezione, quindi la sezione non è stata bloccata.
+@id	ui.section_lock_discard_about	Puoi continuare a modificare oppure scartare le modifiche non salvate e bloccare la sezione con l’ultimo contenuto salvato.
+@id	ui.section_lock_discard	Scarta le modifiche e blocca
 @id	ui.section_lock_failed	Non è stato possibile bloccare la sezione.
 @id	ui.section_protected	La sezione è protetta con una password e bloccata.
 @id	ui.section_wrong_password	Quella password non è corretta. Le password fanno distinzione tra maiuscole e minuscole.

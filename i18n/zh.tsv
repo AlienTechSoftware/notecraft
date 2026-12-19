@@ -2097,6 +2097,8 @@
 @id	ui.linked_notes_open	打开来源
 @id	ui.linked_notes_unlink	删除链接
 @id	ui.section_lock_save_first	无法保存此章节中打开的页面，因此未锁定该章节。
+@id	ui.section_lock_discard_about	你可以继续编辑，也可以放弃未保存的更改并锁定分区，保留上次保存的内容。
+@id	ui.section_lock_discard	放弃更改并锁定
 @id	ui.section_lock_failed	无法锁定该章节。
 @id	ui.section_protected	该章节已受密码保护并已锁定。
 @id	ui.section_wrong_password	密码不正确。密码区分大小写。

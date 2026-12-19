@@ -2086,6 +2086,8 @@
 @id	ui.linked_notes_open	წყაროს გახსნა
 @id	ui.linked_notes_unlink	ბმულის წაშლა
 @id	ui.section_lock_save_first	ამ სექციის გახსნილი გვერდის შენახვა ვერ მოხერხდა, ამიტომ სექცია არ ჩაიკეტა.
+@id	ui.section_lock_discard_about	შეგიძლიათ განაგრძოთ რედაქტირება ან გააუქმოთ შეუნახავი ცვლილებები და ჩაკეტოთ განყოფილება ბოლოს შენახული შიგთავსით.
+@id	ui.section_lock_discard	ცვლილებების გაუქმება და ჩაკეტვა
 @id	ui.section_lock_failed	სექციის ჩაკეტვა ვერ მოხერხდა.
 @id	ui.section_protected	სექცია დაცულია პაროლით და ჩაკეტილია.
 @id	ui.section_wrong_password	პაროლი არასწორია. პაროლში რეგისტრს მნიშვნელობა აქვს.

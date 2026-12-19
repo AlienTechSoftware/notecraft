@@ -1889,6 +1889,8 @@ enum WelcomeTask {
 }
 
 enum Dialog {
+    /// Lock an unlocked section using the last saved data, only after explicit confirmation.
+    LockSavedSection(section_locks::LockSaved),
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
     /// Review > Translate (issue #521).
@@ -2183,6 +2185,7 @@ impl Dialog {
             Self::MissingAttachmentIcon { .. } => "missing-attachment-icon",
             Self::OpenAttachmentWarning { .. } => "open-attachment-warning",
             Self::UnreferencedAttachment { .. } => "unreferenced-attachment",
+            Self::LockSavedSection(_) => "lock-saved-section",
         }
     }
 }
@@ -19922,6 +19925,7 @@ impl NoteCraftApp {
                 }
             }
             Dialog::Delete { targets, count } => keep = self.confirm_delete(ctx, targets, *count),
+            Dialog::LockSavedSection(pending) => keep = self.confirm_lock_saved_section(ctx, pending),
             Dialog::MeetingDetails(choice) => {
                 let t = self.tokens;
                 let offset = notecraft_model::time::local_offset();
@@ -26486,6 +26490,50 @@ mod page_open_tests {
         app.export_conflicted_page();
         assert!(app.status_is_error);
         assert_eq!(count(), 1);
+    }
+
+    #[test]
+    fn protected_section_can_lock_with_saved_contents_after_ink_save_refusal() {
+        use egui_kittest::kittest::{NodeT as _, Queryable as _};
+        use notecraft_store::protect::{self, State};
+
+        let (_t, sample, mut h) = window("lock-with-saved-ink");
+        let section = sample.html_page.parent().expect("section");
+        let (_, file) = notecraft_store::tree::page_file(&sample.html_page).expect("sample page");
+        let saved_body = std::fs::read(&file).expect("last saved page");
+        let app = h.state_mut();
+        app.protect_section(section, "passphrase").expect("protect");
+        app.unlock_section(section, "passphrase").expect("unlock");
+        app.open_page_inner(&sample.html_page);
+        assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
+        app.pad.as_mut().expect("open ink").fixture_make_ink_over_limit();
+
+        assert!(app.lock_section(section).is_err());
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(h.get_by_label("Cancel").accesskit_node().is_focused());
+        h.get_by_label("Cancel").click();
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(h.state().is_dirty());
+        assert_eq!(protect::state(section), Some(State::Unlocked));
+        assert_eq!(std::fs::read(&file).expect("saved page still present"), saved_body);
+
+        assert!(h.state_mut().lock_section(section).is_err());
+        for _ in 0..4 {
+            h.step();
+        }
+        h.get_by_label("Discard changes and lock").click();
+        for _ in 0..4 {
+            h.step();
+        }
+        assert_eq!(protect::state(section), Some(State::Locked));
+        assert!(!h.state().is_dirty());
+        assert!(!file.exists());
+        protect::unlock(section, "passphrase").expect("unlock saved content");
+        assert_eq!(std::fs::read(file).expect("restore last saved page"), saved_body);
     }
 
     #[test]

@@ -2086,6 +2086,8 @@
 @id	ui.linked_notes_open	Otwórz źródło
 @id	ui.linked_notes_unlink	Usuń łącze
 @id	ui.section_lock_save_first	Nie udało się zapisać otwartej strony w tej sekcji, więc sekcja nie została zablokowana.
+@id	ui.section_lock_discard_about	Możesz kontynuować edycję lub odrzucić niezapisane zmiany i zablokować sekcję w ostatnio zapisanym stanie.
+@id	ui.section_lock_discard	Odrzuć zmiany i zablokuj
 @id	ui.section_lock_failed	Nie udało się zablokować sekcji.
 @id	ui.section_protected	Sekcja jest chroniona hasłem i zablokowana.
 @id	ui.section_wrong_password	Podane hasło jest nieprawidłowe. W hasłach rozróżniana jest wielkość liter.

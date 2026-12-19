@@ -2086,6 +2086,8 @@
 @id	ui.linked_notes_open	Open source
 @id	ui.linked_notes_unlink	Remove link
 @id	ui.section_lock_save_first	The open page in this section could not be saved, so the section was not locked.
+@id	ui.section_lock_discard_about	You can keep editing, or discard unsaved changes and lock the section with its last saved content.
+@id	ui.section_lock_discard	Discard changes and lock
 @id	ui.section_lock_failed	The section could not be locked.
 @id	ui.section_protected	The section is protected with a password and locked.
 @id	ui.section_wrong_password	That password is not right. Passwords are case-sensitive.

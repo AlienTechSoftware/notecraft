@@ -546,6 +546,14 @@ impl Pad {
         !self.redo_steps.is_empty()
     }
 
+    #[cfg(test)]
+    pub(super) fn fixture_make_ink_over_limit(&mut self) {
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
+        self.drawing.strokes = vec![mark; notecraft_ink::MAX_STROKES + 1];
+        self.dirty = true;
+    }
+
     pub fn strokes(&self) -> usize {
         self.drawing.strokes.len()
     }

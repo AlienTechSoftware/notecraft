@@ -2086,6 +2086,8 @@
 @id	ui.linked_notes_open	Forrás megnyitása
 @id	ui.linked_notes_unlink	Hivatkozás eltávolítása
 @id	ui.section_lock_save_first	A szakasz megnyitott oldalát nem sikerült menteni, ezért a szakasz nem lett zárolva.
+@id	ui.section_lock_discard_about	Folytathatja a szerkesztést, vagy elvetheti a nem mentett módosításokat, és zárolhatja a szakaszt az utoljára mentett tartalommal.
+@id	ui.section_lock_discard	Módosítások elvetése és zárolás
 @id	ui.section_lock_failed	A szakaszt nem sikerült zárolni.
 @id	ui.section_protected	A szakasz jelszóval védett és zárolva van.
 @id	ui.section_wrong_password	Ez a jelszó nem helyes. A jelszavakban számít a kis- és nagybetű.

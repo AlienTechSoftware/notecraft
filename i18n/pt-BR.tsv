@@ -2086,6 +2086,8 @@
 @id	ui.linked_notes_open	Abrir origem
 @id	ui.linked_notes_unlink	Remover link
 @id	ui.section_lock_save_first	A página aberta nesta seção não pôde ser salva, então a seção não foi bloqueada.
+@id	ui.section_lock_discard_about	Você pode continuar editando ou descartar as alterações não salvas e bloquear a seção com o último conteúdo salvo.
+@id	ui.section_lock_discard	Descartar alterações e bloquear
 @id	ui.section_lock_failed	A seção não pôde ser bloqueada.
 @id	ui.section_protected	A seção está protegida com uma senha e bloqueada.
 @id	ui.section_wrong_password	Essa senha não está correta. As senhas diferenciam maiúsculas de minúsculas.
