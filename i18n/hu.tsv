@@ -2354,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	Előbb jelöld ki a kézírást a Kijelölés vagy a Lasszós kijelölés eszközzel, majd válaszd a Tintából szöveg lehetőséget.
 @id	ui.ink_to_text_inserted	A kézírás most már szöveg. A visszavonás visszahozza a tintát.
 @id	ui.ink_to_text_cannot_draw	A kézírást nem sikerült előkészíteni az olvasáshoz: {error}
+@id	ui.ink_conversion_partial_save	Az átalakítás mentése sikerült, de a kézírás nem frissült. Az eredeti tinta még nyitva van. Újrapróbálkozás előtt vonja vissza a műveletet, vagy mentsen helyreállítási másolatot. {error}
 @id	ui.ink_to_math	Tintából képlet
 @id	ui.ink_to_math_2	Tintából\nképlet
 @id	ui.ink_to_math_tip	A kijelölt kézzel írt egyenlet szerkeszthető egyenletté alakítása. Előbb ellenőrzöd és javítod; a tinta a beszúrásig megmarad.

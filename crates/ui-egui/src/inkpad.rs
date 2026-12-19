@@ -2665,10 +2665,14 @@ fn write_ink_with(
         if check_current()? && keep_first { keep_original(file).map(Some) } else { Ok(None) }
     };
     let kept = if let Some(text) = &text {
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(target_os = "linux")]
         {
             // Compare with the loaded file after staging the new bytes, not before.
             replace_ink(file, |staged| std::io::Write::write_all(staged, text.as_bytes()), check_and_keep)?
+        }
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        {
+            write_ink_in_place(file, expected, text.as_bytes(), check_and_keep)?
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -2691,7 +2695,7 @@ fn write_ink_with(
 }
 
 /// Stage beside the destination on the same filesystem. Only a complete staged file can replace ink.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(target_os = "linux")]
 fn replace_ink<T>(
     file: &Path,
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
@@ -2713,44 +2717,123 @@ fn replace_ink<T>(
     let staged_path = &pending;
     let result = (move || {
         staged_result?;
-        match std::fs::symlink_metadata(file) {
-            Ok(meta) if meta.is_file() => {
-                // A directory's rename permission should not sidestep a read-only drawing.
-                let original = std::fs::OpenOptions::new().write(true).open(file)?;
-                let opened = original.metadata()?;
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::MetadataExt as _;
-                    if (meta.dev(), meta.ino()) != (opened.dev(), opened.ino()) {
-                        return Err(std::io::Error::other("The ink destination changed during the save."));
-                    }
-                    let candidate = staged.metadata()?;
-                    // Keep access tied to the same owner and group; otherwise fail closed.
-                    if (meta.uid(), meta.gid()) != (candidate.uid(), candidate.gid()) {
-                        return Err(std::io::Error::new(
-                            std::io::ErrorKind::PermissionDenied,
-                            "The replacement would change the ink file's owner or group.",
-                        ));
-                    }
-                }
-                #[cfg(target_os = "linux")]
-                copy_ink_access_acl(&original, &staged)?;
-                staged.set_permissions(opened.permissions())?;
-            }
-            Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
-        }
         staged.sync_all()?;
+        let stamp = check_linux_ink_destination(file, &staged)?;
+        // The callback can save the page body. Do not snapshot the original permissions
+        // until it finishes, and check the inode and access metadata again after syncing.
         let out = before_replace()?;
+        let before = check_linux_ink_destination(file, &staged)?;
+        if before.as_ref().map(|(_, s)| *s) != stamp.as_ref().map(|(_, s)| *s) {
+            return Err(std::io::Error::other("The ink destination changed during the save."));
+        }
+        if let Some((original, observed)) = before {
+            copy_ink_access_acl(&original, &staged)?;
+            staged.set_permissions(original.metadata()?.permissions())?;
+            staged.sync_all()?;
+            if ink_file_stamp(&std::fs::symlink_metadata(file)?) != observed {
+                return Err(std::io::Error::other("The ink destination changed during the save."));
+            }
+        }
         drop(staged);
-        std::fs::rename(staged_path, file)?;
+        if stamp.is_some() {
+            std::fs::rename(staged_path, file)?;
+        } else {
+            // A new drawing must not clobber one created by another window.
+            use rustix::fs::{CWD, RenameFlags, renameat_with};
+            renameat_with(CWD, staged_path, CWD, file, RenameFlags::NOREPLACE)?;
+        }
         Ok(out)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&pending);
     }
     result
+}
+
+#[cfg(target_os = "linux")]
+type InkFileStamp = (u64, u64, i64, i64);
+
+#[cfg(target_os = "linux")]
+fn ink_file_stamp(meta: &std::fs::Metadata) -> InkFileStamp {
+    use std::os::unix::fs::MetadataExt as _;
+    (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec())
+}
+
+#[cfg(target_os = "linux")]
+fn check_linux_ink_destination(file: &Path, staged: &std::fs::File) -> std::io::Result<Option<(std::fs::File, InkFileStamp)>> {
+    use std::os::unix::fs::MetadataExt as _;
+    let listed = match std::fs::symlink_metadata(file) {
+        Ok(meta) if meta.is_file() => meta,
+        Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    // Rename permission may not sidestep restrictions on writing an existing drawing.
+    let original = std::fs::OpenOptions::new().write(true).open(file)?;
+    let opened = original.metadata()?;
+    if ink_file_stamp(&listed) != ink_file_stamp(&opened) {
+        return Err(std::io::Error::other("The ink destination changed during the save."));
+    }
+    let candidate = staged.metadata()?;
+    if (opened.uid(), opened.gid()) != (candidate.uid(), candidate.gid()) {
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The replacement would change the ink file's owner or group."));
+    }
+    Ok(Some((original, ink_file_stamp(&opened))))
+}
+
+/// Platforms without a permission-preserving rename retain the old inode. The drawing has
+/// already passed the editable reader limits; an I/O failure attempts to put the old bytes back.
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], before_write: impl FnOnce() -> std::io::Result<T>) -> std::io::Result<T> {
+    use std::io::{Read as _, Seek as _, Write as _};
+
+    let mut existing = match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => {
+            let opened = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt as _;
+                let actual = opened.metadata()?;
+                if (meta.dev(), meta.ino()) != (actual.dev(), actual.ino()) {
+                    return Err(std::io::Error::other("The ink destination changed during the save."));
+                }
+            }
+            Some(opened)
+        }
+        Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    let out = before_write()?;
+    let fail_changed = || std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload.");
+    if let Some(old) = expected {
+        let mut file = existing.take().ok_or_else(fail_changed)?;
+        let mut current = Vec::new();
+        (&mut file).take(old.len() as u64 + 1).read_to_end(&mut current)?;
+        if current != old {
+            return Err(fail_changed());
+        }
+        let write = |file: &mut std::fs::File, bytes: &[u8]| -> std::io::Result<()> {
+            file.rewind()?;
+            file.write_all(bytes)?;
+            file.set_len(bytes.len() as u64)?;
+            file.sync_all()
+        };
+        if let Err(error) = write(&mut file, new) {
+            if let Err(restore) = write(&mut file, old) {
+                return Err(std::io::Error::other(format!("{error}; could not restore the previous ink: {restore}")));
+            }
+            return Err(error);
+        }
+    } else {
+        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+        if let Err(error) = file.write_all(new).and_then(|()| file.sync_all()) {
+            drop(file);
+            let _ = std::fs::remove_file(path);
+            return Err(error);
+        }
+    }
+    Ok(out)
 }
 
 /// A rename does not carry Linux POSIX access ACLs, and a new inode can inherit a
@@ -2844,6 +2927,36 @@ mod tests {
         assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn permission_preserving_ink_save_keeps_the_original_file_identity() {
+        let folder = TempDir::new("ink-identity");
+        let file = folder.path().join(FILE);
+        let link = folder.path().join("linked.svg");
+        std::fs::write(&file, "original drawing").expect("original");
+        std::fs::hard_link(&file, &link).expect("second name for the same file");
+        write_ink_in_place(&file, Some(b"original drawing"), b"new ink", || Ok(())).expect("update original");
+        assert_eq!(std::fs::read(&link).expect("same file"), b"new ink");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ink_replacement_refuses_a_permission_change_during_a_related_save() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let folder = TempDir::new("ink-permission-change");
+        let file = folder.path().join(FILE);
+        std::fs::write(&file, "original").expect("original");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).expect("initial mode");
+        let saved = replace_ink(
+            &file,
+            |staged| std::io::Write::write_all(staged, b"new ink"),
+            || std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)),
+        );
+        assert!(saved.is_err(), "do not publish earlier permissions");
+        assert_eq!(std::fs::metadata(&file).expect("current mode").permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::read(&file).expect("original"), b"original");
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn replacing_ink_keeps_the_linux_access_acl() {
@@ -2877,7 +2990,7 @@ mod tests {
         assert_eq!(std::fs::read(file).expect("replacement contents"), b"new ink");
     }
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     #[test]
     fn staged_ink_is_private_and_preserves_the_existing_mode() {
         use std::os::unix::fs::PermissionsExt as _;
@@ -2937,7 +3050,7 @@ mod tests {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(target_os = "linux")]
     #[test]
     fn partial_temporary_ink_write_cannot_truncate_the_live_drawing() {
         use std::io::Write as _;

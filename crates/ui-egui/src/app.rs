@@ -12967,7 +12967,7 @@ impl NoteCraftApp {
             Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
             Err(e) => {
                 self.ink_text = None;
-                self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
+                self.complain(&crate::i18n::format_message_id("ui.ink_conversion_partial_save", &[("error", &e.to_string())]));
                 return false;
             }
         }
@@ -26462,7 +26462,17 @@ mod page_open_tests {
             assert!(std::time::Instant::now() < deadline, "the delete confirmation did not close");
             h.step();
         }
-        assert!(h.state().dialog.is_none());
+        assert!(
+            h.state().dialog.is_none(),
+            "unexpected dialog after deletion: status={:?}; alert={:?}; protected page exists={}, ordinary page exists={}",
+            h.state().status,
+            match &h.state().dialog {
+                Some(Dialog::Alert { key, message, .. }) => Some((key, message)),
+                _ => None,
+            },
+            sample.md_page.exists(),
+            sample.deep_page.exists()
+        );
         assert!(!sample.md_page.exists() && !sample.deep_page.exists());
         let bin = notecraft_store::recycle::list(&sample.notebook).expect("bin");
         assert_eq!(bin.len(), 1);

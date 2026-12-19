@@ -2354,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	Selecione a caligrafia com Selecionar ou Seleção Laço primeiro, depois escolha Tinta em Texto.
 @id	ui.ink_to_text_inserted	A caligrafia agora é texto. Desfazer restaura a tinta.
 @id	ui.ink_to_text_cannot_draw	A caligrafia não pôde ser preparada para leitura: {error}
+@id	ui.ink_conversion_partial_save	A conversão foi salva, mas a escrita à mão não foi atualizada. A tinta original continua aberta. Desfaça a operação ou salve uma cópia de recuperação antes de tentar novamente. {error}
 @id	ui.ink_to_math	Tinta em matemática
 @id	ui.ink_to_math_2	Tinta em\nmatemática
 @id	ui.ink_to_math_tip	Transformar uma equação manuscrita selecionada em uma equação que você pode editar. Você a verifica e corrige primeiro; a tinta permanece até você inseri-la.
