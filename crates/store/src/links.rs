@@ -93,6 +93,19 @@ pub fn resolve(root: &Path, page_dir: &Path, href: &str) -> Link {
 /// `page_dir` is expected absolute and inside one of `roots`; a relative link is taken
 /// from the page's own folder, which is where its file lives.
 pub fn resolve_in(roots: &[PathBuf], page_dir: &Path, href: &str) -> Link {
+    resolve_target(roots, page_dir, href, true)
+}
+
+/// Resolves ordinary file links without scanning notebooks for moved page IDs.
+/// A NoteCraft link with a nonempty page ID never designates an attachment.
+pub fn resolve_file_in(roots: &[PathBuf], page_dir: &Path, href: &str) -> Option<PathBuf> {
+    match resolve_target(roots, page_dir, href, false) {
+        Link::File(path) => Some(path),
+        _ => None,
+    }
+}
+
+fn resolve_target(roots: &[PathBuf], page_dir: &Path, href: &str, find_page_ids: bool) -> Link {
     let href = href.trim();
     if href.is_empty() {
         return Link::Missing(page_dir.to_path_buf());
@@ -112,6 +125,9 @@ pub fn resolve_in(roots: &[PathBuf], page_dir: &Path, href: &str) -> Link {
             .and_then(|(_, query)| query.split('&').find_map(|pair| pair.strip_prefix("id=")))
             .map(percent_decode)
             .filter(|id| !id.is_empty());
+        if !find_page_ids && id.is_some() {
+            return Link::Missing(page_dir.to_path_buf());
+        }
         let rest = rest.split(['#', '?']).next().unwrap_or("");
         let by_path = resolve_scheme_path(roots, &percent_decode(rest));
         let Some(id) = id else { return by_path };
@@ -357,6 +373,16 @@ mod tests {
     }
 
     #[test]
+    fn file_only_resolution_keeps_escaped_paths_but_not_page_id_links() {
+        let (_t, root, a, _b) = fixture("links-file-only");
+        let roots = std::slice::from_ref(&root);
+        let path = a.join("assets/my notes.pdf");
+        assert_eq!(resolve_file_in(roots, &a, "./assets/my%20notes.pdf#caption"), Some(path.clone()));
+        assert_eq!(resolve_file_in(roots, &a, "notecraft:book/section/page-a/assets/my%20notes.pdf?id="), Some(path));
+        assert_eq!(resolve_file_in(roots, &a, "notecraft:book/section/page-a/assets/my%20notes.pdf?x=1&id=missing"), None);
+    }
+
+    #[test]
     fn nothing_climbs_out_of_the_notebooks_folder() {
         let (_t, root, a, _b) = fixture("links-out");
         assert_eq!(resolve(&root, &a, "../../../../"), Link::Outside, "above the notebooks folder");
@@ -457,6 +483,7 @@ mod tests {
         let moved_at = moved.canonicalize().ok();
         assert_ne!(moved, b, "the page's folder moved");
         assert_eq!(node(resolve_in(&roots, &a, &uri)), moved_at, "the link follows the page");
+        assert_eq!(resolve_file_in(&roots, &a, &uri), None, "file resolution does not look for the moved page");
         assert_eq!(node(resolve_in(&roots, &a, &format!("{uri}#heading"))), moved_at, "with a fragment too");
 
         // A link without the id, as one copied before this change, still goes by its path.

@@ -8582,57 +8582,24 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     assert!(state["status"]["text"].as_str().unwrap_or_default().contains("gone"), "{}", state["status"]);
 }
 
-/// Issue #1018: a picture deleted from the page leaves its file in the page's folder. The
-/// Source view offers to remove the pictures, videos and sounds the page no longer uses, with
-/// their readings, and asks first; files the page uses, and files of any other kind, stay.
+/// Source can show an attachment without automatically removing it. An attachment not
+/// referenced in this page can still be needed in another page, by history or during sync.
 #[test]
-fn unused_pictures_can_be_removed_from_the_pages_folder_together() {
-    let (t, app, s) = sample_app("ui-remove-unused");
+fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
+    let (t, app, s) = sample_app("ui-no-bulk-delete");
     let mut h = harness(app, LIGHT);
     h.run();
     let page = page_of(&mut h, &s, "Pictures", "Words.\n");
-    let dir = PathBuf::from(&page);
-    for name in ["gone.png", "kept.png", "now-used.png", "background.png", "notes.txt"] {
-        let source = t.path().join(name);
-        std::fs::write(&source, LOGO_PNG).expect("a file to attach");
-        ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}}))
-            .expect("attach");
-    }
-    std::fs::write(dir.join("assets/gone.png.ocr.json"), r#"{"text":"old"}"#).expect("a reading");
-    notecraft_store::page::set_background(&dir, Some("assets/background.png")).expect("background");
-    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": &page, "body": "Words.\n\n![kept](assets/kept.png)\n"}}))
-        .expect("save");
+    let source = t.path().join("unreferenced.png");
+    std::fs::write(&source, LOGO_PNG).expect("a file to attach");
+    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
     settle(&mut h);
-
-    h.get_by_label("Remove unused files").click();
-    settle(&mut h);
-    assert!(
-        h.query_all_by_label_contains("no longer uses these files (2)").count() >= 1,
-        "it asks, and counts the two unused files, not the icon of notes.txt"
-    );
-    assert!(h.query_all_by_label("assets/gone.png").count() >= 1, "and names it");
-    h.key_press(egui::Key::Escape);
-    settle(&mut h);
-    assert!(dir.join("assets/gone.png").is_file(), "Cancel keeps the file");
-
-    h.get_by_label("Remove unused files").click();
-    settle(&mut h);
-    // An external editor or sync relinked a candidate after confirmation opened.
-    notecraft_store::page::save_body(&dir, "Words.\n\n![kept](assets/kept.png)\n\n![used again](assets/now-used.png)\n").expect("updated page");
-    h.get_by_label("Delete").click();
-    settle(&mut h);
-    let assets = dir.join("assets");
-    assert!(!assets.join("gone.png").exists(), "the unused picture is gone");
-    assert!(!assets.join("gone.png.ocr.json").exists(), "with its reading");
-    assert!(assets.join("kept.png").is_file(), "the picture the page shows stays");
-    assert!(assets.join("now-used.png").is_file(), "a candidate relinked after the dialog opened stays");
-    assert!(assets.join("background.png").is_file(), "the page background stays even without a body link");
-    assert!(assets.join("notes.txt").is_file(), "a file of another kind stays");
-    let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
-    assert!(state["status"]["text"].as_str().unwrap_or_default().contains("Unused files deleted: 1"), "{}", state["status"]);
+    assert!(h.query_all_by_label_contains("assets/unreferenced.png (").count() >= 1, "the source panel still lists the file");
+    assert_eq!(h.query_all_by_label("Remove unused files").count(), 0, "no permanent bulk action");
+    assert_eq!(std::fs::read(PathBuf::from(&page).join("assets/unreferenced.png")).expect("attachment stays"), LOGO_PNG);
 }
 
 /// The folder decides what ink a page has: a drawing beside the page file is named by the

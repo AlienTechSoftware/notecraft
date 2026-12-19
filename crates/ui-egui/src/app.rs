@@ -2023,10 +2023,6 @@ enum Dialog {
         name: String,
     },
     /// The pictures, videos and sounds the page no longer uses, about to be deleted (issue #1018).
-    DeleteUnusedFiles {
-        page: PathBuf,
-        names: Vec<String>,
-    },
     Delete {
         targets: Vec<deletion::Target>,
         count: usize,
@@ -2164,7 +2160,6 @@ impl Dialog {
             Self::InsertTable { .. } => "insert-table",
             Self::ParagraphSpacing { .. } => "paragraph-spacing",
             Self::DeleteFile { .. } => "delete-file",
-            Self::DeleteUnusedFiles { .. } => "delete-unused-files",
             Self::Delete { .. } => "delete",
             Self::ClearTelemetry { .. } => "clear-telemetry",
             Self::ResetPreferences { .. } => "reset-preferences",
@@ -11855,6 +11850,7 @@ impl NoteCraftApp {
             // The page itself was typed in. Nothing the window remembered about it is
             // true any more, and the autosave must not write its old copy over this one;
             // the page is read again when the view closes.
+            self.code.page_edited = true;
             if let Some(ed) = self.editor.as_mut() {
                 ed.dirty_since = None;
                 ed.body = notecraft_store::page::load_page(&dir).map(|p| p.body).unwrap_or_else(|_| ed.body.clone());
@@ -11862,7 +11858,6 @@ impl NoteCraftApp {
                 let audit = notecraft_formats::boxes::span_audit(&ed.body, &blocks);
                 log::debug!("code view commit span audit: page={:?} raw_span_tags={} styled_spans={}", dir, audit.raw_tags, audit.styled);
             }
-            self.code.page_edited = true;
             return;
         }
         // A drawing that was typed in is read again, so what the pen does next is done to
@@ -16956,6 +16951,13 @@ impl NoteCraftApp {
         let cursor = self.cursor;
         let mut changed = false;
         let show_source = self.show_source;
+        let source_roots = if show_source {
+            let mut roots = vec![self.session.root().to_path_buf()];
+            roots.extend_from_slice(self.session.opened_elsewhere());
+            roots
+        } else {
+            Vec::new()
+        };
         let (hide_title, rules) = (self.hide_title, self.paper_now());
         let hide_authors = self.hide_authors;
         // The grid a moved or resized box snaps to: the paper's own lines, or 12 points on plain
@@ -17547,7 +17549,8 @@ impl NoteCraftApp {
                 if code.page_edited {
                     named.extend(notecraft_store::page::background(&ed.dir).ok().flatten());
                 }
-                let entries = crate::codeview::files(&ed.dir, ed.format.page_file(), &named);
+                named.extend(notecraft_formats::references::in_text(ed.format, &ed.body).into_iter().map(|r| r.target));
+                let entries = crate::codeview::files(&ed.dir, &source_roots, ed.format.page_file(), &named);
                 let out = crate::codeview::show(ui, &mut code, &entries, &ed.dir, &tokens, height);
                 wrote_file = out.wrote;
                 file_action = out.file_action;
@@ -17709,12 +17712,6 @@ impl NoteCraftApp {
                     let page = self.editor.as_ref().map(|e| e.dir.clone());
                     if let Some(page) = page {
                         self.dialog = Some(Dialog::DeleteFile { page, name });
-                    }
-                }
-                crate::codeview::FileAction::DeleteUnused(names) => {
-                    let page = self.editor.as_ref().filter(|e| e.writable).map(|e| e.dir.clone());
-                    if let Some(page) = page {
-                        self.dialog = Some(Dialog::DeleteUnusedFiles { page, names });
                     }
                 }
                 crate::codeview::FileAction::AddFile => {
@@ -19811,117 +19808,6 @@ impl NoteCraftApp {
                         // The page may have named the drawing it no longer has.
                         self.sync_ink_reference();
                     }
-                    keep = false;
-                }
-            }
-            Dialog::DeleteUnusedFiles { page, names } => {
-                let mut go = false;
-                let mut cancel = false;
-                let backdrop = modal_backdrop(ctx, "delete-unused-files-modal-backdrop");
-                egui::Window::new(crate::tl_id!("ui.remove_unused_files"))
-                    .title_bar(false)
-                    .collapsible(false)
-                    .resizable(false)
-                    .order(egui::Order::Foreground)
-                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-                    .frame(modal_frame(&self.tokens))
-                    .show(ctx, |ui| {
-                        stay_above(ui, backdrop);
-                        modal_title(ui, &self.tokens, crate::tl_id!("ui.remove_unused_files"));
-                        ui.set_width((ctx.content_rect().width() - 40.0).clamp(80.0, 460.0));
-                        ui.label(crate::i18n::format_message_id(
-                            "ui.the_page_no_longer_uses_these_files_count",
-                            &[("count", &names.len().to_string())],
-                        ));
-                        ui.add_space(4.0);
-                        egui::ScrollArea::vertical().id_salt("unused-files").max_height(160.0).show(ui, |ui| {
-                            for name in names.iter() {
-                                ui.label(egui::RichText::new(format!("assets/{name}")).monospace());
-                            }
-                        });
-                        ui.add_space(6.0);
-                        ui.colored_label(self.tokens.warn, crate::tl_id!("ui.unused_files_are_removed_from_disk"));
-                        ui.add_space(12.0);
-                        ui.horizontal_wrapped(|ui| {
-                            let no = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
-                            let yes = modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.delete"));
-                            hold_modal_focus(&no, &[&no, &yes]);
-                            cancel = no.clicked();
-                            go = yes.clicked();
-                        });
-                    });
-                cancel |= ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
-                if cancel {
-                    keep = false;
-                }
-                if go && !cancel {
-                    let page = page.clone();
-                    self.take_saves(true);
-                    // Source edits and sync can add a reference after the list was shown.
-                    // A stale confirmation is not consent to delete a now-referenced file.
-                    #[cfg(not(target_arch = "wasm32"))]
-                    let page_stamp = |file: &Path| {
-                        let meta = std::fs::metadata(file).ok()?;
-                        Some((meta.modified().ok()?, meta.len()))
-                    };
-                    // The playground's virtual files have no modification timestamp.
-                    #[cfg(target_arch = "wasm32")]
-                    let page_stamp = |file: &Path| {
-                        let meta = std::fs::metadata(file).ok()?;
-                        if meta.len() > notecraft_store::page::MAX_PAGE_BYTES as u64 {
-                            return None;
-                        }
-                        std::fs::read_to_string(file).ok()
-                    };
-                    let still_unused =
-                        self.editor.as_ref().filter(|ed| ed.dir == page && ed.writable && !self.page_conflict && !self.code.dirty).and_then(|ed| {
-                            let (_, file) = notecraft_store::tree::page_file(&page)?;
-                            let stamp = page_stamp(&file)?;
-                            let disk = notecraft_store::page::load_page(&page).ok()?;
-                            if disk.read_only || disk.format != ed.format {
-                                return None;
-                            }
-                            let current = notecraft_formats::boxes::read(ed.format, &disk.body).0;
-                            let mut named = pageedit::links_in(&current);
-                            named.extend(pageedit::links_in(&ed.blocks));
-                            named.extend(ed.background.iter().cloned());
-                            named.extend(notecraft_store::page::background(&page).ok()?);
-                            let entries = crate::codeview::files(&page, ed.format.page_file(), &named);
-                            let unused = crate::codeview::unused_media(&page, &entries);
-                            // The Source view can contain markup the block model doesn't preserve.
-                            // When either version literally names an asset, keep it conservatively.
-                            let names: Vec<_> = names
-                                .iter()
-                                .filter(|name| unused.contains(name))
-                                .filter(|name| {
-                                    let reference = format!("assets/{name}");
-                                    !disk.body.contains(&reference) && !ed.body.contains(&reference)
-                                })
-                                .cloned()
-                                .collect();
-                            Some((file, stamp, names))
-                        });
-                    let mut removed = 0usize;
-                    if let Some((file, stamp, names)) = still_unused {
-                        for name in &names {
-                            // If another writer changes the source while the batch runs, stop.
-                            if page_stamp(&file).as_ref() != Some(&stamp) {
-                                break;
-                            }
-                            if self.run("page.detach", &params(&[("path", &path_str(&page)), ("name", name)])).is_some() {
-                                removed += 1;
-                                // A picture's reading (OCR) goes with it: it belongs to that picture alone.
-                                let reading = format!("{name}.ocr.json");
-                                if page.join("assets").join(&reading).is_file() {
-                                    let _ = notecraft_store::assets::remove(&page, &reading);
-                                }
-                            }
-                        }
-                    }
-                    if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
-                        ed.attachments = notecraft_store::assets::list(&page);
-                    }
-                    self.say(crate::i18n::format_message_id("ui.unused_files_deleted_count", &[("count", &removed.to_string())]));
                     keep = false;
                 }
             }

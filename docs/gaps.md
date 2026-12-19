@@ -861,11 +861,10 @@ browser build has not been tried on a physical phone.
   asks before it removes the file from disk. Undo does not bring a file back: the page's
   history holds the page, not the files beside it. A line that linked to the file is left
   as it was written, and shows as a link to something no longer there. A picture deleted from
-  the page leaves its file behind, so an Undo can bring it back; **Remove unused files** in the
-  Source view lists the pictures, videos and sounds in `assets/` that the page no longer shows
-  and deletes them, with their readings, once confirmed (issue #1018). Nothing is removed on its
-  own, and drawings, readings, CSV files and other files the page does not name are left alone.
-  An older saved version of the page that showed a removed picture no longer shows it.
+  the page leaves its file behind, so an Undo can bring it back. Source still lists the
+  files, but automatic bulk removal is unavailable (issue #1018): another page or an older
+  saved version can still need an apparently unused file. Deleting an individual file still
+  requires confirmation and can break links in those pages or versions.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
