@@ -19859,9 +19859,19 @@ impl NoteCraftApp {
                     self.take_saves(true);
                     // Source edits and sync can add a reference after the list was shown.
                     // A stale confirmation is not consent to delete a now-referenced file.
+                    #[cfg(not(target_arch = "wasm32"))]
                     let page_stamp = |file: &Path| {
                         let meta = std::fs::metadata(file).ok()?;
                         Some((meta.modified().ok()?, meta.len()))
+                    };
+                    // The playground's virtual files have no modification timestamp.
+                    #[cfg(target_arch = "wasm32")]
+                    let page_stamp = |file: &Path| {
+                        let meta = std::fs::metadata(file).ok()?;
+                        if meta.len() > notecraft_store::page::MAX_PAGE_BYTES as u64 {
+                            return None;
+                        }
+                        std::fs::read_to_string(file).ok()
                     };
                     let still_unused =
                         self.editor.as_ref().filter(|ed| ed.dir == page && ed.writable && !self.page_conflict && !self.code.dirty).and_then(|ed| {
@@ -19895,7 +19905,7 @@ impl NoteCraftApp {
                     if let Some((file, stamp, names)) = still_unused {
                         for name in &names {
                             // If another writer changes the source while the batch runs, stop.
-                            if page_stamp(&file) != Some(stamp) {
+                            if page_stamp(&file).as_ref() != Some(&stamp) {
                                 break;
                             }
                             if self.run("page.detach", &params(&[("path", &path_str(&page)), ("name", name)])).is_some() {
