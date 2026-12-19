@@ -1181,15 +1181,7 @@ pub fn show(
         replay.tick(&pad.drawing, dt);
         let (whole, part) = crate::replay::shown(&pad.drawing, replay.at);
         for stroke in pad.drawing.strokes.iter().take(whole).chain(part.iter()) {
-            let mut scaled = stroke.clone();
-            scaled.colour = shown_colour(scaled.colour, dark_page);
-            scaled.width *= zoom;
-            scaled.brush_trim = scaled.brush_trim.map(|d| d * zoom);
-            for dab in &mut scaled.dabs {
-                dab.x *= zoom;
-                dab.y *= zoom;
-            }
-            paint_stroke(&painter, origin, &scaled);
+            paint_page_stroke(&painter, origin, stroke, zoom, dark_page);
         }
         replay_bar(ui, body, &mut replay, &pad.drawing, t);
         if replay.playing {
@@ -2005,7 +1997,12 @@ pub fn paint_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke
 /// Paints `stroke` at `zoom` about `origin`, in its own colour on white paper: what File > Print
 /// draws (issue #168).
 pub(crate) fn paint_zoomed(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke, zoom: f32) {
-    if let Some(mut shape) = scaled_shape(stroke, zoom, false, 1.0 / painter.ctx().pixels_per_point()) {
+    paint_page_stroke(painter, origin, stroke, zoom, false);
+}
+
+/// Paint a stroke given in page coordinates with the same scale as the live page.
+pub(crate) fn paint_page_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke, zoom: f32, dark_page: bool) {
+    if let Some(mut shape) = scaled_shape(stroke, zoom, dark_page, 1.0 / painter.ctx().pixels_per_point()) {
         shape.translate(origin.to_vec2());
         painter.add(shape);
     }
@@ -2601,6 +2598,28 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    #[test]
+    fn scaled_replay_and_preview_keep_fine_dots_in_page_units() {
+        let mut stroke = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        stroke.line = LineType::Dotted;
+        stroke.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(40.0, 0.0, 1.0)];
+        for (zoom, dark_page) in [(0.5, false), (2.0, true)] {
+            let ctx = egui::Context::default();
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(120.0, 120.0));
+            let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let out = ctx.run_ui(input, |ui| paint_page_stroke(ui.painter(), egui::pos2(10.0, 20.0), &stroke, zoom, dark_page));
+            let piece_counts: Vec<_> = out
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Vec(pieces) => Some(pieces.len()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(piece_counts, [27], "fine dots still fall every 1.5 page points at zoom {zoom}");
+        }
     }
 
     /// A hand-drawn box: a wobbly walk round four corners.

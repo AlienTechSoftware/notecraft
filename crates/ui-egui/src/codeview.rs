@@ -944,8 +944,7 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
                             let scale = (rect.width() / drawing.width.max(1.0)).min(rect.height() / drawing.height.max(1.0)).min(1.0);
                             let painter = ui.painter().with_clip_rect(rect);
                             for stroke in &drawing.strokes {
-                                let scaled = scale_stroke(stroke, scale);
-                                crate::inkpad::paint_stroke(&painter, rect.min, &scaled);
+                                crate::inkpad::paint_page_stroke(&painter, rect.min, stroke, scale, false);
                             }
                         }
                         None => {
@@ -1127,17 +1126,6 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
             }
         });
     });
-    out
-}
-
-/// The same stroke at a different size, for drawing a whole sheet in a small space.
-fn scale_stroke(stroke: &notecraft_ink::Stroke, scale: f32) -> notecraft_ink::Stroke {
-    let mut out = notecraft_ink::Stroke::with_gain(stroke.tool, stroke.colour, (stroke.width * scale).max(0.4), stroke.gain);
-    out.brush_trim = stroke.brush_trim.map(|d| d * scale);
-    out.fountain_flipped = stroke.fountain_flipped;
-    for dab in &stroke.dabs {
-        out.add(notecraft_ink::Dab { x: dab.x * scale, y: dab.y * scale, pressure: dab.pressure });
-    }
     out
 }
 
