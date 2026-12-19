@@ -2609,7 +2609,8 @@ mod tests {
             let ctx = egui::Context::default();
             let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(120.0, 120.0));
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-            let out = ctx.run_ui(input, |ui| paint_page_stroke(ui.painter(), egui::pos2(10.0, 20.0), &stroke, zoom, dark_page));
+            let mut out = ctx.run_ui(input, |ui| paint_page_stroke(ui.painter(), egui::pos2(10.0, 20.0), &stroke, zoom, dark_page));
+            out.textures_delta.clear();
             let piece_counts: Vec<_> = out
                 .shapes
                 .iter()
