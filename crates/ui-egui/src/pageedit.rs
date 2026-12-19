@@ -3195,7 +3195,7 @@ pub fn show_blocks(
                         resp
                     })
                     .inner;
-                let (wrote_changed, at_start) = wrote.map(|w| (w.changed, w.at_start)).unwrap_or((false, false));
+                let (wrote_changed, at_start, delete_at_end) = wrote.map(|w| (w.changed, w.at_start, w.delete_at_end)).unwrap_or_default();
                 if let Some(done) = ticked {
                     action = Some(Action::SetTask(i, done));
                 }
@@ -3230,6 +3230,8 @@ pub fn show_blocks(
                         action = Some(Action::Split(i));
                     } else if backspace && at_start && !wrote_changed {
                         action = Some(Action::JoinBack(i));
+                    } else if delete_at_end && !wrote_changed && range.contains(&(i + 1)) {
+                        action = Some(Action::JoinNext(i));
                     } else if tab {
                         action = Some(Action::Indent(i, !shift));
                     } else if escape {
@@ -4667,6 +4669,7 @@ pub struct Wrote {
     pub response: egui::Response,
     pub changed: bool,
     pub at_start: bool,
+    pub delete_at_end: bool,
 }
 
 /// Writing in a line that has right-to-left text in it.
@@ -4699,6 +4702,7 @@ pub fn write_rtl(
     // being one under the caret.
     let (rect, _) = ui.allocate_exact_size(vec2(width, used.y.max(size * 1.3)), Sense::hover());
     let resp = ui.interact(rect, id, Sense::click_and_drag());
+    note_caret_widget(ui.ctx(), id);
     // A place kept behind the words for the selection, filled in below once the drag has
     // been read. The selection is opaque, so painting it after the words hid every word it
     // covered: a drag across an Arabic line left a row of empty boxes where the sentence
@@ -4786,6 +4790,7 @@ pub fn write_rtl(
             resp.request_focus();
         }
     }
+    let mut delete_at_end = false;
     if resp.has_focus() {
         // The modifier is read off the key event itself, not off the global state: a
         // scripted key (the control channel, the tests) carries its modifiers there.
@@ -4800,7 +4805,8 @@ pub fn write_rtl(
         let (left, right, home, end) = (pressed(Key::ArrowLeft), pressed(Key::ArrowRight), pressed(Key::Home), pressed(Key::End));
         let shift = [left, right, home, end].iter().flatten().any(|s| *s);
         let (left, right, home, end) = (left.is_some(), right.is_some(), home.is_some(), end.is_some());
-        let delete = pressed(Key::Delete).is_some();
+        let delete = pressed(Key::Delete);
+        delete_at_end = delete == Some(false) && at == c.text.len() && anchor == at;
         let moved = left || right || home || end;
         if left {
             at = crate::bidi::step(&c.text, at, false, size, width, page);
@@ -4842,7 +4848,13 @@ pub fn write_rtl(
             anchor = at;
             changed = true;
         }
-        if delete && at < c.text.len() {
+        if delete.is_some() && anchor != at {
+            let (a, b) = (anchor.min(at), anchor.max(at));
+            c.text.replace_range(a..b, "");
+            at = a;
+            anchor = a;
+            changed = true;
+        } else if delete.is_some() && at < c.text.len() {
             let next = c.text.get(at..).and_then(|s| s.chars().next()).map(char::len_utf8).unwrap_or(0);
             c.text.replace_range(at..at + next, "");
             changed = true;
@@ -4897,7 +4909,7 @@ pub fn write_rtl(
             paint_rtl_input_marker(ui, bar);
         }
     }
-    Wrote { response: resp, changed, at_start: at == 0 }
+    Wrote { response: resp, changed, at_start: at == 0, delete_at_end }
 }
 
 /// A left-pointing triangle at the foot of the caret marks an active RTL keyboard layout.
@@ -4932,8 +4944,8 @@ fn apply_keeping_widths(
     // happens only when the count drops), and where the blocks it puts in start.
     let reshape = match &action {
         Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
-        Action::JoinBack(at) => Some((Some((*at, true)), *at)), Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
-        
+        Action::JoinBack(at) => Some((Some((*at, true)), *at)),
+        Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
         Action::Paste(at, _) => {
             // An empty line is replaced by what is pasted; otherwise it goes in after the line.
             let empty = blocks.get(*at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
@@ -5205,13 +5217,15 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
             changed.caret = true;
         }
         Action::JoinNext(at) => {
-            let (Some(this), Some(next)) = (blocks.get(at).cloned(), blocks.get(at + 1).cloned()) else { return };
-            if !matches!(&this, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. }) || !matches!(&next, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. }) {
+            let (Some(this), Some(next)) = (blocks.get(at), blocks.get(at + 1)) else { return };
+            // Reject objects such as tables and drawings before converting either block to text.
+            let inline_text = |block: &Block| matches!(block, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. });
+            if !inline_text(this) || !inline_text(next) {
                 return;
             }
-            let mut source = caret.as_ref().filter(|c| c.block == at).and_then(|c| c.inline.clone()).unwrap_or_else(|| InlineEdit::new(&this, true));
+            let mut source = caret.as_ref().filter(|c| c.block == at).and_then(|c| c.inline.clone()).unwrap_or_else(|| InlineEdit::new(this, true));
             let end = source.text().chars().count();
-            source.join(InlineEdit::new(&next, true));
+            source.join(InlineEdit::new(next, true));
             let joined = source.text().to_owned();
             if let Some(b) = blocks.get_mut(at) {
                 source.write(b, &joined);
@@ -6833,6 +6847,24 @@ A note to self.
             b[0]
         );
         assert_eq!(caret.map(|c| (c.block, c.selection)), Some((0, (10, 10))));
+    }
+
+    #[test]
+    fn forward_join_moves_table_layout_without_consuming_the_table() {
+        let mut b = blocks("First line\n\nSecond line\n\n| A | B |\n| --- | --- |\n| C | D |\n");
+        let mut caret = None;
+        let mut widths = notecraft_model::tablecols::Widths::default();
+        widths.set(2, 0, 210.0, &[200.0, 290.0]);
+        let mut change = Changed::default();
+        apply_keeping_widths(Action::JoinNext(1), &mut b, &mut caret, &mut change, &mut widths);
+        assert!(matches!(b.get(2), Some(Block::Table { .. })));
+        assert_eq!(widths.of(2), Some([210.0, 290.0].as_slice()));
+        assert!(!change.columns);
+        apply_keeping_widths(Action::JoinNext(0), &mut b, &mut caret, &mut change, &mut widths);
+        assert!(matches!(b.get(1), Some(Block::Table { .. })));
+        assert_eq!(widths.of(1), Some([210.0, 290.0].as_slice()));
+        assert!(widths.of(2).is_none());
+        assert!(change.columns);
     }
 
     #[test]

@@ -13652,6 +13652,27 @@ fn enter_in_an_arabic_paragraph_starts_the_next_one() {
     }
 }
 
+#[test]
+fn forward_delete_at_the_end_of_an_arabic_paragraph_joins_the_next_paragraph() {
+    let (_t, app, s) = sample_app("ui-rtl-forward-join");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let line = "هذا اختبار بسيط";
+    page_of(&mut h, &s, "Forward Delete", &format!("{line}\n\nnext paragraph"));
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Delete", "shift": true})).expect("shift delete");
+    settle(&mut h);
+    let before = look_at(&mut h);
+    assert_eq!(before["page"]["caret"]["text"], json!(line), "Shift+Delete does not join: {before}");
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete");
+    settle(&mut h);
+    let after = look_at(&mut h);
+    assert_eq!(after["page"]["caret"]["text"], json!(format!("{line}next paragraph")), "{after}");
+    assert_eq!(after["page"]["caret"]["at"], json!(line.chars().count()), "the caret stays at the join: {after}");
+}
+
 /// Dragging across an Arabic line selects it, the highlight is drawn, and the words it
 /// covers can still be read.
 ///
@@ -29810,6 +29831,58 @@ fn the_quick_access_menu_is_readable_and_picture_buttons_stay_on_the_page() {
     }
 }
 
+/// Use the real popup's painted label and backdrop, not a screenshot saved for optional review.
+#[test]
+fn the_quick_access_menu_paints_legible_words_in_both_themes() {
+    fn flatten<'a>(shape: &'a egui::Shape, out: &mut Vec<&'a egui::Shape>) {
+        if let egui::Shape::Vec(shapes) = shape {
+            shapes.iter().for_each(|shape| flatten(shape, out));
+        } else {
+            out.push(shape);
+        }
+    }
+    let contrast = notecraft_ui_egui::theme::contrast;
+    for theme in [LIGHT, DARK] {
+        let (_t, app, _) = sample_app("ui-qat-menu-contrast");
+        let mut h = harness(app, theme);
+        settle(&mut h);
+        h.get_by_label("Customize Quick Access Toolbar").click();
+        settle(&mut h);
+        let mut shapes = Vec::new();
+        for clipped in &h.output().shapes {
+            flatten(&clipped.shape, &mut shapes);
+        }
+        let (index, text) = shapes
+            .iter()
+            .enumerate()
+            .find_map(|(i, shape)| match shape {
+                egui::Shape::Text(text) if text.galley.text() == "Hide Quick Access Toolbar" => Some((i, text)),
+                _ => None,
+            })
+            .expect("the popup painted its own menu label");
+        let area = text.visual_bounding_rect();
+        let background = shapes[..index]
+            .iter()
+            .rev()
+            .find_map(|shape| match shape {
+                egui::Shape::Rect(rect) if rect.fill.a() == 255 && rect.rect.contains_rect(area) => Some(rect.fill),
+                _ => None,
+            })
+            .expect("the popup painted an opaque background under the menu label");
+        let foreground = text.override_text_color.unwrap_or_else(|| {
+            text.galley
+                .job
+                .sections
+                .first()
+                .map(|section| section.format.color)
+                .filter(|colour| *colour != egui::Color32::PLACEHOLDER)
+                .unwrap_or(text.fallback_color)
+        });
+        assert!(contrast(foreground, background) >= 4.5, "menu text {foreground:?} on {background:?}");
+        assert!(contrast(background, background) < 4.5, "a label painted the same color as its backdrop must fail");
+    }
+}
+
 /// Issue #1025: with words selected on a page, Ctrl+Shift+= makes them superscript and Ctrl+=
 /// subscript, as in OneNote, instead of zooming the window; pressed again, each takes it off.
 #[test]
@@ -29930,9 +30003,24 @@ fn ctrl_a_widens_on_a_long_page_with_the_caret_out_of_view() {
 /// down, and the selection runs on with it.
 #[test]
 fn dragging_a_selection_past_the_view_scrolls_the_page() {
+    check_selection_drag_scroll(false);
+}
+
+#[test]
+fn dragging_a_text_selection_with_the_pick_tool_scrolls_the_page() {
+    check_selection_drag_scroll(true);
+}
+
+fn check_selection_drag_scroll(pick: bool) {
     let (_t, app, s) = sample_app("ui-drag-scroll");
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
     long_chaptered_page(&mut h, &s);
+    if pick {
+        h.get_by_label("Draw").click();
+        settle(&mut h);
+        h.get_by_label("Select").click();
+        settle(&mut h);
+    }
     let scrolled = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
     assert!(scrolled(&mut h) < 1.0, "at the top to begin with");
     let start = h.get_by_label("Chapter 0 paragraph 1 with some words in it.").rect();

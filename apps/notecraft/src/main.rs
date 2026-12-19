@@ -133,12 +133,18 @@ fn desktop_viewport(own_frame: bool) -> egui::ViewportBuilder {
     notecraft_ui_egui::windows::with_window_frame(viewport, own_frame)
 }
 
-fn notebooks_dir(args: &[String]) -> PathBuf {
+fn notebooks_dir(args: &[String]) -> (PathBuf, bool) {
     let configured = notecraft_store::settings::configured_notebooks_dir(&Settings::default_location());
     // The development folder counts only in a debug build; a production install never reads it.
     let local = PathBuf::from("my-notebooks");
     let local = (cfg!(debug_assertions) && local.is_dir()).then_some(local);
-    notebooks_dir_from(args, configured, local, notecraft_store::settings::default_notebooks_dir())
+    let may_use_local_app_data =
+        implicit_notebooks_root(args, configured.as_deref(), local.as_deref(), std::env::var_os("NOTECRAFT_NOTEBOOKS").is_some());
+    (notebooks_dir_from(args, configured, local, notecraft_store::settings::default_notebooks_dir()), may_use_local_app_data)
+}
+
+fn implicit_notebooks_root(args: &[String], configured: Option<&Path>, local: Option<&Path>, env_override: bool) -> bool {
+    !env_override && configured.is_none() && local.is_none() && !args.iter().any(|arg| arg == "--notebooks")
 }
 
 fn notebooks_dir_from(args: &[String], configured: Option<PathBuf>, local: Option<PathBuf>, fallback: PathBuf) -> PathBuf {
@@ -261,8 +267,6 @@ fn icon() -> Option<egui::IconData> {
     Some(egui::IconData { rgba: img.into_raw(), width, height })
 }
 
-/// Says why the app cannot start. A release build on Windows has no console, so the message
-/// also goes into a box; otherwise the window would just never appear.
 /// Where notebooks go when the default folder in Documents cannot be made (issue #1034): the
 /// per-user local app data folder on Windows, which Controlled folder access does not guard.
 fn fallback_notebooks_dir() -> Option<PathBuf> {
@@ -270,9 +274,13 @@ fn fallback_notebooks_dir() -> Option<PathBuf> {
 }
 
 /// The note shown when notebooks went to the fallback folder instead of the default one.
-fn fallback_notice(wanted: &Path, used: &Path, error: &str) -> String {
+fn fallback_notice(wanted: &Path, used: &Path, error: &str, save_error: Option<&str>) -> String {
+    let persistence = save_error.map_or_else(
+        || "This folder will be used on later starts.".to_string(),
+        |error| format!("NoteCraft could not remember this folder ({error}). You may need to select it again after restarting."),
+    );
     format!(
-        "NoteCraft could not create its notebooks folder\n{}\n({error}){}\n\nYour notebooks are kept in\n{}\nfor now. File > Options > Notebooks folder chooses another folder.",
+        "NoteCraft could not create its notebooks folder\n{}\n({error}){}\n\nYour notebooks are kept in\n{}\n{persistence} File > Options > Notebooks folder chooses another folder.",
         wanted.display(),
         blocked_folder_hint(),
         used.display(),
@@ -288,6 +296,21 @@ fn blocked_folder_hint() -> &'static str {
     }
 }
 
+/// Carry forward only an existing opt-out when the installed app switches settings locations.
+fn keep_previous_update_opt_out(settings: &Settings, previous: Option<&Path>) -> bool {
+    const KEY: &str = "update_check_off_at_start";
+    let Some(previous) = previous.filter(|path| *path != settings.path()) else { return false };
+    if settings.get(KEY).is_some() || Settings::at(previous).get(KEY).is_none_or(|v| v.trim() != "true") {
+        return false;
+    }
+    // Stay opted out in this run even if the new settings file could not be written.
+    if let Err(error) = settings.set(KEY, "true") {
+        applog::line("WARN", &format!("could not carry forward the automatic update opt-out: {error}"));
+    }
+    true
+}
+
+/// A release build on Windows has no console, so show the startup failure in a box.
 fn fail(message: &str) -> ! {
     eprintln!("{message}");
     rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("NoteCraft").set_description(message).show();
@@ -378,7 +401,12 @@ fn main() -> eframe::Result {
             }
         }
     }
-    let root = notebooks_dir(&args);
+    let legacy_settings = std::env::var_os("NOTECRAFT_SETTINGS")
+        .is_none()
+        .then(|| std::env::current_dir().ok().map(|cwd| cwd.join("local").join("settings.toml")))
+        .flatten();
+    let legacy_update_opt_out = keep_previous_update_opt_out(&Settings::default_location(), legacy_settings.as_deref());
+    let (root, may_use_local_app_data) = notebooks_dir(&args);
     applog::info(&format!("notebooks folder: {}", root.display()));
     let executable = match std::env::current_exe() {
         Ok(path) => path,
@@ -393,18 +421,19 @@ fn main() -> eframe::Result {
             // Windows Security's Controlled folder access keeps apps it does not know out of
             // Documents (it reports "file not found"). Notebooks then go to a folder NoteCraft may
             // write, and the person is told where and why.
-            let fallback = (root == notecraft_store::settings::default_notebooks_dir()).then(fallback_notebooks_dir).flatten();
+            let fallback = may_use_local_app_data.then(fallback_notebooks_dir).flatten().filter(|dir| *dir != root);
             match fallback.and_then(|dir| Session::new(&dir, Settings::default_location()).ok().map(|s| (s, dir))) {
                 Some((s, dir)) => {
                     applog::info(&format!("notebooks folder: {} instead (issue #1034)", dir.display()));
-                    // Kept, so the next start opens the same notebooks without asking again.
-                    if let Err(error) = Settings::default_location().set("last_notebooks_root", &dir.to_string_lossy()) {
+                    // Remember the alternate folder only when the settings save succeeds.
+                    let save_error = s.settings.set("last_notebooks_root", &dir.to_string_lossy()).err().map(|error| error.to_string());
+                    if let Some(error) = &save_error {
                         applog::line("WARN", &format!("could not keep the notebooks folder: {error}"));
                     }
                     rfd::MessageDialog::new()
                         .set_level(rfd::MessageLevel::Warning)
                         .set_title("NoteCraft")
-                        .set_description(fallback_notice(&root, &dir, &e.to_string()))
+                        .set_description(fallback_notice(&root, &dir, &e.to_string(), save_error.as_deref()))
                         .show();
                     (s, dir)
                 }
@@ -539,6 +568,7 @@ fn main() -> eframe::Result {
             // Only an installed copy checks by itself. A build tree (including a release build run
             // with cargo) is not installed, so the updater's own test decides it.
             let installed_start = craft_update::self_update::current(&notecraft_ui_egui::update_prompt::NOTECRAFT).is_some()
+                && !legacy_update_opt_out
                 && app.update_check_at_start()
                 && app.first_use_done()
                 && !args.iter().any(|a| a == "--update-from" || a == "--set-version" || a == "--new-version");
@@ -608,8 +638,11 @@ mod tests {
     /// the folder used instead, and on Windows says where Controlled folder access is allowed.
     #[test]
     fn the_fallback_notice_says_what_failed_and_where_notebooks_went() {
-        let note =
-            fallback_notice(Path::new("C:/Users/ada/Documents/NoteCraft"), Path::new("C:/Users/ada/AppData/Local/NoteCraft/Notebooks"), "os error 2");
+        let wanted = Path::new("C:/Users/ada/Documents/NoteCraft");
+        let used = Path::new("C:/Users/ada/AppData/Local/NoteCraft/Notebooks");
+        let note = fallback_notice(wanted, used, "os error 2", None);
+        let unsaved = fallback_notice(wanted, used, "os error 2", Some("settings read-only"));
+        assert!(unsaved.contains("settings read-only") && unsaved.contains("select it again after restarting"), "{unsaved}");
         assert!(note.contains("Documents/NoteCraft") && note.contains("os error 2") && note.contains("Local/NoteCraft/Notebooks"), "{note}");
         assert_eq!(note.contains("Controlled folder access"), cfg!(windows));
         assert_eq!(fallback_notebooks_dir().is_some(), cfg!(windows) && std::env::var_os("LOCALAPPDATA").is_some());
@@ -731,7 +764,7 @@ mod tests {
     #[test]
     fn the_notebooks_flag_wins() {
         let args = vec!["--notebooks".to_string(), "somewhere".to_string()];
-        assert_eq!(notebooks_dir(&args), PathBuf::from("somewhere"));
+        assert_eq!(notebooks_dir(&args).0, PathBuf::from("somewhere"));
     }
 
     #[test]
@@ -748,6 +781,33 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_location_change_preserves_the_previous_update_opt_out() {
+        let folder = notecraft_store::testing::TempDir::new("old-settings-update-opt-out");
+        let old = folder.path().join("local/settings.toml");
+        let current = Settings::at(folder.path().join("config/settings.toml"));
+        let key = "update_check_off_at_start";
+        Settings::at(&old).set(key, "true").unwrap();
+        assert!(keep_previous_update_opt_out(&current, Some(&old)));
+        assert_eq!(current.get(key).as_deref(), Some("true"));
+        current.set(key, "false").unwrap();
+        assert!(!keep_previous_update_opt_out(&current, Some(&old)));
+        assert_eq!(current.get(key).as_deref(), Some("false"));
+        let blocked = Settings::at(old.join("settings.toml"));
+        assert!(keep_previous_update_opt_out(&blocked, Some(&old)));
+        assert_eq!(blocked.get(key), None);
+    }
+
+    #[test]
+    fn startup_can_fall_back_only_from_an_implicit_notebooks_root() {
+        let default = Path::new("Documents/NoteCraft");
+        assert!(implicit_notebooks_root(&[], None, None, false));
+        assert!(!implicit_notebooks_root(&["--notebooks".into(), default.to_string_lossy().into()], None, None, false));
+        assert!(!implicit_notebooks_root(&[], Some(default), None, false));
+        assert!(!implicit_notebooks_root(&[], None, Some(default), false));
+        assert!(!implicit_notebooks_root(&[], None, None, true));
+    }
+
+    #[test]
     fn notebook_flag_without_a_value_uses_the_default_not_a_saved_root() {
         let args = vec!["--notebooks".to_string()];
         assert_eq!(
@@ -759,7 +819,7 @@ mod tests {
     #[test]
     fn a_trailing_flag_without_a_value_falls_back_to_the_default() {
         let args = vec!["--notebooks".to_string()];
-        assert_eq!(notebooks_dir(&args), notecraft_store::settings::default_notebooks_dir());
+        assert_eq!(notebooks_dir(&args).0, notecraft_store::settings::default_notebooks_dir());
     }
 
     #[test]

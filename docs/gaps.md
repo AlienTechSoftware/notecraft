@@ -470,7 +470,8 @@ browser build has not been tried on a physical phone.
   bottom of the page's view, the drag scrolls the page (issue #1028).
 - **Tab does not indent a plain paragraph** (issue #1051). Only a list item has an indent level
   in the page model; Tab on a paragraph does nothing, as Home > Increase Indent says. Delete at
-  the end of a line joins the next one, and Enter at the start of a heading keeps the heading.
+  the end of a text block joins the next eligible text block in the same note container.
+  Enter at the start of a heading keeps the heading.
 - **The caret is egui's, not ours.** Each block is an egui text box, so there is no caret of
   our own across blocks: no caret movement by visible step in mixed text. A selection may
   span blocks now (see above), but it is kept beside the caret rather than by it, and while
@@ -957,17 +958,16 @@ browser build has not been tried on a physical phone.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
 - **Documents may be closed to NoteCraft on Windows** (issue #1034). Controlled folder access
-  keeps apps it does not know out of Documents and reports "file not found". When the default
-  notebooks folder there cannot be made, notebooks go to `%LOCALAPPDATA%\NoteCraft\Notebooks`,
-  NoteCraft says so and why, and keeps that folder for later starts. Not checked with Controlled
-  folder access turned on.
+  can block unrecognized apps from Documents. When the implicit Documents folder cannot open,
+  NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot
+  open, startup reports the error. A working fallback is remembered only if settings can be saved;
+  otherwise the notice explains how to choose it again. Not tested with Controlled folder access.
 - **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
-  for is lowered to what the adapter has, so a Raspberry Pi 5 (V3D: 15 values between shader
-  stages, 4096-pixel textures on OpenGL) gets a window. Not run on a Pi; pictures there are drawn
-  at most 4096 pixels across.
-- **Development settings only in a source checkout** (issue #1036). `local/settings.toml` is used
-  only when NoteCraft starts in a folder with a `Cargo.toml`; started in `/usr`, an installed copy
-  once tried to keep its settings in `/usr/local` and could not finish the Welcome setup.
+  for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
+  (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.
+- **Automatic development settings selection** (issue #1036). Without a `NOTECRAFT_SETTINGS`
+  override, the presence of a `Cargo.toml` file in the working directory selects
+  `local/settings.toml`, even in an unrelated Rust checkout. A `local/` folder alone does not.
 - **OpenGL on Windows opens with the system's title bar** (issue #805). On an Intel HD Graphics
   5500 with its 2015 driver, a window drawing its own title bar was drawn about 20 points below
   where it took clicks, under a black band. When `craft-gpu` plans OpenGL (no usable DirectX 12

@@ -5843,10 +5843,13 @@ impl NoteCraftApp {
         const BAND: f32 = 40.0;
         /// Points a second, with the pointer this far past the edge.
         const FASTEST: f32 = 1500.0;
-        if self.pointer != ribbon::Pointer::Write || self.dialog.is_some() || self.own_modal_open() {
+        if !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick) || self.dialog.is_some() || self.own_modal_open() {
             return;
         }
         let (Some(view), Some(ed)) = (self.page_view, self.editor.as_ref()) else { return };
+        if self.pointer == ribbon::Pointer::Pick && self.pad.as_ref().is_some_and(|pad| pad.grabbing()) {
+            return;
+        }
         let (held, origin, at, dt) = ctx.input(|i| {
             (i.pointer.primary_down() && i.pointer.is_decidedly_dragging(), i.pointer.press_origin(), i.pointer.latest_pos(), i.stable_dt.min(0.1))
         });

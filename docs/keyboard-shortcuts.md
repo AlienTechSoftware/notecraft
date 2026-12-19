@@ -61,7 +61,7 @@ the canvas, with a button for its first page. A new section starts with a page, 
 | Paste the text only, without its formatting | `Ctrl+Shift+V` | `Cmd+Shift+V` |
 | Superscript, on or off | `Ctrl+Shift+=` | `Cmd+Shift+=` |
 | Subscript, on or off | `Ctrl+=` | `Cmd+=` |
-| Bring the next line up onto this one (at the end of a line) | `Delete` | `Fn+Delete` |
+| At the end of a text block, join the next eligible text block in this note container | `Delete` | `Fn+Delete` |
 | Select the paragraph; again, its note container; again, the whole page | `Ctrl+A` | `Cmd+A` |
 | The caret to the next or the previous note container | `Alt+Down` / `Alt+Up` | `Option+Down` / `Option+Up` |
 
@@ -115,7 +115,8 @@ These act on the open page from anywhere in the window, except while a dialog is
 | Full Page View on or off | `F11` | `F11` |
 
 `Ctrl` with plus, minus or 0, without `Alt`, still changes the size of the whole window (its
-interface scale), not the page's zoom.
+interface scale), not the page's zoom. When page text has focus, the script shortcuts above take
+precedence over the window's equals/plus zoom shortcuts.
 
 ## Menus
 
