@@ -349,12 +349,29 @@ impl Pad {
         Ok(())
     }
 
-    /// Point a retained drawing at an already-created recovery page.
-    pub fn save_copy_to(&self, page: &Path) -> std::io::Result<()> {
-        let mut copy = self.clone();
-        copy.file = page.join(FILE);
-        copy.saved_bytes = std::fs::read(&copy.file).ok();
-        copy.save()
+    /// Encode before creating a recovery page so unreadable ink cannot leave a partial copy.
+    pub fn prepare_copy(&self) -> std::io::Result<InkCopy> {
+        let text = (!self.drawing.is_empty()).then(|| svg_text(&self.drawing)).transpose()?;
+        Ok(InkCopy { text, keep_first: self.incomplete })
+    }
+
+    /// Keep a standalone picture with the pen readings. Never put it where the page loader
+    /// expects ink.svg, or clear the in-memory edit just because the backup was written.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub fn export_recovery(&self, folder: &Path) -> std::io::Result<PathBuf> {
+        std::fs::create_dir_all(folder)?;
+        let mut pending = tempfile::NamedTempFile::new_in(folder)?;
+        svg::write_recovery(&self.drawing, pending.as_file_mut())?;
+        pending.as_file().sync_all()?;
+        for n in 1..=10_000 {
+            let name = folder.join(format!("ink-recovery-{n}.svg"));
+            match pending.persist_noclobber(&name) {
+                Ok(_) => return Ok(name),
+                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
+                Err(e) => return Err(e.error),
+            }
+        }
+        Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink recovery name is taken"))
     }
 
     /// Writes it again as a plain picture, beside the ink, for sending somewhere else.
@@ -396,7 +413,7 @@ impl Pad {
         let text = std::fs::read_to_string(&file).ok()?;
         let (old, flat) = svg::read(&text).ok()?;
         let count = old.strokes.len();
-        if flat != 0 || old.is_empty() || count == notecraft_ink::MAX_STROKES || self.drawing.strokes.len() + count > notecraft_ink::MAX_STROKES {
+        if flat != 0 || old.is_empty() || self.drawing.strokes.len() + count > notecraft_ink::MAX_STROKES {
             return None;
         }
         for stroke in old.strokes {
@@ -2072,7 +2089,7 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32, zo
     STROKE_SHAPES.with(|n| n.set(n.get() + 1));
     let colour = egui::Color32::from_rgb(stroke.colour.0, stroke.colour.1, stroke.colour.2).gamma_multiply(stroke.tool.opacity());
     // The middle is worked out once, for the ribbon and for the way its ends face.
-    let (line, left, right) = shape::ribbon_every(stroke, step);
+    let (line, left, right) = shape::ribbon_every_scaled(stroke, step, zoom);
     if stroke.line == LineType::Solid {
         return ribbon_shape(stroke, origin, feather, step, zoom, colour, (line, left, right));
     }
@@ -2115,7 +2132,7 @@ fn ribbon_shape(
         // A stationary press has no ribbon; use the dot from the shared centre. A dot of a dotted
         // line is as wide as the ribbon is there.
         let dot = |d: &Dab| match (stroke.line, left.first(), right.first()) {
-            (LineType::Solid, _, _) | (_, None, _) | (_, _, None) => shape::width_at(stroke, d.pressure) / 2.0,
+            (LineType::Solid, _, _) | (_, None, _) | (_, _, None) => shape::width_at_scale(stroke, d.pressure, zoom) / 2.0,
             (_, Some(l), Some(r)) => (l.0 - r.0).hypot(l.1 - r.1) / 2.0,
         };
         return line.first().map(|d| egui::Shape::circle_filled(put(d.x, d.y), dot(d), colour));
@@ -2532,6 +2549,25 @@ impl Written {
     }
 }
 
+/// Already encoded ink for a new page; it passed the same limit as an ordinary save.
+pub struct InkCopy {
+    text: Option<String>,
+    keep_first: bool,
+}
+
+impl InkCopy {
+    pub fn save_to(self, page: &Path) -> std::io::Result<()> {
+        let file = page.join(FILE);
+        let expected = match std::fs::read(&file) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        write_ink(&file, expected.as_deref(), self.keep_first, self.text)?;
+        Ok(())
+    }
+}
+
 impl InkWrite {
     /// Writes the ink, or takes the file away when nothing is drawn.
     pub fn run(self) -> std::io::Result<Written> {
@@ -2542,33 +2578,37 @@ impl InkWrite {
         // Written out first, the slow part: the file is then checked for a change made by another
         // window as late as it can be, just before it is written.
         let text = self.drawing.as_ref().map(encode).transpose()?;
-        let current = match std::fs::read(&self.file) {
-            Ok(bytes) => Some(bytes),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(e),
-        };
-        if current != self.expected {
-            return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
-        }
-        if let Some(parent) = self.file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        // The file holds what this drawing does not: it is kept, as it was, before it is
-        // written over or taken away, and only then (issue #157).
-        let kept = if self.keep_first && self.file.is_file() { Some(keep_original(&self.file)?) } else { None };
-        // A page drawn on and then rubbed clean loses its file rather than keeping an
-        // empty one, so a page with no ink has no ink in its folder either.
-        match &text {
-            None => match std::fs::remove_file(&self.file) {
-                Ok(()) => {}
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e),
-            },
-            Some(text) => std::fs::write(&self.file, text)?,
-        }
-        // What is now on disk is what was written: it is not read back over a slow mount.
-        Ok(Written { bytes: text.map(String::into_bytes), kept })
+        write_ink(&self.file, self.expected.as_deref(), self.keep_first, text)
     }
+}
+
+fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Option<String>) -> std::io::Result<Written> {
+    let current = match std::fs::read(file) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    if current.as_deref() != expected {
+        return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
+    }
+    if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    // The file holds what this drawing does not: it is kept, as it was, before it is
+    // written over or taken away, and only then (issue #157).
+    let kept = if keep_first && file.is_file() { Some(keep_original(file)?) } else { None };
+    // A page drawn on and then rubbed clean loses its file rather than keeping an
+    // empty one, so a page with no ink has no ink in its folder either.
+    match &text {
+        None => match std::fs::remove_file(file) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        },
+        Some(text) => std::fs::write(file, text)?,
+    }
+    // What is now on disk is what was written: it is not read back over a slow mount.
+    Ok(Written { bytes: text.map(String::into_bytes), kept })
 }
 
 /// Copies the ink file `file` as it is to `ink.svg.bak`, or the first free `ink-N.svg.bak`,
@@ -2609,7 +2649,7 @@ mod tests {
         let mut stroke = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
         stroke.line = LineType::Dotted;
         stroke.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(40.0, 0.0, 1.0)];
-        for (zoom, dark_page) in [(0.5, false), (2.0, true)] {
+        for (zoom, dark_page) in [(0.2, false), (0.5, false), (2.0, true)] {
             let ctx = egui::Context::default();
             let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(120.0, 120.0));
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -2623,8 +2663,66 @@ mod tests {
                     _ => None,
                 })
                 .collect();
+            for shape in &out.shapes {
+                if let egui::Shape::Vec(pieces) = &shape.shape {
+                    for piece in pieces {
+                        let egui::Shape::Circle(circle) = piece else { panic!("dotted line must have round dots") };
+                        assert!((circle.radius - 0.2 * zoom).abs() < 0.001);
+                    }
+                }
+            }
             assert_eq!(piece_counts, [27], "fine dots still fall every 1.5 page points at zoom {zoom}");
         }
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn recovery_export_never_replaces_the_live_file_or_an_earlier_picture() {
+        let t = TempDir::new("ink-recovery-export");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "another writer's ink").expect("existing ink");
+        let mut pad = Pad::of_page(t.path());
+        let mut mark = stroke(25.0);
+        mark.line = LineType::Dashed;
+        assert!(pad.drawing.add(mark.clone()));
+        pad.dirty = true;
+        let folder = t.path().join("recovery");
+        let first = pad.export_recovery(&folder).expect("picture");
+        let second = pad.export_recovery(&folder).expect("second picture");
+        assert_ne!(first, second);
+        let text = std::fs::read_to_string(first).expect("recovery bytes");
+        let (recovered, skipped) = svg::read(&text).expect("editable readings");
+        assert_eq!(skipped, 0);
+        assert_eq!(recovered.strokes, [mark]);
+        assert_eq!(std::fs::read_to_string(second).expect("second copy"), text);
+        assert_eq!(std::fs::read_to_string(file).expect("live ink unchanged"), "another writer's ink");
+        assert!(pad.dirty);
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn oversized_conflict_ink_has_a_standalone_recovery_path() {
+        let t = TempDir::new("oversized-ink-recovery");
+        let mut pad = Pad::of_page(t.path());
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        mark.line = LineType::Dotted;
+        mark.dabs = (0..300).map(|x| Dab::new(x as f32 * 33.0, 60.0, 1.0)).collect();
+        assert!(pad.drawing.add(mark.clone()));
+        let one = svg::write_editable(&pad.drawing).expect("one stroke fits");
+        let path_bytes = one.lines().find(|line| line.starts_with("  <path")).expect("one path").len() + 1;
+        let strokes = svg::MAX_BYTES / path_bytes + 1;
+        for _ in 1..strokes {
+            assert!(pad.drawing.add(mark.clone()));
+        }
+        pad.dirty = true;
+        assert!(pad.prepare_copy().is_err(), "oversized ink may not become the editable page");
+        let recovered = pad.export_recovery(&t.path().join("recovery")).expect("export independent of page limit");
+        let picture = std::fs::read_to_string(&recovered).expect("standalone SVG");
+        assert!(picture.len() > svg::MAX_BYTES);
+        assert_eq!(picture.matches("nc:line=\"dotted\"").count(), strokes);
+        assert!(picture.ends_with("</svg>\n"));
+        assert!(!t.path().join(FILE).exists());
+        assert!(pad.dirty);
     }
 
     #[test]

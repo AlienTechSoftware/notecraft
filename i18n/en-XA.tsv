@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	$$$Additional note windows are available in the desktop app. In this browser or mobile app, open another tab or page instead.@@@
 @id	ui.window_conflict_title	$$$This page changed elsewhere@@@
 @id	ui.window_conflict_detail	$$$Your unsaved changes are still here. Keep them as a new page, or discard them and reload the newer page. Resolve this before closing the window.@@@
+@id	ui.window_export_ink_recovery	$$$Save an ink recovery picture@@@
 @id	ui.window_keep_copy	$$$Keep my edits as a new page@@@
 @id	ui.window_reload	$$$Discard my edits and reload@@@
 @id	ui.window_quick_title	$$$Quick Notes - NoteCraft@@@

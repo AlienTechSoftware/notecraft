@@ -123,13 +123,18 @@ fn spline(p0: Dab, p1: Dab, p2: Dab, p3: Dab, t: f32) -> Dab {
 /// something however lightly it is held, which is its floor; a highlighter's floor is its
 /// whole width, because a chisel tip does not thin.
 pub fn width_at(stroke: &Stroke, pressure: f32) -> f32 {
+    width_at_scale(stroke, pressure, 1.0)
+}
+
+/// Width of a stroke already scaled for display; the minimum is in page points.
+pub fn width_at_scale(stroke: &Stroke, pressure: f32, scale: f32) -> f32 {
     let floor = stroke.tool.floor();
     // The pen's answer to pressure, bent by the stroke's gain: above 1 a light hand
     // already lays down a broad line, below 1 it takes a firm press. A gain of 1 leaves
     // the reading exactly as the pen gave it.
     let felt = if (stroke.gain - 1.0).abs() < f32::EPSILON { pressure.clamp(0.0, 1.0) } else { pressure.clamp(0.0, 1.0).powf(1.0 / stroke.gain) };
     let share = floor + (1.0 - floor) * felt;
-    (stroke.width * share).max(crate::MIN_WIDTH)
+    (stroke.width * share).max(crate::MIN_WIDTH * scale)
 }
 
 /// How many points of the smoothed middle apart the direction of a stroke is read from:
@@ -155,6 +160,11 @@ pub fn sides(stroke: &Stroke) -> (Vec<(f32, f32)>, Vec<(f32, f32)>) {
 
 /// The smoothed middle and its two edges at the requested resolution.
 pub fn ribbon_every(stroke: &Stroke, step: f32) -> (Vec<Dab>, Vec<(f32, f32)>, Vec<(f32, f32)>) {
+    ribbon_every_scaled(stroke, step, 1.0)
+}
+
+/// The smoothed ribbon for an already scaled stroke, with its minimum width in page points.
+pub fn ribbon_every_scaled(stroke: &Stroke, step: f32, scale: f32) -> (Vec<Dab>, Vec<(f32, f32)>, Vec<(f32, f32)>) {
     let mut line = Vec::new();
     let mut along = Vec::new();
     let mut run = 0.0;
@@ -183,7 +193,7 @@ pub fn ribbon_every(stroke: &Stroke, step: f32) -> (Vec<Dab>, Vec<(f32, f32)>, V
         // anyway, so across the page is as good a guess as any.
         let (nx, ny) = if len > f32::EPSILON { (-dy / len, dx / len) } else { (0.0, 1.0) };
         let heading = if len > f32::EPSILON { Some((dx / len, dy / len)) } else { None };
-        let half = width_at(stroke, d.pressure) * nib(stroke, heading, along[i], run) / 2.0;
+        let half = width_at_scale(stroke, d.pressure, scale) * nib(stroke, heading, along[i], run) / 2.0;
         left.push((d.x + nx * half, d.y + ny * half));
         right.push((d.x - nx * half, d.y - ny * half));
     }

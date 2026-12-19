@@ -282,6 +282,7 @@ impl NoteCraftApp {
     pub fn keep_conflicted_copy(&mut self) -> Result<PathBuf, String> {
         let dir = self.live_page_location().ok_or("the original page is no longer available")?;
         let parent = dir.parent().ok_or("the page has no section")?;
+        let ink = self.pad.as_ref().map(crate::inkpad::Pad::prepare_copy).transpose().map_err(|e| e.to_string())?;
         let Output::Path(copy) =
             self.session.run("node.copy", &params(&[("path", &path_str(&dir)), ("to", &path_str(parent))])).map_err(|e| e.to_string())?
         else {
@@ -293,8 +294,8 @@ impl NoteCraftApp {
         let body = ed.body_to_save();
         notecraft_store::page::save_body(&copy, &body).map_err(|e| e.to_string())?;
         self.session.run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())])).map_err(|e| e.to_string())?;
-        if let Some(pad) = &self.pad {
-            pad.save_copy_to(&copy).map_err(|e| e.to_string())?;
+        if let Some(ink) = ink {
+            ink.save_to(&copy).map_err(|e| e.to_string())?;
         }
         // The edits are in the copy now. Left marked unsaved here, they kept the copy from opening
         // (a page with unsaved edits is not left), and a later save of the ink would have written
@@ -348,6 +349,16 @@ impl NoteCraftApp {
         }
     }
 
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    fn export_conflicted_ink(&mut self) {
+        let Some(pad) = self.pad.as_ref() else { return };
+        let folder = self.session.settings.path().with_file_name("ink-recovery");
+        match pad.export_recovery(&folder) {
+            Ok(path) => self.say(&crate::i18n::format_message_id("ui.saved_the_drawing_as_a_picture_path", &[("path", &self.shown(&path))])),
+            Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_picture_error", &[("error", &e.to_string())])),
+        }
+    }
+
     pub(super) fn conflict_screen(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.poll_control(&ctx);
@@ -372,11 +383,19 @@ impl NoteCraftApp {
                 self.status = e;
                 self.status_is_error = true;
             }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0)
+                && ui.button(crate::tl_id!("ui.window_export_ink_recovery")).clicked()
+            {
+                self.export_conflicted_ink();
+            }
             if ui.button(crate::tl_id!("ui.window_reload")).clicked() {
                 self.reload_conflicted_page();
             }
             if self.status_is_error {
                 ui.label(egui::RichText::new(&self.status).color(self.tokens.warn));
+            } else if !self.status.is_empty() {
+                ui.label(&self.status);
             }
         });
     }

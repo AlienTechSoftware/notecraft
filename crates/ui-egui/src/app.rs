@@ -6275,7 +6275,7 @@ impl NoteCraftApp {
             self.pad = Some(crate::inkpad::Pad::of_page(dir));
             // Another page, another history: nothing undone on the last one is redone here.
             self.undone.clear();
-            self.absorb_old_sheets(dir);
+            let migrated = self.absorb_old_sheets(dir);
             self.sync_ink_reference();
             self.selected = Some(dir.to_path_buf());
             self.cursor = 0;
@@ -6286,7 +6286,9 @@ impl NoteCraftApp {
             if refresh_tags {
                 self.refresh_tags();
             }
-            self.say(crate::tl_id!("ui.opened"));
+            if migrated.is_ok() {
+                self.say(crate::tl_id!("ui.opened"));
+            }
             self.page_revision = crate::windows::Revision::read(dir).ok();
         } else if marked_startup {
             // A normal load error was handled without a crash.
@@ -6298,7 +6300,7 @@ impl NoteCraftApp {
     /// `assets/drawing-1.svg`. Nothing draws those now, so the page showed a broken
     /// picture. Their strokes are moved onto the page's own ink and the picture is taken
     /// out of the words only after the combined drawing has been saved.
-    fn absorb_old_sheets(&mut self, dir: &Path) {
+    fn absorb_old_sheets(&mut self, dir: &Path) -> Result<(), ()> {
         use notecraft_formats::markdown::Block;
         let olds: Vec<String> = self
             .editor
@@ -6314,9 +6316,9 @@ impl NoteCraftApp {
             })
             .unwrap_or_default();
         if olds.is_empty() {
-            return;
+            return Ok(());
         }
-        let Some(pad) = self.pad.as_ref() else { return };
+        let Some(pad) = self.pad.as_ref() else { return Ok(()) };
         // A migration is not an edit by the reader. Do not leave a dirty, unsavable
         // drawing in the window if either a source or the combined save is refused.
         let mut combined = pad.clone();
@@ -6328,13 +6330,13 @@ impl NoteCraftApp {
             }
             let Some(came) = combined.absorb(dir, src) else {
                 self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
-                return;
+                return Err(());
             };
             moved += came;
         }
         if combined.save().is_err() {
             self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
-            return;
+            return Err(());
         }
         self.pad = Some(combined);
         self.tell_kept_ink();
@@ -6363,6 +6365,7 @@ impl NoteCraftApp {
             crate::i18n::format_message_id("ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5", &[("moved", &moved.to_string())])
         };
         self.say(&message);
+        Ok(())
     }
 
     /// Writes the page now and returns once it is on disk, after any autosave still being
@@ -24652,6 +24655,22 @@ mod literal_formatting_tests {
     }
 
     #[test]
+    fn opening_a_page_preserves_the_unreadable_legacy_ink_error() {
+        let (_temp, mut app, page) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
+        let src = "assets/drawing-1.svg";
+        let sheet = page.join(src);
+        std::fs::create_dir_all(sheet.parent().expect("assets folder")).expect("create assets");
+        std::fs::write(&sheet, "not an SVG").expect("unreadable source");
+        notecraft_store::page::save_body(&page, &format!("![Old drawing]({src})")).expect("save reference");
+        app.open_page_inner(&page);
+        assert!(app.status_is_error);
+        assert_eq!(app.status, crate::tl_id!("ui.cannot_write_this_page_s_ink"));
+        assert_eq!(app.current_page(), Some(page.as_path()));
+        assert_eq!(std::fs::read_to_string(sheet).expect("old file"), "not an SVG");
+        assert!(!page.join(crate::inkpad::FILE).exists());
+    }
+
+    #[test]
     fn failed_old_sheet_transfer_does_not_leave_a_dirty_migrated_drawing() {
         let (_temp, mut app, path) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
         let src = "assets/drawing-1.svg";
@@ -24667,7 +24686,7 @@ mod literal_formatting_tests {
         std::fs::write(path.join(crate::inkpad::FILE), &text).expect("ink changed on disk");
         let image = notecraft_formats::markdown::parse(&format!("![Old drawing]({src})"));
         app.editor.as_mut().expect("editor").blocks.extend(image);
-        app.absorb_old_sheets(&path);
+        assert!(app.absorb_old_sheets(&path).is_err());
         assert!(app.status_is_error);
         let live = app.pad.as_ref().expect("original pad");
         assert_eq!(live.strokes(), 0);
