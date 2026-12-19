@@ -354,7 +354,7 @@ impl NoteCraftApp {
         let Some(pad) = self.pad.as_ref() else { return };
         let folder = self.session.settings.path().with_file_name("ink-recovery");
         match pad.export_recovery(&folder) {
-            Ok(path) => self.say(&crate::i18n::format_message_id("ui.saved_the_drawing_as_a_picture_path", &[("path", &self.shown(&path))])),
+            Ok(path) => self.say(crate::i18n::format_message_id("ui.saved_the_drawing_as_a_picture_path", &[("path", &self.shown(&path))])),
             Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_picture_error", &[("error", &e.to_string())])),
         }
     }

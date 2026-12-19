@@ -43,6 +43,8 @@ pub enum Flavour {
 pub enum InkError {
     /// The file is larger than [`MAX_BYTES`].
     TooBig(usize),
+    /// More editable strokes than the reader can reopen.
+    TooManyStrokes(usize),
     /// There is no `<svg` in it at all.
     NotSvg,
 }
@@ -51,6 +53,7 @@ impl std::fmt::Display for InkError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             InkError::TooBig(n) => write!(f, "this drawing is {n} bytes, larger than a drawing may be"),
+            InkError::TooManyStrokes(n) => write!(f, "this drawing has {n} strokes, more than a drawing may hold"),
             InkError::NotSvg => write!(f, "this is not an SVG drawing"),
         }
     }
@@ -96,6 +99,9 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
 
 /// The editable SVG for a page save. Refuse to produce a file that the ink reader cannot reopen.
 pub fn write_editable(drawing: &Drawing) -> Result<String, InkError> {
+    if drawing.strokes.len() > crate::MAX_STROKES {
+        return Err(InkError::TooManyStrokes(drawing.strokes.len()));
+    }
     write_with_limit(drawing, Flavour::Editable, MAX_BYTES)
 }
 
@@ -125,6 +131,16 @@ fn write_chunks<E>(drawing: &Drawing, flavour: Flavour, mut emit: impl FnMut(&st
     out.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\"");
     if flavour == Flavour::Editable {
         out.push_str(&format!(" xmlns:nc=\"{NS}\""));
+    }
+    if flavour == Flavour::Editable && !drawing.migrated_sheets.is_empty() {
+        let mut receipts = drawing.migrated_sheets.iter().filter(|(name, content)| receipt_digest(name) && receipt_digest(content));
+        if let Some((name, content)) = receipts.next() {
+            out.push_str(&format!(" nc:migrated=\"{name}.{content}"));
+            for (name, content) in receipts {
+                out.push_str(&format!(" {name}.{content}"));
+            }
+            out.push('"');
+        }
     }
     out.push_str(&format!(
         " width=\"{w}\" height=\"{h}\" viewBox=\"{x} {y} {w} {h}\">\n",
@@ -241,6 +257,15 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
     let view_box = attr(open, "viewBox").as_deref().and_then(parse_view_box).unwrap_or([0.0, 0.0, width, height]);
     let mut drawing = Drawing::new(view_box[2], view_box[3]);
     drawing.set_view_box(view_box[0], view_box[1], view_box[2], view_box[3]);
+    if let Some(receipts) = attr(open, "nc:migrated") {
+        drawing.migrated_sheets.extend(
+            receipts
+                .split_ascii_whitespace()
+                .filter_map(|pair| pair.split_once('.'))
+                .filter(|(name, content)| receipt_digest(name) && receipt_digest(content))
+                .map(|(name, content)| (name.to_owned(), content.to_owned())),
+        );
+    }
     let mut flat = 0usize;
     for tag in tags(text, "<path") {
         let Some(dabs) = attr(tag, "nc:dabs") else {
@@ -278,6 +303,10 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
         }
     }
     Ok((drawing, flat))
+}
+
+fn receipt_digest(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 fn parse_view_box(value: &str) -> Option<[f32; 4]> {
@@ -406,6 +435,21 @@ mod tests {
         let (truncated, skipped) = read_count(crate::MAX_STROKES + 1);
         assert_eq!(truncated.strokes.len(), crate::MAX_STROKES);
         assert_ne!(skipped, 0);
+    }
+
+    #[test]
+    fn editable_output_rejects_stroke_overflow_even_within_the_byte_budget() {
+        let sample = sample();
+        let mut drawing = Drawing::new(sample.width, sample.height);
+        let mut stroke = sample.strokes[0].clone();
+        stroke.dabs.truncate(1);
+        drawing.strokes = vec![stroke.clone(); crate::MAX_STROKES];
+        assert!(write_editable(&drawing).is_ok(), "a drawing at the exact limit is allowed");
+        drawing.strokes.push(stroke);
+        assert_eq!(write_editable(&drawing), Err(InkError::TooManyStrokes(crate::MAX_STROKES + 1)));
+        let mut backup = Vec::new();
+        write_recovery(&drawing, &mut backup).expect("recovery remains available above the editable limit");
+        assert!(backup.len() < MAX_BYTES);
     }
 
     #[test]

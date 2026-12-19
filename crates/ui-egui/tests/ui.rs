@@ -4661,11 +4661,11 @@ fn the_theme_menu_offers_twelve_themes() {
 fn picking_a_swatch_changes_the_theme_and_is_remembered() {
     let t = TempDir::new("ui-pick");
     let mut h = harness(NoteCraftApp::new(session(&t)), LIGHT);
-    h.run();
+    settle(&mut h);
     h.get_by_label("Theme: Light Default").click();
-    h.run();
+    settle(&mut h);
     h.get_by_label("Theme Dark Red").click();
-    h.run();
+    settle(&mut h);
     assert_eq!(h.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
     assert_eq!(h.state().mode_pref(), ModePref::Dark);
     drop(h);
@@ -4675,7 +4675,7 @@ fn picking_a_swatch_changes_the_theme_and_is_remembered() {
         .with_size(egui::vec2(1200.0, 760.0))
         .with_accessibility_check(false)
         .build_ui_state(|ui, a: &mut NoteCraftApp| a.show(ui), again);
-    h2.run();
+    settle(&mut h2);
     assert_eq!(h2.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
 }
 

@@ -6299,7 +6299,8 @@ impl NoteCraftApp {
     /// A page written by an earlier version holds its drawing as a picture pointing at
     /// `assets/drawing-1.svg`. Nothing draws those now, so the page showed a broken
     /// picture. Their strokes are moved onto the page's own ink and the picture is taken
-    /// out of the words only after the combined drawing has been saved.
+    /// out of the words only after the combined drawing has been saved. The original files
+    /// remain available to earlier versions of the page.
     fn absorb_old_sheets(&mut self, dir: &Path) -> Result<(), ()> {
         use notecraft_formats::markdown::Block;
         let olds: Vec<String> = self
@@ -6319,52 +6320,55 @@ impl NoteCraftApp {
             return Ok(());
         }
         let Some(pad) = self.pad.as_ref() else { return Ok(()) };
-        // A migration is not an edit by the reader. Do not leave a dirty, unsavable
-        // drawing in the window if either a source or the combined save is refused.
+        // Stage successful sources separately. A missing or oversized sheet must not block
+        // other valid sources, and its reference must not be removed.
         let mut combined = pad.clone();
-        let mut moved = 0;
+        let mut prepared = None;
         let mut seen = HashSet::new();
-        for src in &olds {
-            if !seen.insert(src.trim()) {
+        let mut transferred = HashSet::new();
+        let mut refused = false;
+        for src in olds.iter().map(|src| src.trim()) {
+            if !seen.insert(src) {
                 continue;
             }
-            let Some(came) = combined.absorb(dir, src) else {
+            let mut staged = combined.clone();
+            match staged.absorb(dir, src) {
+                Some(0) => {
+                    transferred.insert(src);
+                }
+                Some(_) => match staged.prepare_copy() {
+                    Ok(ink) => {
+                        combined = staged;
+                        prepared = Some(ink);
+                        transferred.insert(src);
+                    }
+                    Err(_) => refused = true,
+                },
+                None => refused = true,
+            }
+        }
+        if let Some(ink) = prepared {
+            if combined.save_prepared(ink).is_err() {
                 self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
                 return Err(());
-            };
-            moved += came;
+            }
+            self.pad = Some(combined.with_kept());
+            self.tell_kept_ink();
         }
-        if combined.save().is_err() {
+        if !transferred.is_empty() {
+            if let Some(ed) = self.editor.as_mut() {
+                ed.blocks.retain(|b| !matches!(b, Block::Image { src, .. } if transferred.contains(src.trim())));
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+            }
+            self.sync_ink_reference();
+        }
+        // Leave the original files alone: a prior page version can still point to them.
+        // Receipts make resuming safe even when the app stopped before saving the changed body.
+        if refused {
             self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
             return Err(());
         }
-        self.pad = Some(combined);
-        self.tell_kept_ink();
-        if let Some(ed) = self.editor.as_mut() {
-            ed.blocks.retain(|b| !matches!(b, Block::Image { src, .. } if crate::inkpad::is_old_sheet(src)));
-            ed.rebuild_body();
-            Self::mark_dirty_from_blocks(ed);
-        }
-        self.sync_ink_reference();
-        // The old file has been read and its strokes are in `ink.svg`, so leaving it
-        // behind only puts a dead 200 KB picture in the page's folder for the owner to
-        // wonder about. It goes, now that what was in it is kept somewhere better.
-        let mut left = 0;
-        for src in seen {
-            let file = dir.join(src.trim().replace('/', std::path::MAIN_SEPARATOR_STR));
-            if std::fs::remove_file(&file).is_err() {
-                left += 1;
-            }
-        }
-        let message = if left > 0 {
-            crate::i18n::format_message_id(
-                "ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef",
-                &[("moved", &moved.to_string()), ("left", &left.to_string())],
-            )
-        } else {
-            crate::i18n::format_message_id("ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5", &[("moved", &moved.to_string())])
-        };
-        self.say(&message);
         Ok(())
     }
 
@@ -12754,11 +12758,12 @@ impl NoteCraftApp {
                 self.complain(crate::tl_id!("ui.picture_text_models_folder_incomplete"));
             }
         }
+        let was_conversion = self.ink_text.is_some();
         let inserted = match (out.insert, self.ink_text.as_ref()) {
             (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds, dialog.scope() == crate::picture_text::Scope::Math),
             _ => false,
         };
-        if out.closed || inserted {
+        if out.closed || inserted || (was_conversion && self.ink_text.is_none()) {
             self.ink_text = None;
         } else {
             self.picture_text = Some(dialog);
@@ -12827,6 +12832,13 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
             return false;
         }
+        let prepared = match converted.prepare_copy() {
+            Ok(prepared) => prepared,
+            Err(e) => {
+                self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
+                return false;
+            }
+        };
         // The page as it is now is the step Undo comes back to, whatever was not yet remembered.
         Self::remember_edit(ed);
         let page = ed.dir.clone();
@@ -12879,7 +12891,7 @@ impl NoteCraftApp {
                 #[cfg(unix)]
                 std::fs::File::open(&page)?.sync_all()?;
             }
-            converted.save()
+            converted.save_prepared(prepared)
         })();
         if saved.is_ok() {
             // Keep the two history steps together, regardless of how long the writes took.
@@ -12896,7 +12908,11 @@ impl NoteCraftApp {
         match saved {
             Ok(()) if math => self.say(crate::tl_id!("ui.ink_to_math_inserted")),
             Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
-            Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
+            Err(e) => {
+                self.ink_text = None;
+                self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
+                return false;
+            }
         }
         self.tell_kept_ink();
         true
@@ -24671,6 +24687,35 @@ mod literal_formatting_tests {
     }
 
     #[test]
+    fn valid_legacy_ink_migrates_without_its_missing_neighbor_and_resumes_once() {
+        use notecraft_ink::{Dab, Drawing, Rgb, Stroke, Tool, svg};
+        let (_temp, mut app, page) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
+        let src = "assets/drawing-1.svg";
+        let missing = "assets/drawing-2.svg";
+        let sheet = page.join(src);
+        std::fs::create_dir_all(sheet.parent().expect("assets")).expect("assets");
+        let mut old = Drawing::new(600.0, 800.0);
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        mark.dabs = vec![Dab::new(10.0, 20.0, 1.0), Dab::new(60.0, 20.0, 1.0)];
+        assert!(old.add(mark));
+        let original = svg::write_editable(&old).expect("old drawing");
+        std::fs::write(&sheet, &original).expect("source");
+        let stale = format!("![Old drawing]({src})\n\n![Missing drawing]({missing})");
+        notecraft_store::page::save_body(&page, &stale).expect("save old references");
+        for _ in 0..2 {
+            // Leaving the disk body unchanged exercises reopening after an interruption.
+            app.open_page_inner(&page);
+            assert!(app.status_is_error, "the missing source still gets a warning");
+            let ed = app.editor.as_ref().expect("page");
+            assert!(!ed.blocks.iter().any(|b| matches!(b, Block::Image { src: path, .. } if path == src)));
+            assert!(ed.blocks.iter().any(|b| matches!(b, Block::Image { src: path, .. } if path == missing)));
+            assert_eq!(app.pad.as_ref().expect("live ink").strokes(), 1);
+            assert_eq!(crate::inkpad::Pad::of_page(&page).strokes(), 1, "no duplicate on restart");
+        }
+        assert_eq!(std::fs::read_to_string(sheet).expect("source kept for earlier versions"), original);
+    }
+
+    #[test]
     fn failed_old_sheet_transfer_does_not_leave_a_dirty_migrated_drawing() {
         let (_temp, mut app, path) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
         let src = "assets/drawing-1.svg";
@@ -26676,6 +26721,17 @@ mod page_open_tests {
         assert!(!h.state().body().unwrap_or_default().contains("Reviewed handwriting"), "failed conversion does not leave a second copy to save");
         assert_layout(h.state(), 1, 2);
         std::fs::remove_dir(&blocked_write).expect("allow the page save");
+        let page_before_preflight = std::fs::read(&file).expect("page before preflight");
+        let mut other = Stroke::new(Tool::Pen, Rgb::BLACK, 4.0);
+        other.dabs.extend([Dab::new(600.0, 40.0, 0.5), Dab::new(650.0, 40.0, 0.5)]);
+        let pad = h.state_mut().pad.as_mut().expect("live ink");
+        pad.drawing.strokes.resize(notecraft_ink::MAX_STROKES + 2, other);
+        assert!(!h.state_mut().insert_ink_text("Reviewed handwriting", bounds, false), "reject an unreadable remaining drawing");
+        assert_eq!(std::fs::read(&file).expect("page after failed preflight"), page_before_preflight);
+        assert_eq!(std::fs::read(page.join("ink.svg")).expect("ink after failed preflight"), original_ink);
+        let pad = h.state_mut().pad.as_mut().expect("live ink");
+        assert_eq!(pad.holding(), 1, "the original selection remains available");
+        pad.drawing.strokes.truncate(1);
         assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds, false));
         let saved = notecraft_store::page::load_page(page).expect("read page before the next frame");
         assert!(saved.body.contains("Reviewed handwriting"), "replacement text reaches the page before the ink is removed");

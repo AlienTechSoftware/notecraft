@@ -355,6 +355,12 @@ impl Pad {
         Ok(InkCopy { text, keep_first: self.incomplete })
     }
 
+    /// Commit checked encoding from this pad without redrawing the SVG.
+    pub(crate) fn save_prepared(&mut self, copy: InkCopy) -> std::io::Result<()> {
+        let written = write_ink(&self.file, self.saved_bytes.as_deref(), copy.keep_first, copy.text);
+        self.apply_save(written, true)
+    }
+
     /// Keep a standalone picture with the pen readings. Never put it where the page loader
     /// expects ink.svg, or clear the in-memory edit just because the backup was written.
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -402,16 +408,35 @@ impl Pad {
         Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink-picture name in this folder is taken"))
     }
 
-    /// Moves the strokes of an old inserted sheet onto the page, and says how many came.
-    /// The sheet's own file is left where it is: it is the owner's, and nothing here
-    /// throws away a file it has only read.
+    /// Imports an old sheet once. Its receipt is serialized with the strokes, so if the
+    /// page text still refers to the original after a crash, the next open can finish safely.
     pub fn absorb(&mut self, page_dir: &Path, src: &str) -> Option<usize> {
+        use sha2::{Digest, Sha256};
         if !is_old_sheet(src) {
             return None;
         }
-        let file = page_dir.join(src.trim().replace('/', std::path::MAIN_SEPARATOR_STR));
-        let text = std::fs::read_to_string(&file).ok()?;
-        let (old, flat) = svg::read(&text).ok()?;
+        let name = src.trim();
+        let name_digest = format!("{:x}", Sha256::digest(name.as_bytes()));
+        let recorded = |content: Option<&str>| {
+            self.drawing.migrated_sheets.iter().any(|(name, data)| name == &name_digest && content.is_none_or(|content| content == data))
+        };
+        let file = page_dir.join(name.replace('/', std::path::MAIN_SEPARATOR_STR));
+        match std::fs::symlink_metadata(file.parent()?) {
+            Ok(meta) if meta.is_dir() => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && recorded(None) => return Some(0),
+            _ => return None,
+        }
+        match std::fs::symlink_metadata(&file) {
+            Ok(meta) if meta.is_file() && meta.len() <= svg::MAX_BYTES as u64 => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && recorded(None) => return Some(0),
+            _ => return None,
+        }
+        let bytes = std::fs::read(file).ok()?;
+        let content_digest = format!("{:x}", Sha256::digest(&bytes));
+        if recorded(Some(&content_digest)) {
+            return Some(0);
+        }
+        let (old, flat) = svg::read(std::str::from_utf8(&bytes).ok()?).ok()?;
         let count = old.strokes.len();
         if flat != 0 || old.is_empty() || self.drawing.strokes.len() + count > notecraft_ink::MAX_STROKES {
             return None;
@@ -419,6 +444,7 @@ impl Pad {
         for stroke in old.strokes {
             self.drawing.add(stroke);
         }
+        self.drawing.migrated_sheets.push((name_digest, content_digest));
         self.dirty = true;
         Some(count)
     }
@@ -510,7 +536,7 @@ impl Pad {
         self.grabbed = None;
     }
 
-    fn with_kept(mut self) -> Pad {
+    pub(crate) fn with_kept(mut self) -> Pad {
         self.kept = self.drawing.strokes.clone();
         self
     }
@@ -2583,32 +2609,58 @@ impl InkWrite {
 }
 
 fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Option<String>) -> std::io::Result<Written> {
-    let current = match std::fs::read(file) {
-        Ok(bytes) => Some(bytes),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e),
-    };
-    if current.as_deref() != expected {
-        return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
-    }
     if let Some(parent) = file.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    // The file holds what this drawing does not: it is kept, as it was, before it is
-    // written over or taken away, and only then (issue #157).
-    let kept = if keep_first && file.is_file() { Some(keep_original(file)?) } else { None };
-    // A page drawn on and then rubbed clean loses its file rather than keeping an
-    // empty one, so a page with no ink has no ink in its folder either.
-    match &text {
-        None => match std::fs::remove_file(file) {
+    let check_and_keep = || {
+        let current = match std::fs::read(file) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        if current.as_deref() != expected {
+            return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
+        }
+        if keep_first && current.is_some() { keep_original(file).map(Some) } else { Ok(None) }
+    };
+    // Compare with the loaded file after staging the new bytes, not before.
+    let kept = if let Some(text) = &text {
+        replace_ink(file, |staged| std::io::Write::write_all(staged, text.as_bytes()), check_and_keep)?
+    } else {
+        let kept = check_and_keep()?;
+        match std::fs::remove_file(file) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e),
-        },
-        Some(text) => std::fs::write(file, text)?,
-    }
-    // What is now on disk is what was written: it is not read back over a slow mount.
+        }
+        kept
+    };
     Ok(Written { bytes: text.map(String::into_bytes), kept })
+}
+
+/// Stage beside the destination on the same filesystem. Only a complete staged file can replace ink.
+fn replace_ink<T>(
+    file: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+    before_replace: impl FnOnce() -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    let folder = file.parent().unwrap_or_else(|| Path::new("."));
+    let pending = folder.join(format!(".ink-{}.tmp", notecraft_model::id::new_id()));
+    let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).open(&pending)?;
+    let staged_result = write(&mut staged).and_then(|()| {
+        #[cfg(not(target_arch = "wasm32"))]
+        staged.sync_all()?;
+        Ok(())
+    });
+    drop(staged);
+    let result = staged_result.and_then(|()| before_replace()).and_then(|out| {
+        std::fs::rename(&pending, file)?;
+        Ok(out)
+    });
+    if result.is_err() {
+        let _ = std::fs::remove_file(&pending);
+    }
+    result
 }
 
 /// Copies the ink file `file` as it is to `ink.svg.bak`, or the first free `ink-N.svg.bak`,
@@ -2642,6 +2694,39 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    #[test]
+    fn undo_after_a_migration_never_discards_the_imported_strokes() {
+        let t = TempDir::new("ink-baseline");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(10.0)));
+        pad.save().expect("migrated ink");
+        pad = pad.with_kept();
+        assert!(pad.drawing.add(stroke(90.0)));
+        pad.touched = true;
+        assert!(pad.settle());
+        assert!(pad.undo());
+        assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
+    }
+
+    #[test]
+    fn partial_temporary_ink_write_cannot_truncate_the_live_drawing() {
+        use std::io::Write as _;
+        let t = TempDir::new("partial-ink-write");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, b"old ink is still here").expect("old ink");
+        let error = replace_ink(
+            &file,
+            |staged| {
+                staged.write_all(b"partially written new ink")?;
+                Err(std::io::Error::other("simulated write failure"))
+            },
+            || -> std::io::Result<()> { panic!("a failed staged write must not attempt replacement") },
+        );
+        assert!(error.is_err());
+        assert_eq!(std::fs::read(&file).expect("ink stays"), b"old ink is still here");
+        assert_eq!(std::fs::read_dir(t.path()).expect("only original ink").count(), 1);
     }
 
     #[test]
