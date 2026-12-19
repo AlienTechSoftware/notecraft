@@ -6277,6 +6277,17 @@ impl NoteCraftApp {
             self.undone.clear();
             let migrated = self.absorb_old_sheets(dir);
             self.sync_ink_reference();
+            // Loading or resuming migration is not a user edit. Undo starts at the
+            // displayed blocks and their matching layout, not at the legacy references.
+            if let Some(ed) = &mut self.editor
+                && let Some(first) = ed.history.here_mut()
+            {
+                first.body.clone_from(&ed.body);
+                first.blocks.clone_from(&ed.blocks);
+                first.boxes.clone_from(&ed.boxes);
+                first.columns = Some(ed.columns.clone());
+                first.justified = Some(ed.justified.clone());
+            }
             self.selected = Some(dir.to_path_buf());
             self.cursor = 0;
             self.remember_last_page(dir, another_page);
@@ -12912,13 +12923,14 @@ impl NoteCraftApp {
         }
         Self::mark_dirty_from_blocks(ed);
 
-        if !self.save_page_here(marks) {
-            if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
-                (ed.body, ed.boxes, ed.blocks, ed.caret, ed.arranged, ed.dirty_since, ed.ink_files, ed.columns, ed.justified) = before;
+        let mut body_saved = false;
+        let mut body_save_attempted = false;
+        let saved = converted.save_prepared_after(prepared, || {
+            body_save_attempted = true;
+            if !self.save_page_here(marks) {
+                return Err(std::io::Error::other("The page could not be saved."));
             }
-            return false;
-        }
-        let saved = (|| {
+            body_saved = true;
             #[cfg(not(target_arch = "wasm32"))]
             {
                 let (_, file) = notecraft_store::tree::page_file(&page).ok_or(std::io::ErrorKind::NotFound)?;
@@ -12927,8 +12939,17 @@ impl NoteCraftApp {
                 #[cfg(unix)]
                 std::fs::File::open(&page)?.sync_all()?;
             }
-            converted.save_prepared(prepared)
-        })();
+            Ok(())
+        });
+        if !body_saved && let Err(error) = &saved {
+            if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
+                (ed.body, ed.boxes, ed.blocks, ed.caret, ed.arranged, ed.dirty_since, ed.ink_files, ed.columns, ed.justified) = before;
+            }
+            if !body_save_attempted {
+                self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &error.to_string())]));
+            }
+            return false;
+        }
         if saved.is_ok() {
             // Keep the two history steps together, regardless of how long the writes took.
             converted.settle();
@@ -24736,10 +24757,14 @@ mod literal_formatting_tests {
         assert!(old.add(mark));
         let original = svg::write_editable(&old).expect("old drawing");
         std::fs::write(&sheet, &original).expect("source");
-        let stale = format!("![Old drawing]({src})\n\n![Missing drawing]({missing})");
+        let stale = format!("![Old drawing]({src})\n\n![Missing drawing]({missing})\n\n| A | B |\n| --- | --- |\n| C | D |\n\nParagraph\n");
+        let mut layout = notecraft_model::justify::Justified::default();
+        layout.set_align(3, Some(notecraft_model::justify::Align::Center));
         for _ in 0..2 {
             // Restore the stale disk body to simulate an interruption after committing ink.
             notecraft_store::page::save_body(&page, &stale).expect("save old references");
+            notecraft_store::page::set_table_columns(&page, &notecraft_model::tablecols::parse("2:210,290")).expect("table widths");
+            notecraft_store::page::set_justified(&page, &layout).expect("paragraph layout");
             app.open_page_inner(&page);
             let saved = notecraft_store::page::load_page(&page).expect("cleaned body saved before leaving").body;
             assert!(!saved.contains(src));
@@ -24748,6 +24773,12 @@ mod literal_formatting_tests {
             let ed = app.editor.as_ref().expect("page");
             assert!(!ed.blocks.iter().any(|b| matches!(b, Block::Image { src: path, .. } if path == src)));
             assert!(ed.blocks.iter().any(|b| matches!(b, Block::Image { src: path, .. } if path == missing)));
+            let first = ed.history.here().expect("initial undo step");
+            assert_eq!(first.blocks, ed.blocks, "Undo must not restore the old drawing reference");
+            assert_eq!(first.columns.as_ref(), Some(&ed.columns));
+            assert_eq!(first.justified.as_ref(), Some(&ed.justified));
+            assert_eq!(ed.columns.of(1), Some([210.0, 290.0].as_slice()), "widths still refer to the table");
+            assert_eq!(ed.justified.align_of(2), Some(notecraft_model::justify::Align::Center), "alignment still refers to the paragraph");
             assert_eq!(app.pad.as_ref().expect("live ink").strokes(), 1);
             assert_eq!(crate::inkpad::Pad::of_page(&page).strokes(), 1, "no duplicate on restart");
         }

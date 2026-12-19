@@ -365,6 +365,13 @@ impl Pad {
         self.apply_save(written, true)
     }
 
+    /// Save a related page only after the replacement ink is staged and checked. The old
+    /// ink stays on disk unless the page write succeeds and the final ink check still passes.
+    pub(crate) fn save_prepared_after(&mut self, copy: InkCopy, save_page: impl FnOnce() -> std::io::Result<()>) -> std::io::Result<()> {
+        let written = write_ink_with(&self.file, self.saved_bytes.as_deref(), copy.keep_first, copy.text, Some(save_page));
+        self.apply_save(written, true)
+    }
+
     /// Keep the unsaved page's title, source and standalone ink in one private recovery archive.
     /// Never publish the recovery picture as editable page ink or clear the live edits.
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -2626,10 +2633,20 @@ impl InkWrite {
 }
 
 fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Option<String>) -> std::io::Result<Written> {
+    write_ink_with(file, expected, keep_first, text, None::<fn() -> std::io::Result<()>>)
+}
+
+fn write_ink_with(
+    file: &Path,
+    expected: Option<&[u8]>,
+    keep_first: bool,
+    text: Option<String>,
+    before_commit: Option<impl FnOnce() -> std::io::Result<()>>,
+) -> std::io::Result<Written> {
     if let Some(parent) = file.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let check_and_keep = || {
+    let check_current = || {
         let current = match std::fs::read(file) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -2638,7 +2655,14 @@ fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Optio
         if current.as_deref() != expected {
             return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
         }
-        if keep_first && current.is_some() { keep_original(file).map(Some) } else { Ok(None) }
+        Ok(current.is_some())
+    };
+    let check_and_keep = || {
+        if let Some(save_page) = before_commit {
+            check_current()?;
+            save_page()?;
+        }
+        if check_current()? && keep_first { keep_original(file).map(Some) } else { Ok(None) }
     };
     let kept = if let Some(text) = &text {
         #[cfg(not(target_arch = "wasm32"))]
@@ -2691,9 +2715,15 @@ fn replace_ink<T>(
         staged_result?;
         match std::fs::symlink_metadata(file) {
             Ok(meta) if meta.is_file() => {
+                // A directory's rename permission should not sidestep a read-only drawing.
+                let original = std::fs::OpenOptions::new().write(true).open(file)?;
+                let opened = original.metadata()?;
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::MetadataExt as _;
+                    if (meta.dev(), meta.ino()) != (opened.dev(), opened.ino()) {
+                        return Err(std::io::Error::other("The ink destination changed during the save."));
+                    }
                     let candidate = staged.metadata()?;
                     // Keep access tied to the same owner and group; otherwise fail closed.
                     if (meta.uid(), meta.gid()) != (candidate.uid(), candidate.gid()) {
@@ -2703,9 +2733,9 @@ fn replace_ink<T>(
                         ));
                     }
                 }
-                // A directory's rename permission should not sidestep a read-only drawing.
-                std::fs::OpenOptions::new().write(true).open(file)?;
-                staged.set_permissions(meta.permissions())?;
+                #[cfg(target_os = "linux")]
+                copy_ink_access_acl(&original, &staged)?;
+                staged.set_permissions(opened.permissions())?;
             }
             Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -2721,6 +2751,25 @@ fn replace_ink<T>(
         let _ = std::fs::remove_file(&pending);
     }
     result
+}
+
+/// A rename does not carry Linux POSIX access ACLs, and a new inode can inherit a
+/// different ACL from its parent directory. Copy the old ACL (or clear any inherited one).
+/// Unexpected read or write errors prevent the rename instead of dropping restrictions.
+#[cfg(target_os = "linux")]
+fn copy_ink_access_acl(original: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    use rustix::fs::{XattrFlags, fgetxattr, fremovexattr, fsetxattr};
+    use rustix::io::Errno;
+    const ACCESS: &str = "system.posix_acl_access";
+    let mut acl = vec![0; 64 * 1024];
+    match fgetxattr(original, ACCESS, acl.as_mut_slice()) {
+        Ok(size) => Ok(fsetxattr(staged, ACCESS, &acl[..size], XattrFlags::empty())?),
+        Err(Errno::NODATA | Errno::NOTSUP) => match fremovexattr(staged, ACCESS) {
+            Ok(()) | Err(Errno::NODATA | Errno::NOTSUP) => Ok(()),
+            Err(e) => Err(e.into()),
+        },
+        Err(e) => Err(e.into()),
+    }
 }
 
 /// Copies the ink file `file` as it is to `ink.svg.bak`, or the first free `ink-N.svg.bak`,
@@ -2795,6 +2844,39 @@ mod tests {
         assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replacing_ink_keeps_the_linux_access_acl() {
+        use rustix::fs::{XattrFlags, fgetxattr, fsetxattr};
+        use rustix::io::Errno;
+
+        let folder = tempfile::tempdir().expect("ink folder");
+        let file = folder.path().join(FILE);
+        std::fs::write(&file, "original").expect("original ink");
+        let original = std::fs::File::open(&file).expect("open original");
+        let key = "system.posix_acl_access";
+        // Linux's fixture encoding: version, then sorted (tag, mode, id) entries.
+        let mut acl = 2u32.to_le_bytes().to_vec();
+        for (tag, mode, id) in
+            [(1u16, 6u16, u32::MAX), (2, 4, rustix::process::getuid().as_raw()), (4, 0, u32::MAX), (16, 4, u32::MAX), (32, 0, u32::MAX)]
+        {
+            acl.extend(tag.to_le_bytes());
+            acl.extend(mode.to_le_bytes());
+            acl.extend(id.to_le_bytes());
+        }
+        match fsetxattr(&original, key, &acl, XattrFlags::empty()) {
+            Ok(()) => {}
+            Err(Errno::NOTSUP) => return,
+            Err(e) => panic!("set fixture ACL: {e}"),
+        }
+        replace_ink(&file, |staged| std::io::Write::write_all(staged, b"new ink"), || Ok(())).expect("save with ACL");
+        let saved = std::fs::File::open(&file).expect("open replacement");
+        let mut found = [0; 128];
+        let size = fgetxattr(&saved, key, &mut found[..]).expect("read preserved ACL");
+        assert_eq!(&found[..size], acl);
+        assert_eq!(std::fs::read(file).expect("replacement contents"), b"new ink");
+    }
+
     #[cfg(unix)]
     #[test]
     fn staged_ink_is_private_and_preserves_the_existing_mode() {
@@ -2835,6 +2917,24 @@ mod tests {
         assert_eq!(reopened.absorb(t.path(), old_path), Some(0));
         assert_eq!(reopened.strokes(), 0);
         assert!(!reopened.dirty);
+    }
+
+    #[test]
+    fn stale_ink_prevents_saving_the_related_page_body() {
+        let t = TempDir::new("stale-conversion-ink");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "a newer drawing").expect("drawing on disk");
+        for replacement in [None, Some("converted ink".to_owned())] {
+            let saved = write_ink_with(
+                &file,
+                Some(b"an older drawing"),
+                false,
+                replacement,
+                Some(|| -> std::io::Result<()> { panic!("a stale drawing must not let the conversion save the page") }),
+            );
+            assert!(saved.is_err());
+            assert_eq!(std::fs::read_to_string(&file).expect("drawing remains"), "a newer drawing");
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]

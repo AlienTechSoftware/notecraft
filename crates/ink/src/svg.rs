@@ -468,7 +468,7 @@ mod tests {
         assert!(!write(&drawing, Flavour::Plain).contains("nc:migrated"));
         let first = &drawing.migrated_sheets[0];
         let old = format!(r#"<svg xmlns:nc="{NS}" nc:migrated="{}.{}"></svg>"#, first.0, first.1);
-        assert_eq!(read(&old).expect("read earlier receipt format").0.migrated_sheets, [first.clone()]);
+        assert_eq!(read(&old).expect("read earlier receipt format").0.migrated_sheets.as_slice(), std::slice::from_ref(first));
     }
 
     #[test]
