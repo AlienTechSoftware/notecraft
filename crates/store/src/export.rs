@@ -15,18 +15,18 @@ const MAX_BYTES: usize = 256 * 1024 * 1024;
 const MAX_FILES: usize = 4096;
 const MAX_DEPTH: usize = 64;
 
-// Apply the same exclusion to the directory walk and explicit local links. A
-// staged drawing is private even to the exporter running under the saving user.
 fn reserved(name: &OsStr) -> bool {
-    let bytes = name.as_encoded_bytes();
-    [b".notecraft".as_slice(), b".git", b".hg", b".svn"].iter().any(|excluded| bytes.eq_ignore_ascii_case(excluded))
-        || bytes
-            .get(..crate::page::INK_STAGING_PREFIX.len())
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(crate::page::INK_STAGING_PREFIX.as_bytes()))
+    [".notecraft", ".git", ".hg", ".svn"].iter().any(|excluded| name == *excluded)
 }
 
+// Direct selections and explicit local dependencies must not get around the
+// staging rule on the directory walk. Regular files with the prefix are allowed.
 fn exportable_relative(path: &Path, notebook: &Path) -> bool {
-    path.strip_prefix(notebook).is_ok_and(|relative| !relative.components().any(|c| reserved(c.as_os_str())))
+    path.starts_with(notebook)
+        && !path
+            .ancestors()
+            .take_while(|ancestor| *ancestor != notebook)
+            .any(|ancestor| ancestor.file_name().is_some_and(|name| reserved(name) || (crate::page::ink_staging_name(name) && ancestor.is_dir())))
 }
 
 /// The open editor's text, in its original format. Never written back to the source.
@@ -217,9 +217,14 @@ impl Prepared {
         } else if meta.is_dir() {
             for entry in fs::read_dir(path).map_err(|e| StoreError::io("read export", path, e))? {
                 let entry = entry.map_err(|e| StoreError::io("read export", path, e))?;
-                if !reserved(&entry.file_name()) {
-                    self.add_tree(&entry.path(), depth + 1)?;
+                let name = entry.file_name();
+                if reserved(&name)
+                    || (crate::page::ink_staging_name(&name)
+                        && entry.file_type().map_err(|e| StoreError::io("read export", &entry.path(), e))?.is_dir())
+                {
+                    continue;
                 }
+                self.add_tree(&entry.path(), depth + 1)?;
             }
         } else {
             return Err(StoreError::invalid("export only supports ordinary files and folders"));
@@ -372,10 +377,18 @@ mod tests {
         fs::write(note.join("ink.svg"), b"published").expect("saved ink");
         fs::write(note.join("assets/.ink-drawing.svg"), b"ordinary asset").expect("asset with a similar name");
 
+        let prefixed_file = format!("{}notes.svg", page::INK_STAGING_PREFIX);
+        fs::write(note.join("assets").join(&prefixed_file), b"normal attachment").expect("prefixed file");
+        fs::create_dir(note.join("assets/.GIT")).expect("ordinary case variant");
+        fs::write(note.join("assets/.GIT/asset.svg"), b"case variant").expect("case variant file");
+        page::save_body(&note, &format!(r#"<a href="assets/{prefixed_file}">attachment</a><a href="assets/.GIT/asset.svg">case variant</a>"#))
+            .expect("ordinary links");
         let prepared = prepare(&nb, None).expect("prepare");
         let files: BTreeMap<_, _> = prepared.entries().collect();
         assert_eq!(files.get(Path::new("section/page/ink.svg")).copied(), Some(&b"published"[..]));
         assert_eq!(files.get(Path::new("section/page/assets/.ink-drawing.svg")).copied(), Some(&b"ordinary asset"[..]));
+        assert_eq!(files.get(Path::new(&format!("section/page/assets/{prefixed_file}"))).copied(), Some(&b"normal attachment"[..]));
+        assert_eq!(files.get(Path::new("section/page/assets/.GIT/asset.svg")).copied(), Some(&b"case variant"[..]));
         assert!(!prepared.files.iter().any(|p| p.contains(&staged_name)));
         let output = prepared.write(t.path()).expect("publish");
         assert!(!output.join("section/page").join(&staged_name).exists());

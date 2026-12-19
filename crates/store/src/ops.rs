@@ -619,15 +619,16 @@ fn drop_records(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Copies a folder and everything in it except NoteCraft's `.notecraft` records.
+/// Copies a folder without NoteCraft records or unpublished ink.
 fn copy_content(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
-        let target = to.join(entry.file_name());
+        let name = entry.file_name();
+        let target = to.join(&name);
         if kind.is_dir() {
-            if entry.file_name() == ".notecraft" {
+            if name == ".notecraft" || crate::page::ink_staging_name(&name) {
                 continue;
             }
             copy_content(&entry.path(), &target)?;
@@ -643,14 +644,18 @@ fn next_order(parent: &Path) -> u32 {
     node_children(parent).iter().filter_map(|c| read_node(c).map(|n| n.order)).max().unwrap_or(0).saturating_add(10)
 }
 
-/// Copies a folder and everything in it.
+/// Copies a folder and its content and history, but not an in-flight ink write.
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
-        let target = to.join(entry.file_name());
+        let name = entry.file_name();
+        let target = to.join(&name);
         if kind.is_dir() {
+            if crate::page::ink_staging_name(&name) {
+                continue;
+            }
             copy_tree(&entry.path(), &target)?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
@@ -1061,6 +1066,33 @@ fn retitle_heading(body: &str, was: &str, now: &str, format: PageFormat) -> Stri
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[test]
+    fn both_content_copies_exclude_only_staging_directories() {
+        let t = TempDir::new("copy-with-ink-in-flight");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let notebook = create_notebook(&t.path().join("books"), "Book", Some(PageFormat::Html), &settings).expect("notebook");
+        let section = create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+        let page = create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
+        let prefix = crate::page::INK_STAGING_PREFIX;
+        let staging = format!("{prefix}pending");
+        let attachment = format!("{prefix}attachment.svg");
+        fs::create_dir(page.join(&staging)).expect("staging");
+        fs::write(page.join(&staging).join("ink.svg"), b"unpublished").expect("pending file");
+        fs::write(page.join("ink.svg"), b"committed ink").expect("saved ink");
+        fs::write(page.join("assets").join(&attachment), b"attachment").expect("ordinary file");
+
+        let destination = t.path().join("destination");
+        fs::create_dir(&destination).expect("destination");
+        let sibling = copy_node(&page, &section).expect("Copy");
+        let standalone = save_copy(&page, &destination).expect("Save a Copy");
+        for output in [sibling, standalone] {
+            assert!(!output.join(&staging).exists());
+            assert_eq!(fs::read(output.join("ink.svg")).expect("published ink"), b"committed ink");
+            assert_eq!(fs::read(output.join("assets").join(&attachment)).expect("attachment"), b"attachment");
+        }
+        assert_eq!(fs::read(page.join(staging).join("ink.svg")).expect("source untouched"), b"unpublished");
+    }
 
     /// Issue #517 (review): a move never writes into or takes away a folder it did not make.
     #[test]

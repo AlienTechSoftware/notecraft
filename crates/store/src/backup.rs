@@ -209,7 +209,7 @@ fn check_folder(notebook: &Path, folder: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Copies a folder and everything in it except version-control folders. Links are not
+/// Copies a folder and everything in it except version-control folders and unpublished ink. Links are not
 /// followed, so a backup holds only what is in the notebook. Returns the bytes copied.
 fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
     fs::create_dir(to)?;
@@ -221,7 +221,7 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
-        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) {
+        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) || (kind.is_dir() && crate::page::ink_staging_name(&name)) {
             continue;
         }
         if sealed_only && name != "_node.toml" && name != crate::protect::SEALED {
@@ -590,6 +590,12 @@ mod tests {
     #[test]
     fn a_backup_copies_both_page_formats_with_their_files_ink_and_history() {
         let f = fixture("backup-copy");
+        let prefix = crate::page::INK_STAGING_PREFIX;
+        let stage = format!("{prefix}in-flight");
+        let attachment = format!("{prefix}ordinary.svg");
+        fs::create_dir(f.page.join(&stage)).expect("stage");
+        fs::write(f.page.join(&stage).join("ink.svg"), b"unpublished").expect("staged ink");
+        fs::write(f.page.join("assets").join(&attachment), b"keep").expect("ordinary attachment");
         let snap = back_up(&f.notebook, &f.backups).expect("back up");
         assert_eq!(snap.title, "Work");
         assert_eq!(snap.pages, 2);
@@ -597,6 +603,8 @@ mod tests {
         let copied = snap.notebook.join(f.section.file_name().expect("name")).join(f.page.file_name().expect("name"));
         assert_eq!(fs::read(copied.join("assets").join("receipt.pdf")).expect("attachment"), b"%PDF-1.4 receipt");
         assert_eq!(fs::read_to_string(copied.join("ink.svg")).expect("ink"), "<svg/>");
+        assert!(!copied.join(stage).exists(), "never back up unfinished writes");
+        assert_eq!(fs::read(copied.join("assets").join(attachment)).expect("ordinary attachment"), b"keep");
         assert_eq!(page_text(&copied), page_text(&f.page), "the page is copied byte for byte");
         let tree = snap.tree().expect("the backup reads as a notebook");
         let formats: Vec<_> = tree.children[0].children.iter().map(|p| p.info.format).collect();

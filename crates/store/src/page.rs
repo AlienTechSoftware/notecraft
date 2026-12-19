@@ -10,6 +10,12 @@ use std::path::{Path, PathBuf};
 /// Reserved directory prefix for unpublished, same-filesystem ink saves.
 pub const INK_STAGING_PREFIX: &str = ".notecraft-ink-stage-";
 
+/// Matches the name of a writer-owned staging directory. Callers must verify the entry is a
+/// directory; regular attachments may have a name that starts with the same prefix.
+pub(crate) fn ink_staging_name(name: &std::ffi::OsStr) -> bool {
+    name.as_encoded_bytes().starts_with(INK_STAGING_PREFIX.as_bytes())
+}
+
 /// Pages larger than this are refused (a guard against hostile or accidental input).
 pub const MAX_PAGE_BYTES: usize = 50 * 1024 * 1024;
 
