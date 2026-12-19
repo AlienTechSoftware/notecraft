@@ -53,6 +53,20 @@ impl eframe::App for Shell {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.windows.show(ui);
     }
+
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        opaque_clear(visuals)
+    }
+}
+
+/// What the window is cleared to before each frame: the panel colour, with no transparency.
+/// eframe's own default is a dark grey at 70% cover, there for windows that ask to be see-through.
+/// This one never does, but a compositor that blends the window's colours with what is behind
+/// it would wash the whole window out wherever that cover shows (issue #822, on an NVIDIA laptop
+/// after a resize or a change of focus), so the window gives it nothing to blend.
+fn opaque_clear(visuals: &egui::Visuals) -> [f32; 4] {
+    let fill = visuals.panel_fill;
+    egui::Color32::from_rgb(fill.r(), fill.g(), fill.b()).to_normalized_gamma_f32()
 }
 
 fn use_own_window_frame(settings: &Settings) -> bool {
@@ -601,6 +615,14 @@ mod tests {
 
     /// Issue #1039: a driver with fewer inter-stage values or smaller textures than egui asks for,
     /// like the Raspberry Pi 5's, gets a device within its limits; a bigger one keeps egui's.
+    #[test]
+    fn the_window_is_cleared_to_an_opaque_colour() {
+        for visuals in [egui::Visuals::dark(), egui::Visuals::light()] {
+            let [_, _, _, alpha] = opaque_clear(&visuals);
+            assert_eq!(alpha, 1.0, "issue #822: nothing behind the window shows through");
+        }
+    }
+
     #[test]
     fn device_limits_fit_what_the_adapter_has() {
         use eframe::wgpu::Limits;

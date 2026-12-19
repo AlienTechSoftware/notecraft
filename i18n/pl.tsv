@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Jeszcze niedostępne
 @id	ui.not_drawn_why	Nie narysowano: {why}
 @id	ui.not_used_by_the_page	nieużywany przez stronę
+@id	ui.remove_unused_files	Usuń nieużywane pliki
+@id	ui.the_page_no_longer_uses_these_files_count	Strona nie używa już tych plików ({count}). Usunąć je z jej folderu?
+@id	ui.unused_files_are_removed_from_disk	Zostaną usunięte z dysku: Cofnij ich nie przywróci, a starsza wersja strony, która je pokazywała, nie pokaże ich więcej.
+@id	ui.unused_files_deleted_count	Usunięte nieużywane pliki: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Robienie i porządkowanie notatek w czystym języku Rust. Twoje notatki to zwykłe foldery i pliki.
 @id	ui.notebook	Notatnik
 @id	ui.notebook_closed_its_files_are_still_on_disk	Zamknięto notatnik; jego pliki pozostają na dysku
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Format daty
 @id	ui.time_format	Format godziny
 @id	ui.date_time_format_hint	Pozostaw pole puste, aby użyć ustawienia domyślnego. Kody daty: %Y %y %m %d %e %A %a %B %b. Kody godziny: %H %I %M %p. Użyj %%, aby wpisać znak procentu.
+@id	ui.between_the_date_and_the_time	Między datą a godziną
+@id	ui.date_time_format_hint_bare	Wstaw - po %, aby pominąć zero wiodące liczby: %-d %-m %-y %-H %-I %-M. Między datą a godziną trafia to, co wpiszesz, nawet pojedyncza spacja; puste oznacza przecinek i spację.
 @id	ui.date_time_format_invalid	Nieprawidłowy format
 @id	ui.date_time_format_save	Zapisz formaty
 @id	ui.date_time_formats	Formaty daty i godziny

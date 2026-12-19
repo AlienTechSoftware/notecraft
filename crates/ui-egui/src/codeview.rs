@@ -423,7 +423,31 @@ pub enum FileAction {
     OpenFolder(std::path::PathBuf),
     OpenShell(std::path::PathBuf),
     Delete(String),
+    /// Remove unused files: the pictures, videos and sounds in `assets/` the page no longer
+    /// shows, named as `Delete` names one (issue #1018).
+    DeleteUnused(Vec<String>),
     AddFile,
+}
+
+/// The files in `assets/` that the page no longer uses and that are safe to offer for removal
+/// together: pictures, videos and sounds, as they are left behind when one is deleted from the
+/// page (issue #1018). A drawing, a reading of a picture, a table's CSV or any other file stays
+/// out of it: only the user can tell whether it is still wanted. Named without `assets/`.
+pub fn unused_media(entries: &[Entry]) -> Vec<String> {
+    // `report.pdf.png` beside `report.pdf` is the icon NoteCraft drew for that attachment: it
+    // goes when the attachment goes, never on its own.
+    let is_icon = |name: &str| {
+        name.rsplit_once('.').is_some_and(|(source, extension)| {
+            matches!(extension.to_ascii_lowercase().as_str(), "png" | "svg") && entries.iter().any(|e| e.name == source)
+        })
+    };
+    entries
+        .iter()
+        .filter(|e| !e.used && matches!(e.kind, Kind::Picture | Kind::Svg | Kind::Other) && !is_icon(&e.name))
+        .filter_map(|e| e.name.strip_prefix("assets/"))
+        .filter(|name| notecraft_store::assets::media_kind(name) != notecraft_store::assets::MediaKind::Other)
+        .map(str::to_string)
+        .collect()
 }
 
 fn delete_action(entry: &Entry) -> Option<FileAction> {
@@ -727,6 +751,10 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
             ui.set_min_width(list_width);
             ui.set_max_width(list_width);
             ui.label(egui::RichText::new(crate::tl_id!("ui.files_in_this_page")).small().color(t.muted));
+            let unused = unused_media(entries);
+            if !unused.is_empty() && ui.small_button(crate::tl_id!("ui.remove_unused_files")).clicked() {
+                out.file_action = Some(FileAction::DeleteUnused(unused));
+            }
             ui.add_space(2.0);
             egui::ScrollArea::vertical().id_salt("code-files").max_height(height - 24.0).show(ui, |ui| {
                 for entry in entries {

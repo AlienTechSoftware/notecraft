@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Inte byggd ännu
 @id	ui.not_drawn_why	Inte ritad: {why}
 @id	ui.not_used_by_the_page	används inte av sidan
+@id	ui.remove_unused_files	Ta bort oanvända filer
+@id	ui.the_page_no_longer_uses_these_files_count	Sidan använder inte längre de här filerna ({count}). Ta bort dem från dess mapp?
+@id	ui.unused_files_are_removed_from_disk	De tas bort från disken: Ångra tar inte tillbaka dem, och en äldre version av sidan som visade dem visar dem inte längre.
+@id	ui.unused_files_deleted_count	Oanvända filer borttagna: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Anteckningar och organisation i ren Rust. Dina anteckningar är vanliga mappar och filer.
 @id	ui.notebook	Anteckningsbok
 @id	ui.notebook_closed_its_files_are_still_on_disk	Anteckningsboken stängdes; dess filer finns kvar på disken
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Datumformat
 @id	ui.time_format	Tidsformat
 @id	ui.date_time_format_hint	Lämna ett fält tomt för att använda standardvärdet. Datumkoder: %Y %y %m %d %e %A %a %B %b. Tidskoder: %H %I %M %p. Använd %% för ett procenttecken.
+@id	ui.between_the_date_and_the_time	Mellan datum och tid
+@id	ui.date_time_format_hint_bare	Skriv - efter % för att ta bort ett tals inledande nolla: %-d %-m %-y %-H %-I %-M. Mellan datum och tid står det du skriver, även ett enda mellanslag; tomt är det ett kommatecken och ett mellanslag.
 @id	ui.date_time_format_invalid	Ogiltigt format
 @id	ui.date_time_format_save	Spara format
 @id	ui.date_time_formats	Datum- och tidsformat

@@ -271,6 +271,17 @@ pub mod windows {
         exe_candidates(app, location.as_deref(), &roots).into_iter().find(|p| p.exists())
     }
 
+    /// Where Windows says `app`'s exe is, wherever it was installed: its `App Paths` entry (for
+    /// everyone or for this account), then the folder its newest uninstall record names. Reads the
+    /// registry only; an entry naming a missing file is passed over.
+    pub fn registered_exe(app: &App) -> Option<PathBuf> {
+        crate::msi_copy::windows::registered_exes(app)
+            .into_iter()
+            .map(|(_, exe)| exe)
+            .next()
+            .or_else(|| msi_installs(app).into_iter().filter_map(|m| m.exe).find(|exe| exe.is_file()))
+    }
+
     pub fn detect(app: &App) -> Option<Installed> {
         let m = msi_installs(app).into_iter().next()?;
         Some(Installed {

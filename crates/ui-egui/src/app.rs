@@ -2022,6 +2022,11 @@ enum Dialog {
         page: PathBuf,
         name: String,
     },
+    /// The pictures, videos and sounds the page no longer uses, about to be deleted (issue #1018).
+    DeleteUnusedFiles {
+        page: PathBuf,
+        names: Vec<String>,
+    },
     Delete {
         targets: Vec<deletion::Target>,
         count: usize,
@@ -2159,6 +2164,7 @@ impl Dialog {
             Self::InsertTable { .. } => "insert-table",
             Self::ParagraphSpacing { .. } => "paragraph-spacing",
             Self::DeleteFile { .. } => "delete-file",
+            Self::DeleteUnusedFiles { .. } => "delete-unused-files",
             Self::Delete { .. } => "delete",
             Self::ClearTelemetry { .. } => "clear-telemetry",
             Self::ResetPreferences { .. } => "reset-preferences",
@@ -2641,6 +2647,14 @@ pub struct NoteCraftApp {
     /// Where GridCraft is, when it is installed: a table can be handed to it. Looked for
     /// once, when the window opens.
     gridcraft: Option<std::path::PathBuf>,
+    /// The keyboard is drawn on the screen (Android), so a tap away from the words puts it away
+    /// (issue #1058). Off on a desktop, where the caret keeps the keyboard whatever is clicked.
+    soft_keyboard: bool,
+    /// The on-screen keyboard was put away by a tap away from the caret's words, or by a drawing
+    /// tool, and stays away until the caret moves or the words are tapped again.
+    keyboard_away: bool,
+    /// Where the caret was (its block, and its cell in a table) when the keyboard was put away.
+    keyboard_away_at: Option<(usize, Option<(usize, usize)>)>,
     /// The page title line is hidden (OneNote: View, Hide Page Title).
     hide_title: bool,
     /// Boxes snap to the page's grid when moved or resized (View, Snap to grid; issue #79).
@@ -2995,6 +3009,9 @@ impl NoteCraftApp {
             file_downloads: None,
             rules: session_rules,
             gridcraft: crate::gridcraft::installed(),
+            soft_keyboard: cfg!(target_os = "android"),
+            keyboard_away: false,
+            keyboard_away_at: None,
             hide_title: session_hide_title,
             snap_to_grid: session_snap,
             painter: None,
@@ -4496,6 +4513,12 @@ impl NoteCraftApp {
                 |pressed| egui::Event::Key { key: Key::Escape, physical_key: Some(Key::Escape), pressed, repeat: false, modifiers: Modifiers::NONE };
             frames.push_back(vec![key(true), key(false)]);
         };
+        // The on-screen keyboard goes first, as it does in every Android app (issue #1058).
+        if self.soft_keyboard && !self.keyboard_away && self.dialog.is_none() && self.keyboard_caret_rect().is_some() {
+            self.keyboard_away = true;
+            self.keyboard_away_at = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).map(|c| (c.block, c.cell));
+            return true;
+        }
         if let Some(dialog) = &self.dialog {
             // Not every dialog reads Escape (a name box keeps it, for one), so Back cancels the
             // dialog itself. The wizard reads Escape as its own Back button.
@@ -4541,10 +4564,65 @@ impl NoteCraftApp {
     pub fn keyboard_caret_rect(&self) -> Option<egui::Rect> {
         let ed = self.editor.as_ref()?;
         ed.caret.as_ref()?;
-        if self.show_source || self.dialog.is_some() || self.compact_list_fills() {
+        if self.show_source || self.dialog.is_some() || self.compact_list_fills() || self.keyboard_put_away() {
             return None;
         }
         self.page_rect
+    }
+
+    /// Whether the on-screen keyboard is put away (issue #1058). Always false on a desktop.
+    pub fn keyboard_put_away(&self) -> bool {
+        self.soft_keyboard && self.keyboard_away
+    }
+
+    /// Decides, before the page is drawn, whether the on-screen keyboard is put away (issue
+    /// #1058). The caret keeps its place whatever is tapped, so the keyboard used to stay up for
+    /// good once it had come: a tap on the ribbon, on open paper or on Draw > Select left it
+    /// over half the screen with no way to close it. Now a tap anywhere but the words the caret
+    /// is in, or a tool that draws rather than types, puts it away; tapping words brings it
+    /// back, in the same words or in others the caret moves to.
+    fn put_keyboard_away_on_taps(&mut self, ctx: &Context) {
+        if !self.soft_keyboard {
+            return;
+        }
+        let caret = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).map(|c| (c.block, c.cell));
+        if self.keyboard_away && caret.is_some() && caret != self.keyboard_away_at {
+            // A tap put the caret in other words, or a command moved it: the keyboard comes back.
+            self.keyboard_away = false;
+        }
+        if self.pointer != ribbon::Pointer::Write {
+            self.keyboard_away = true;
+            self.keyboard_away_at = caret;
+            return;
+        }
+        let press = ctx.input(|i| if i.pointer.any_pressed() { i.pointer.press_origin() } else { None });
+        if let Some(at) = press {
+            let on_words = pageedit::caret_widget(ctx).and_then(|id| ctx.read_response(id)).is_some_and(|r| caret.is_some() && r.rect.contains(at));
+            if on_words {
+                self.keyboard_away = false;
+            } else {
+                self.keyboard_away = true;
+                self.keyboard_away_at = caret;
+            }
+        }
+    }
+
+    /// While the keyboard is put away, the caret's text box gives up the keyboard focus it
+    /// takes back each frame, and asks for no keyboard. Another text box (the search box, a
+    /// dialog's field) keeps its focus and its keyboard.
+    fn keep_keyboard_away(&self, ctx: &Context) {
+        if !self.keyboard_put_away() {
+            return;
+        }
+        let caret = pageedit::caret_widget(ctx);
+        let focused = ctx.memory(|m| m.focused());
+        if focused.is_some() && focused != caret {
+            return;
+        }
+        if let Some(id) = focused {
+            ctx.memory_mut(|m| m.surrender_focus(id));
+        }
+        ctx.output_mut(|o| o.ime = None);
     }
 
     /// The Quick Access Toolbar, drawn in whatever row it is given.
@@ -16636,7 +16714,9 @@ impl NoteCraftApp {
                 return;
             }
             let drawing_page = !self.show_source;
+            self.put_keyboard_away_on_taps(ui.ctx());
             self.editor_ui(ui);
+            self.keep_keyboard_away(ui.ctx());
             if drawing_page {
                 self.scroll_while_selecting(ui.ctx());
             }
@@ -17606,6 +17686,12 @@ impl NoteCraftApp {
                     let page = self.editor.as_ref().map(|e| e.dir.clone());
                     if let Some(page) = page {
                         self.dialog = Some(Dialog::DeleteFile { page, name });
+                    }
+                }
+                crate::codeview::FileAction::DeleteUnused(names) => {
+                    let page = self.editor.as_ref().filter(|e| e.writable).map(|e| e.dir.clone());
+                    if let Some(page) = page {
+                        self.dialog = Some(Dialog::DeleteUnusedFiles { page, names });
                     }
                 }
                 crate::codeview::FileAction::AddFile => {
@@ -19705,6 +19791,66 @@ impl NoteCraftApp {
                     keep = false;
                 }
             }
+            Dialog::DeleteUnusedFiles { page, names } => {
+                let mut go = false;
+                let mut cancel = false;
+                let backdrop = modal_backdrop(ctx, "delete-unused-files-modal-backdrop");
+                egui::Window::new(crate::tl_id!("ui.remove_unused_files"))
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, crate::tl_id!("ui.remove_unused_files"));
+                        ui.set_width((ctx.content_rect().width() - 40.0).clamp(80.0, 460.0));
+                        ui.label(crate::i18n::format_message_id(
+                            "ui.the_page_no_longer_uses_these_files_count",
+                            &[("count", &names.len().to_string())],
+                        ));
+                        ui.add_space(4.0);
+                        egui::ScrollArea::vertical().id_salt("unused-files").max_height(160.0).show(ui, |ui| {
+                            for name in names.iter() {
+                                ui.label(egui::RichText::new(format!("assets/{name}")).monospace());
+                            }
+                        });
+                        ui.add_space(6.0);
+                        ui.colored_label(self.tokens.warn, crate::tl_id!("ui.unused_files_are_removed_from_disk"));
+                        ui.add_space(12.0);
+                        ui.horizontal_wrapped(|ui| {
+                            let no = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
+                            let yes = modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.delete"));
+                            hold_modal_focus(&no, &[&no, &yes]);
+                            cancel = no.clicked();
+                            go = yes.clicked();
+                        });
+                    });
+                cancel |= ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
+                if cancel {
+                    keep = false;
+                }
+                if go && !cancel {
+                    let (page, names) = (page.clone(), names.clone());
+                    let mut removed = 0usize;
+                    for name in &names {
+                        if self.run("page.detach", &params(&[("path", &path_str(&page)), ("name", name)])).is_some() {
+                            removed += 1;
+                            // A picture's reading (OCR) goes with it: it belongs to that picture alone.
+                            let reading = format!("{name}.ocr.json");
+                            if page.join("assets").join(&reading).is_file() {
+                                let _ = notecraft_store::assets::remove(&page, &reading);
+                            }
+                        }
+                    }
+                    if let Some(ed) = self.editor.as_mut() {
+                        ed.attachments = notecraft_store::assets::list(&page);
+                    }
+                    self.say(crate::i18n::format_message_id("ui.unused_files_deleted_count", &[("count", &removed.to_string())]));
+                    keep = false;
+                }
+            }
             Dialog::Delete { targets, count } => keep = self.confirm_delete(ctx, targets, *count),
             Dialog::MeetingDetails(choice) => {
                 let t = self.tokens;
@@ -20633,6 +20779,13 @@ impl NoteCraftApp {
     /// machine. Tests use this so a table's spreadsheet buttons do not depend on the machine.
     pub fn with_gridcraft(mut self, exe: Option<std::path::PathBuf>) -> Self {
         self.gridcraft = exe;
+        self
+    }
+
+    /// Treats the keyboard as one drawn on the screen, as on Android, whatever this machine is.
+    /// Tests use this to check that a tap away from the words puts it away (issue #1058).
+    pub fn with_soft_keyboard(mut self, on: bool) -> Self {
+        self.soft_keyboard = on;
         self
     }
 
@@ -24818,7 +24971,9 @@ mod structural_undo_tests {
         assert_eq!(crate::date_formats::current(&ctx), h.state().date_formats);
         let get_draft = || ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft));
         assert_eq!(get_draft().expect("updated draft").date, "%Y");
-        ctx.data_mut(|data| data.insert_temp(draft, notecraft_model::time::StampFormats { date: "%d".into(), time: "%M".into() }));
+        ctx.data_mut(|data| {
+            data.insert_temp(draft, notecraft_model::time::StampFormats { date: "%d".into(), time: "%M".into(), ..Default::default() })
+        });
         h.state_mut().control_method(&ctx, "engine.execute", &command("%m")).expect("set formats again");
         assert_eq!(h.state().date_formats.date, "%m");
         assert_eq!(get_draft().expect("untouched draft").date, "%d");
@@ -24906,7 +25061,7 @@ mod structural_undo_tests {
         settle(&mut h);
         h.get_by_label("Date and time formats").click();
         settle(&mut h);
-        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into() };
+        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into(), ..Default::default() };
         let draft_id = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
         ctx.data_mut(|data| data.insert_temp(draft_id, draft.clone()));
         settle(&mut h);
@@ -24943,7 +25098,7 @@ mod structural_undo_tests {
     fn resetting_preferences_clears_the_live_custom_date_format_and_draft() {
         use egui_kittest::kittest::Queryable as _;
         let (_t, mut h) = page_with_table(false, "reset-custom-date-format");
-        let formats = notecraft_model::time::StampFormats { date: "%d/%m/%Y".into(), time: "%I.%M %p".into() };
+        let formats = notecraft_model::time::StampFormats { date: "%d/%m/%Y".into(), time: "%I.%M %p".into(), ..Default::default() };
         h.state().session.settings.set_date_time_formats(&formats).expect("save custom formats");
         h.state_mut().date_formats = formats.clone();
         h.state_mut().backstage = Some("Options");

@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Nog niet beschikbaar
 @id	ui.not_drawn_why	Niet getekend: {why}
 @id	ui.not_used_by_the_page	niet gebruikt door de pagina
+@id	ui.remove_unused_files	Ongebruikte bestanden verwijderen
+@id	ui.the_page_no_longer_uses_these_files_count	De pagina gebruikt deze bestanden niet meer ({count}). Uit de map verwijderen?
+@id	ui.unused_files_are_removed_from_disk	Ze worden van de schijf verwijderd: Ongedaan maken brengt ze niet terug, en een oudere versie van de pagina die ze toonde, toont ze niet meer.
+@id	ui.unused_files_deleted_count	Ongebruikte bestanden verwijderd: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Notities maken en ordenen in Rust. Je notities zijn gewone mappen en bestanden.
 @id	ui.notebook	Notitieblok
 @id	ui.notebook_closed_its_files_are_still_on_disk	Notitieblok gesloten. De bestanden staan nog op schijf.
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Datumnotatie
 @id	ui.time_format	Tijdnotatie
 @id	ui.date_time_format_hint	Laat een veld leeg om de standaard te gebruiken. Datumcodes: %Y %y %m %d %e %A %a %B %b. Tijdcodes: %H %I %M %p. Gebruik %% voor een procentteken.
+@id	ui.between_the_date_and_the_time	Tussen de datum en de tijd
+@id	ui.date_time_format_hint_bare	Zet - na % om de voorloopnul van een getal weg te laten: %-d %-m %-y %-H %-I %-M. Tussen de datum en de tijd komt wat u typt, ook één spatie; leeg is het een komma en een spatie.
 @id	ui.date_time_format_invalid	Ongeldige notatie
 @id	ui.date_time_format_save	Notaties opslaan
 @id	ui.date_time_formats	Datum- en tijdnotaties

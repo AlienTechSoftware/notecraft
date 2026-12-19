@@ -457,6 +457,10 @@
 @id	ui.not_built_yet	尚未构建
 @id	ui.not_drawn_why	未绘制：{why}
 @id	ui.not_used_by_the_page	未被页面使用
+@id	ui.remove_unused_files	删除未使用的文件
+@id	ui.the_page_no_longer_uses_these_files_count	此页面不再使用这些文件（{count} 个）。要从其文件夹中删除吗？
+@id	ui.unused_files_are_removed_from_disk	它们会从磁盘上删除：撤消无法恢复它们，显示过它们的旧版页面也不会再显示它们。
+@id	ui.unused_files_deleted_count	已删除未使用的文件：{count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	纯 Rust 打造的笔记与组织工具。您的笔记是普通的文件夹和文件。
 @id	ui.notebook	笔记本
 @id	ui.notebook_closed_its_files_are_still_on_disk	笔记本已关闭；其文件仍在磁盘上
@@ -895,6 +899,8 @@
 @id	ui.date_format	日期格式
 @id	ui.time_format	时间格式
 @id	ui.date_time_format_hint	留空可使用默认格式。日期代码：%Y %y %m %d %e %A %a %B %b。时间代码：%H %I %M %p。用 %% 输入百分号。
+@id	ui.between_the_date_and_the_time	日期与时间之间
+@id	ui.date_time_format_hint_bare	在 % 后加 - 可去掉数字前面的 0：%-d %-m %-y %-H %-I %-M。日期与时间之间放入你输入的内容，单个空格也可以；留空则为逗号加空格。
 @id	ui.date_time_format_invalid	格式无效
 @id	ui.date_time_format_save	保存格式
 @id	ui.date_time_formats	日期和时间格式

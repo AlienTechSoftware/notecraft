@@ -8582,6 +8582,52 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     assert!(state["status"]["text"].as_str().unwrap_or_default().contains("gone"), "{}", state["status"]);
 }
 
+/// Issue #1018: a picture deleted from the page leaves its file in the page's folder. The
+/// Source view offers to remove the pictures, videos and sounds the page no longer uses, with
+/// their readings, and asks first; files the page uses, and files of any other kind, stay.
+#[test]
+fn unused_pictures_can_be_removed_from_the_pages_folder_together() {
+    let (t, app, s) = sample_app("ui-remove-unused");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let page = page_of(&mut h, &s, "Pictures", "Words.\n");
+    let dir = PathBuf::from(&page);
+    for name in ["gone.png", "kept.png", "notes.txt"] {
+        let source = t.path().join(name);
+        std::fs::write(&source, LOGO_PNG).expect("a file to attach");
+        ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}}))
+            .expect("attach");
+    }
+    std::fs::write(dir.join("assets/gone.png.ocr.json"), r#"{"text":"old"}"#).expect("a reading");
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": &page, "body": "Words.\n\n![kept](assets/kept.png)\n"}}))
+        .expect("save");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+    settle(&mut h);
+    h.state_mut().set_show_source(true);
+    settle(&mut h);
+
+    h.get_by_label("Remove unused files").click();
+    settle(&mut h);
+    assert!(h.query_all_by_label_contains("no longer uses these files (1)").count() >= 1, "it asks, and counts one file, not the icon of notes.txt");
+    assert!(h.query_all_by_label("assets/gone.png").count() >= 1, "and names it");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(dir.join("assets/gone.png").is_file(), "Cancel keeps the file");
+
+    h.get_by_label("Remove unused files").click();
+    settle(&mut h);
+    h.get_by_label("Delete").click();
+    settle(&mut h);
+    let assets = dir.join("assets");
+    assert!(!assets.join("gone.png").exists(), "the unused picture is gone");
+    assert!(!assets.join("gone.png.ocr.json").exists(), "with its reading");
+    assert!(assets.join("kept.png").is_file(), "the picture the page shows stays");
+    assert!(assets.join("notes.txt").is_file(), "a file of another kind stays");
+    assert_eq!(h.query_all_by_label("Remove unused files").count(), 0, "nothing is left to offer");
+    let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert!(state["status"]["text"].as_str().unwrap_or_default().contains("Unused files deleted: 1"), "{}", state["status"]);
+}
+
 /// The folder decides what ink a page has: a drawing beside the page file is named by the
 /// page even when the line that named it was lost, and a line naming ink that has gone is
 /// dropped.
@@ -30003,6 +30049,60 @@ fn the_caret_blink_restarts_in_each_table_cell() {
     settle(&mut h);
     assert_eq!(cell(&mut h), json!([1, 1]), "Tab went to the next empty cell");
     assert!(blink(&mut h) > first, "the blink starts again in the new cell");
+}
+
+/// Issue #1058: on a device whose keyboard is on the screen, a tap away from the caret's words
+/// (the ribbon, or a drawing tool) puts the keyboard away, and tapping the words brings it back.
+/// On a desktop the caret keeps the keyboard whatever is clicked.
+#[test]
+fn a_tap_away_from_the_words_puts_the_on_screen_keyboard_away() {
+    for soft in [true, false] {
+        let (_t, app, s) = sample_app("ui-soft-keyboard");
+        notecraft_store::page::save_body(&s.md_page, "Some words to type in.\n").expect("page");
+        let mut h = harness(app.with_soft_keyboard(soft), LIGHT);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        let words = h.get_by_label("Some words to type in.").rect().center();
+        let tap_words = |h: &mut Harness<'_, NoteCraftApp>| {
+            ask(h, "ui.click", json!({"x": words.x, "y": words.y})).expect("tap the words");
+            settle(h);
+        };
+        let keyboard = |h: &mut Harness<'_, NoteCraftApp>| h.state().keyboard_caret_rect().is_some();
+        let typing = |h: &mut Harness<'_, NoteCraftApp>| h.ctx.memory(|m| m.focused()).is_some();
+        tap_words(&mut h);
+        assert!(keyboard(&mut h) && typing(&mut h), "the words have the caret and the keyboard (soft: {soft})");
+
+        h.get_by_label("Draw").click();
+        settle(&mut h);
+        if soft {
+            assert!(!keyboard(&mut h) && !typing(&mut h), "a tap on the ribbon puts the keyboard away");
+            assert!(look_at(&mut h).pointer("/page/caret").is_some_and(|c| !c.is_null()), "the caret keeps its place");
+        } else {
+            assert!(keyboard(&mut h), "on a desktop the caret keeps the keyboard");
+        }
+
+        tap_words(&mut h);
+        assert!(keyboard(&mut h) && typing(&mut h), "tapping the words brings it back (soft: {soft})");
+        if soft {
+            assert!(h.state_mut().system_back(), "Back puts the keyboard away");
+            settle(&mut h);
+            assert!(!keyboard(&mut h) && !typing(&mut h), "and nothing else");
+            assert!(h.state().current_page().is_some(), "the page stays open");
+            tap_words(&mut h);
+            assert!(keyboard(&mut h), "the words bring it back again");
+        }
+
+        h.get_by_label("Select").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h).pointer("/ink/pointer").and_then(Value::as_str), Some("select"));
+        if soft {
+            assert!(!keyboard(&mut h) && !typing(&mut h), "Draw > Select puts the keyboard away");
+            for _ in 0..5 {
+                h.step();
+            }
+            assert!(!typing(&mut h), "and it stays away");
+        }
+    }
 }
 
 /// A long page of three chapters, each its own note container, stacked down the page.

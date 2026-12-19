@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	अभी तक बनाया नहीं गया
 @id	ui.not_drawn_why	नहीं खींचा गया: {why}
 @id	ui.not_used_by_the_page	पृष्ठ द्वारा उपयोग नहीं किया गया
+@id	ui.remove_unused_files	अप्रयुक्त फ़ाइलें हटाएँ
+@id	ui.the_page_no_longer_uses_these_files_count	पेज अब इन फ़ाइलों का उपयोग नहीं करता ({count})। इन्हें उसके फ़ोल्डर से हटाएँ?
+@id	ui.unused_files_are_removed_from_disk	ये डिस्क से हटा दी जाती हैं: पूर्ववत करने से ये वापस नहीं आतीं, और पेज का पुराना संस्करण जो इन्हें दिखाता था, अब इन्हें नहीं दिखाएगा।
+@id	ui.unused_files_deleted_count	हटाई गई अप्रयुक्त फ़ाइलें: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	शुद्ध Rust में नोट लेना और संगठन। आपकी नोट्स सादे फ़ोल्डर और फ़ाइलें हैं।
 @id	ui.notebook	नोटबुक
 @id	ui.notebook_closed_its_files_are_still_on_disk	नोटबुक बंद; इसके फ़ाइल अभी भी डिस्क पर हैं
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	तारीख का प्रारूप
 @id	ui.time_format	समय का प्रारूप
 @id	ui.date_time_format_hint	डिफ़ॉल्ट इस्तेमाल करने के लिए फ़ील्ड खाली रखें। तारीख के कोड: %Y %y %m %d %e %A %a %B %b। समय के कोड: %H %I %M %p। प्रतिशत चिह्न के लिए %% इस्तेमाल करें।
+@id	ui.between_the_date_and_the_time	तारीख़ और समय के बीच
+@id	ui.date_time_format_hint_bare	किसी संख्या का आगे वाला शून्य हटाने के लिए % के बाद - लगाएँ: %-d %-m %-y %-H %-I %-M. तारीख़ और समय के बीच वही आता है जो आप टाइप करें, एक अकेला स्पेस भी; ख़ाली छोड़ने पर यह एक अल्पविराम और एक स्पेस होता है।
 @id	ui.date_time_format_invalid	अमान्य प्रारूप
 @id	ui.date_time_format_save	प्रारूप सहेजें
 @id	ui.date_time_formats	तारीख और समय के प्रारूप
