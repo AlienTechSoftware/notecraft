@@ -8597,7 +8597,7 @@ fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
     settle(&mut h);
     h.state_mut().set_show_source(true);
     settle(&mut h);
-    assert!(h.query_all_by_label("assets/unreferenced.png").count() >= 1, "the source panel still lists the file");
+    assert!(h.query_all_by_label_contains("assets/unreferenced.png (").count() >= 1, "the source panel still lists the file");
     assert_eq!(h.query_all_by_label("Remove unused files").count(), 0, "no permanent bulk action");
     assert_eq!(std::fs::read(PathBuf::from(&page).join("assets/unreferenced.png")).expect("attachment stays"), LOGO_PNG);
 }
