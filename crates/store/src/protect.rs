@@ -136,13 +136,13 @@ pub fn recover(root: &Path) -> Vec<PathBuf> {
 }
 
 /// A section's content: every file and folder in it but the ones a locked section keeps.
-fn content(section: &Path) -> Result<Vec<PathBuf>> {
+fn content(section: &Path) -> Result<Vec<fs::DirEntry>> {
     let entries = fs::read_dir(section).map_err(|e| StoreError::io("read", section, e))?;
     let mut out = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|e| StoreError::io("read", section, e))?;
         if !KEPT.iter().any(|kept| entry.file_name() == *kept) && !entry.file_name().to_string_lossy().starts_with(SEALED) {
-            out.push(entry.path());
+            out.push(entry);
         }
     }
     Ok(out)
@@ -151,7 +151,8 @@ fn content(section: &Path) -> Result<Vec<PathBuf>> {
 /// Deletes the section's plain content and its mark, leaving it locked. Only safe once the
 /// sealed file holds all of it.
 fn tidy(section: &Path) -> Result<()> {
-    for path in content(section)? {
+    for entry in content(section)? {
+        let path = entry.path();
         let gone = if path.is_dir() { crate::ops::remove_tree(&path) } else { fs::remove_file(&path) };
         gone.map_err(|e| StoreError::io("delete", &path, e))?;
     }
@@ -194,8 +195,8 @@ fn check_password(password: &str) -> Result<()> {
 
 /// Packs the section's content into one archive: for each folder and file, a kind byte (`d` or
 /// `f`), its path in the section (with `/`) as a length and UTF-8, and for a file its length and
-/// bytes. Links are not followed. Private ink staging is not committed content: if it
-/// is present, refuse before changing the sealed copy or removing anything.
+/// bytes. Refuse links, special entries, and unpublished ink staging before changing the sealed
+/// copy or removing anything: the archive cannot restore those entries.
 fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
     fn put(out: &mut Vec<u8>, kind: u8, name: &str, bytes: Option<&[u8]>) {
         out.push(kind);
@@ -205,6 +206,9 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
             out.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
             out.extend_from_slice(bytes);
         }
+    }
+    fn unsupported(path: &Path) -> StoreError {
+        StoreError::invalid(format!("the section cannot be sealed because {} is a link or special entry; its files were kept", path.display()))
     }
     fn walk(dir: &Path, prefix: &str, out: &mut Vec<u8>, in_assets: bool) -> Result<()> {
         let mut entries: Vec<fs::DirEntry> = fs::read_dir(dir)
@@ -232,19 +236,25 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
             } else if kind.is_file() {
                 let bytes = zeroize::Zeroizing::new(fs::read(entry.path()).map_err(|e| StoreError::io("read", &entry.path(), e))?);
                 put(out, b'f', &path, Some(&bytes));
+            } else {
+                return Err(unsupported(&entry.path()));
             }
         }
         Ok(())
     }
     let mut out = zeroize::Zeroizing::new(b"NCPACK1\0".to_vec());
-    for path in content(section)? {
+    for entry in content(section)? {
+        let path = entry.path();
+        let kind = entry.file_type().map_err(|e| StoreError::io("read", &path, e))?;
         let name = tree::folder_name(&path);
-        if path.is_dir() {
+        if kind.is_dir() {
             put(&mut out, b'd', &name, None);
             walk(&path, &name, &mut out, false)?;
-        } else if path.is_file() {
+        } else if kind.is_file() {
             let bytes = zeroize::Zeroizing::new(fs::read(&path).map_err(|e| StoreError::io("read", &path, e))?);
             put(&mut out, b'f', &name, Some(&bytes));
+        } else {
+            return Err(unsupported(&path));
         }
     }
     Ok(out)
@@ -342,10 +352,11 @@ pub fn protect(section: &Path, password: &str) -> Result<()> {
         return Err(StoreError::invalid("this section already has a password"));
     }
     let key = crypto::Key::new(password)?;
+    let archive = pack(section)?;
     // Marked unlocked first, so a stop part way leaves a section that asks to be locked rather
     // than one that says it is locked with its plain files still there.
     set_mark(section, "open")?;
-    write_sealed(section, &key, &pack(section)?)?;
+    write_sealed(section, &key, &archive)?;
     set_protected(section, true)?;
     set_mark(section, "sealed")?;
     tidy(section)
@@ -685,6 +696,52 @@ mod tests {
         let _ = unlock(&section, "furniture").expect("unlock after normal lock");
         assert_eq!(fs::read(asset).expect("ordinary attachment survives"), b"ordinary attachment");
         assert!(!pending.exists(), "unpublished ink was not restored");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_section_with_links_cannot_be_sealed() {
+        use std::os::unix::fs::symlink;
+
+        let t = TempDir::new("protect-links");
+        let (_, section, page) = notebook(&t, PageFormat::Html);
+        let outside = t.path().join("outside");
+        fs::create_dir(&outside).expect("outside folder");
+        let file = outside.join("plain.txt");
+        fs::write(&file, b"outside").expect("outside bytes");
+        let page_before = page::load_page(&page).expect("page").body;
+
+        let root_link = section.join("outside-file");
+        symlink(&file, &root_link).expect("root link");
+        let err = protect(&section, "furniture").expect_err("a linked file is not section content");
+        assert!(err.to_string().contains("link or special entry"));
+        assert_eq!(state(&section), None);
+        assert!(!section.join(SEALED).exists());
+        assert!(!section.join(OPEN_MARK).exists());
+        assert_eq!(fs::read_link(&root_link).expect("link retained"), file);
+        fs::remove_file(&root_link).expect("unlink fixture");
+
+        protect(&section, "furniture").expect("protect without links");
+        let key = unlock(&section, "furniture").expect("unlock");
+        let original = fs::read(section.join(SEALED)).expect("original sealed copy");
+        for (target, link) in [
+            (outside.clone(), section.join("outside-folder")),
+            (file.clone(), page.join("assets/outside-file")),
+            (outside.join("missing"), page.join("assets/dangling")),
+        ] {
+            symlink(&target, &link).expect("link fixture");
+            let err = lock(&section, &key).expect_err("do not follow or silently omit links");
+            assert!(err.to_string().contains("link or special entry"), "{err}");
+            assert_eq!(fs::read_link(&link).expect("link retained"), target);
+            assert_eq!(state(&section), Some(State::Unlocked));
+            assert_eq!(fs::read(section.join(SEALED)).expect("sealed copy retained"), original);
+            fs::remove_file(&link).expect("unlink fixture");
+        }
+
+        assert_eq!(fs::read(&file).expect("outside bytes retained"), b"outside");
+        lock(&section, &key).expect("lock when only regular content remains");
+        let _key = unlock(&section, "furniture").expect("unlock regular content");
+        assert_eq!(page::load_page(&page).expect("page survived").body, page_before);
     }
 
     #[test]
