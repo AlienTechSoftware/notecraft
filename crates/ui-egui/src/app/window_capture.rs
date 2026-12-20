@@ -394,46 +394,37 @@ impl NoteCraftApp {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-    pub(super) fn recovery_archive_unavailable(ed: &Editor) -> Option<&'static str> {
+    pub(super) fn recovery_archive_page(&mut self) -> Result<PathBuf, &'static str> {
+        let changed = crate::tl_id!("ui.the_page_changed_try_again");
+        let protected = crate::tl_id!("ui.this_section_is_password_protected");
+        let ed = self.editor.as_ref().ok_or(changed)?;
         // Missing ancestry is not evidence the old content was public: another view may
         // have locked and moved the section. Never export content opened under protection.
         if ed.opened_in_protected_section || notecraft_store::protect::section_of(&ed.dir).is_some() {
-            Some(crate::tl_id!("ui.this_section_is_password_protected"))
-        } else if ed.page_id.is_none() {
-            Some(crate::tl_id!("ui.the_page_changed_try_again"))
-        } else {
-            None
+            return Err(protected);
         }
+        let id = ed.page_id.clone().ok_or(changed)?;
+        // Resolve a moved page by its unique ID, as with a sibling copy, and then
+        // check the new location independently. This ZIP is not password-protected.
+        let location = self.live_page_location().ok_or(changed)?;
+        let real_location = std::fs::canonicalize(&location).map_err(|_| changed)?;
+        if notecraft_store::protect::section_of(&location).is_some() || notecraft_store::protect::section_of(&real_location).is_some() {
+            return Err(protected);
+        }
+        if !notecraft_store::tree::read_node(&real_location).is_some_and(|node| node.kind == NodeKind::Page && id == node.id) {
+            return Err(changed);
+        }
+        Ok(real_location)
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(super) fn export_ink_recovery(&mut self) {
-        let Some(ed) = self.editor.as_ref() else { return };
-        if let Some(reason) = Self::recovery_archive_unavailable(ed) {
+        // Check again on activation, since the source can move after the button is rendered.
+        if let Err(reason) = self.recovery_archive_page() {
             self.complain(reason);
             return;
         }
-        // Resolve a moved page by its unique ID, as with a sibling copy, and then
-        // check the new location independently. This ZIP is not password-protected.
-        let Some(location) = self.live_page_location() else {
-            self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
-            return;
-        };
-        let Ok(real_location) = std::fs::canonicalize(&location) else {
-            self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
-            return;
-        };
-        if notecraft_store::protect::section_of(&location).is_some() || notecraft_store::protect::section_of(&real_location).is_some() {
-            self.complain(crate::tl_id!("ui.this_section_is_password_protected"));
-            return;
-        }
         let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
-        if !notecraft_store::tree::read_node(&real_location)
-            .is_some_and(|node| node.kind == NodeKind::Page && ed.page_id.as_deref() == Some(node.id.as_str()))
-        {
-            self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
-            return;
-        }
         let folder = self.session.settings.path().with_file_name("ink-recovery");
         match pad.export_recovery(&folder, &ed.title_buf, &ed.body_to_save()) {
             Ok(path) => self.say(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &self.shown(&path))])),
@@ -467,8 +458,8 @@ impl NoteCraftApp {
             }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0) {
-                let unavailable = self.editor.as_ref().and_then(Self::recovery_archive_unavailable);
-                let can_export = self.editor.is_some() && unavailable.is_none();
+                let unavailable = self.recovery_archive_page().err();
+                let can_export = unavailable.is_none();
                 let help = unavailable.unwrap_or_else(|| crate::tl_id!("ui.window_export_ink_recovery"));
                 if ui
                     .add_enabled(can_export, egui::Button::new(crate::tl_id!("ui.save_a_copy")))
