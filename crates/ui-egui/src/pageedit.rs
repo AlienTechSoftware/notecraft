@@ -6412,6 +6412,12 @@ mod tests {
         caret.text = "hi!".into();
         caret.write(&mut code);
         assert_eq!(block_text(&code), "\u{200F}#idea hi!");
+        // Writing the same words again, as leaving the line does, keeps the start too.
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "\u{200F}#idea hi!");
+        let mut fresh = caret_on(&code);
+        fresh.write(&mut code);
+        assert_eq!(block_text(&code), "\u{200F}#idea hi!", "a caret that changed nothing changes nothing");
         // A tag-like word typed into an empty code line is kept once, as typed.
         let mut code = Block::Code { lang: String::new(), text: String::new(), emoji: Vec::new() };
         let mut caret = caret_on(&code);

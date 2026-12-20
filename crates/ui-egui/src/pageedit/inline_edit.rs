@@ -681,6 +681,13 @@ impl InlineEdit {
     /// canonical visible projection, so the formatting `format`/`paint` applied is kept
     /// exactly, and the tag marker goes back on the front for the caret's view.
     fn commit(&self, block: &mut Block) {
+        // Code, an equation or a picture's description in the caret's view gets back what
+        // the view left out when it was made; it has no spans to read that from again.
+        let source = if self.caret {
+            format!("{}{}", self.head.clone().unwrap_or_else(|| tag_head(&block_text(block))), self.text)
+        } else {
+            self.text.clone()
+        };
         let mut spans = self.spans.clone();
         if self.caret {
             // The tag marker goes back with any direction mark in front of it, as it was.
@@ -694,8 +701,8 @@ impl InlineEdit {
             Block::Heading { spans: value, .. } | Block::Paragraph(value, _) | Block::Quote(value, _) | Block::Item { spans: value, .. } => {
                 *value = spans
             }
-            Block::Code { text: value, .. } | Block::MathBlock(value, _) => *value = self.text.clone(),
-            Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = self.text.clone(),
+            Block::Code { text: value, .. } | Block::MathBlock(value, _) => *value = source,
+            Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = source,
             Block::Table { .. } | Block::Rule(_) => {}
         }
     }
@@ -793,14 +800,9 @@ impl InlineEdit {
                 // typed too. What the caret's view left out when it was made goes back on
                 // the front.
                 let head = self.head.clone().unwrap_or_else(|| tag_head(&block_text(block)));
-                let source = format!("{head}{text}");
                 let spans = if text.is_empty() { Vec::new() } else { vec![Span { text: text.to_owned(), ..Default::default() }] };
                 *self = Self { caret: true, head: Some(head), ..Self::from_spans(&spans) };
-                match block {
-                    Block::Code { text: value, .. } | Block::MathBlock(value, _) => *value = source,
-                    Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = source,
-                    Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. } | Block::Table { .. } | Block::Rule(_) => {}
-                }
+                self.commit(block);
                 return;
             }
             // The caret's view never holds the tag marker. Fold the edit into that view and
