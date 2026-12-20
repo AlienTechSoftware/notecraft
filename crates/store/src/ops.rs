@@ -672,6 +672,8 @@ fn copy_tree_entries(from: &Path, to: &Path, in_assets: bool, stages: StagePolic
             copy_tree_entries(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name), stages)?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
+        } else if matches!(stages, StagePolicy::Refuse) {
+            return Err(std::io::Error::other(format!("unsupported entry at {}; the original was kept", entry.path().display())));
         }
     }
     Ok(())
@@ -1131,6 +1133,29 @@ mod tests {
             assert_eq!(fs::read(output.join(relative).join("asset")).expect("attachment survives"), b"attachment data");
             assert_eq!(fs::read(output.join("assets/site-export/index.html")).expect("site index"), b"<p>ordinary site</p>");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn copy_based_move_never_discards_a_symbolic_link() {
+        let t = TempDir::new("relocate-with-link");
+        let from = t.path().join("from");
+        let to = t.path().join("to");
+        let nested = from.join("assets/subdirectory");
+        fs::create_dir_all(&nested).expect("source and assets");
+        fs::write(from.join("index.html"), b"<p>source</p>").expect("page file");
+        let link = nested.join("link");
+        let missing = Path::new("missing-target");
+        std::os::unix::fs::symlink(missing, &link).expect("dangling attachment link");
+        let error = relocate_by_copy(&from, &to).map_err(MoveError::into_error).expect_err("a move must not remove this link");
+        assert!(error.to_string().contains("unsupported entry"));
+        assert!(!to.exists(), "the partial destination was removed");
+        assert_eq!(fs::read_link(&link).expect("the source link remains"), missing);
+        assert_eq!(fs::read(from.join("index.html")).expect("the page remains"), b"<p>source</p>");
+        let copy = t.path().join("copy");
+        copy_tree(&from, &copy).expect("ordinary copies retain their no-link policy");
+        assert!(fs::symlink_metadata(copy.join("assets/subdirectory/link")).is_err());
+        assert_eq!(fs::read_link(link).expect("ordinary Copy did not change source"), missing);
     }
 
     /// Issue #517 (review): a move never writes into or takes away a folder it did not make.

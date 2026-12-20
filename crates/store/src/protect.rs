@@ -194,7 +194,8 @@ fn check_password(password: &str) -> Result<()> {
 
 /// Packs the section's content into one archive: for each folder and file, a kind byte (`d` or
 /// `f`), its path in the section (with `/`) as a length and UTF-8, and for a file its length and
-/// bytes. Links are not followed.
+/// bytes. Links are not followed. Private ink staging is not committed content: if it
+/// is present, refuse before changing the sealed copy or removing anything.
 fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
     fn put(out: &mut Vec<u8>, kind: u8, name: &str, bytes: Option<&[u8]>) {
         out.push(kind);
@@ -205,7 +206,7 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
             out.extend_from_slice(bytes);
         }
     }
-    fn walk(dir: &Path, prefix: &str, out: &mut Vec<u8>) -> Result<()> {
+    fn walk(dir: &Path, prefix: &str, out: &mut Vec<u8>, in_assets: bool) -> Result<()> {
         let mut entries: Vec<fs::DirEntry> = fs::read_dir(dir)
             .map_err(|e| StoreError::io("read", dir, e))?
             .collect::<std::io::Result<_>>()
@@ -213,14 +214,21 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         entries.sort_by_key(fs::DirEntry::file_name);
         for entry in entries {
             let name = entry.file_name();
+            let kind = entry.file_type().map_err(|e| StoreError::io("read", &entry.path(), e))?;
+            if crate::page::is_ink_staging_dir(dir, &name, kind.is_dir(), in_assets) {
+                return Err(StoreError::invalid(format!(
+                    "the section cannot be sealed while unpublished ink remains at {}; its files were kept",
+                    entry.path().display()
+                )));
+            }
+            let child_in_assets = in_assets || (kind.is_dir() && crate::page::is_page_assets(dir, &name));
             let Some(name) = name.to_str() else {
                 return Err(StoreError::invalid(format!("{} has a name that cannot be sealed", entry.path().display())));
             };
-            let kind = entry.file_type().map_err(|e| StoreError::io("read", &entry.path(), e))?;
             let path = if prefix.is_empty() { name.to_string() } else { format!("{prefix}/{name}") };
             if kind.is_dir() {
                 put(out, b'd', &path, None);
-                walk(&entry.path(), &path, out)?;
+                walk(&entry.path(), &path, out, child_in_assets)?;
             } else if kind.is_file() {
                 let bytes = zeroize::Zeroizing::new(fs::read(entry.path()).map_err(|e| StoreError::io("read", &entry.path(), e))?);
                 put(out, b'f', &path, Some(&bytes));
@@ -233,7 +241,7 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         let name = tree::folder_name(&path);
         if path.is_dir() {
             put(&mut out, b'd', &name, None);
-            walk(&path, &name, &mut out)?;
+            walk(&path, &name, &mut out, false)?;
         } else if path.is_file() {
             let bytes = zeroize::Zeroizing::new(fs::read(&path).map_err(|e| StoreError::io("read", &path, e))?);
             put(&mut out, b'f', &name, Some(&bytes));
@@ -646,6 +654,37 @@ mod tests {
             assert!(body.contains(SECRET) && body.contains("tapioca"), "{format:?}: {body}");
             assert_eq!(tree::load_tree(&section).map(|n| n.count()), Some(3), "the section, its page and the subpage");
         }
+    }
+
+    #[test]
+    fn locking_keeps_unpublished_ink_out_of_the_restorable_section() {
+        let t = TempDir::new("protect-private-stage");
+        let (_, section, page) = notebook(&t, PageFormat::Html);
+        protect(&section, "furniture").expect("protect");
+        let key = unlock(&section, "furniture").expect("unlock");
+        let original = fs::read(section.join(SEALED)).expect("original sealed copy");
+        let pending = page.join(".notecraft/ink-stage-pending");
+        fs::create_dir_all(&pending).expect("writer staging");
+        fs::write(pending.join("ink.svg"), b"unpublished").expect("staged drawing");
+        let site = page.join("assets/site");
+        let asset = site.join(".notecraft/ink-stage-pending/asset");
+        fs::create_dir_all(asset.parent().expect("attachment parent")).expect("ordinary attachment subtree");
+        fs::write(site.join("index.html"), b"<p>attachment</p>").expect("a page-like attachment");
+        fs::write(&asset, b"ordinary attachment").expect("attachment bytes");
+
+        let failure = lock(&section, &key).expect_err("private staging must not be packed");
+        assert!(failure.to_string().contains("unpublished ink"));
+        assert_eq!(state(&section), Some(State::Unlocked));
+        assert_eq!(fs::read(section.join(SEALED)).expect("sealed copy remains"), original);
+        assert_eq!(fs::read(pending.join("ink.svg")).expect("private source remains"), b"unpublished");
+        assert_eq!(fs::read(&asset).expect("ordinary asset stays"), b"ordinary attachment");
+
+        fs::remove_dir_all(&pending).expect("writer cleaned up staging");
+        lock(&section, &key).expect("lock when only committed content remains");
+        assert_eq!(state(&section), Some(State::Locked));
+        let _ = unlock(&section, "furniture").expect("unlock after normal lock");
+        assert_eq!(fs::read(asset).expect("ordinary attachment survives"), b"ordinary attachment");
+        assert!(!pending.exists(), "unpublished ink was not restored");
     }
 
     #[test]
