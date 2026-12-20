@@ -565,7 +565,7 @@ pub fn copy_node(path: &Path, dest: &Path) -> Result<PathBuf> {
 /// File > Save a Copy (issue #301): copies a page (with its subpages, files and ink), a section,
 /// a section group or a whole notebook into `folder`, anywhere on disk, as content of its own.
 /// The copy leaves out NoteCraft's own records kept beside the content (a page's saved
-/// versions, a notebook's recycle bin and templates: everything under `.notecraft`), and every
+/// versions, a notebook's recycle bin and templates under `.notecraft`), and every
 /// node in it gets an id of its own, so opening the copy beside the original confuses neither.
 /// The original is not touched. Returns where the copy is.
 pub fn save_copy(node: &Path, folder: &Path) -> Result<PathBuf> {
@@ -581,7 +581,7 @@ pub fn save_copy(node: &Path, folder: &Path) -> Result<PathBuf> {
         return Err(StoreError::invalid("a copy cannot go inside what is being copied"));
     }
     let target = unique_child(&folder, &tree::folder_name(&node));
-    if let Err(e) = copy_content(&node, &target) {
+    if let Err(e) = copy_content(&node, &target, false) {
         let _ = fs::remove_dir_all(&target);
         return Err(StoreError::io("copy", &target, e));
     }
@@ -592,14 +592,15 @@ pub fn save_copy(node: &Path, folder: &Path) -> Result<PathBuf> {
     Ok(target)
 }
 
-/// Removes every `.notecraft` folder under `dir`.
+/// Removes NoteCraft records under `dir` without entering page attachment trees.
 fn drop_records(dir: &Path) -> std::io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {
-            if entry.file_name() == ".notecraft" {
+            let name = entry.file_name();
+            if name == ".notecraft" {
                 fs::remove_dir_all(entry.path())?;
-            } else {
+            } else if !crate::page::is_page_assets(dir, &name) {
                 drop_records(&entry.path())?;
             }
         }
@@ -608,7 +609,7 @@ fn drop_records(dir: &Path) -> std::io::Result<()> {
 }
 
 /// Copies a folder without NoteCraft records or unpublished ink.
-fn copy_content(from: &Path, to: &Path) -> std::io::Result<()> {
+fn copy_content(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<()> {
     fs::create_dir(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
@@ -616,10 +617,10 @@ fn copy_content(from: &Path, to: &Path) -> std::io::Result<()> {
         let name = entry.file_name();
         let target = to.join(&name);
         if kind.is_dir() {
-            if name == ".notecraft" {
+            if !in_assets && name == ".notecraft" {
                 continue;
             }
-            copy_content(&entry.path(), &target)?;
+            copy_content(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name))?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
         }
@@ -640,16 +641,21 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 
 /// Both Copy and the cross-filesystem move fallback enter through this boundary.
 fn copy_tree_entries(from: &Path, to: &Path) -> std::io::Result<()> {
+    copy_tree_entries_inner(from, to, false)
+}
+
+fn copy_tree_entries_inner(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<()> {
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
         let target = to.join(&name);
         if kind.is_dir() {
-            if crate::page::is_ink_staging_dir(from, &name, true) {
+            if crate::page::is_ink_staging_dir(from, &name, true, in_assets) {
                 continue;
             }
-            copy_tree(&entry.path(), &target)?;
+            fs::create_dir(&target)?;
+            copy_tree_entries_inner(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name))?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
         }
@@ -1064,7 +1070,10 @@ mod tests {
     fn both_content_copies_exclude_only_staging_directories() {
         let t = TempDir::new("copy-with-ink-in-flight");
         let settings = Settings::at(t.path().join("settings.toml"));
-        let notebook = create_notebook(&t.path().join("books"), "Book", Some(PageFormat::Html), &settings).expect("notebook");
+        let site = t.path().join("site");
+        fs::create_dir(&site).expect("unrelated site");
+        fs::write(site.join("index.html"), b"<p>site</p>").expect("unrelated page");
+        let notebook = create_notebook(&site.join("assets/books"), "Book", Some(PageFormat::Html), &settings).expect("notebook");
         let section = create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
         let page = create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
         let prefix = crate::page::INK_STAGING_PREFIX;
@@ -1083,7 +1092,7 @@ mod tests {
         fs::write(nested.join("index.html"), b"<p>ordinary site</p>").expect("page-like attachment");
         fs::write(nested_content.join("asset"), b"attachment data").expect("keep nested attachment data");
 
-        let destination = t.path().join("destination");
+        let destination = site.join("assets/destination");
         fs::create_dir(&destination).expect("destination");
         let sibling = copy_node(&page, &section).expect("Copy");
         let standalone = save_copy(&page, &destination).expect("Save a Copy");
@@ -1098,9 +1107,10 @@ mod tests {
         copy_tree_entries(&page, &fallback).expect("copy portion of move");
         assert!(!fallback.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
         assert_eq!(fs::read(fallback.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
-        for output in [sibling, fallback] {
+        for output in [sibling, standalone, fallback] {
             let relative = nested_content.strip_prefix(&page).expect("attachment is inside the page");
             assert_eq!(fs::read(output.join(relative).join("asset")).expect("attachment survives"), b"attachment data");
+            assert_eq!(fs::read(output.join("assets/site-export/index.html")).expect("site index"), b"<p>ordinary site</p>");
         }
         assert_eq!(fs::read(pending.join("ink.svg")).expect("source untouched"), b"unpublished");
     }
