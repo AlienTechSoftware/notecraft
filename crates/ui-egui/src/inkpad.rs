@@ -2740,8 +2740,12 @@ fn write_ink_with(
     before_commit: Option<impl FnOnce() -> std::io::Result<()>>,
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))] first_ink_retry: Option<&FirstInkRetry>,
 ) -> std::io::Result<Written> {
-    if let Some(parent) = file.parent() {
-        std::fs::create_dir_all(parent)?;
+    // Ink belongs to a page the store already created. A pending save may still
+    // have the old path after the page was moved; never recreate the page folder
+    // or report an erase as saved there. The ink worker does not move pages.
+    let parent = file.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+    if !std::fs::metadata(parent)?.is_dir() {
+        return Err(std::io::Error::other("The ink destination is not in a page folder."));
     }
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
     let (text, first_ink_retry) = {
@@ -4098,6 +4102,29 @@ mod tests {
         assert!(pad.is_empty(), "a page nobody has drawn on starts clean");
         assert!(!pad.file.exists(), "and nothing was written to find that out");
         assert!(pad.file.ends_with(FILE), "the ink sits beside the page: {}", pad.file.display());
+    }
+
+    #[test]
+    fn pending_ink_does_not_recreate_a_moved_page_folder() {
+        for drawing in [false, true] {
+            let temp = TempDir::new("ink-moved-page");
+            let old = temp.path().join("old");
+            let new = temp.path().join("moved");
+            std::fs::create_dir(&old).expect("page folder");
+            let mut pad = Pad::of_page(&old);
+            if drawing {
+                assert!(pad.drawing.add(stroke(10.0)));
+            }
+            pad.dirty = true;
+            let pending = pad.prepare_save();
+
+            std::fs::rename(&old, &new).expect("move before the ink worker starts");
+            let result = pad.apply_save(pending.run(), true);
+            assert_eq!(result.expect_err("the save must not be reported as written").kind(), std::io::ErrorKind::NotFound);
+            assert!(pad.dirty, "the live edits can be retried or kept as a copy");
+            assert!(!old.exists(), "ink must not materialize the old folder");
+            assert!(new.is_dir() && !new.join(FILE).exists(), "do not write into a different location by guessing");
+        }
     }
 
     /// Issue #157: an ink file that holds lines with no readings, or that cannot be read at all,
