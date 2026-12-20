@@ -2830,8 +2830,13 @@ fn replace_ink<T>(
     let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&pending)?;
     write(&mut staged)?;
     staged.sync_all()?;
-    let stamp = check_linux_ink_destination(file, &staged)?.map(|(_, metadata)| metadata);
-    if stamp.is_none() {
+    let original = open_linux_ink_destination(file)?;
+    let stamp = original.as_ref().map(|(_, metadata)| *metadata);
+    if let Some((original, _)) = original {
+        // The page and its staging directory can have different inherited groups.
+        // Match the published file before the related save, or refuse without changing it.
+        set_staged_ink_group(&original, &staged)?;
+    } else {
         // Although the payload stays in a private directory until publication, a first
         // drawing should have the same access settings as a new regular file on this page.
         set_new_ink_access(folder, &staged)?;
@@ -2840,11 +2845,17 @@ fn replace_ink<T>(
     // The callback can save the page body. Check the same inode and access metadata again
     // after it finishes. The staging directory keeps the intermediate ACL private.
     let out = before_replace()?;
-    let before = check_linux_ink_destination(file, &staged)?;
+    let before = open_linux_ink_destination(file)?;
     if before.as_ref().map(|(_, metadata)| *metadata) != stamp {
         return Err(std::io::Error::other("The ink destination changed during the save."));
     }
     if let Some((original, observed)) = before {
+        use std::os::unix::fs::MetadataExt as _;
+        let expected = original.metadata()?;
+        let candidate = staged.metadata()?;
+        if (expected.uid(), expected.gid()) != (candidate.uid(), candidate.gid()) {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The replacement would change the ink file's owner or group."));
+        }
         copy_ink_access_acl(&original, &staged)?;
         staged.set_permissions(original.metadata()?.permissions())?;
         staged.sync_all()?;
@@ -2887,18 +2898,30 @@ fn set_new_ink_access(folder: &Path, staged: &std::fs::File) -> std::io::Result<
 
 #[cfg(target_os = "linux")]
 fn copy_new_ink_access(probe: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    set_staged_ink_group(probe, staged)?;
+    copy_ink_access_acl(probe, staged)?;
+    staged.set_permissions(probe.metadata()?.permissions())
+}
+
+#[cfg(target_os = "linux")]
+fn set_staged_ink_group(original: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
     use rustix::fs::{Gid, fchown};
     use std::os::unix::fs::MetadataExt as _;
-    let expected = probe.metadata()?;
+    let expected = original.metadata()?;
     let current = staged.metadata()?;
-    if current.uid() != expected.uid() {
-        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The new ink file would have the wrong owner."));
+    if let Some(group) = ink_group_to_match((expected.uid(), expected.gid()), (current.uid(), current.gid()))? {
+        // Change only the group on the private file, not the owner or the published drawing.
+        fchown(staged, None, Some(Gid::from_raw(group)))?;
     }
-    if current.gid() != expected.gid() {
-        fchown(staged, None, Some(Gid::from_raw(expected.gid())))?;
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn ink_group_to_match(original: (u32, u32), staged: (u32, u32)) -> std::io::Result<Option<u32>> {
+    if original.0 != staged.0 {
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The staged ink file would have the wrong owner."));
     }
-    copy_ink_access_acl(probe, staged)?;
-    staged.set_permissions(expected.permissions())
+    Ok((original.1 != staged.1).then_some(original.1))
 }
 
 #[cfg(target_os = "linux")]
@@ -2923,8 +2946,7 @@ fn ink_file_stamp(meta: &std::fs::Metadata) -> InkFileStamp {
 }
 
 #[cfg(target_os = "linux")]
-fn check_linux_ink_destination(file: &Path, staged: &std::fs::File) -> std::io::Result<Option<(std::fs::File, InkFileStamp)>> {
-    use std::os::unix::fs::MetadataExt as _;
+fn open_linux_ink_destination(file: &Path) -> std::io::Result<Option<(std::fs::File, InkFileStamp)>> {
     let listed = match std::fs::symlink_metadata(file) {
         Ok(meta) if meta.is_file() => meta,
         Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
@@ -2936,10 +2958,6 @@ fn check_linux_ink_destination(file: &Path, staged: &std::fs::File) -> std::io::
     let opened = original.metadata()?;
     if ink_file_stamp(&listed) != ink_file_stamp(&opened) {
         return Err(std::io::Error::other("The ink destination changed during the save."));
-    }
-    let candidate = staged.metadata()?;
-    if (opened.uid(), opened.gid()) != (candidate.uid(), candidate.gid()) {
-        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The replacement would change the ink file's owner or group."));
     }
     Ok(Some((original, ink_file_stamp(&opened))))
 }
@@ -3472,6 +3490,56 @@ mod tests {
                 .starts_with(".ink-access-")),
             "no probe stays behind"
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ink_group_selection_keeps_the_owner_and_matches_the_original_group() {
+        assert_eq!(ink_group_to_match((50, 20), (50, 10)).expect("same owner"), Some(20));
+        assert_eq!(ink_group_to_match((50, 10), (50, 10)).expect("same owner and group"), None);
+        assert_eq!(ink_group_to_match((50, 20), (60, 10)).expect_err("different owner").kind(), std::io::ErrorKind::PermissionDenied);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn subsequent_ink_saves_keep_the_group_inherited_on_first_publication() {
+        use rustix::fs::fchown;
+        use rustix::process::{getegid, getgroups};
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+
+        let primary = getegid();
+        let Some(other) = getgroups().expect("supplementary groups").into_iter().find(|group| *group != primary) else {
+            // A single-group test account cannot set up the differing setgid directories.
+            return;
+        };
+        let t = tempfile::tempdir().expect("page directory");
+        let folder = t.path();
+        let metadata = folder.join(notecraft_store::page::INK_STAGING_HOME);
+        std::fs::create_dir(&metadata).expect("existing staging root");
+        let page_dir = std::fs::File::open(folder).expect("open page folder");
+        let stage_dir = std::fs::File::open(&metadata).expect("open staging root");
+        fchown(&stage_dir, None, Some(primary)).expect("staging root group");
+        fchown(&page_dir, None, Some(other)).expect("new page group");
+        stage_dir.set_permissions(std::fs::Permissions::from_mode(0o2700)).expect("staging root setgid");
+        page_dir.set_permissions(std::fs::Permissions::from_mode(0o2700)).expect("page folder setgid");
+        let file = folder.join(FILE);
+        let save = |bytes: &[u8]| {
+            replace_ink(
+                &file,
+                |staged| {
+                    assert_eq!(staged.metadata()?.gid(), primary.as_raw());
+                    std::io::Write::write_all(staged, bytes)
+                },
+                || Ok(()),
+            )
+        };
+        save(b"first drawing").expect("first ink publication");
+        let first = std::fs::metadata(&file).expect("published drawing");
+        assert_eq!(first.gid(), other.as_raw());
+        save(b"second drawing").expect("replace ink with the published group");
+        let second = std::fs::metadata(&file).expect("replacement drawing");
+        assert_eq!((second.uid(), second.gid(), second.mode()), (first.uid(), first.gid(), first.mode()));
+        assert_eq!(std::fs::read(file).expect("replacement contents"), b"second drawing");
     }
 
     #[cfg(target_os = "linux")]
