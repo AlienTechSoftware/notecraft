@@ -237,12 +237,7 @@ pub fn move_node(path: &Path, dest: &Path) -> Result<PathBuf> {
     }
     let order = next_order(&dest);
     let target = unique_child(&dest, &tree::folder_name(&path));
-    if fs::rename(&path, &target).is_err() {
-        // Another drive, for a notebook opened from elsewhere: copied over, then the old one
-        // taken away once the copy is whole.
-        copy_tree(&path, &target).map_err(|e| StoreError::io("copy", &target, e))?;
-        remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
-    }
+    move_whole(&path, &target)?;
     set_node_order(&target, order)?;
     if let Some(from) = from {
         compact_orders(&from)?;
@@ -298,12 +293,7 @@ pub fn place_node(path: &Path, dest: &Path, before: Option<&Path>) -> Result<Pat
         path
     } else {
         let target = unique_child(&dest, &tree::folder_name(&path));
-        if fs::rename(&path, &target).is_err() {
-            // Another drive, for a notebook opened from elsewhere: copied, then the old one taken
-            // away once the copy is whole.
-            copy_tree(&path, &target).map_err(|e| StoreError::io("copy", &target, e))?;
-            remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
-        }
+        move_whole(&path, &target)?;
         target
     };
     set_node_order(&target, order)?;
@@ -470,19 +460,37 @@ impl MoveError {
 /// cannot be taken away whole, `Ok(false)` says some of it is left behind, the page itself
 /// being whole in its new place.
 fn relocate(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
-    let taken = || MoveError::Taken(StoreError::io("move", to, std::io::Error::from(std::io::ErrorKind::AlreadyExists)));
     if to.exists() {
-        return Err(taken());
+        return Err(move_name_taken(to));
     }
     if fs::rename(from, to).is_ok() {
         return Ok(true);
     }
+    relocate_by_copy(from, to)
+}
+
+fn move_whole(from: &Path, to: &Path) -> Result<()> {
+    if !relocate(from, to).map_err(MoveError::into_error)? {
+        return Err(StoreError::invalid(format!(
+            "the folder was copied to {}, but the old folder at {} could not be removed",
+            to.display(),
+            from.display()
+        )));
+    }
+    Ok(())
+}
+
+fn move_name_taken(to: &Path) -> MoveError {
+    MoveError::Taken(StoreError::io("move", to, std::io::Error::from(std::io::ErrorKind::AlreadyExists)))
+}
+
+fn relocate_by_copy(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
     match fs::create_dir(to) {
         Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(taken()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(move_name_taken(to)),
         Err(e) => return Err(MoveError::Failed(StoreError::io("create", to, e))),
     }
-    let copied = copy_tree_entries(from, to);
+    let copied = copy_tree_entries(from, to, false, StagePolicy::Refuse);
     if let Err(e) = copied {
         if let Err(left) = remove_tree(to) {
             return Err(MoveError::Failed(StoreError::invalid(format!(
@@ -636,15 +644,16 @@ fn next_order(parent: &Path) -> u32 {
 /// Copies a folder and its content and history, but not an in-flight ink write.
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir(to)?;
-    copy_tree_entries(from, to)
+    copy_tree_entries(from, to, false, StagePolicy::Skip)
 }
 
-/// Both Copy and the cross-filesystem move fallback enter through this boundary.
-fn copy_tree_entries(from: &Path, to: &Path) -> std::io::Result<()> {
-    copy_tree_entries_inner(from, to, false)
+#[derive(Clone, Copy)]
+enum StagePolicy {
+    Skip,
+    Refuse,
 }
 
-fn copy_tree_entries_inner(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<()> {
+fn copy_tree_entries(from: &Path, to: &Path, in_assets: bool, stages: StagePolicy) -> std::io::Result<()> {
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
@@ -652,10 +661,15 @@ fn copy_tree_entries_inner(from: &Path, to: &Path, in_assets: bool) -> std::io::
         let target = to.join(&name);
         if kind.is_dir() {
             if crate::page::is_ink_staging_dir(from, &name, true, in_assets) {
-                continue;
+                match stages {
+                    StagePolicy::Skip => continue,
+                    StagePolicy::Refuse => {
+                        return Err(std::io::Error::other(format!("unpublished ink at {}; the original was kept", entry.path().display())));
+                    }
+                }
             }
             fs::create_dir(&target)?;
-            copy_tree_entries_inner(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name))?;
+            copy_tree_entries(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name), stages)?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
         }
@@ -1103,16 +1117,20 @@ mod tests {
             assert_eq!(fs::read(output.join("assets").join(&attachment)).expect("attachment"), b"attachment");
         }
         let fallback = destination.join("move-fallback");
-        fs::create_dir(&fallback).expect("reserved destination");
-        copy_tree_entries(&page, &fallback).expect("copy portion of move");
-        assert!(!fallback.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
+        let error = relocate_by_copy(&page, &fallback).map_err(MoveError::into_error).expect_err("would drop unpublished ink");
+        assert!(error.to_string().contains("unpublished ink"));
+        assert!(!fallback.exists(), "the partial destination was removed");
+        assert_eq!(fs::read(pending.join("ink.svg")).expect("source untouched"), b"unpublished");
+        fs::remove_dir_all(&pending).expect("writer cleaned up staging");
+        assert!(relocate_by_copy(&page, &fallback).map_err(MoveError::into_error).expect("move after staging finishes"));
+        assert!(!page.exists(), "the completed move removed its source");
         assert_eq!(fs::read(fallback.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
+        assert_eq!(fs::read(fallback.join("ink.svg")).expect("committed drawing"), b"committed ink");
         for output in [sibling, standalone, fallback] {
             let relative = nested_content.strip_prefix(&page).expect("attachment is inside the page");
             assert_eq!(fs::read(output.join(relative).join("asset")).expect("attachment survives"), b"attachment data");
             assert_eq!(fs::read(output.join("assets/site-export/index.html")).expect("site index"), b"<p>ordinary site</p>");
         }
-        assert_eq!(fs::read(pending.join("ink.svg")).expect("source untouched"), b"unpublished");
     }
 
     /// Issue #517 (review): a move never writes into or takes away a folder it did not make.

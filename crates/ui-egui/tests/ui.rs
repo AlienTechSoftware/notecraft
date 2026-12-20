@@ -4705,9 +4705,9 @@ fn a_swatch_overrides_the_system_mode() {
     let system = h.state().theme().mode;
     let (other, label) = if system == Mode::Dark { (Mode::Light, "Theme Light Default") } else { (Mode::Dark, "Theme Dark Default") };
     h.get_by_label(&format!("Theme: {}", Theme { mode: system, accent: Accent::Default }.label())).click();
-    h.run();
+    wait_until_quiet(&mut h);
     h.get_by_label(label).click();
-    h.run();
+    wait_until_quiet(&mut h);
     assert_eq!(h.state().theme(), Theme { mode: other, accent: Accent::Default });
     assert_eq!(h.state().mode_pref(), if other == Mode::Dark { ModePref::Dark } else { ModePref::Light }, "the swatch stops following the system");
     // And the window really is painted in that mode.
