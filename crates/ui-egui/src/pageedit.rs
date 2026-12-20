@@ -6514,6 +6514,15 @@ mod tests {
             assert_eq!(block_text(&code), typed);
             assert_eq!(caret.text, typed);
         }
+        // The same at the start of a code line that already has words, and a write that
+        // changes nothing adds nothing.
+        let mut words_first = Block::Code { lang: String::new(), text: "abc".into(), emoji: Vec::new() };
+        let mut typing = caret_on(&words_first);
+        for typed in ["#idea abc", "#idea abcd", "#idea abcd"] {
+            typing.text = typed.to_string();
+            typing.write(&mut words_first);
+            assert_eq!(block_text(&words_first), typed);
+        }
         // The next visit reads a real tag off the line and leaves it there.
         let mut caret = caret_on(&code);
         assert_eq!(caret.text, "x");
