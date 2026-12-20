@@ -12143,7 +12143,14 @@ impl NoteCraftApp {
                         }
                         // Text history may predate the drawing's first save. Reconcile
                         // generated ink references without adding a separate undo step.
-                        let (_, (ink_columns, ink_justified)) = Self::name_ink(ed);
+                        let (renamed, (ink_columns, ink_justified)) = Self::name_ink(ed);
+                        if renamed && let Some(restored) = ed.history.here_mut() {
+                            restored.body.clone_from(&ed.body);
+                            restored.blocks.clone_from(&ed.blocks);
+                            restored.boxes.clone_from(&ed.boxes);
+                            restored.columns = Some(ed.columns.clone());
+                            restored.justified = Some(ed.justified.clone());
+                        }
                         cols_moved |= ink_columns;
                         layout_moved |= ink_justified;
                     }
@@ -24789,6 +24796,12 @@ mod literal_formatting_tests {
                 app.step_back(true);
                 app.save_now();
                 assert_body("Original words");
+                let ed = app.editor.as_mut().expect("open page");
+                assert!(ed.history.can_redo());
+                let steps = ed.history.len();
+                NoteCraftApp::remember_edit(ed);
+                assert_eq!(ed.history.len(), steps, "bookkeeping alone is not an edit");
+                assert!(ed.history.can_redo(), "bookkeeping does not discard redo");
                 app.step_back(false);
                 app.save_now();
                 assert_body("Edited words");

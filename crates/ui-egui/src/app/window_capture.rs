@@ -291,12 +291,22 @@ impl NoteCraftApp {
         let Some(ed) = &mut self.editor else {
             return Err("no page is open".into());
         };
-        let body = ed.body_to_save();
-        notecraft_store::page::save_body(&copy, &body).map_err(|e| e.to_string())?;
-        self.session.run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())])).map_err(|e| e.to_string())?;
         if let Some(ink) = ink {
             ink.save_to(&copy).map_err(|e| e.to_string())?;
         }
+        // The first drawing is deliberately unnamed in the live body until it reaches disk.
+        // Reconcile against the sibling's files before saving its body, but do not change
+        // the conflicted editor: any failed copy must leave the live edits intact.
+        let ink_files = std::mem::replace(&mut ed.ink_files, notecraft_store::page::ink_files(&copy));
+        let original = (ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.columns.clone(), ed.justified.clone());
+        let (_, (cols, justified)) = Self::name_ink(ed);
+        let body = ed.body_to_save();
+        let cols = cols.then(|| ed.columns.clone());
+        let justified = justified.then(|| ed.justified.clone());
+        (ed.body, ed.blocks, ed.boxes, ed.columns, ed.justified) = original;
+        ed.ink_files = ink_files;
+        notecraft_store::page::save_body_with_layout(&copy, &body, None, None, cols.as_ref(), justified.as_ref()).map_err(|e| e.to_string())?;
+        self.session.run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())])).map_err(|e| e.to_string())?;
         // The edits are in the copy now. Left marked unsaved here, they kept the copy from opening
         // (a page with unsaved edits is not left), and a later save of the ink would have written
         // it into the old page's folder again (issue #497).

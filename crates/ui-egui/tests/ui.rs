@@ -20370,9 +20370,18 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
         assert_eq!(h.state().current_page(), Some(copy.as_path()), "the copy is the page shown (ink {ink}, title {title})");
         assert!(!h.state().has_page_conflict());
         assert!(!h.state().is_dirty());
-        assert!(notecraft_store::page::load_page(&copy).expect("copy").body.contains("second view words"));
+        let saved_copy = notecraft_store::page::load_page(&copy).expect("copy");
+        assert!(saved_copy.body.contains("second view words"));
         if ink {
             assert!(copy.join("ink.svg").exists(), "the ink went with the copy");
+            assert_eq!(
+                notecraft_formats::references::in_text(saved_copy.format, &saved_copy.body)
+                    .iter()
+                    .filter(|reference| reference.target == "ink.svg")
+                    .count(),
+                1,
+                "the saved copy names its drawing exactly once"
+            );
         }
         if title {
             assert_eq!(notecraft_store::tree::read_node(&copy).expect("copy").title, "Title edited in the second view");
