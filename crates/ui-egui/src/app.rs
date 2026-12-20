@@ -13622,11 +13622,8 @@ impl NoteCraftApp {
             return;
         }
         ed.rebuild_body();
-        if let Some(b) = ed.blocks.get(at) {
-            let text = pageedit::caret_text(b);
-            if let Some(c) = ed.caret.as_mut() {
-                c.text = text;
-            }
+        if let (Some(b), Some(c)) = (ed.blocks.get(at), ed.caret.as_mut()) {
+            c.reload(b);
         }
         Self::mark_dirty_from_blocks(ed);
         self.say(match dir {
@@ -13916,19 +13913,16 @@ impl NoteCraftApp {
         }
         ed.rebuild_body();
         let caret_block = at + usize::from(code && first_line > 0);
-        if let Some(b) = ed.blocks.get(caret_block) {
-            let text = pageedit::caret_text(b);
-            if let Some(c) = ed.caret.as_mut() {
-                // A caret that lands on another line leaves the view of its old line behind
-                // (review of #1068): that view's words and head belong to the old line.
-                if c.block != caret_block {
-                    c.inline = None;
-                }
-                c.block = caret_block;
-                c.text = text;
-                c.selection = (0, 0);
-                c.place = Some(0);
+        if let (Some(b), Some(c)) = (ed.blocks.get(caret_block), ed.caret.as_mut()) {
+            // A caret that lands on another line leaves the view of its old line behind
+            // (review of #1068): that view's words and head belong to the old line.
+            if c.block != caret_block {
+                c.inline = None;
             }
+            c.block = caret_block;
+            c.reload(b);
+            c.selection = (0, 0);
+            c.place = Some(0);
         }
         if code {
             ed.restore_format_selection = Some((caret_block, 0, 0));
@@ -13953,11 +13947,8 @@ impl NoteCraftApp {
             return;
         }
         ed.rebuild_body();
-        if let Some(b) = ed.blocks.get(at) {
-            let text = pageedit::caret_text(b);
-            if let Some(c) = ed.caret.as_mut() {
-                c.text = text;
-            }
+        if let (Some(b), Some(c)) = (ed.blocks.get(at), ed.caret.as_mut()) {
+            c.reload(b);
         }
         Self::mark_dirty_from_blocks(ed);
         self.say(crate::i18n::format_message_id("ui.tag_tag", &[("tag", crate::tl!(tag.label()))]));

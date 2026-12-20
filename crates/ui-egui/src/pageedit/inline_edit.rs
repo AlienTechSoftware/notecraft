@@ -245,6 +245,23 @@ impl InlineEdit {
         result
     }
 
+    /// The caret's text was read again from its line (the ribbon rewrote the line): what the
+    /// view leaves off is the line's own head again, not the one this view last wrote.
+    pub(super) fn forget_head(&mut self) {
+        self.head = None;
+    }
+
+    /// What this view knows of the line it leaves its head off (see `head`), to keep past a
+    /// write on a copy of that line.
+    pub(super) fn head_record(&self) -> Option<(String, String)> {
+        self.head.clone()
+    }
+
+    /// Puts back a record taken with `head_record` before a write on a copy of the line.
+    pub(super) fn keep_head_record(&mut self, record: Option<(String, String)>) {
+        self.head = record;
+    }
+
     /// Use the previous line's style when typing into a fresh, empty line. Links and
     /// inline objects end on their own line, rather than being extended by typing.
     pub(super) fn take_typing_style(&mut self, previous: &Span) {

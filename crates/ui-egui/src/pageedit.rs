@@ -128,6 +128,28 @@ impl Caret {
         self.selection = (self.selection.0.min(len), self.selection.1.min(len));
     }
 
+    /// Reads the caret's text again from its line, after a change from the ribbon rewrote it.
+    /// The view's head goes with its old text: what it leaves off is the line's own head now,
+    /// a tag typed by hand included (review of #1068).
+    pub fn reload(&mut self, block: &Block) {
+        self.text = caret_text(block);
+        if let Some(inline) = self.inline.as_mut() {
+            inline.forget_head();
+        }
+    }
+
+    /// Brings the view up to what was typed by writing it on a copy of its line. The view's
+    /// record of its real line is kept, since the copy is thrown away and the real line has
+    /// not changed (review of #1068).
+    fn write_on_copy(&mut self, block: &Block) {
+        let record = self.ensure_inline(block).head_record();
+        let mut scratch = block.clone();
+        self.write(&mut scratch);
+        if let Some(inline) = self.inline.as_mut() {
+            inline.keep_head_record(record);
+        }
+    }
+
     pub fn parse(&self, block: &Block, text: &str) -> Vec<Span> {
         self.inline.clone().unwrap_or_else(|| InlineEdit::new(block, true)).parse(text)
     }
@@ -2699,8 +2721,7 @@ pub fn autolink_typed(caret: &mut Caret, block: &Block) -> bool {
     }
     // Bring the spans up to what was typed, on a copy, so the link is made on the spans (as
     // the Link dialog makes it) and not by writing markup into the text.
-    let mut scratch = block.clone();
-    caret.write(&mut scratch);
+    caret.write_on_copy(block);
     let at = caret.selection.0;
     let Some((start, end, markup)) = autolink_typed_address(&caret.text, at) else {
         return false;
@@ -6529,6 +6550,49 @@ mod tests {
         caret.text = "xy".into();
         caret.write(&mut code);
         assert_eq!(block_text(&code), "#idea xy");
+    }
+
+    /// A tag typed by hand at the start of a line is written once as typing goes on through
+    /// the app, whose link check writes each key on a copy of the line first (review of
+    /// #1068): the copy says nothing about what the view left off the real line.
+    #[test]
+    fn a_tag_typed_by_hand_stays_single_past_the_link_check() {
+        let mut line = blocks("hello").remove(0);
+        let mut caret =
+            Caret { block: 0, text: caret_text(&line), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+        for typed in ["#idea hello", "#idea hello!", "#idea hello!!"] {
+            caret.text = typed.to_string();
+            let end = typed.chars().count();
+            caret.selection = (end, end);
+            assert!(!autolink_typed(&mut caret, &line), "{typed}: no address here");
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), typed);
+            assert_eq!(caret.text, typed);
+        }
+    }
+
+    /// The ribbon reads the caret's text again from a line it changed. A tag typed there by
+    /// hand is the line's own from then on, and stays on as typing goes on (review of #1068).
+    #[test]
+    fn a_typed_tag_stays_when_the_caret_reads_its_line_again() {
+        for kind in ["code", "h1", "quote"] {
+            let mut page = blocks("hello");
+            let mut caret =
+                Caret { block: 0, text: caret_text(&page[0]), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            caret.text = "#idea hello".into();
+            caret.write(&mut page[0]);
+            assert_eq!(block_text(&page[0]), "#idea hello", "{kind}");
+            assert!(set_kind(&mut page, 0, kind), "{kind}");
+            caret.reload(&page[0]);
+            assert_eq!(caret.text, caret_text(&page[0]), "{kind}");
+            assert_eq!(caret.text, "hello", "{kind}: the marker is the line's tag now");
+            caret.text = "!hello".into();
+            caret.write(&mut page[0]);
+            assert_eq!(block_text(&page[0]), "#idea !hello", "{kind}");
+            caret.text = "!hello!".into();
+            caret.write(&mut page[0]);
+            assert_eq!(block_text(&page[0]), "#idea !hello!", "{kind}");
+        }
     }
 
     /// A line changed under the caret (a tag put on from the ribbon) gets its new start

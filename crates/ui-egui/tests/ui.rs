@@ -3320,6 +3320,46 @@ fn typing_on_a_tagged_line_keeps_one_marker_in_both_formats() {
     }
 }
 
+/// A tag typed by hand stays on its line when the ribbon then changes the line's kind or
+/// direction and typing goes on (review of #1068): the caret's view is read again from
+/// the line, and the marker it leaves out is the line's own.
+#[test]
+fn a_typed_tag_survives_a_change_of_kind_or_direction() {
+    for change in ["none", "code", "h1", "rtl"] {
+        let (_t, app, s) = sample_app("ui-typed-tag-change");
+        notecraft_store::page::save_body(&s.md_page, "hello\n").expect("page");
+        let mut h = harness(app, LIGHT);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        h.key_press(egui::Key::Home);
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "#idea "})).expect("type the marker");
+        settle(&mut h);
+        let typed = h.state().body().expect("body").to_string();
+        assert!(typed.contains("#idea hello"), "{change}: the marker is typed:\n{typed}");
+        if change == "none" {
+            // Typing simply goes on.
+        } else if change == "rtl" {
+            // Ctrl+Shift+R, which leaves the caret in the line.
+            h.key_press_modifiers(egui::Modifiers { ctrl: true, shift: true, command: true, ..egui::Modifiers::NONE }, egui::Key::R);
+            settle(&mut h);
+            let turned = h.state().body().expect("body").to_string();
+            assert!(turned.contains('\u{200F}'), "{change}: the line reads right to left:\n{turned:?}");
+        } else {
+            ask(&mut h, "ui.block", json!({"kind": change})).expect("change the kind");
+            settle(&mut h);
+        }
+        ask(&mut h, "ui.text", json!({"text": "!"})).expect("type on");
+        settle(&mut h);
+        let after = h.state().body().expect("body").to_string();
+        assert_eq!(after.matches("#idea").count(), 1, "{change}: the typed marker stays, once:\n{after}");
+        assert!(after.contains('!'), "{change}: the new key is kept:\n{after}");
+        assert!(after.contains("hello"), "{change}: the words are kept:\n{after}");
+    }
+}
+
 /// Clicking into a line must not change what the line says. The tag's marker is drawn as a
 /// mark beside it, and it stays a mark while the line is written in.
 #[test]
