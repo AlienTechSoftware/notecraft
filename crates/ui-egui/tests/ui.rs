@@ -20325,15 +20325,9 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
     drop(first);
     let mut h = sized_harness(second, LIGHT, egui::vec2(1500.0, 900.0));
     settle(&mut h);
-    h.state_mut().set_body("<p>second view words</p>");
-    if title {
-        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
-        pump(&mut h);
-        ask(&mut h, "ui.key", json!({"key":"A", "ctrl":true})).expect("select title");
-        pump(&mut h);
-        ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
-        pump(&mut h);
-    }
+    let published_title = notecraft_store::tree::read_node(&page).expect("page title").title;
+    let title_heading = notecraft_formats::html::escape(&published_title);
+    h.state_mut().set_body(&format!("<h1>{title_heading}</h1><p>second view words</p>"));
     if ink {
         h.get_by_label("Draw").click();
         h.run();
@@ -20350,6 +20344,18 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
         ask(&mut h, "ui.release", json!({"x": body.min.x + 220.0, "y": y})).expect("up");
         pump(&mut h);
     }
+    if title {
+        if ink {
+            h.get_by_label("Type").click();
+            pump(&mut h);
+        }
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key":"A", "ctrl":true})).expect("select title");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
+        pump(&mut h);
+    }
     notecraft_store::page::save_body(&page, "<p>words saved elsewhere</p>").expect("a change from elsewhere");
     h.state_mut().save();
     assert!(h.state().has_page_conflict());
@@ -20362,7 +20368,7 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
 fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone() {
     // #497: the unsaved ink (or title) left the view marked unsaved, so the copy was made but
     // never opened, and change checks stopped.
-    for (ink, title) in [(true, false), (false, true)] {
+    for (ink, title) in [(true, false), (false, true), (true, true)] {
         let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-opens", ink, title);
         let page = sample.html_page;
         let copy = h.state_mut().keep_conflicted_copy().expect("keep copy");
@@ -20384,7 +20390,12 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
             );
         }
         if title {
-            assert_eq!(notecraft_store::tree::read_node(&copy).expect("copy").title, "Title edited in the second view");
+            assert_eq!(saved_copy.title, "Title edited in the second view", "pending title (ink {ink})");
+            assert!(
+                saved_copy.body.contains("<h1>Title edited in the second view</h1>"),
+                "the matching heading stays renamed even when the first ink reference is added: {}",
+                saved_copy.body
+            );
         }
         for _ in 0..10 {
             settle(&mut h);

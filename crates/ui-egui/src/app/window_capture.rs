@@ -300,15 +300,18 @@ impl NoteCraftApp {
         let body = ed.body_to_save();
         notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&ed.columns), Some(&ed.justified))
             .map_err(|e| partial("saving page text and layout", &e))?;
-        self.session
-            .run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())]))
-            .map_err(|e| partial("saving page title", &e))?;
-        // Compare against our written body (with the store's newline normalization),
-        // not an unrelated edit that a later read could accidentally accept as ours.
-        let stored_body = match ed.format {
+        let before_title = match ed.format {
             PageFormat::Html => body.trim_matches('\n'),
             PageFormat::Cmgfm => body.trim_start_matches('\n'),
         };
+        // Guard the title command against a competing body save. Its receipt includes
+        // the intended heading rewrite, unlike this editor's pre-title body.
+        let (_, saved) = self
+            .session
+            .run_with_page("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())]), &copy, before_title)
+            .map_err(|e| partial("saving page title", &e))?;
+        let saved = saved.ok_or_else(|| partial("checking saved page", &"the title write could not be verified"))?;
+        let stored_body = saved.body.as_str();
         if notecraft_store::page::load_page(&copy).map_err(|e| partial("checking saved page", &e))?.body != stored_body {
             return Err(partial("checking saved page", &"the copy's text changed"));
         }
@@ -318,12 +321,21 @@ impl NoteCraftApp {
         // The first drawing is deliberately unnamed in the live body until it reaches disk.
         // Reconcile against the sibling's files without changing the conflicted editor.
         let ink_files = std::mem::replace(&mut ed.ink_files, notecraft_store::page::ink_files(&copy));
-        let original = (ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.columns.clone(), ed.justified.clone());
+        let original = (ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.columns.clone(), ed.justified.clone(), ed.arranged);
+        if stored_body != before_title {
+            // Use the receipt as the source for reconciliation, or rebuilding from
+            // the live editor's blocks would silently undo the heading rename.
+            let (blocks, boxes) = notecraft_formats::boxes::read(ed.format, stored_body);
+            ed.body = saved.body.clone();
+            ed.blocks = blocks;
+            ed.arranged = boxes.is_some();
+            ed.boxes = boxes.unwrap_or_default();
+        }
         let (changed, (cols, justified)) = Self::name_ink(ed);
         let reconciled = changed.then(|| ed.body_to_save());
         let cols = cols.then(|| ed.columns.clone());
         let justified = justified.then(|| ed.justified.clone());
-        (ed.body, ed.blocks, ed.boxes, ed.columns, ed.justified) = original;
+        (ed.body, ed.blocks, ed.boxes, ed.columns, ed.justified, ed.arranged) = original;
         ed.ink_files = ink_files;
         if let Some(body) = reconciled {
             notecraft_store::page::save_body_with_layout(&copy, &body, Some(stored_body), None, cols.as_ref(), justified.as_ref())
