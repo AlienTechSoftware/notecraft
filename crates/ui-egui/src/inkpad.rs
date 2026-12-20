@@ -2831,6 +2831,12 @@ fn replace_ink<T>(
     write(&mut staged)?;
     staged.sync_all()?;
     let stamp = check_linux_ink_destination(file, &staged)?.map(|(_, metadata)| metadata);
+    if stamp.is_none() {
+        // Although the payload stays in a private directory until publication, a first
+        // drawing should have the same access settings as a new regular file on this page.
+        set_new_ink_access(folder, &staged)?;
+        staged.sync_all()?;
+    }
     // The callback can save the page body. Check the same inode and access metadata again
     // after it finishes. The staging directory keeps the intermediate ACL private.
     let out = before_replace()?;
@@ -2854,6 +2860,45 @@ fn replace_ink<T>(
         publish_new_ink(&pending, file, || renameat_with(CWD, &pending, CWD, file, RenameFlags::NOREPLACE))?;
     }
     Ok(out)
+}
+
+/// Measure the page directory's actual file creation mode instead of changing the global umask.
+#[cfg(target_os = "linux")]
+fn set_new_ink_access(folder: &Path, staged: &std::fs::File) -> std::io::Result<()> {
+    use rustix::fs::{Mode, OFlags, open};
+    use rustix::io::Errno;
+    let flags = OFlags::TMPFILE | OFlags::WRONLY | OFlags::EXCL | OFlags::CLOEXEC;
+    match open(folder, flags, Mode::from_raw_mode(0o666)) {
+        Ok(probe) => copy_new_ink_access(&std::fs::File::from(probe), staged),
+        // Older kernels or some mounts do not support anonymous files. No drawing bytes
+        // are ever written to this probe; remove its name before the save proceeds.
+        Err(Errno::NOTSUP | Errno::NOSYS | Errno::INVAL | Errno::ISDIR | Errno::NOENT) => {
+            let probe = tempfile::Builder::new()
+                .prefix(".ink-access-")
+                .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666))
+                .tempfile_in(folder)?;
+            let result = copy_new_ink_access(probe.as_file(), staged);
+            probe.close()?;
+            result
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn copy_new_ink_access(probe: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    use rustix::fs::{Gid, fchown};
+    use std::os::unix::fs::MetadataExt as _;
+    let expected = probe.metadata()?;
+    let current = staged.metadata()?;
+    if current.uid() != expected.uid() {
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The new ink file would have the wrong owner."));
+    }
+    if current.gid() != expected.gid() {
+        fchown(staged, None, Some(Gid::from_raw(expected.gid())))?;
+    }
+    copy_ink_access_acl(probe, staged)?;
+    staged.set_permissions(expected.permissions())
 }
 
 #[cfg(target_os = "linux")]
@@ -3379,6 +3424,54 @@ mod tests {
         let size = fgetxattr(&saved, key, &mut found[..]).expect("read preserved ACL");
         assert_eq!(&found[..size], acl);
         assert_eq!(std::fs::read(file).expect("replacement contents"), b"new ink");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn first_ink_has_the_access_settings_of_an_ordinary_new_file() {
+        use rustix::fs::{XattrFlags, fgetxattr, fsetxattr};
+        use rustix::io::Errno;
+        use std::os::unix::fs::MetadataExt as _;
+
+        let t = tempfile::tempdir().expect("page directory");
+        let path = t.path();
+        let directory = std::fs::File::open(path).expect("open page directory");
+        let access = "system.posix_acl_access";
+        let mut acl = 2u32.to_le_bytes().to_vec();
+        for (tag, mode, id) in
+            [(1u16, 7u16, u32::MAX), (2, 5, rustix::process::getuid().as_raw()), (4, 4, u32::MAX), (16, 5, u32::MAX), (32, 0, u32::MAX)]
+        {
+            acl.extend(tag.to_le_bytes());
+            acl.extend(mode.to_le_bytes());
+            acl.extend(id.to_le_bytes());
+        }
+        let has_acl = match fsetxattr(&directory, "system.posix_acl_default", &acl, XattrFlags::empty()) {
+            Ok(()) => true,
+            Err(Errno::NOTSUP) => false,
+            Err(e) => panic!("set default ACL: {e}"),
+        };
+        let ordinary = std::fs::File::create_new(path.join("ordinary")).expect("create regular page file");
+        let original = ordinary.metadata().expect("regular page file metadata");
+        let target = path.join(FILE);
+        replace_ink(&target, |staged| std::io::Write::write_all(staged, b"first ink"), || Ok(())).expect("publish first drawing");
+        let published = std::fs::File::open(&target).expect("open drawing");
+        let actual = published.metadata().expect("drawing metadata");
+        assert_eq!((actual.uid(), actual.gid(), actual.mode() & 0o777), (original.uid(), original.gid(), original.mode() & 0o777));
+        if has_acl {
+            let (mut expected, mut found) = ([0; 128], [0; 128]);
+            let expected_size = fgetxattr(&ordinary, access, &mut expected[..]).expect("inherited ACL");
+            let found_size = fgetxattr(&published, access, &mut found[..]).expect("published ACL");
+            assert_eq!(&found[..found_size], &expected[..expected_size]);
+        }
+        assert_eq!(std::fs::read(target).expect("published data"), b"first ink");
+        assert!(
+            std::fs::read_dir(path).expect("read page").all(|entry| !entry
+                .expect("page entry")
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".ink-access-")),
+            "no probe stays behind"
+        );
     }
 
     #[cfg(target_os = "linux")]
