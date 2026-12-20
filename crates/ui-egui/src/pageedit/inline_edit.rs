@@ -35,6 +35,13 @@ pub struct InlineEdit {
     head: Option<String>,
 }
 
+/// `head` ready to stand in front of `words`: a marker stored without its space (a page
+/// read back trims the end of a line that holds only its tag) gets the space back once
+/// words follow it, so they never run into the marker.
+fn spaced(head: String, words: &str) -> String {
+    if head.is_empty() || words.is_empty() || head.ends_with(char::is_whitespace) { head } else { format!("{head} ") }
+}
+
 /// The tag marker at the start of `text` with any direction mark before it, as it is
 /// written: what the caret's view leaves out. Empty when the line has no tag.
 fn tag_head(text: &str) -> String {
@@ -249,6 +256,12 @@ impl InlineEdit {
 
     pub(super) fn text(&self) -> &str {
         &self.text
+    }
+
+    /// Forget what the caret's view left out when it was made, so the next write reads it
+    /// from the line again: for when the line's tag or direction was changed under it.
+    pub(super) fn forget_head(&mut self) {
+        self.head = None;
     }
 
     /// The spans the visible text stands for.
@@ -684,14 +697,15 @@ impl InlineEdit {
         // Code, an equation or a picture's description in the caret's view gets back what
         // the view left out when it was made; it has no spans to read that from again.
         let source = if self.caret {
-            format!("{}{}", self.head.clone().unwrap_or_else(|| tag_head(&block_text(block))), self.text)
+            let head = self.head.clone().unwrap_or_else(|| tag_head(&block_text(block)));
+            format!("{}{}", spaced(head, &self.text), self.text)
         } else {
             self.text.clone()
         };
         let mut spans = self.spans.clone();
         if self.caret {
             // The tag marker goes back with any direction mark in front of it, as it was.
-            let head = tag_head(&block_text(block));
+            let head = spaced(tag_head(&block_text(block)), &self.text);
             if !head.is_empty() {
                 spans.insert(0, Span { text: head, ..Default::default() });
             }

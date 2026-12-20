@@ -128,6 +128,14 @@ impl Caret {
         self.selection = (self.selection.0.min(len), self.selection.1.min(len));
     }
 
+    /// The line's tag or direction was changed from outside the caret (the ribbon): the
+    /// next write reads what goes in front of the caret's words from the line again.
+    pub fn line_changed_under_it(&mut self) {
+        if let Some(inline) = self.inline.as_mut() {
+            inline.forget_head();
+        }
+    }
+
     pub fn parse(&self, block: &Block, text: &str) -> Vec<Span> {
         self.inline.clone().unwrap_or_else(|| InlineEdit::new(block, true)).parse(text)
     }
@@ -6426,6 +6434,60 @@ mod tests {
             caret.write(&mut code);
             assert_eq!(block_text(&code), typed);
             assert_eq!(caret.text, typed);
+        }
+    }
+
+    /// A line read back from a page can hold only its tag, with no space after it. Words
+    /// typed there go after the marker and a space, and a write that changes nothing leaves
+    /// the line exactly as it was (review of #1068).
+    #[test]
+    fn words_typed_after_a_bare_tag_marker_are_kept_apart_from_it() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        let mut line = blocks("#important\n").remove(0);
+        assert_eq!(block_text(&line), "#important");
+        let mut caret = caret_on(&line);
+        assert_eq!(caret.text, "");
+        caret.write(&mut line);
+        assert_eq!(block_text(&line), "#important", "nothing typed, nothing changed");
+        for typed in ["q", "qw"] {
+            caret.text = typed.to_string();
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), format!("#important {typed}"));
+        }
+        let mut code = Block::Code { lang: String::new(), text: "#idea".into(), emoji: Vec::new() };
+        let mut caret = caret_on(&code);
+        caret.text = "x".into();
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "#idea x");
+    }
+
+    /// The ribbon can put a tag on the line the caret is in. The caret's next write keeps
+    /// it, in code as in words, because the caret reads the line's start again.
+    #[test]
+    fn a_tag_put_on_from_the_ribbon_survives_the_next_key() {
+        for start in [Block::Code { lang: String::new(), text: String::new(), emoji: Vec::new() }, Block::Paragraph(Vec::new(), Vec::new())] {
+            let mut lines = vec![start];
+            let mut caret =
+                Caret { block: 0, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            caret.text = "hi".into();
+            caret.write(&mut lines[0]);
+            // What the app does for the Important button.
+            assert!(set_tag(&mut lines, 0, Tag::Important));
+            caret.text = caret_text(&lines[0]);
+            caret.line_changed_under_it();
+            assert_eq!(caret.text, "hi", "{:?}", lines[0]);
+            caret.text = "hi!".into();
+            caret.write(&mut lines[0]);
+            assert_eq!(block_text(&lines[0]), "#important hi!", "{:?}", lines[0]);
         }
     }
 
