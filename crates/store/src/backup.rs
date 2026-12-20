@@ -221,7 +221,7 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
-        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) || crate::page::is_ink_staging_dir(from, &name, kind) {
+        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) || crate::page::is_ink_staging_dir(from, &name, kind.is_dir()) {
             continue;
         }
         if sealed_only && name != "_node.toml" && name != crate::protect::SEALED {
@@ -599,6 +599,11 @@ mod tests {
         fs::create_dir(f.page.join(&stage)).expect("ordinary folder with the same name");
         fs::write(f.page.join(&stage).join("asset"), b"ordinary folder").expect("file in ordinary folder");
         fs::write(f.page.join("assets").join(&attachment), b"keep").expect("ordinary attachment");
+        let browser_asset = f.page.join("assets/site-export");
+        let nested = browser_asset.join(crate::page::INK_STAGING_HOME).join(&stage);
+        fs::create_dir_all(&nested).expect("nested attachment folder");
+        fs::write(browser_asset.join("index.html"), b"<p>an attachment</p>").expect("page-like attachment");
+        fs::write(nested.join("contents"), b"nested file").expect("attachment must not be classified as staging");
         let snap = back_up(&f.notebook, &f.backups).expect("back up");
         assert_eq!(snap.title, "Work");
         assert_eq!(snap.pages, 2);
@@ -608,6 +613,8 @@ mod tests {
         assert_eq!(fs::read_to_string(copied.join("ink.svg")).expect("ink"), "<svg/>");
         assert!(!copied.join(crate::page::INK_STAGING_HOME).join(&stage).exists(), "never back up unfinished writes");
         assert_eq!(fs::read(copied.join(stage).join("asset")).expect("ordinary folder"), b"ordinary folder");
+        let relative = nested.strip_prefix(&f.page).expect("attachment tree");
+        assert_eq!(fs::read(copied.join(relative).join("contents")).expect("nested ordinary files"), b"nested file");
         assert_eq!(fs::read(copied.join("assets").join(attachment)).expect("ordinary attachment"), b"keep");
         assert_eq!(page_text(&copied), page_text(&f.page), "the page is copied byte for byte");
         let tree = snap.tree().expect("the backup reads as a notebook");

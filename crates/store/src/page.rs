@@ -14,12 +14,20 @@ pub const INK_STAGING_HOME: &str = ".notecraft";
 /// The directory prefix used only inside the metadata directory by the ink writer.
 pub const INK_STAGING_PREFIX: &str = "ink-stage-";
 
-/// A staging directory is private only inside application-owned metadata. Never
-/// classify user files or ordinary attachment directories by a name prefix alone.
-pub(crate) fn is_ink_staging_dir(parent: &Path, name: &std::ffi::OsStr, kind: fs::FileType) -> bool {
-    kind.is_dir()
-        && parent.file_name().is_some_and(|name| name == INK_STAGING_HOME)
-        && name.as_encoded_bytes().starts_with(INK_STAGING_PREFIX.as_bytes())
+/// Staging belongs only to a page's own metadata. An attachment can contain
+/// another tree, even one with an index file and its own ".notecraft" directory,
+/// without giving those directories any special meaning to the notebook writer.
+pub(crate) fn is_ink_staging_dir(parent: &Path, name: &std::ffi::OsStr, is_dir: bool) -> bool {
+    if !is_dir
+        || !parent.file_name().is_some_and(|name| name == INK_STAGING_HOME)
+        || !name.as_encoded_bytes().starts_with(INK_STAGING_PREFIX.as_bytes())
+    {
+        return false;
+    }
+    let Some(page) = parent.parent().filter(|dir| page_file(dir).is_some()) else { return false };
+    !page.ancestors().any(|ancestor| {
+        ancestor.file_name().is_some_and(|name| name == "assets") && ancestor.parent().is_some_and(|owner| page_file(owner).is_some())
+    })
 }
 
 /// Pages larger than this are refused (a guard against hostile or accidental input).

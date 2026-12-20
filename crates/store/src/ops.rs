@@ -646,7 +646,7 @@ fn copy_tree_entries(from: &Path, to: &Path) -> std::io::Result<()> {
         let name = entry.file_name();
         let target = to.join(&name);
         if kind.is_dir() {
-            if crate::page::is_ink_staging_dir(from, &name, kind) {
+            if crate::page::is_ink_staging_dir(from, &name, true) {
                 continue;
             }
             copy_tree(&entry.path(), &target)?;
@@ -1077,12 +1077,17 @@ mod tests {
         fs::write(page.join(&staging).join("ordinary.svg"), b"ordinary directory").expect("ordinary directory file");
         fs::write(page.join("ink.svg"), b"committed ink").expect("saved ink");
         fs::write(page.join("assets").join(&attachment), b"attachment").expect("ordinary file");
+        let nested = page.join("assets/site-export");
+        let nested_content = nested.join(crate::page::INK_STAGING_HOME).join(&staging);
+        fs::create_dir_all(&nested_content).expect("ordinary attachment directory");
+        fs::write(nested.join("index.html"), b"<p>ordinary site</p>").expect("page-like attachment");
+        fs::write(nested_content.join("asset"), b"attachment data").expect("keep nested attachment data");
 
         let destination = t.path().join("destination");
         fs::create_dir(&destination).expect("destination");
         let sibling = copy_node(&page, &section).expect("Copy");
         let standalone = save_copy(&page, &destination).expect("Save a Copy");
-        for output in [sibling, standalone] {
+        for output in [&sibling, &standalone] {
             assert!(!output.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
             assert_eq!(fs::read(output.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
             assert_eq!(fs::read(output.join("ink.svg")).expect("published ink"), b"committed ink");
@@ -1093,6 +1098,10 @@ mod tests {
         copy_tree_entries(&page, &fallback).expect("copy portion of move");
         assert!(!fallback.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
         assert_eq!(fs::read(fallback.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
+        for output in [sibling, fallback] {
+            let relative = nested_content.strip_prefix(&page).expect("attachment is inside the page");
+            assert_eq!(fs::read(output.join(relative).join("asset")).expect("attachment survives"), b"attachment data");
+        }
         assert_eq!(fs::read(pending.join("ink.svg")).expect("source untouched"), b"unpublished");
     }
 
