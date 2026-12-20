@@ -765,6 +765,23 @@ impl InlineEdit {
             return;
         }
         if self.caret {
+            if spans_of(block).is_none() {
+                // Code, an equation or a picture's description is source, not words with
+                // marks: it is stored as typed, Markdown and all, and the caret keeps it as
+                // typed too. A tag marker the caret's view left out goes back on the front.
+                let source = match Tag::split(&block_text(block)).0 {
+                    Some(tag) => format!("{}{text}", tag.marker()),
+                    None => text.to_owned(),
+                };
+                let spans = if text.is_empty() { Vec::new() } else { vec![Span { text: text.to_owned(), ..Default::default() }] };
+                *self = Self { caret: true, ..Self::from_spans(&spans) };
+                match block {
+                    Block::Code { text: value, .. } | Block::MathBlock(value, _) => *value = source,
+                    Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = source,
+                    Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. } | Block::Table { .. } | Block::Rule(_) => {}
+                }
+                return;
+            }
             // The caret's view never holds the tag marker. Fold the edit into that view and
             // let `commit` put the block's marker back on the front.
             self.parse(text);

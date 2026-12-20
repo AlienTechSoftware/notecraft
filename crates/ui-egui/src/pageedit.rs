@@ -6357,6 +6357,31 @@ mod tests {
         }
     }
 
+    /// Code and an equation are source, not words with marks: Markdown typed into them through
+    /// the caret is kept as typed, key after key (a guard on the #1068 fix, which changed how
+    /// the caret writes a line).
+    #[test]
+    fn markdown_typed_into_code_or_an_equation_through_the_caret_stays_as_typed() {
+        for start in [Block::Code { lang: "rust".into(), text: "x".into(), emoji: Vec::new() }, Block::MathBlock("x".into(), Vec::new())] {
+            let mut block = start;
+            let mut caret =
+                Caret { block: 0, text: caret_text(&block), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            for typed in ["x**a**", "x**a**`b`", "x**a**`b`c"] {
+                caret.text = typed.to_string();
+                caret.write(&mut block);
+                assert_eq!(block_text(&block), typed, "{block:?}");
+                assert_eq!(caret.text, typed, "{block:?}: the caret keeps the source too");
+            }
+        }
+        // A code line that starts like a tag keeps that start when the caret writes it.
+        let mut block = Block::Code { lang: String::new(), text: "#idea hi".into(), emoji: Vec::new() };
+        let mut caret =
+            Caret { block: 0, text: caret_text(&block), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+        caret.text = format!("{}!", caret.text);
+        caret.write(&mut block);
+        assert_eq!(block_text(&block), "#idea hi!");
+    }
+
     #[test]
     fn inline_image_mapping_preserves_tags() {
         let mut block = blocks("#important before ![a picture](assets/picture.png) after").remove(0);
