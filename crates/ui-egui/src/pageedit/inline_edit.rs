@@ -28,11 +28,6 @@ pub struct InlineEdit {
     /// True while `spans`/`text` are the caret's view: the tag marker was taken off the
     /// front and goes back on when the block is written.
     caret: bool,
-    /// What the caret's view took off the front when it was made: a tag marker and any
-    /// direction mark before it, or nothing. Code and an equation have no spans to read it
-    /// from again, so it is kept here and put back exactly; their own words are never read
-    /// as a new tag (#1068).
-    head: Option<String>,
 }
 
 /// `head` ready to stand in front of `words`: a marker stored without its space (a page
@@ -223,7 +218,7 @@ pub(super) fn link_span(spans: &[Span], at: usize) -> Option<(usize, usize, Stri
 impl InlineEdit {
     pub(super) fn from_spans(spans: &[Span]) -> Self {
         let text = visible_text(spans);
-        Self { spans: spans.to_vec(), literal: vec![true; text.chars().count()], text, trailing_style: None, caret: false, head: None }
+        Self { spans: spans.to_vec(), literal: vec![true; text.chars().count()], text, trailing_style: None, caret: false }
     }
 
     pub(super) fn new(block: &Block, caret: bool) -> Self {
@@ -233,9 +228,7 @@ impl InlineEdit {
         if caret {
             // The tag marker is drawn as a mark beside the line, not as words.
             let whole = spans_to_editor(&result.spans);
-            let head = tag_head(&whole);
-            let prefix = head.chars().count();
-            result.head = Some(head);
+            let prefix = tag_head(&whole).chars().count();
             result.spans = take_spans(&result.spans, prefix..usize::MAX);
             result.text = visible_text(&result.spans);
             result.literal = vec![true; result.text.chars().count()];
@@ -256,12 +249,6 @@ impl InlineEdit {
 
     pub(super) fn text(&self) -> &str {
         &self.text
-    }
-
-    /// Forget what the caret's view left out when it was made, so the next write reads it
-    /// from the line again: for when the line's tag or direction was changed under it.
-    pub(super) fn forget_head(&mut self) {
-        self.head = None;
     }
 
     /// The spans the visible text stands for.
@@ -528,9 +515,7 @@ impl InlineEdit {
         let spans = take_spans(&self.spans, range.clone());
         let text = visible_text(&spans);
         let literal = self.literal.get(range.start..range.end).map(<[bool]>::to_vec).unwrap_or_else(|| vec![true; text.chars().count()]);
-        // Only a slice from the start of the line keeps what the line's view left out.
-        let head = if range.start == 0 { self.head.clone() } else { None };
-        Self { spans, text, literal, trailing_style: None, caret: self.caret, head }
+        Self { spans, text, literal, trailing_style: None, caret: self.caret }
     }
 
     pub(super) fn join(&mut self, other: Self) {
@@ -694,21 +679,14 @@ impl InlineEdit {
     /// canonical visible projection, so the formatting `format`/`paint` applied is kept
     /// exactly, and the tag marker goes back on the front for the caret's view.
     fn commit(&self, block: &mut Block) {
-        // Code, an equation or a picture's description in the caret's view gets back what
-        // the view left out when it was made; it has no spans to read that from again.
-        let source = if self.caret {
-            let head = self.head.clone().unwrap_or_else(|| tag_head(&block_text(block)));
-            format!("{}{}", spaced(head, &self.text), self.text)
-        } else {
-            self.text.clone()
-        };
+        // In the caret's view the tag marker, and any direction mark in front of it, goes
+        // back on the front as the line holds it: on the spans of words, and on the source of
+        // code, an equation or a picture's description.
+        let head = if self.caret { spaced(tag_head(&block_text(block)), &self.text) } else { String::new() };
+        let source = format!("{head}{}", self.text);
         let mut spans = self.spans.clone();
-        if self.caret {
-            // The tag marker goes back with any direction mark in front of it, as it was.
-            let head = spaced(tag_head(&block_text(block)), &self.text);
-            if !head.is_empty() {
-                spans.insert(0, Span { text: head, ..Default::default() });
-            }
+        if !head.is_empty() {
+            spans.insert(0, Span { text: head, ..Default::default() });
         }
         let spans = merge(spans);
         match block {
@@ -811,11 +789,9 @@ impl InlineEdit {
             if spans_of(block).is_none() {
                 // Code, an equation or a picture's description is source, not words with
                 // marks: it is stored as typed, Markdown and all, and the caret keeps it as
-                // typed too. What the caret's view left out when it was made goes back on
-                // the front.
-                let head = self.head.clone().unwrap_or_else(|| tag_head(&block_text(block)));
+                // typed too; `commit` puts the line's tag marker back on the front.
                 let spans = if text.is_empty() { Vec::new() } else { vec![Span { text: text.to_owned(), ..Default::default() }] };
-                *self = Self { caret: true, head: Some(head), ..Self::from_spans(&spans) };
+                *self = Self { caret: true, ..Self::from_spans(&spans) };
                 self.commit(block);
                 return;
             }

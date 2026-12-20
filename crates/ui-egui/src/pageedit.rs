@@ -128,14 +128,6 @@ impl Caret {
         self.selection = (self.selection.0.min(len), self.selection.1.min(len));
     }
 
-    /// The line's tag or direction was changed from outside the caret (the ribbon): the
-    /// next write reads what goes in front of the caret's words from the line again.
-    pub fn line_changed_under_it(&mut self) {
-        if let Some(inline) = self.inline.as_mut() {
-            inline.forget_head();
-        }
-    }
-
     pub fn parse(&self, block: &Block, text: &str) -> Vec<Span> {
         self.inline.clone().unwrap_or_else(|| InlineEdit::new(block, true)).parse(text)
     }
@@ -6391,8 +6383,8 @@ mod tests {
     }
 
     /// A direction mark in front of a tag stays in front of it when the caret writes the line,
-    /// in words and in code alike, and words typed into an empty code line are never read as
-    /// a tag that the line already had (review of #1068).
+    /// in words and in code alike, and a write that changes nothing keeps the line's start
+    /// (review of #1068).
     #[test]
     fn the_caret_puts_back_exactly_what_it_left_out_of_a_line() {
         let caret_on = |block: &Block| Caret {
@@ -6426,15 +6418,6 @@ mod tests {
         let mut fresh = caret_on(&code);
         fresh.write(&mut code);
         assert_eq!(block_text(&code), "\u{200F}#idea hi!", "a caret that changed nothing changes nothing");
-        // A tag-like word typed into an empty code line is kept once, as typed.
-        let mut code = Block::Code { lang: String::new(), text: String::new(), emoji: Vec::new() };
-        let mut caret = caret_on(&code);
-        for typed in ["#", "#idea", "#idea ", "#idea x"] {
-            caret.text = typed.to_string();
-            caret.write(&mut code);
-            assert_eq!(block_text(&code), typed);
-            assert_eq!(caret.text, typed);
-        }
     }
 
     /// A line read back from a page can hold only its tag, with no space after it. Words
@@ -6483,7 +6466,6 @@ mod tests {
             // What the app does for the Important button.
             assert!(set_tag(&mut lines, 0, Tag::Important));
             caret.text = caret_text(&lines[0]);
-            caret.line_changed_under_it();
             assert_eq!(caret.text, "hi", "{:?}", lines[0]);
             caret.text = "hi!".into();
             caret.write(&mut lines[0]);

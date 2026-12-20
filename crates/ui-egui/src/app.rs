@@ -13626,7 +13626,6 @@ impl NoteCraftApp {
             let text = pageedit::caret_text(b);
             if let Some(c) = ed.caret.as_mut() {
                 c.text = text;
-                c.line_changed_under_it();
             }
         }
         Self::mark_dirty_from_blocks(ed);
@@ -13952,7 +13951,6 @@ impl NoteCraftApp {
             let text = pageedit::caret_text(b);
             if let Some(c) = ed.caret.as_mut() {
                 c.text = text;
-                c.line_changed_under_it();
             }
         }
         Self::mark_dirty_from_blocks(ed);
