@@ -2533,3 +2533,7 @@
 @id	ui.save_preset_title	Salvar predefinição de estilo
 @id	ui.preset_name	Nome da predefinição
 @id	ui.save	Salvar
+@id	ui.style_page_title	Título da página
+@id	ui.style_citation	Referência
+@id	ui.style_normal	Normal
+@id	ui.style_numbered_code	Código com números de linha

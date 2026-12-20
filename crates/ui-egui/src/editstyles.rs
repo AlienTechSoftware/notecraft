@@ -470,7 +470,7 @@ impl Dialog {
     }
 }
 
-fn style_kind_label(kind: StyleKind) -> String {
+pub(crate) fn style_kind_label(kind: StyleKind) -> String {
     match kind {
         StyleKind::Heading1 => crate::i18n::format_message_id("ui.heading_level", &[("level", "1")]),
         StyleKind::Heading2 => crate::i18n::format_message_id("ui.heading_level", &[("level", "2")]),
@@ -478,7 +478,11 @@ fn style_kind_label(kind: StyleKind) -> String {
         StyleKind::Heading4 => crate::i18n::format_message_id("ui.heading_level", &[("level", "4")]),
         StyleKind::Heading5 => crate::i18n::format_message_id("ui.heading_level", &[("level", "5")]),
         StyleKind::Heading6 => crate::i18n::format_message_id("ui.heading_level", &[("level", "6")]),
-        _ => crate::tl!(kind.label()).to_string(),
+        StyleKind::PageTitle => crate::tl_id!("ui.style_page_title").to_string(),
+        StyleKind::Citation => crate::tl_id!("ui.style_citation").to_string(),
+        StyleKind::Normal => crate::tl_id!("ui.style_normal").to_string(),
+        StyleKind::Quote => crate::tl_id!("ui.quote_2").to_string(),
+        StyleKind::Code => crate::tl_id!("ui.code_2").to_string(),
     }
 }
 

@@ -2533,3 +2533,7 @@
 @id	ui.save_preset_title	Zapisz zestaw stylów
 @id	ui.preset_name	Nazwa zestawu ustawień
 @id	ui.save	Zapisz
+@id	ui.style_page_title	Tytuł strony
+@id	ui.style_citation	Odwołanie do źródła
+@id	ui.style_normal	Normalny
+@id	ui.style_numbered_code	Kod z numerami wierszy
