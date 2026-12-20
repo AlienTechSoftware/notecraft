@@ -6382,6 +6382,47 @@ mod tests {
         assert_eq!(block_text(&block), "#idea hi!");
     }
 
+    /// A direction mark in front of a tag stays in front of it when the caret writes the line,
+    /// in words and in code alike, and words typed into an empty code line are never read as
+    /// a tag that the line already had (review of #1068).
+    #[test]
+    fn the_caret_puts_back_exactly_what_it_left_out_of_a_line() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        // A right-to-left tagged line keeps its mark, key after key.
+        let mut line = blocks("\u{200F}#important \u{645}\u{631}").remove(0);
+        let mut caret = caret_on(&line);
+        assert_eq!(caret.text, "\u{645}\u{631}");
+        for typed in ["\u{645}\u{631}x", "\u{645}\u{631}xy"] {
+            caret.text = typed.to_string();
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), format!("\u{200F}#important {typed}"));
+        }
+        // So does a code line that starts with a mark and a tag-like word.
+        let mut code = Block::Code { lang: String::new(), text: "\u{200F}#idea hi".into(), emoji: Vec::new() };
+        let mut caret = caret_on(&code);
+        caret.text = "hi!".into();
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "\u{200F}#idea hi!");
+        // A tag-like word typed into an empty code line is kept once, as typed.
+        let mut code = Block::Code { lang: String::new(), text: String::new(), emoji: Vec::new() };
+        let mut caret = caret_on(&code);
+        for typed in ["#", "#idea", "#idea ", "#idea x"] {
+            caret.text = typed.to_string();
+            caret.write(&mut code);
+            assert_eq!(block_text(&code), typed);
+            assert_eq!(caret.text, typed);
+        }
+    }
+
     #[test]
     fn inline_image_mapping_preserves_tags() {
         let mut block = blocks("#important before ![a picture](assets/picture.png) after").remove(0);
