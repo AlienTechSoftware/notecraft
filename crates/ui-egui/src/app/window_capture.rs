@@ -291,22 +291,44 @@ impl NoteCraftApp {
         let Some(ed) = &mut self.editor else {
             return Err("no page is open".into());
         };
+        let partial = |step: &str, error: &dyn std::fmt::Display| {
+            format!("Could not finish the copy at {} ({step}): {error}. Your unsaved edits are still open.", copy.display())
+        };
+        // The copied source can contain someone else's newer words. Commit this editor's
+        // body, layout and title before putting its live drawing into the sibling. A refused
+        // body write must not mix this drawing with the source's words.
+        let body = ed.body_to_save();
+        notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&ed.columns), Some(&ed.justified))
+            .map_err(|e| partial("saving page text and layout", &e))?;
+        self.session
+            .run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())]))
+            .map_err(|e| partial("saving page title", &e))?;
+        // Compare against our written body (with the store's newline normalization),
+        // not an unrelated edit that a later read could accidentally accept as ours.
+        let stored_body = match ed.format {
+            PageFormat::Html => body.trim_matches('\n'),
+            PageFormat::Cmgfm => body.trim_start_matches('\n'),
+        };
+        if notecraft_store::page::load_page(&copy).map_err(|e| partial("checking saved page", &e))?.body != stored_body {
+            return Err(partial("checking saved page", &"the copy's text changed"));
+        }
         if let Some(ink) = ink {
-            ink.save_to(&copy).map_err(|e| e.to_string())?;
+            ink.save_to(&copy).map_err(|e| partial("saving drawing", &e))?;
         }
         // The first drawing is deliberately unnamed in the live body until it reaches disk.
-        // Reconcile against the sibling's files before saving its body, but do not change
-        // the conflicted editor: any failed copy must leave the live edits intact.
+        // Reconcile against the sibling's files without changing the conflicted editor.
         let ink_files = std::mem::replace(&mut ed.ink_files, notecraft_store::page::ink_files(&copy));
         let original = (ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.columns.clone(), ed.justified.clone());
-        let (_, (cols, justified)) = Self::name_ink(ed);
-        let body = ed.body_to_save();
+        let (changed, (cols, justified)) = Self::name_ink(ed);
+        let reconciled = changed.then(|| ed.body_to_save());
         let cols = cols.then(|| ed.columns.clone());
         let justified = justified.then(|| ed.justified.clone());
         (ed.body, ed.blocks, ed.boxes, ed.columns, ed.justified) = original;
         ed.ink_files = ink_files;
-        notecraft_store::page::save_body_with_layout(&copy, &body, None, None, cols.as_ref(), justified.as_ref()).map_err(|e| e.to_string())?;
-        self.session.run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())])).map_err(|e| e.to_string())?;
+        if let Some(body) = reconciled {
+            notecraft_store::page::save_body_with_layout(&copy, &body, Some(stored_body), None, cols.as_ref(), justified.as_ref())
+                .map_err(|e| partial("saving drawing references", &e))?;
+        }
         // The edits are in the copy now. Left marked unsaved here, they kept the copy from opening
         // (a page with unsaved edits is not left), and a later save of the ink would have written
         // it into the old page's folder again (issue #497).

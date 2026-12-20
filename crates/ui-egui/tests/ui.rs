@@ -20396,6 +20396,28 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
 }
 
 #[test]
+fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
+    let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-refused-body", true, false);
+    let page = sample.html_page;
+    // The other view made the source read only after our editor took its snapshot.
+    // The sibling inherits the lock: a real store refusal, even when tests run as root.
+    notecraft_store::page::set_read_only(&page, true).expect("lock source page");
+    let parent = page.parent().expect("page section");
+    let siblings = notecraft_store::tree::child_dirs(parent);
+    let error = h.state_mut().keep_conflicted_copy().expect_err("body write must refuse a locked copy");
+    let copy = notecraft_store::tree::child_dirs(parent)
+        .into_iter()
+        .find(|candidate| !siblings.contains(candidate))
+        .expect("the copied sibling is identified in the error");
+    assert!(error.contains(&copy.display().to_string()) && error.contains("saving page text and layout"), "{error}");
+    assert!(!copy.join("ink.svg").exists(), "do not publish live ink with the source's newer text");
+    assert!(!page.join("ink.svg").exists(), "do not change the original");
+    assert_eq!(h.state().current_page(), Some(page.as_path()));
+    assert!(h.state().has_page_conflict() && h.state().is_dirty(), "live edits stay available");
+    assert!(h.state().body().expect("live page").contains("second view words"));
+}
+
+#[test]
 fn reload_after_a_conflict_drops_an_edited_title_and_lets_the_page_be_left() {
     // #496: the edited title kept the reloaded page dirty, so it could not be left.
     let (_t, mut h, sample) = conflicted_second_view("window-reload-title", false, true);
