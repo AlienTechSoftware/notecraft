@@ -764,6 +764,13 @@ impl InlineEdit {
             self.commit(block);
             return;
         }
+        if self.caret {
+            // The caret's view never holds the tag marker. Fold the edit into that view and
+            // let `commit` put the block's marker back on the front.
+            self.parse(text);
+            self.commit(block);
+            return;
+        }
         // The tag is not part of the visible text; it goes back on before parsing so it
         // lands in the words exactly where the block already carries it.
         let tag = Tag::split(&block_text(block)).0;

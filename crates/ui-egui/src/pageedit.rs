@@ -6316,6 +6316,47 @@ mod tests {
         assert_eq!(next_whole_block_image(&blocks, 2, ""), None);
     }
 
+    /// Issue #1068: the caret keeps one edit for its visit to a line and writes the line after
+    /// every key. A tagged line must keep exactly one marker however many times it is written,
+    /// and the caret's text must never take the marker in as words.
+    #[test]
+    fn a_tagged_line_keeps_one_marker_while_the_caret_writes_it_again_and_again() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        for tag in [Tag::Important, Tag::Question, Tag::Idea] {
+            // A tag put on an empty line, then words typed one key at a time.
+            let mut lines = vec![Block::Paragraph(Vec::new(), Vec::new())];
+            assert!(set_tag(&mut lines, 0, tag));
+            let mut caret = caret_on(&lines[0]);
+            assert_eq!(caret.text, "", "{tag:?}: the marker is not words");
+            for typed in ["q", "qw", "qwe"] {
+                caret.text = typed.to_string();
+                caret.write(&mut lines[0]);
+                assert_eq!(block_text(&lines[0]), format!("{}{typed}", tag.marker()), "{tag:?}");
+                assert_eq!(caret.text, typed, "{tag:?}: the caret's text stays the words");
+            }
+
+            // Words typed on a line that already carries the tag.
+            let mut lines = blocks(&format!("{}Words", tag.marker()));
+            let mut caret = caret_on(&lines[0]);
+            assert_eq!(caret.text, "Words");
+            for typed in ["Wordsq", "Wordsqw"] {
+                caret.text = typed.to_string();
+                caret.write(&mut lines[0]);
+                assert_eq!(block_text(&lines[0]), format!("{}{typed}", tag.marker()), "{tag:?}");
+                assert_eq!(caret.text, typed, "{tag:?}");
+            }
+        }
+    }
+
     #[test]
     fn inline_image_mapping_preserves_tags() {
         let mut block = blocks("#important before ![a picture](assets/picture.png) after").remove(0);
