@@ -207,6 +207,13 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
             out.extend_from_slice(bytes);
         }
     }
+    // The archive must round-trip every component exactly; replacing an invalid name
+    // with a display label can collapse two different entries into one.
+    fn entry_name<'a>(name: &'a std::ffi::OsStr, path: &Path) -> Result<&'a str> {
+        name.to_str()
+            .filter(|name| !name.is_empty() && *name != "." && *name != ".." && !name.contains(['/', '\\', ':']))
+            .ok_or_else(|| StoreError::invalid(format!("{} has a name that cannot be sealed; its files were kept", path.display())))
+    }
     fn unsupported(path: &Path) -> StoreError {
         StoreError::invalid(format!("the section cannot be sealed because {} is a link or special entry; its files were kept", path.display()))
     }
@@ -226,9 +233,7 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
                 )));
             }
             let child_in_assets = in_assets || (kind.is_dir() && crate::page::is_page_assets(dir, &name));
-            let Some(name) = name.to_str() else {
-                return Err(StoreError::invalid(format!("{} has a name that cannot be sealed", entry.path().display())));
-            };
+            let name = entry_name(&name, &entry.path())?;
             let path = if prefix.is_empty() { name.to_string() } else { format!("{prefix}/{name}") };
             if kind.is_dir() {
                 put(out, b'd', &path, None);
@@ -246,13 +251,14 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
     for entry in content(section)? {
         let path = entry.path();
         let kind = entry.file_type().map_err(|e| StoreError::io("read", &path, e))?;
-        let name = tree::folder_name(&path);
+        let file_name = entry.file_name();
+        let name = entry_name(&file_name, &path)?;
         if kind.is_dir() {
-            put(&mut out, b'd', &name, None);
-            walk(&path, &name, &mut out, false)?;
+            put(&mut out, b'd', name, None);
+            walk(&path, name, &mut out, false)?;
         } else if kind.is_file() {
             let bytes = zeroize::Zeroizing::new(fs::read(&path).map_err(|e| StoreError::io("read", &path, e))?);
-            put(&mut out, b'f', &name, Some(&bytes));
+            put(&mut out, b'f', name, Some(&bytes));
         } else {
             return Err(unsupported(&path));
         }
@@ -742,6 +748,53 @@ mod tests {
         lock(&section, &key).expect("lock when only regular content remains");
         let _key = unlock(&section, "furniture").expect("unlock regular content");
         assert_eq!(page::load_page(&page).expect("page survived").body, page_before);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sealing_refuses_names_it_cannot_restore_without_touching_the_source() {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+
+        let t = TempDir::new("protect-names");
+        let (_, section, page) = notebook(&t, PageFormat::Html);
+        let first = section.join(OsStr::from_bytes(b"file-\xff"));
+        let second = section.join(OsStr::from_bytes(b"file-\xfe"));
+        assert_ne!(first, second);
+        assert_eq!(first.to_string_lossy(), second.to_string_lossy());
+        fs::write(&first, b"first").expect("first fixture");
+        fs::write(&second, b"second").expect("second fixture");
+
+        let err = protect(&section, "furniture").expect_err("refuse ambiguous filenames");
+        assert!(err.to_string().contains("name that cannot be sealed"), "{err}");
+        assert_eq!(state(&section), None);
+        assert!(!section.join(SEALED).exists());
+        assert!(!section.join(OPEN_MARK).exists());
+        assert_eq!(fs::read(&first).expect("first source intact"), b"first");
+        assert_eq!(fs::read(&second).expect("second source intact"), b"second");
+
+        let saved_first = section.join("café.txt");
+        let saved_second = section.join("second.txt");
+        fs::rename(&first, &saved_first).expect("rename without copying");
+        fs::rename(&second, &saved_second).expect("rename second");
+        protect(&section, "furniture").expect("valid file names");
+        let key = unlock(&section, "furniture").expect("unlock valid file names");
+        let sealed = fs::read(section.join(SEALED)).expect("original sealed copy");
+
+        for path in [section.join("file:note"), page.join("assets").join(r"a\b")] {
+            fs::write(&path, b"native name").expect("fixture");
+            let err = lock(&section, &key).expect_err("name cannot be restored");
+            assert!(err.to_string().contains("name that cannot be sealed"), "{err}");
+            assert_eq!(state(&section), Some(State::Unlocked));
+            assert_eq!(fs::read(section.join(SEALED)).expect("sealed copy retained"), sealed);
+            assert_eq!(fs::read(&path).expect("fixture retained"), b"native name");
+            fs::remove_file(path).expect("remove fixture");
+        }
+
+        lock(&section, &key).expect("lock only valid names");
+        let _key = unlock(&section, "furniture").expect("unlock valid names");
+        assert_eq!(fs::read(saved_first).expect("Unicode name round-trips"), b"first");
+        assert_eq!(fs::read(saved_second).expect("second name round-trips"), b"second");
     }
 
     #[test]
