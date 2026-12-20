@@ -141,7 +141,7 @@ fn content(section: &Path) -> Result<Vec<fs::DirEntry>> {
     let mut out = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|e| StoreError::io("read", section, e))?;
-        if !KEPT.iter().any(|kept| entry.file_name() == *kept) && !entry.file_name().to_string_lossy().starts_with(SEALED) {
+        if !KEPT.iter().any(|kept| entry.file_name() == *kept) {
             out.push(entry);
         }
     }
@@ -152,6 +152,11 @@ fn content(section: &Path) -> Result<Vec<fs::DirEntry>> {
 /// sealed file holds all of it.
 fn tidy(section: &Path) -> Result<()> {
     for entry in content(section)? {
+        // Preserve the previous recovery policy for artifacts already present in a sealed section.
+        // New archives refuse unexpected reserved-prefix entries before reaching cleanup.
+        if entry.file_name().to_string_lossy().starts_with(SEALED) {
+            continue;
+        }
         let path = entry.path();
         let gone = if path.is_dir() { crate::ops::remove_tree(&path) } else { fs::remove_file(&path) };
         gone.map_err(|e| StoreError::io("delete", &path, e))?;
@@ -253,6 +258,12 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         let kind = entry.file_type().map_err(|e| StoreError::io("read", &path, e))?;
         let file_name = entry.file_name();
         let name = entry_name(&file_name, &path)?;
+        if name.starts_with(SEALED) {
+            return Err(StoreError::invalid(format!(
+                "the section cannot be sealed because {} uses a reserved name; its files were kept",
+                path.display()
+            )));
+        }
         if kind.is_dir() {
             put(&mut out, b'd', name, None);
             walk(&path, name, &mut out, false)?;
@@ -795,6 +806,49 @@ mod tests {
         let _key = unlock(&section, "furniture").expect("unlock valid names");
         assert_eq!(fs::read(saved_first).expect("Unicode name round-trips"), b"first");
         assert_eq!(fs::read(saved_second).expect("second name round-trips"), b"second");
+    }
+
+    #[test]
+    fn reserved_prefix_entries_prevent_protection_until_they_are_renamed() {
+        let t = TempDir::new("protect-reserved-prefix");
+        let (_, section, page) = notebook(&t, PageFormat::Html);
+        let unexpected = section.join(format!("{SEALED}-notes.txt"));
+        let normal = section.join("notes.txt");
+        fs::write(&unexpected, b"section file").expect("root fixture");
+
+        let err = protect(&section, "furniture").expect_err("must not report a successful lock");
+        assert!(err.to_string().contains("uses a reserved name"), "{err}");
+        assert_eq!(state(&section), None);
+        assert!(!section.join(SEALED).exists());
+        assert!(!section.join(OPEN_MARK).exists());
+        assert_eq!(fs::read(&unexpected).expect("root file retained"), b"section file");
+        fs::rename(&unexpected, &normal).expect("rename ordinary file");
+
+        let nested = page.join("assets").join(format!("{SEALED}-notes.txt"));
+        fs::write(&nested, b"nested attachment").expect("nested fixture");
+        protect(&section, "furniture").expect("nested names are not reserved");
+        assert!(!normal.exists());
+        assert!(!nested.exists());
+        let key = unlock(&section, "furniture").expect("unlock");
+        assert_eq!(fs::read(&normal).expect("restored root file"), b"section file");
+        assert_eq!(fs::read(&nested).expect("restored nested file"), b"nested attachment");
+
+        let sealed = fs::read(section.join(SEALED)).expect("original sealed copy");
+        for name in [format!("{SEALED}-new"), format!("{SEALED}.tmp-write")] {
+            let path = section.join(name);
+            fs::write(&path, b"do not discard").expect("reserved fixture");
+            let err = lock(&section, &key).expect_err("reserved root must not be skipped or overwritten");
+            assert!(err.to_string().contains("uses a reserved name"), "{err}");
+            assert_eq!(state(&section), Some(State::Unlocked));
+            assert_eq!(fs::read(section.join(SEALED)).expect("sealed copy retained"), sealed);
+            assert_eq!(fs::read(&path).expect("reserved file retained"), b"do not discard");
+            fs::remove_file(path).expect("remove fixture");
+        }
+
+        lock(&section, &key).expect("lock after removing fixtures");
+        let _key = unlock(&section, "furniture").expect("unlock again");
+        assert_eq!(fs::read(normal).expect("ordinary file retained"), b"section file");
+        assert_eq!(fs::read(nested).expect("nested file retained"), b"nested attachment");
     }
 
     #[test]
