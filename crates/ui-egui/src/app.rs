@@ -6435,7 +6435,13 @@ impl NoteCraftApp {
     fn save_now(&mut self) {
         if self.save_page_here((false, false)) {
             // The ink waits a moment after a stroke to be written; it is written now.
+            let first = self.pad.as_ref().is_some_and(|pad| !pad.on_disk());
             self.save_ink_here();
+            // A new drawing is named only after it exists. A synchronous save must
+            // carry that new reference to disk before the next command reads the page.
+            if first && self.pad.as_ref().is_some_and(crate::inkpad::Pad::on_disk) && !self.save_page_here((false, false)) {
+                return;
+            }
             self.save_pending_title();
         }
     }
@@ -11380,16 +11386,16 @@ impl NoteCraftApp {
     /// page without it does not. Without this the source pane showed a page of text while
     /// the page itself was covered in handwriting, and another program opening the folder
     /// would never have known the drawing was there.
-    /// The page names its ink file as the write about to be made will leave it: there once
-    /// something is drawn, gone once the last stroke is. Done in the frame of the change, not
-    /// when the write finishes, so the line in the page changes in the same step as the ink and
-    /// one Undo takes back both.
+    /// A pending first drawing is still visible on the canvas, but the page text names it
+    /// only after the SVG has reached disk. An oversized or failed first write cannot leave a
+    /// broken image in the page. A removed last stroke still clears its old reference in the
+    /// same step as the erase, including when a migration receipt keeps the file itself.
     fn expect_ink_file(&mut self) {
         let (Some(ed), Some(pad)) = (self.editor.as_mut(), self.pad.as_ref()) else { return };
         let Some(name) = pad.file.file_name().map(|n| n.to_string_lossy().into_owned()) else { return };
         let drawn = pad.strokes() > 0;
         let named = ed.ink_files.contains(&name);
-        if drawn && !named {
+        if drawn && !named && pad.on_disk() {
             ed.ink_files.push(name);
             ed.ink_files.sort();
         } else if !drawn && named {
@@ -12135,6 +12141,11 @@ impl NoteCraftApp {
                             ed.justified = justified;
                             layout_moved = true;
                         }
+                        // Text history may predate the drawing's first save. Reconcile
+                        // generated ink references without adding a separate undo step.
+                        let (_, (ink_columns, ink_justified)) = Self::name_ink(ed);
+                        cols_moved |= ink_columns;
+                        layout_moved |= ink_justified;
                     }
                     None => nothing = true,
                 }
@@ -24681,6 +24692,109 @@ mod literal_formatting_tests {
         let mut app = NoteCraftApp::new(session);
         app.open_page(&path);
         (temp, app, path)
+    }
+
+    #[test]
+    fn refused_first_ink_does_not_publish_a_dangling_page_reference() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            for background in [false, true] {
+                let original = notecraft_formats::markdown::parse("Original words");
+                let (_temp, mut app, path) = opened_literal_page(&original, format);
+                let ed = app.editor.as_mut().expect("open page");
+                ed.blocks = notecraft_formats::markdown::parse("Edited words");
+                ed.rebuild_body();
+                NoteCraftApp::mark_dirty_from_blocks(ed);
+                app.pad.as_mut().expect("open ink").fixture_make_ink_over_limit();
+                app.expect_ink_file();
+                if background {
+                    app.save_in_background();
+                    app.take_saves(true);
+                    app.start_ink_save();
+                    app.take_ink_save(true);
+                } else {
+                    app.save_now();
+                }
+
+                assert!(!path.join(crate::inkpad::FILE).exists());
+                assert!(app.pad.as_ref().expect("open ink").dirty);
+                let saved = notecraft_store::page::load_page(&path).expect("reopen saved page");
+                assert!(saved.body.contains("Edited words"), "{format:?} background={background}: {}", saved.body);
+                assert!(
+                    !notecraft_formats::references::in_text(format, &saved.body).iter().any(|reference| reference.target == crate::inkpad::FILE),
+                    "{format:?} background={background}: {}",
+                    saved.body
+                );
+
+                // Reducing the unsaved drawing lets the same page recover on a retry.
+                app.pad.as_mut().expect("same drawing").drawing.strokes.truncate(1);
+                app.save_now();
+                assert!(path.join(crate::inkpad::FILE).is_file());
+                let saved = notecraft_store::page::load_page(&path).expect("reopen retried page");
+                assert!(saved.body.contains("Edited words"));
+                assert_eq!(
+                    notecraft_formats::references::in_text(format, &saved.body)
+                        .iter()
+                        .filter(|reference| reference.target == crate::inkpad::FILE)
+                        .count(),
+                    1
+                );
+                assert!(!app.is_dirty() && !app.page_conflict);
+            }
+        }
+    }
+
+    #[test]
+    fn first_ink_reference_is_saved_once_after_publication_even_across_text_undo() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            for background in [false, true] {
+                let original = notecraft_formats::markdown::parse("Original words");
+                let (_temp, mut app, path) = opened_literal_page(&original, format);
+                let ed = app.editor.as_mut().expect("open page");
+                ed.blocks = notecraft_formats::markdown::parse("Edited words");
+                ed.rebuild_body();
+                NoteCraftApp::mark_dirty_from_blocks(ed);
+                NoteCraftApp::remember_edit(ed);
+                let pad = app.pad.as_mut().expect("open ink");
+                let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+                mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
+                pad.drawing.strokes.push(mark);
+                pad.dirty = true;
+                app.expect_ink_file();
+                if background {
+                    app.save_in_background();
+                    app.take_saves(true);
+                    app.start_ink_save();
+                    app.take_ink_save(true);
+                    app.save_in_background();
+                    app.take_saves(true);
+                } else {
+                    app.save_now();
+                }
+                assert!(path.join(crate::inkpad::FILE).is_file());
+                let assert_body = |words: &str| {
+                    let saved = notecraft_store::page::load_page(&path).expect("reopen saved page");
+                    assert!(saved.body.contains(words), "{format:?} background={background}: {}", saved.body);
+                    assert_eq!(
+                        notecraft_formats::references::in_text(format, &saved.body)
+                            .iter()
+                            .filter(|reference| reference.target == crate::inkpad::FILE)
+                            .count(),
+                        1,
+                        "{format:?} background={background}: {}",
+                        saved.body
+                    );
+                };
+                assert_body("Edited words");
+                app.step_back(true);
+                app.save_now();
+                assert_body("Original words");
+                app.step_back(false);
+                app.save_now();
+                assert_body("Edited words");
+                assert!(!app.page_conflict);
+            }
+        }
     }
 
     #[test]
