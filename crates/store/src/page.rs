@@ -7,13 +7,19 @@ use notecraft_model::{Container, Dir, PageFormat, container, id::new_id, justify
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Reserved directory prefix for unpublished, same-filesystem ink saves.
-pub const INK_STAGING_PREFIX: &str = ".notecraft-ink-stage-";
+/// NoteCraft-owned per-page metadata directory. Temporary ink never lives among
+/// ordinary page attachments, even while the save is in flight.
+pub const INK_STAGING_HOME: &str = ".notecraft";
 
-/// Matches the name of a writer-owned staging directory. Callers must verify the entry is a
-/// directory; regular attachments may have a name that starts with the same prefix.
-pub(crate) fn ink_staging_name(name: &std::ffi::OsStr) -> bool {
-    name.as_encoded_bytes().starts_with(INK_STAGING_PREFIX.as_bytes())
+/// The directory prefix used only inside the metadata directory by the ink writer.
+pub const INK_STAGING_PREFIX: &str = "ink-stage-";
+
+/// A staging directory is private only inside application-owned metadata. Never
+/// classify user files or ordinary attachment directories by a name prefix alone.
+pub(crate) fn is_ink_staging_dir(parent: &Path, name: &std::ffi::OsStr, kind: fs::FileType) -> bool {
+    kind.is_dir()
+        && parent.file_name().is_some_and(|name| name == INK_STAGING_HOME)
+        && name.as_encoded_bytes().starts_with(INK_STAGING_PREFIX.as_bytes())
 }
 
 /// Pages larger than this are refused (a guard against hostile or accidental input).

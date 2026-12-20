@@ -482,19 +482,7 @@ fn relocate(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(taken()),
         Err(e) => return Err(MoveError::Failed(StoreError::io("create", to, e))),
     }
-    let copied = (|| -> std::io::Result<()> {
-        for entry in fs::read_dir(from)? {
-            let entry = entry?;
-            let kind = entry.file_type()?;
-            let target = to.join(entry.file_name());
-            if kind.is_dir() {
-                copy_tree(&entry.path(), &target)?;
-            } else if kind.is_file() {
-                fs::copy(entry.path(), &target)?;
-            }
-        }
-        Ok(())
-    })();
+    let copied = copy_tree_entries(from, to);
     if let Err(e) = copied {
         if let Err(left) = remove_tree(to) {
             return Err(MoveError::Failed(StoreError::invalid(format!(
@@ -628,7 +616,7 @@ fn copy_content(from: &Path, to: &Path) -> std::io::Result<()> {
         let name = entry.file_name();
         let target = to.join(&name);
         if kind.is_dir() {
-            if name == ".notecraft" || crate::page::ink_staging_name(&name) {
+            if name == ".notecraft" {
                 continue;
             }
             copy_content(&entry.path(), &target)?;
@@ -647,13 +635,18 @@ fn next_order(parent: &Path) -> u32 {
 /// Copies a folder and its content and history, but not an in-flight ink write.
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir(to)?;
+    copy_tree_entries(from, to)
+}
+
+/// Both Copy and the cross-filesystem move fallback enter through this boundary.
+fn copy_tree_entries(from: &Path, to: &Path) -> std::io::Result<()> {
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
         let target = to.join(&name);
         if kind.is_dir() {
-            if crate::page::ink_staging_name(&name) {
+            if crate::page::is_ink_staging_dir(from, &name, kind) {
                 continue;
             }
             copy_tree(&entry.path(), &target)?;
@@ -1077,8 +1070,11 @@ mod tests {
         let prefix = crate::page::INK_STAGING_PREFIX;
         let staging = format!("{prefix}pending");
         let attachment = format!("{prefix}attachment.svg");
-        fs::create_dir(page.join(&staging)).expect("staging");
-        fs::write(page.join(&staging).join("ink.svg"), b"unpublished").expect("pending file");
+        let pending = page.join(crate::page::INK_STAGING_HOME).join(&staging);
+        fs::create_dir_all(&pending).expect("staging");
+        fs::write(pending.join("ink.svg"), b"unpublished").expect("pending file");
+        fs::create_dir(page.join(&staging)).expect("ordinary directory with the same name");
+        fs::write(page.join(&staging).join("ordinary.svg"), b"ordinary directory").expect("ordinary directory file");
         fs::write(page.join("ink.svg"), b"committed ink").expect("saved ink");
         fs::write(page.join("assets").join(&attachment), b"attachment").expect("ordinary file");
 
@@ -1087,11 +1083,17 @@ mod tests {
         let sibling = copy_node(&page, &section).expect("Copy");
         let standalone = save_copy(&page, &destination).expect("Save a Copy");
         for output in [sibling, standalone] {
-            assert!(!output.join(&staging).exists());
+            assert!(!output.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
+            assert_eq!(fs::read(output.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
             assert_eq!(fs::read(output.join("ink.svg")).expect("published ink"), b"committed ink");
             assert_eq!(fs::read(output.join("assets").join(&attachment)).expect("attachment"), b"attachment");
         }
-        assert_eq!(fs::read(page.join(staging).join("ink.svg")).expect("source untouched"), b"unpublished");
+        let fallback = destination.join("move-fallback");
+        fs::create_dir(&fallback).expect("reserved destination");
+        copy_tree_entries(&page, &fallback).expect("copy portion of move");
+        assert!(!fallback.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
+        assert_eq!(fs::read(fallback.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
+        assert_eq!(fs::read(pending.join("ink.svg")).expect("source untouched"), b"unpublished");
     }
 
     /// Issue #517 (review): a move never writes into or takes away a folder it did not make.

@@ -2813,11 +2813,19 @@ fn replace_ink<T>(
 ) -> std::io::Result<T> {
     use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
     let folder = file.parent().unwrap_or_else(|| Path::new("."));
-    // Keep the staged bytes out of sight even after assigning the final file's access ACL.
-    let private = tempfile::Builder::new()
-        .prefix(notecraft_store::page::INK_STAGING_PREFIX)
-        .permissions(std::fs::Permissions::from_mode(0o700))
-        .tempdir_in(folder)?;
+    use notecraft_store::page::{INK_STAGING_HOME, INK_STAGING_PREFIX};
+    let metadata = folder.join(INK_STAGING_HOME);
+    match std::fs::create_dir(&metadata) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error),
+    }
+    if !std::fs::symlink_metadata(&metadata)?.is_dir() {
+        return Err(std::io::Error::other("The ink staging location is not a regular directory."));
+    }
+    // The inner directory stays private even after the staged file receives the
+    // published drawing's access ACL.
+    let private = tempfile::Builder::new().prefix(INK_STAGING_PREFIX).permissions(std::fs::Permissions::from_mode(0o700)).tempdir_in(&metadata)?;
     let pending = private.path().join(FILE);
     let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&pending)?;
     write(&mut staged)?;
@@ -3385,8 +3393,10 @@ mod tests {
         replace_ink(
             &file,
             |staged| {
-                let private =
-                    std::fs::read_dir(t.path())?.filter_map(Result::ok).find(|entry| entry.path().is_dir()).expect("private staging directory");
+                let private = std::fs::read_dir(t.path().join(notecraft_store::page::INK_STAGING_HOME))?
+                    .filter_map(Result::ok)
+                    .find(|entry| entry.path().is_dir())
+                    .expect("private staging directory");
                 assert_eq!(private.metadata()?.permissions().mode() & 0o077, 0, "other users cannot enter the staging directory");
                 std::io::Write::write_all(staged, bytes)
             },
@@ -3395,6 +3405,21 @@ mod tests {
         .expect("replace ink");
         assert_eq!(std::fs::metadata(&file).expect("permissions").permissions().mode() & 0o777, 0o640);
         assert_eq!(std::fs::read(file).expect("replacement"), bytes);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_ink_staging_refuses_a_metadata_symlink() {
+        let t = TempDir::new("ink-staging-root");
+        let outside = TempDir::new("ink-staging-outside");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, b"saved").expect("saved ink");
+        std::os::unix::fs::symlink(outside.path(), t.path().join(notecraft_store::page::INK_STAGING_HOME)).expect("symlink");
+        let error =
+            replace_ink(&file, |_| -> std::io::Result<()> { panic!("do not write into a linked directory") }, || Ok(())).expect_err("reject link");
+        assert!(error.to_string().contains("not a regular directory"));
+        assert_eq!(std::fs::read(file).expect("ink unchanged"), b"saved");
+        assert_eq!(std::fs::read_dir(outside.path()).expect("outside").count(), 0);
     }
 
     #[test]
@@ -3454,7 +3479,7 @@ mod tests {
         );
         assert!(error.is_err());
         assert_eq!(std::fs::read(&file).expect("ink stays"), b"old ink is still here");
-        assert_eq!(std::fs::read_dir(t.path()).expect("only original ink").count(), 1);
+        assert_eq!(std::fs::read_dir(t.path().join(notecraft_store::page::INK_STAGING_HOME)).expect("metadata").count(), 0);
     }
 
     #[test]

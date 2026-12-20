@@ -221,7 +221,7 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
-        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) || (kind.is_dir() && crate::page::ink_staging_name(&name)) {
+        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) || crate::page::is_ink_staging_dir(from, &name, kind) {
             continue;
         }
         if sealed_only && name != "_node.toml" && name != crate::protect::SEALED {
@@ -593,8 +593,11 @@ mod tests {
         let prefix = crate::page::INK_STAGING_PREFIX;
         let stage = format!("{prefix}in-flight");
         let attachment = format!("{prefix}ordinary.svg");
-        fs::create_dir(f.page.join(&stage)).expect("stage");
-        fs::write(f.page.join(&stage).join("ink.svg"), b"unpublished").expect("staged ink");
+        let pending = f.page.join(crate::page::INK_STAGING_HOME).join(&stage);
+        fs::create_dir_all(&pending).expect("stage");
+        fs::write(pending.join("ink.svg"), b"unpublished").expect("staged ink");
+        fs::create_dir(f.page.join(&stage)).expect("ordinary folder with the same name");
+        fs::write(f.page.join(&stage).join("asset"), b"ordinary folder").expect("file in ordinary folder");
         fs::write(f.page.join("assets").join(&attachment), b"keep").expect("ordinary attachment");
         let snap = back_up(&f.notebook, &f.backups).expect("back up");
         assert_eq!(snap.title, "Work");
@@ -603,7 +606,8 @@ mod tests {
         let copied = snap.notebook.join(f.section.file_name().expect("name")).join(f.page.file_name().expect("name"));
         assert_eq!(fs::read(copied.join("assets").join("receipt.pdf")).expect("attachment"), b"%PDF-1.4 receipt");
         assert_eq!(fs::read_to_string(copied.join("ink.svg")).expect("ink"), "<svg/>");
-        assert!(!copied.join(stage).exists(), "never back up unfinished writes");
+        assert!(!copied.join(crate::page::INK_STAGING_HOME).join(&stage).exists(), "never back up unfinished writes");
+        assert_eq!(fs::read(copied.join(stage).join("asset")).expect("ordinary folder"), b"ordinary folder");
         assert_eq!(fs::read(copied.join("assets").join(attachment)).expect("ordinary attachment"), b"keep");
         assert_eq!(page_text(&copied), page_text(&f.page), "the page is copied byte for byte");
         let tree = snap.tree().expect("the backup reads as a notebook");
