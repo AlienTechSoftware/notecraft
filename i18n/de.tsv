@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	Zusätzliche Notizfenster sind in der Desktop-App verfügbar. Öffnen Sie in diesem Browser oder in der mobilen App stattdessen einen weiteren Tab oder eine andere Seite.
 @id	ui.window_conflict_title	Diese Seite wurde an anderer Stelle geändert
 @id	ui.window_conflict_detail	Ihre nicht gespeicherten Änderungen sind noch vorhanden. Behalten Sie sie als neue Seite oder verwerfen Sie sie und laden Sie die neuere Seite. Klären Sie dies, bevor Sie das Fenster schließen.
+@id	ui.window_export_ink_recovery	Tintenzeichnung als Wiederherstellungsbild speichern
 @id	ui.window_keep_copy	Meine Änderungen als neue Seite behalten
 @id	ui.window_reload	Meine Änderungen verwerfen und neu laden
 @id	ui.window_quick_title	Schnellnotizen - NoteCraft
@@ -2353,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	Wählen Sie die Handschrift zuerst mit „Auswählen“ oder „Schlaufe auswählen“ aus und wählen Sie dann „Freihand in Text“.
 @id	ui.ink_to_text_inserted	Die Handschrift ist jetzt Text. „Rückgängig“ stellt die Tinte wieder her.
 @id	ui.ink_to_text_cannot_draw	Die Handschrift konnte nicht zum Lesen vorbereitet werden: {error}
+@id	ui.ink_conversion_partial_save	Die Umwandlung wurde gespeichert, aber die Handschrift wurde nicht aktualisiert. Die ursprüngliche Tinte ist noch geöffnet. Machen Sie den Vorgang rückgängig oder speichern Sie eine Wiederherstellungskopie, bevor Sie es erneut versuchen. {error}
 @id	ui.ink_to_math	Freihand in Mathematik
 @id	ui.ink_to_math_2	Freihand in\nMathematik
 @id	ui.ink_to_math_tip	Eine ausgewählte handgeschriebene Gleichung in eine bearbeitbare Gleichung umwandeln. Sie prüfen und korrigieren sie zuerst; die Tinte bleibt, bis Sie sie einfügen.

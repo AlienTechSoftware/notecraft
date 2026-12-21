@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	追加のノート ウィンドウはデスクトップ アプリで使用できます。このブラウザーまたはモバイル アプリでは、代わりに別のタブまたはページを開いてください。
 @id	ui.window_conflict_title	このページは別の場所で変更されました
 @id	ui.window_conflict_detail	未保存の変更内容はまだ残っています。新しいページとして保持するか、破棄して新しい方のページを再読み込みしてください。ウィンドウを閉じる前に解決してください。
+@id	ui.window_export_ink_recovery	インク描画を復元用画像として保存
 @id	ui.window_keep_copy	編集内容を新しいページとして保持
 @id	ui.window_reload	編集内容を破棄して再読み込み
 @id	ui.window_quick_title	クイック ノート - NoteCraft
@@ -2353,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	まず [選択] または [なげなわ選択] で手書き文字を選択してから、[インクをテキストに変換] を選択してください。
 @id	ui.ink_to_text_inserted	手書き文字をテキストに変換しました。元に戻すとインクが戻ります。
 @id	ui.ink_to_text_cannot_draw	手書き文字を読み取りの準備ができませんでした: {error}
+@id	ui.ink_conversion_partial_save	変換結果は保存されましたが、手書きは更新されませんでした。元のインクは開いたままです。再試行する前に、元に戻すか復元用のコピーを保存してください。{error}
 @id	ui.ink_to_math	インクを数式に変換
 @id	ui.ink_to_math_2	インクを\n数式に
 @id	ui.ink_to_math_tip	選択した手書きの数式を、編集可能な数式に変換します。まず確認して修正でき、挿入するまでインクは残ります。

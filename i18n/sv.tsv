@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Fler anteckningsfönster finns i skrivbordsappen. I den här webbläsaren eller mobilappen öppnar du i stället en annan flik eller sida.
 @id	ui.window_conflict_title	Sidan har ändrats på annat håll
 @id	ui.window_conflict_detail	Dina osparade ändringar finns kvar här. Behåll dem som en ny sida, eller ignorera dem och läs in den nyare sidan igen. Lös detta innan du stänger fönstret.
+@id	ui.window_export_ink_recovery	Spara bläckritningen som en återställningsbild
 @id	ui.window_keep_copy	Behåll mina ändringar som en ny sida
 @id	ui.window_reload	Ignorera mina ändringar och läs in igen
 @id	ui.window_quick_title	Snabbanteckningar - NoteCraft
@@ -2353,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	Plocka först upp handskriften med Markera eller Lassomarkering och välj sedan Pennanteckning till text.
 @id	ui.ink_to_text_inserted	Handskriften är nu text. Ångra lägger tillbaka pennanteckningarna.
 @id	ui.ink_to_text_cannot_draw	Det gick inte att förbereda handskriften för läsning: {error}
+@id	ui.ink_conversion_partial_save	Konverteringen sparades, men handskriften uppdaterades inte. Det ursprungliga bläcket är fortfarande öppet. Ångra eller spara en återställningskopia innan du försöker igen. {error}
 @id	ui.ink_to_math	Pennanteckning till matematik
 @id	ui.ink_to_math_2	Penna till\nmatematik
 @id	ui.ink_to_math_tip	Gör en handskriven ekvation du har plockat upp till en ekvation som du kan redigera. Du kontrollerar och rättar den först; pennanteckningarna finns kvar tills du infogar den.

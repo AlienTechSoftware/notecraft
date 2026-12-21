@@ -143,8 +143,10 @@ pub fn is_ink_line(src: &str, alt: &str) -> bool {
 /// `assets/drawing-1.svg`. Nothing draws those now, so such a page showed a broken picture
 /// where its drawing had been. This says whether an image block is one of them.
 pub fn is_old_sheet(src: &str) -> bool {
-    let src = src.trim();
-    !src.contains("://") && src.to_ascii_lowercase().starts_with("assets/drawing-") && src.to_ascii_lowercase().ends_with(".svg")
+    let src = src.trim().to_ascii_lowercase();
+    src.strip_prefix("assets/drawing-")
+        .and_then(|name| name.strip_suffix(".svg"))
+        .is_some_and(|name| !name.is_empty() && !name.contains(['/', '\\', ':']))
 }
 
 /// How large a page's ink sheet is said to be in the file's `viewBox`. The pen may write
@@ -162,7 +164,11 @@ pub struct Pad {
     pub drawing: Drawing,
     /// Changed since it was last written.
     pub dirty: bool,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    recovery_offered: bool,
     saved_bytes: Option<Vec<u8>>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+    first_ink_retry: Option<FirstInkRetry>,
     saved_fingerprint: std::cell::OnceCell<Option<String>>,
     /// How many strokes in the file were a picture only, with no readings to give back.
     pub flat: usize,
@@ -265,7 +271,11 @@ impl Pad {
             file,
             drawing,
             dirty: false,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            recovery_offered: false,
             saved_bytes,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            first_ink_retry: None,
             saved_fingerprint: std::cell::OnceCell::new(),
             flat,
             incomplete,
@@ -292,6 +302,10 @@ impl Pad {
 
     /// Whether the drawing on disk is still the one this view loaded or last saved.
     pub fn matches_disk(&self) -> bool {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if let Some(retry) = &self.first_ink_retry {
+            return retry.open_current(&self.file).is_ok();
+        }
         match std::fs::read(&self.file) {
             Ok(bytes) => self.saved_bytes.as_ref() == Some(&bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.saved_bytes.is_none(),
@@ -319,11 +333,17 @@ impl Pad {
         InkWrite {
             file: self.file.clone(),
             expected: self.saved_bytes.clone(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            first_ink_retry: self.first_ink_retry.clone(),
             // A copy of the strokes, not the file: writing the file out takes time that grows with
             // the page, and it is done where the save is made, off the window's thread.
-            drawing: (!self.drawing.is_empty()).then(|| self.drawing.clone()),
+            drawing: self.has_ink_file_data().then(|| self.drawing.clone()),
             keep_first: self.incomplete,
         }
+    }
+
+    fn has_ink_file_data(&self) -> bool {
+        !self.drawing.is_empty() || !self.drawing.migrated_sheets.is_empty()
     }
 
     /// Whether the page had an ink file when it was read or last written.
@@ -331,10 +351,31 @@ impl Pad {
         self.saved_bytes.is_some()
     }
 
+    /// Keep only the retry information from a failed staged save, leaving live ink untouched.
+    pub(super) fn remember_interrupted_first_save(&mut self, _error: &std::io::Error) {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if self.saved_bytes.is_none()
+            && let Some(interrupted) = _error.get_ref().and_then(|cause| cause.downcast_ref::<InterruptedFirstInk>())
+        {
+            self.first_ink_retry = Some(interrupted.retry.clone());
+        }
+    }
+
     /// Takes in a write made from [`Pad::prepare_save`]. `still_current`: nothing was drawn
     /// since it was prepared, so the drawing is now all on disk.
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        if still_current {
+            self.recovery_offered = written.as_ref().err().and_then(|error| error.get_ref()).is_some_and(|error| error.is::<InkTooLarge>());
+        }
+        if let Err(error) = &written {
+            self.remember_interrupted_first_save(error);
+        }
         let written = written?;
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        {
+            self.first_ink_retry = None;
+        }
         self.saved_bytes = written.bytes;
         self.saved_fingerprint.take();
         self.incomplete = false;
@@ -347,12 +388,71 @@ impl Pad {
         Ok(())
     }
 
-    /// Point a retained drawing at an already-created recovery page.
-    pub fn save_copy_to(&self, page: &Path) -> std::io::Result<()> {
-        let mut copy = self.clone();
-        copy.file = page.join(FILE);
-        copy.saved_bytes = std::fs::read(&copy.file).ok();
-        copy.save()
+    /// Encode before creating a recovery page so unreadable ink cannot leave a partial copy.
+    pub fn prepare_copy(&self) -> std::io::Result<InkCopy> {
+        let text = self.has_ink_file_data().then(|| svg_text(&self.drawing)).transpose()?;
+        Ok(InkCopy { text, keep_first: self.incomplete })
+    }
+
+    /// Commit checked encoding from this pad without redrawing the SVG.
+    pub(crate) fn save_prepared(&mut self, copy: InkCopy) -> std::io::Result<()> {
+        let written = write_ink_with(
+            &self.file,
+            self.saved_bytes.as_deref(),
+            copy.keep_first,
+            copy.text,
+            None::<fn() -> std::io::Result<()>>,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            self.first_ink_retry.as_ref(),
+        );
+        self.apply_save(written, true)
+    }
+
+    /// Save a related page only after the replacement ink is staged and checked. The old
+    /// ink stays on disk unless the page write succeeds and the final ink check still passes.
+    pub(crate) fn save_prepared_after(&mut self, copy: InkCopy, save_page: impl FnOnce() -> std::io::Result<()>) -> std::io::Result<()> {
+        let written = write_ink_with(
+            &self.file,
+            self.saved_bytes.as_deref(),
+            copy.keep_first,
+            copy.text,
+            Some(save_page),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            self.first_ink_retry.as_ref(),
+        );
+        self.apply_save(written, true)
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub(super) fn needs_recovery_archive(&self) -> bool {
+        self.dirty && self.recovery_offered && !self.drawing.is_empty()
+    }
+
+    /// Keep the unsaved page's title, source and standalone ink in one private recovery archive.
+    /// Never publish the recovery picture as editable page ink or clear the live edits.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub fn export_recovery(&self, folder: &Path, title: &str, body: &str) -> std::io::Result<PathBuf> {
+        use std::io::Write as _;
+        std::fs::create_dir_all(folder)?;
+        let mut pending = tempfile::NamedTempFile::new_in(folder)?;
+        let mut archive = zip::ZipWriter::new(pending.as_file_mut());
+        let options = zip::write::SimpleFileOptions::default().large_file(true);
+        archive.start_file("title.txt", options).map_err(std::io::Error::other)?;
+        archive.write_all(title.as_bytes())?;
+        archive.start_file("page-source.txt", options).map_err(std::io::Error::other)?;
+        archive.write_all(body.as_bytes())?;
+        archive.start_file("drawing.svg", options).map_err(std::io::Error::other)?;
+        svg::write_recovery(&self.drawing, &mut archive)?;
+        archive.finish().map_err(std::io::Error::other)?.sync_all()?;
+        for n in 1..=10_000 {
+            let name = folder.join(format!("page-recovery-{n}.zip"));
+            match pending.persist_noclobber(&name) {
+                Ok(_) => return Ok(name),
+                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
+                Err(e) => return Err(e.error),
+            }
+        }
+        Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink recovery name is taken"))
     }
 
     /// Writes it again as a plain picture, beside the ink, for sending somewhere else.
@@ -383,23 +483,50 @@ impl Pad {
         Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink-picture name in this folder is taken"))
     }
 
-    /// Moves the strokes of an old inserted sheet onto the page, and says how many came.
-    /// The sheet's own file is left where it is: it is the owner's, and nothing here
-    /// throws away a file it has only read.
-    pub fn absorb(&mut self, page_dir: &Path, src: &str) -> usize {
+    /// Imports an old sheet once. Its receipt is serialized with the strokes, so if the
+    /// page text still refers to the original after a crash, the next open can finish safely.
+    pub fn absorb(&mut self, page_dir: &Path, src: &str) -> Option<usize> {
+        use sha2::{Digest, Sha256};
+        #[cfg(target_arch = "wasm32")]
+        use std::fs::metadata as sheet_metadata;
+        #[cfg(not(target_arch = "wasm32"))]
+        use std::fs::symlink_metadata as sheet_metadata;
+
         if !is_old_sheet(src) {
-            return 0;
+            return None;
         }
-        let file = page_dir.join(src.trim().replace('/', std::path::MAIN_SEPARATOR_STR));
-        let Ok(text) = std::fs::read_to_string(&file) else { return 0 };
-        let Ok((old, _)) = svg::read(&text) else { return 0 };
-        let before = self.drawing.strokes.len();
+        let name = src.trim();
+        let name_digest = format!("{:x}", Sha256::digest(name.as_bytes()));
+        let recorded = |content: Option<&str>| {
+            self.drawing.migrated_sheets.iter().any(|(name, data)| name == &name_digest && content.is_none_or(|content| content == data))
+        };
+        let file = page_dir.join(name.replace('/', std::path::MAIN_SEPARATOR_STR));
+        match sheet_metadata(file.parent()?) {
+            Ok(meta) if meta.is_dir() => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && recorded(None) => return Some(0),
+            _ => return None,
+        }
+        match sheet_metadata(&file) {
+            Ok(meta) if meta.is_file() && meta.len() <= svg::MAX_BYTES as u64 => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && recorded(None) => return Some(0),
+            _ => return None,
+        }
+        let bytes = std::fs::read(file).ok()?;
+        let content_digest = format!("{:x}", Sha256::digest(&bytes));
+        if recorded(Some(&content_digest)) {
+            return Some(0);
+        }
+        let (old, flat) = svg::read(std::str::from_utf8(&bytes).ok()?).ok()?;
+        let count = old.strokes.len();
+        if flat != 0 || old.is_empty() || self.drawing.strokes.len() + count > notecraft_ink::MAX_STROKES {
+            return None;
+        }
         for stroke in old.strokes {
             self.drawing.add(stroke);
         }
-        let came = self.drawing.strokes.len() - before;
-        self.dirty |= came > 0;
-        came
+        self.drawing.migrated_sheets.push((name_digest, content_digest));
+        self.dirty = true;
+        Some(count)
     }
 
     /// Takes the last change to the ink back, whatever it was, and keeps it for redo. Only a
@@ -430,6 +557,14 @@ impl Pad {
     /// Whether redo has anything to put back.
     pub fn can_redo(&self) -> bool {
         !self.redo_steps.is_empty()
+    }
+
+    #[cfg(test)]
+    pub(super) fn fixture_make_ink_over_limit(&mut self) {
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
+        self.drawing.strokes = vec![mark; notecraft_ink::MAX_STROKES + 1];
+        self.dirty = true;
     }
 
     pub fn strokes(&self) -> usize {
@@ -489,7 +624,7 @@ impl Pad {
         self.grabbed = None;
     }
 
-    fn with_kept(mut self) -> Pad {
+    pub(crate) fn with_kept(mut self) -> Pad {
         self.kept = self.drawing.strokes.clone();
         self
     }
@@ -795,7 +930,10 @@ impl Pad {
                 }
             }
         }
-        let written = write.run()?;
+        let written = match write.run() {
+            Ok(written) => written,
+            Err(error) => return self.apply_save(Err(error), true),
+        };
         self.group_held(group);
         self.apply_save(Ok(written), true)
     }
@@ -1181,15 +1319,7 @@ pub fn show(
         replay.tick(&pad.drawing, dt);
         let (whole, part) = crate::replay::shown(&pad.drawing, replay.at);
         for stroke in pad.drawing.strokes.iter().take(whole).chain(part.iter()) {
-            let mut scaled = stroke.clone();
-            scaled.colour = shown_colour(scaled.colour, dark_page);
-            scaled.width *= zoom;
-            scaled.brush_trim = scaled.brush_trim.map(|d| d * zoom);
-            for dab in &mut scaled.dabs {
-                dab.x *= zoom;
-                dab.y *= zoom;
-            }
-            paint_stroke(&painter, origin, &scaled);
+            paint_page_stroke(&painter, origin, stroke, zoom, dark_page);
         }
         replay_bar(ui, body, &mut replay, &pad.drawing, t);
         if replay.playing {
@@ -2005,7 +2135,12 @@ pub fn paint_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke
 /// Paints `stroke` at `zoom` about `origin`, in its own colour on white paper: what File > Print
 /// draws (issue #168).
 pub(crate) fn paint_zoomed(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke, zoom: f32) {
-    if let Some(mut shape) = scaled_shape(stroke, zoom, false, 1.0 / painter.ctx().pixels_per_point()) {
+    paint_page_stroke(painter, origin, stroke, zoom, false);
+}
+
+/// Paint a stroke given in page coordinates with the same scale as the live page.
+pub(crate) fn paint_page_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke, zoom: f32, dark_page: bool) {
+    if let Some(mut shape) = scaled_shape(stroke, zoom, dark_page, 1.0 / painter.ctx().pixels_per_point()) {
         shape.translate(origin.to_vec2());
         painter.add(shape);
     }
@@ -2071,12 +2206,12 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32, zo
     STROKE_SHAPES.with(|n| n.set(n.get() + 1));
     let colour = egui::Color32::from_rgb(stroke.colour.0, stroke.colour.1, stroke.colour.2).gamma_multiply(stroke.tool.opacity());
     // The middle is worked out once, for the ribbon and for the way its ends face.
-    let (line, left, right) = shape::ribbon_every(stroke, step);
+    let (line, left, right) = shape::ribbon_every_scaled(stroke, step, zoom);
     if stroke.line == LineType::Solid {
         return ribbon_shape(stroke, origin, feather, step, zoom, colour, (line, left, right));
     }
     // A dashed or dotted line is the same ribbon cut into pieces, so it draws as the file does.
-    let shapes: Vec<egui::Shape> = shape::pieces(stroke, &line, &left, &right)
+    let shapes: Vec<egui::Shape> = shape::pieces(stroke, &line, &left, &right, zoom)
         .into_iter()
         .filter_map(|piece| ribbon_shape(stroke, origin, feather, step, zoom, colour, piece))
         .collect();
@@ -2114,7 +2249,7 @@ fn ribbon_shape(
         // A stationary press has no ribbon; use the dot from the shared centre. A dot of a dotted
         // line is as wide as the ribbon is there.
         let dot = |d: &Dab| match (stroke.line, left.first(), right.first()) {
-            (LineType::Solid, _, _) | (_, None, _) | (_, _, None) => shape::width_at(stroke, d.pressure) / 2.0,
+            (LineType::Solid, _, _) | (_, None, _) | (_, _, None) => shape::width_at_scale(stroke, d.pressure, zoom) / 2.0,
             (_, Some(l), Some(r)) => (l.0 - r.0).hypot(l.1 - r.1) / 2.0,
         };
         return line.first().map(|d| egui::Shape::circle_filled(put(d.x, d.y), dot(d), colour));
@@ -2494,17 +2629,30 @@ pub struct InkWrite {
     /// What the file held when the drawing was read or last written: anything else there now
     /// was written by another window or program, and is not written over.
     expected: Option<Vec<u8>>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+    first_ink_retry: Option<FirstInkRetry>,
     /// The drawing to write, or `None` when nothing is drawn and the file goes.
     drawing: Option<Drawing>,
     /// The file holds more than the drawing does: it is kept beside it first (issue #157).
     keep_first: bool,
 }
 
+#[derive(Debug)]
+struct InkTooLarge;
+
+impl std::fmt::Display for InkTooLarge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("This drawing is too large to save. The existing ink file was not changed.")
+    }
+}
+
+impl std::error::Error for InkTooLarge {}
+
 /// The drawing as its file keeps it.
-fn svg_text(drawing: &Drawing) -> String {
+fn svg_text(drawing: &Drawing) -> std::io::Result<String> {
     #[cfg(test)]
     SVG_WRITES.with(|n| n.set(n.get() + 1));
-    svg::write(drawing, svg::Flavour::Editable)
+    svg::write_editable(drawing).map_err(|_| std::io::Error::other(InkTooLarge))
 }
 
 #[cfg(test)]
@@ -2531,38 +2679,516 @@ impl Written {
     }
 }
 
-impl InkWrite {
-    /// Writes the ink, or takes the file away when nothing is drawn.
-    pub fn run(self) -> std::io::Result<Written> {
-        // Written out first, the slow part: the file is then checked for a change made by another
-        // window as late as it can be, just before it is written.
-        let text = self.drawing.as_ref().map(svg_text);
-        let current = match std::fs::read(&self.file) {
+/// Already encoded ink for a new page; it passed the same limit as an ordinary save.
+pub struct InkCopy {
+    text: Option<String>,
+    keep_first: bool,
+}
+
+impl InkCopy {
+    pub fn save_to(self, page: &Path) -> std::io::Result<()> {
+        let file = page.join(FILE);
+        let expected = match std::fs::read(&file) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => return Err(e),
         };
-        if current != self.expected {
+        write_ink(&file, expected.as_deref(), self.keep_first, self.text)?;
+        Ok(())
+    }
+}
+
+impl InkWrite {
+    /// Writes the ink, or takes the file away when nothing is drawn.
+    pub fn run(self) -> std::io::Result<Written> {
+        self.run_with(svg_text)
+    }
+
+    fn run_with(self, encode: impl FnOnce(&Drawing) -> std::io::Result<String>) -> std::io::Result<Written> {
+        // Written out first, the slow part: the file is then checked for a change made by another
+        // window as late as it can be, just before it is written.
+        let text = self.drawing.as_ref().map(encode).transpose()?;
+        write_ink_with(
+            &self.file,
+            self.expected.as_deref(),
+            self.keep_first,
+            text,
+            None::<fn() -> std::io::Result<()>>,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            self.first_ink_retry.as_ref(),
+        )
+    }
+}
+
+fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Option<String>) -> std::io::Result<Written> {
+    write_ink_with(
+        file,
+        expected,
+        keep_first,
+        text,
+        None::<fn() -> std::io::Result<()>>,
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        None,
+    )
+}
+
+fn write_ink_with(
+    file: &Path,
+    expected: Option<&[u8]>,
+    keep_first: bool,
+    text: Option<String>,
+    before_commit: Option<impl FnOnce() -> std::io::Result<()>>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))] first_ink_retry: Option<&FirstInkRetry>,
+) -> std::io::Result<Written> {
+    // Ink belongs to a page the store already created. A pending save may still
+    // have the old path after the page was moved; never recreate the page folder
+    // or report an erase as saved there. The ink worker does not move pages.
+    let parent = file.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+    if !std::fs::metadata(parent)?.is_dir() {
+        return Err(std::io::Error::other("The ink destination is not in a page folder."));
+    }
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+    let (text, first_ink_retry) = {
+        let retry = first_ink_retry.filter(|_| expected.is_none());
+        // If the strokes were erased while the initial write was interrupted,
+        // finish with valid empty ink without unlinking a shared pathname.
+        let text = if retry.is_some() && text.is_none() { Some(svg_text(&Drawing::default())?) } else { text };
+        (text, retry)
+    };
+    let check_current = || {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if let Some(retry) = first_ink_retry {
+            retry.open_current(file)?;
+            return Ok(false);
+        }
+        let current = match std::fs::read(file) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        if current.as_deref() != expected {
             return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
         }
-        if let Some(parent) = self.file.parent() {
-            std::fs::create_dir_all(parent)?;
+        Ok(current.is_some())
+    };
+    let check_and_keep = || {
+        if let Some(save_page) = before_commit {
+            check_current()?;
+            save_page()?;
         }
-        // The file holds what this drawing does not: it is kept, as it was, before it is
-        // written over or taken away, and only then (issue #157).
-        let kept = if self.keep_first && self.file.is_file() { Some(keep_original(&self.file)?) } else { None };
-        // A page drawn on and then rubbed clean loses its file rather than keeping an
-        // empty one, so a page with no ink has no ink in its folder either.
-        match &text {
-            None => match std::fs::remove_file(&self.file) {
-                Ok(()) => {}
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e),
-            },
-            Some(text) => std::fs::write(&self.file, text)?,
+        if check_current()? && keep_first { keep_original(file).map(Some) } else { Ok(None) }
+    };
+    let kept = if let Some(text) = &text {
+        #[cfg(target_os = "linux")]
+        {
+            // Compare with the loaded file after staging the new bytes, not before.
+            replace_ink(file, |staged| std::io::Write::write_all(staged, text.as_bytes()), check_and_keep)?
         }
-        // What is now on disk is what was written: it is not read back over a slow mount.
-        Ok(Written { bytes: text.map(String::into_bytes), kept })
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        {
+            write_ink_in_place(file, expected, first_ink_retry, text.as_bytes(), check_and_keep)?
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            // The browser filesystem replaces the entire file in memory in one operation.
+            // Native file handles and sync_all are not available there.
+            let kept = check_and_keep()?;
+            std::fs::write(file, text.as_bytes())?;
+            kept
+        }
+    } else {
+        let kept = check_and_keep()?;
+        match std::fs::remove_file(file) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        kept
+    };
+    Ok(Written { bytes: text.map(String::into_bytes), kept })
+}
+
+/// Stage beside the destination on the same filesystem. Only a complete staged file can replace ink.
+#[cfg(target_os = "linux")]
+fn replace_ink<T>(
+    file: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+    before_replace: impl FnOnce() -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
+    let folder = file.parent().unwrap_or_else(|| Path::new("."));
+    use notecraft_store::page::{INK_STAGING_HOME, INK_STAGING_PREFIX};
+    let metadata = folder.join(INK_STAGING_HOME);
+    match std::fs::create_dir(&metadata) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error),
+    }
+    if !std::fs::symlink_metadata(&metadata)?.is_dir() {
+        return Err(std::io::Error::other("The ink staging location is not a regular directory."));
+    }
+    // The inner directory stays private even after the staged file receives the
+    // published drawing's access ACL.
+    let private = tempfile::Builder::new().prefix(INK_STAGING_PREFIX).permissions(std::fs::Permissions::from_mode(0o700)).tempdir_in(&metadata)?;
+    let pending = private.path().join(FILE);
+    let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&pending)?;
+    write(&mut staged)?;
+    staged.sync_all()?;
+    let original = open_linux_ink_destination(file)?;
+    let stamp = original.as_ref().map(|(_, metadata)| *metadata);
+    if let Some((original, _)) = original {
+        // The page and its staging directory can have different inherited groups.
+        // Match the published file before the related save, or refuse without changing it.
+        set_staged_ink_group(&original, &staged)?;
+    } else {
+        // Although the payload stays in a private directory until publication, a first
+        // drawing should have the same access settings as a new regular file on this page.
+        set_new_ink_access(folder, &staged)?;
+        staged.sync_all()?;
+    }
+    // The callback can save the page body. Check the same inode and access metadata again
+    // after it finishes. The staging directory keeps the intermediate ACL private.
+    let out = before_replace()?;
+    let before = open_linux_ink_destination(file)?;
+    if before.as_ref().map(|(_, metadata)| *metadata) != stamp {
+        return Err(std::io::Error::other("The ink destination changed during the save."));
+    }
+    if let Some((original, observed)) = before {
+        use std::os::unix::fs::MetadataExt as _;
+        let expected = original.metadata()?;
+        let candidate = staged.metadata()?;
+        if (expected.uid(), expected.gid()) != (candidate.uid(), candidate.gid()) {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The replacement would change the ink file's owner or group."));
+        }
+        copy_ink_access_acl(&original, &staged)?;
+        staged.set_permissions(original.metadata()?.permissions())?;
+        staged.sync_all()?;
+        drop(staged);
+        if ink_file_stamp(&std::fs::symlink_metadata(file)?) != observed {
+            return Err(std::io::Error::other("The ink destination changed during the save."));
+        }
+        // This is a late validation, not a lock against arbitrary non-cooperating writers.
+        std::fs::rename(&pending, file)?;
+    } else {
+        drop(staged);
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        publish_new_ink(&pending, file, || renameat_with(CWD, &pending, CWD, file, RenameFlags::NOREPLACE))?;
+    }
+    Ok(out)
+}
+
+/// Measure the page directory's actual file creation mode instead of changing the global umask.
+#[cfg(target_os = "linux")]
+fn set_new_ink_access(folder: &Path, staged: &std::fs::File) -> std::io::Result<()> {
+    use rustix::fs::{Mode, OFlags, open};
+    use rustix::io::Errno;
+    let flags = OFlags::TMPFILE | OFlags::WRONLY | OFlags::EXCL | OFlags::CLOEXEC;
+    match open(folder, flags, Mode::from_raw_mode(0o666)) {
+        Ok(probe) => copy_new_ink_access(&std::fs::File::from(probe), staged),
+        // Older kernels or some mounts do not support anonymous files. No drawing bytes
+        // are ever written to this probe; remove its name before the save proceeds.
+        Err(Errno::NOTSUP | Errno::NOSYS | Errno::INVAL | Errno::ISDIR | Errno::NOENT) => {
+            let probe = tempfile::Builder::new()
+                .prefix(".ink-access-")
+                .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666))
+                .tempfile_in(folder)?;
+            let result = copy_new_ink_access(probe.as_file(), staged);
+            probe.close()?;
+            result
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn copy_new_ink_access(probe: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    set_staged_ink_group(probe, staged)?;
+    copy_ink_access_acl(probe, staged)?;
+    staged.set_permissions(probe.metadata()?.permissions())
+}
+
+#[cfg(target_os = "linux")]
+fn set_staged_ink_group(original: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    use rustix::fs::{Gid, fchown};
+    use std::os::unix::fs::MetadataExt as _;
+    let expected = original.metadata()?;
+    let current = staged.metadata()?;
+    if let Some(group) = ink_group_to_match((expected.uid(), expected.gid()), (current.uid(), current.gid()))? {
+        // Change only the group on the private file, not the owner or the published drawing.
+        fchown(staged, None, Some(Gid::from_raw(group)))?;
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn ink_group_to_match(original: (u32, u32), staged: (u32, u32)) -> std::io::Result<Option<u32>> {
+    if original.0 != staged.0 {
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "The staged ink file would have the wrong owner."));
+    }
+    Ok((original.1 != staged.1).then_some(original.1))
+}
+
+#[cfg(target_os = "linux")]
+fn publish_new_ink(pending: &Path, file: &Path, rename: impl FnOnce() -> rustix::io::Result<()>) -> std::io::Result<()> {
+    use rustix::io::Errno;
+    match rename() {
+        Ok(()) => Ok(()),
+        // Both operations refuse to replace an existing name. The temporary directory
+        // cleans up the extra link after successful publication.
+        Err(Errno::NOTSUP | Errno::NOSYS | Errno::INVAL) => std::fs::hard_link(pending, file),
+        Err(error) => Err(error.into()),
+    }
+}
+
+#[cfg(target_os = "linux")]
+type InkFileStamp = (u64, u64, i64, i64);
+
+#[cfg(target_os = "linux")]
+fn ink_file_stamp(meta: &std::fs::Metadata) -> InkFileStamp {
+    use std::os::unix::fs::MetadataExt as _;
+    (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec())
+}
+
+#[cfg(target_os = "linux")]
+fn open_linux_ink_destination(file: &Path) -> std::io::Result<Option<(std::fs::File, InkFileStamp)>> {
+    let listed = match std::fs::symlink_metadata(file) {
+        Ok(meta) if meta.is_file() => meta,
+        Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    // Rename permission may not sidestep restrictions on writing an existing drawing.
+    let original = std::fs::OpenOptions::new().write(true).open(file)?;
+    let opened = original.metadata()?;
+    if ink_file_stamp(&listed) != ink_file_stamp(&opened) {
+        return Err(std::io::Error::other("The ink destination changed during the save."));
+    }
+    Ok(Some((original, ink_file_stamp(&opened))))
+}
+
+/// Platforms without a permission-preserving rename retain the old inode. The drawing has
+/// already passed the editable reader limits; an I/O failure attempts to put the old bytes back.
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn write_ink_in_place<T>(
+    path: &Path,
+    expected: Option<&[u8]>,
+    retry: Option<&FirstInkRetry>,
+    new: &[u8],
+    before_write: impl FnOnce() -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    use std::io::{Read as _, Seek as _, Write as _};
+
+    let existing = match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => {
+            let opened = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt as _;
+                let actual = opened.metadata()?;
+                if (meta.dev(), meta.ino()) != (actual.dev(), actual.ino()) {
+                    return Err(std::io::Error::other("The ink destination changed during the save."));
+                }
+            }
+            Some(opened)
+        }
+        Ok(_) => return Err(std::io::Error::other("The ink destination is not a regular file.")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    let out = before_write()?;
+    let fail_changed = || std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload.");
+    let file = if let Some(old) = expected {
+        let mut file = existing.ok_or_else(fail_changed)?;
+        check_ink_handle(path, &file)?;
+        let mut current = Vec::new();
+        (&mut file).take(old.len() as u64 + 1).read_to_end(&mut current)?;
+        if current != old {
+            return Err(fail_changed());
+        }
+        check_ink_handle(path, &file)?;
+        let write = |file: &mut std::fs::File, bytes: &[u8]| -> std::io::Result<()> {
+            file.rewind()?;
+            file.write_all(bytes)?;
+            file.set_len(bytes.len() as u64)?;
+            file.sync_all()
+        };
+        if let Err(error) = write(&mut file, new) {
+            if let Err(restore) = write(&mut file, old) {
+                return Err(std::io::Error::other(format!("{error}; could not restore the previous ink: {restore}")));
+            }
+            return Err(error);
+        }
+        file
+    } else {
+        write_first_ink(path, retry, new, |file, bytes| file.write(bytes), std::fs::File::sync_all)?
+    };
+    // If an outside writer replaced the path while we wrote, leave the live drawing
+    // dirty so the window never reports that the detached write reached the page.
+    check_ink_handle(path, &file)?;
+    Ok(out)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+#[derive(Clone)]
+struct FirstInkRetry {
+    // Keep the original file identity alive; do not take ownership of a replacement.
+    file: std::sync::Arc<std::fs::File>,
+    bytes: std::sync::Arc<[u8]>,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl std::fmt::Debug for FirstInkRetry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FirstInkRetry").field("bytes_len", &self.bytes.len()).finish_non_exhaustive()
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl FirstInkRetry {
+    fn open_current(&self, path: &Path) -> std::io::Result<Option<std::fs::File>> {
+        use std::io::Read as _;
+        if let Err(error) = check_ink_handle(path, &self.file) {
+            return if error.kind() == std::io::ErrorKind::NotFound { Ok(None) } else { Err(error) };
+        }
+        let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
+        if !same_ink_handle(&file, &self.file)? {
+            return Err(std::io::Error::other("The ink destination changed during the save."));
+        }
+        let mut bytes = Vec::new();
+        (&mut file).take(self.bytes.len() as u64 + 1).read_to_end(&mut bytes)?;
+        if bytes.as_slice() != self.bytes.as_ref() {
+            return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
+        }
+        check_ink_handle(path, &file)?;
+        Ok(Some(file))
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+#[derive(Debug)]
+struct InterruptedFirstInk {
+    error: std::io::Error,
+    retry: FirstInkRetry,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl std::fmt::Display for InterruptedFirstInk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(&self.error, f)
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl std::error::Error for InterruptedFirstInk {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn write_first_ink(
+    path: &Path,
+    retry: Option<&FirstInkRetry>,
+    new: &[u8],
+    mut write: impl FnMut(&mut std::fs::File, &[u8]) -> std::io::Result<usize>,
+    finish: impl FnOnce(&std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<std::fs::File> {
+    use std::io::Seek as _;
+    let previous = retry.map(|retry| retry.open_current(path).map(|f| f.map(|file| (file, retry.bytes.as_ref())))).transpose()?.flatten();
+    let (mut file, old) = match previous {
+        Some(previous) => previous,
+        None => (std::fs::OpenOptions::new().write(true).create_new(true).open(path)?, &[][..]),
+    };
+    let mut count = 0;
+    let mut truncated = false;
+    let result = (|| {
+        file.rewind()?;
+        while count < new.len() {
+            match write(&mut file, &new[count..]) {
+                Ok(0) => return Err(std::io::Error::from(std::io::ErrorKind::WriteZero)),
+                Ok(n) => count += n,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(error) => return Err(error),
+            }
+        }
+        file.set_len(new.len() as u64)?;
+        truncated = true;
+        finish(&file)
+    })();
+    if let Err(error) = result {
+        // Only remember bytes this save knows it wrote. Never read another writer's
+        // edits back and mistake them for the interrupted local write on the next try.
+        let mut bytes = new[..count].to_vec();
+        if !truncated && count < old.len() {
+            bytes.extend_from_slice(&old[count..]);
+        }
+        let retry = FirstInkRetry { file: std::sync::Arc::new(file), bytes: bytes.into() };
+        return Err(std::io::Error::new(error.kind(), InterruptedFirstInk { error, retry }));
+    }
+    Ok(file)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn same_ink_handle(first: &std::fs::File, second: &std::fs::File) -> std::io::Result<bool> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        let a = first.metadata()?;
+        let b = second.metadata()?;
+        Ok((a.dev(), a.ino()) == (b.dev(), b.ino()))
+    }
+    #[cfg(windows)]
+    {
+        use same_file::Handle;
+        Ok(Handle::from_file(first.try_clone()?)? == Handle::from_file(second.try_clone()?)?)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (first, second);
+        Ok(false)
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn check_ink_handle(path: &Path, opened: &std::fs::File) -> std::io::Result<()> {
+    let current = std::fs::symlink_metadata(path)?;
+    if !current.is_file() {
+        return Err(std::io::Error::other("The ink destination is not a regular file."));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        let actual = opened.metadata()?;
+        if (current.dev(), current.ino()) == (actual.dev(), actual.ino()) {
+            return Ok(());
+        }
+    }
+    #[cfg(windows)]
+    {
+        use same_file::Handle;
+        if Handle::from_path(path)? == Handle::from_file(opened.try_clone()?)? {
+            return Ok(());
+        }
+    }
+    Err(std::io::Error::other("The ink destination changed during the save."))
+}
+
+/// A rename does not carry Linux POSIX access ACLs, and a new inode can inherit a
+/// different ACL from its parent directory. Copy the old ACL (or clear any inherited one).
+/// Unexpected read or write errors prevent the rename instead of dropping restrictions.
+#[cfg(target_os = "linux")]
+fn copy_ink_access_acl(original: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    use rustix::fs::{XattrFlags, fgetxattr, fremovexattr, fsetxattr};
+    use rustix::io::Errno;
+    const ACCESS: &str = "system.posix_acl_access";
+    let mut acl = vec![0; 64 * 1024];
+    match fgetxattr(original, ACCESS, acl.as_mut_slice()) {
+        Ok(size) => Ok(fsetxattr(staged, ACCESS, &acl[..size], XattrFlags::empty())?),
+        Err(Errno::NODATA | Errno::NOTSUP) => match fremovexattr(staged, ACCESS) {
+            Ok(()) | Err(Errno::NODATA | Errno::NOTSUP) => Ok(()),
+            Err(e) => Err(e.into()),
+        },
+        Err(e) => Err(e.into()),
     }
 }
 
@@ -2574,14 +3200,39 @@ fn keep_original(file: &Path) -> std::io::Result<PathBuf> {
     for n in 1usize..=10_000 {
         let name = if n == 1 { format!("{FILE}.bak") } else { format!("ink-{n}.svg.bak") };
         let kept = folder.join(name);
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&kept) {
-            Ok(mut out) => {
-                let mut original = std::fs::File::open(file)?;
-                std::io::copy(&mut original, &mut out)?;
+        #[cfg(target_arch = "wasm32")]
+        match std::fs::metadata(&kept) {
+            Ok(_) => continue,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                // The browser tree is single-threaded; no other writer can claim the name
+                // between this check and the whole-file copy.
+                std::fs::copy(file, &kept)?;
                 return Ok(kept);
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e),
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt as _;
+                options.mode(0o600);
+            }
+            match options.open(&kept) {
+                Ok(mut out) => {
+                    let copied = std::fs::File::open(file).and_then(|mut original| std::io::copy(&mut original, &mut out));
+                    drop(out);
+                    if let Err(e) = copied {
+                        let _ = std::fs::remove_file(&kept);
+                        return Err(e);
+                    }
+                    return Ok(kept);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
         }
     }
     Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every name for keeping the original ink file is taken"))
@@ -2597,6 +3248,504 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    #[test]
+    fn undo_after_a_migration_never_discards_the_imported_strokes() {
+        let t = TempDir::new("ink-baseline");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(10.0)));
+        pad.save().expect("migrated ink");
+        pad = pad.with_kept();
+        assert!(pad.drawing.add(stroke(90.0)));
+        pad.touched = true;
+        assert!(pad.settle());
+        assert!(pad.undo());
+        assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn permission_preserving_ink_save_keeps_the_original_file_identity() {
+        let folder = TempDir::new("ink-identity");
+        let file = folder.path().join(FILE);
+        let link = folder.path().join("linked.svg");
+        std::fs::write(&file, "original drawing").expect("original");
+        std::fs::hard_link(&file, &link).expect("second name for the same file");
+        write_ink_in_place(&file, Some(b"original drawing"), None, b"new ink", || Ok(())).expect("update original");
+        assert_eq!(std::fs::read(&link).expect("same file"), b"new ink");
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn first_in_place_ink_save_creates_the_file_without_clobbering() {
+        let folder = TempDir::new("ink-first-save");
+        let file = folder.path().join(FILE);
+        write_ink_in_place(&file, None, None, b"first drawing", || Ok(())).expect("create drawing");
+        let error = write_ink_in_place(&file, None, None, b"another drawing", || Ok(())).expect_err("refuse to overwrite");
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&file).expect("original"), b"first drawing");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_first_ink_write_does_not_remove_a_replacement() {
+        let folder = TempDir::new("ink-first-save-interrupted");
+        let file = folder.path().join(FILE);
+        let moved = folder.path().join("interrupted.svg");
+        let error = write_first_ink(&file, None, b"partial", std::io::Write::write, |_| {
+            std::fs::rename(&file, &moved)?;
+            std::fs::write(&file, b"other writer's drawing")?;
+            Err(std::io::Error::other("injected write failure"))
+        })
+        .expect_err("save must fail");
+        assert_eq!(error.to_string(), "injected write failure");
+        assert_eq!(std::fs::read(&file).expect("replacement survives"), b"other writer's drawing");
+        assert_eq!(std::fs::read(&moved).expect("detached file"), b"partial");
+        let retry = &error.get_ref().unwrap().downcast_ref::<InterruptedFirstInk>().unwrap().retry;
+        assert!(write_ink_in_place(&file, None, Some(retry), b"must not replace", || Ok(())).is_err());
+        assert_eq!(std::fs::read(&file).expect("replacement survives retry"), b"other writer's drawing");
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn interrupted_first_write_retries_only_its_own_unchanged_bytes() {
+        let folder = TempDir::new("ink-first-save-retry");
+        let file = folder.path().join(FILE);
+        let mut first = true;
+        let error = write_first_ink(
+            &file,
+            None,
+            b"first longer drawing",
+            |f, b| {
+                if std::mem::take(&mut first) { std::io::Write::write(f, &b[..5]) } else { Err(std::io::Error::other("partial write")) }
+            },
+            |_| panic!("partial write must not be synced"),
+        )
+        .expect_err("first save failed");
+        assert_eq!(std::fs::read(&file).expect("partial ink"), b"first");
+        let retry = &error.get_ref().unwrap().downcast_ref::<InterruptedFirstInk>().unwrap().retry;
+        write_ink_in_place(&file, None, Some(retry), b"including corrections", || Ok(())).expect("retry owned drawing");
+        assert_eq!(std::fs::read(&file).expect("saved ink"), b"including corrections");
+        assert!(write_ink_in_place(&file, None, Some(retry), b"stale retry", || Ok(())).is_err());
+        assert_eq!(std::fs::read(&file).expect("newer ink unaffected"), b"including corrections");
+        std::fs::remove_file(&file).expect("another process removed the file");
+        write_ink_in_place(&file, None, Some(retry), b"fresh drawing", || Ok(())).expect("retry into a now vacant destination");
+        assert_eq!(std::fs::read(&file).expect("fresh drawing saved"), b"fresh drawing");
+    }
+
+    #[cfg(all(any(unix, windows), not(target_os = "linux")))]
+    #[test]
+    fn pad_retries_an_interrupted_first_save_and_keeps_live_edits() {
+        let folder = TempDir::new("pad-first-save-retry");
+        let mut pad = Pad::of_page(folder.path());
+        assert!(pad.drawing.add(stroke(10.0)));
+        pad.dirty = true;
+        let pending =
+            write_first_ink(&pad.file, None, b"uncommitted bytes", std::io::Write::write, |_| Err(std::io::Error::other("injected sync failure")))
+                .expect_err("write interrupted");
+        assert!(pad.apply_save(Err(pending), true).is_err());
+        assert!(pad.dirty && !pad.on_disk() && pad.matches_disk());
+
+        // A failed staged conversion updates the on-disk retry fingerprint, not the live strokes.
+        let mut staged = pad.clone();
+        staged.drawing = Drawing::default();
+        let again = write_first_ink(&staged.file, staged.first_ink_retry.as_ref(), b"staged conversion bytes", std::io::Write::write, |_| {
+            Err(std::io::Error::other("injected staged sync failure"))
+        })
+        .expect_err("staged write interrupted");
+        let again = staged.apply_save(Err(again), true).expect_err("staging failed");
+        assert!(!pad.matches_disk() && staged.matches_disk());
+        pad.remember_interrupted_first_save(&again);
+        assert!(pad.matches_disk() && pad.dirty && !pad.on_disk());
+        assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
+        assert!(pad.drawing.add(stroke(80.0)));
+        let saved = pad.prepare_save().run();
+        pad.apply_save(saved, true).expect("retry first save");
+        assert!(pad.on_disk() && pad.matches_disk() && !pad.dirty);
+        assert_eq!(Pad::of_page(folder.path()).strokes(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn in_place_ink_save_rejects_a_replaced_path_with_unchanged_bytes() {
+        let folder = TempDir::new("ink-detached-handle");
+        let file = folder.path().join(FILE);
+        let moved = folder.path().join("moved.svg");
+        std::fs::write(&file, b"same ink").expect("original");
+        let saved = write_ink_in_place(&file, Some(b"same ink"), None, b"edited", || {
+            std::fs::rename(&file, &moved)?;
+            std::fs::write(&file, b"same ink")
+        });
+        assert!(saved.is_err(), "the pathname no longer refers to the opened file");
+        assert_eq!(std::fs::read(&file).expect("replacement"), b"same ink");
+        assert_eq!(std::fs::read(&moved).expect("original"), b"same ink");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn hard_link_fallback_publishes_a_new_drawing_without_overwriting_one() {
+        let folder = TempDir::new("ink-non-clobber-fallback");
+        let staged = folder.path().join("staged");
+        let file = folder.path().join(FILE);
+        std::fs::write(&staged, b"staged ink").expect("stage");
+        publish_new_ink(&staged, &file, || Err(rustix::io::Errno::NOTSUP)).expect("publish with fallback");
+        std::fs::remove_file(&staged).expect("clean up staged name");
+        std::fs::write(&staged, b"another drawing").expect("stage something different");
+        let error = publish_new_ink(&staged, &file, || Err(rustix::io::Errno::NOTSUP)).expect_err("refuse an existing name");
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&file).expect("first drawing"), b"staged ink");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ink_replacement_refuses_a_permission_change_during_a_related_save() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let folder = TempDir::new("ink-permission-change");
+        let file = folder.path().join(FILE);
+        std::fs::write(&file, "original").expect("original");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).expect("initial mode");
+        let saved = replace_ink(
+            &file,
+            |staged| std::io::Write::write_all(staged, b"new ink"),
+            || std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)),
+        );
+        assert!(saved.is_err(), "do not publish earlier permissions");
+        assert_eq!(std::fs::metadata(&file).expect("current mode").permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::read(&file).expect("original"), b"original");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replacing_ink_keeps_the_linux_access_acl() {
+        use rustix::fs::{XattrFlags, fgetxattr, fsetxattr};
+        use rustix::io::Errno;
+
+        let folder = tempfile::tempdir().expect("ink folder");
+        let file = folder.path().join(FILE);
+        std::fs::write(&file, "original").expect("original ink");
+        let original = std::fs::File::open(&file).expect("open original");
+        let key = "system.posix_acl_access";
+        // Linux's fixture encoding: version, then sorted (tag, mode, id) entries.
+        let mut acl = 2u32.to_le_bytes().to_vec();
+        for (tag, mode, id) in
+            [(1u16, 6u16, u32::MAX), (2, 4, rustix::process::getuid().as_raw()), (4, 0, u32::MAX), (16, 4, u32::MAX), (32, 0, u32::MAX)]
+        {
+            acl.extend(tag.to_le_bytes());
+            acl.extend(mode.to_le_bytes());
+            acl.extend(id.to_le_bytes());
+        }
+        match fsetxattr(&original, key, &acl, XattrFlags::empty()) {
+            Ok(()) => {}
+            Err(Errno::NOTSUP) => return,
+            Err(e) => panic!("set fixture ACL: {e}"),
+        }
+        replace_ink(&file, |staged| std::io::Write::write_all(staged, b"new ink"), || Ok(())).expect("save with ACL");
+        let saved = std::fs::File::open(&file).expect("open replacement");
+        let mut found = [0; 128];
+        let size = fgetxattr(&saved, key, &mut found[..]).expect("read preserved ACL");
+        assert_eq!(&found[..size], acl);
+        assert_eq!(std::fs::read(file).expect("replacement contents"), b"new ink");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn first_ink_has_the_access_settings_of_an_ordinary_new_file() {
+        use rustix::fs::{XattrFlags, fgetxattr, fsetxattr};
+        use rustix::io::Errno;
+        use std::os::unix::fs::MetadataExt as _;
+
+        let t = tempfile::tempdir().expect("page directory");
+        let path = t.path();
+        let directory = std::fs::File::open(path).expect("open page directory");
+        let access = "system.posix_acl_access";
+        let mut acl = 2u32.to_le_bytes().to_vec();
+        for (tag, mode, id) in
+            [(1u16, 7u16, u32::MAX), (2, 5, rustix::process::getuid().as_raw()), (4, 4, u32::MAX), (16, 5, u32::MAX), (32, 0, u32::MAX)]
+        {
+            acl.extend(tag.to_le_bytes());
+            acl.extend(mode.to_le_bytes());
+            acl.extend(id.to_le_bytes());
+        }
+        let has_acl = match fsetxattr(&directory, "system.posix_acl_default", &acl, XattrFlags::empty()) {
+            Ok(()) => true,
+            Err(Errno::NOTSUP) => false,
+            Err(e) => panic!("set default ACL: {e}"),
+        };
+        let ordinary = std::fs::File::create_new(path.join("ordinary")).expect("create regular page file");
+        let original = ordinary.metadata().expect("regular page file metadata");
+        let target = path.join(FILE);
+        replace_ink(&target, |staged| std::io::Write::write_all(staged, b"first ink"), || Ok(())).expect("publish first drawing");
+        let published = std::fs::File::open(&target).expect("open drawing");
+        let actual = published.metadata().expect("drawing metadata");
+        assert_eq!((actual.uid(), actual.gid(), actual.mode() & 0o777), (original.uid(), original.gid(), original.mode() & 0o777));
+        if has_acl {
+            let (mut expected, mut found) = ([0; 128], [0; 128]);
+            let expected_size = fgetxattr(&ordinary, access, &mut expected[..]).expect("inherited ACL");
+            let found_size = fgetxattr(&published, access, &mut found[..]).expect("published ACL");
+            assert_eq!(&found[..found_size], &expected[..expected_size]);
+        }
+        assert_eq!(std::fs::read(target).expect("published data"), b"first ink");
+        assert!(
+            std::fs::read_dir(path).expect("read page").all(|entry| !entry
+                .expect("page entry")
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".ink-access-")),
+            "no probe stays behind"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ink_group_selection_keeps_the_owner_and_matches_the_original_group() {
+        assert_eq!(ink_group_to_match((50, 20), (50, 10)).expect("same owner"), Some(20));
+        assert_eq!(ink_group_to_match((50, 10), (50, 10)).expect("same owner and group"), None);
+        assert_eq!(ink_group_to_match((50, 20), (60, 10)).expect_err("different owner").kind(), std::io::ErrorKind::PermissionDenied);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn subsequent_ink_saves_keep_the_group_inherited_on_first_publication() {
+        use rustix::fs::fchown;
+        use rustix::process::{getegid, getgroups};
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+
+        let primary = getegid();
+        let Some(other) = getgroups().expect("supplementary groups").into_iter().find(|group| *group != primary) else {
+            // A single-group test account cannot set up the differing setgid directories.
+            return;
+        };
+        let t = tempfile::tempdir().expect("page directory");
+        let folder = t.path();
+        let metadata = folder.join(notecraft_store::page::INK_STAGING_HOME);
+        std::fs::create_dir(&metadata).expect("existing staging root");
+        let page_dir = std::fs::File::open(folder).expect("open page folder");
+        let stage_dir = std::fs::File::open(&metadata).expect("open staging root");
+        fchown(&stage_dir, None, Some(primary)).expect("staging root group");
+        fchown(&page_dir, None, Some(other)).expect("new page group");
+        stage_dir.set_permissions(std::fs::Permissions::from_mode(0o2700)).expect("staging root setgid");
+        page_dir.set_permissions(std::fs::Permissions::from_mode(0o2700)).expect("page folder setgid");
+        let file = folder.join(FILE);
+        let save = |bytes: &[u8]| {
+            replace_ink(
+                &file,
+                |staged| {
+                    assert_eq!(staged.metadata()?.gid(), primary.as_raw());
+                    std::io::Write::write_all(staged, bytes)
+                },
+                || Ok(()),
+            )
+        };
+        save(b"first drawing").expect("first ink publication");
+        let first = std::fs::metadata(&file).expect("published drawing");
+        assert_eq!(first.gid(), other.as_raw());
+        save(b"second drawing").expect("replace ink with the published group");
+        let second = std::fs::metadata(&file).expect("replacement drawing");
+        assert_eq!((second.uid(), second.gid(), second.mode()), (first.uid(), first.gid(), first.mode()));
+        assert_eq!(std::fs::read(file).expect("replacement contents"), b"second drawing");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn staged_ink_is_private_and_preserves_the_existing_mode() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("ink-permissions");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "private original").expect("original");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).expect("restricted original");
+        let bytes = b"replacement ink";
+        replace_ink(
+            &file,
+            |staged| {
+                let private = std::fs::read_dir(t.path().join(notecraft_store::page::INK_STAGING_HOME))?
+                    .filter_map(Result::ok)
+                    .find(|entry| entry.path().is_dir())
+                    .expect("private staging directory");
+                assert_eq!(private.metadata()?.permissions().mode() & 0o077, 0, "other users cannot enter the staging directory");
+                std::io::Write::write_all(staged, bytes)
+            },
+            || Ok(()),
+        )
+        .expect("replace ink");
+        assert_eq!(std::fs::metadata(&file).expect("permissions").permissions().mode() & 0o777, 0o640);
+        assert_eq!(std::fs::read(file).expect("replacement"), bytes);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_ink_staging_refuses_a_metadata_symlink() {
+        let t = TempDir::new("ink-staging-root");
+        let outside = TempDir::new("ink-staging-outside");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, b"saved").expect("saved ink");
+        std::os::unix::fs::symlink(outside.path(), t.path().join(notecraft_store::page::INK_STAGING_HOME)).expect("symlink");
+        let error =
+            replace_ink(&file, |_| -> std::io::Result<()> { panic!("do not write into a linked directory") }, || Ok(())).expect_err("reject link");
+        assert!(error.to_string().contains("not a regular directory"));
+        assert_eq!(std::fs::read(file).expect("ink unchanged"), b"saved");
+        assert_eq!(std::fs::read_dir(outside.path()).expect("outside").count(), 0);
+    }
+
+    #[test]
+    fn erasing_migrated_ink_retains_its_receipt_when_the_body_is_stale() {
+        let t = TempDir::new("ink-empty-receipt");
+        let old_path = "assets/drawing-1.svg";
+        std::fs::create_dir(t.path().join("assets")).expect("assets");
+        let mut drawing = Drawing::new(SHEET_W, SHEET_H);
+        assert!(drawing.add(stroke(10.0)));
+        std::fs::write(t.path().join(old_path), svg::write_editable(&drawing).expect("legacy ink")).expect("source");
+        let mut pad = Pad::of_page(t.path());
+        assert_eq!(pad.absorb(t.path(), old_path), Some(1));
+        pad.save().expect("write migrated ink");
+        pad.drawing.strokes.clear();
+        pad.dirty = true;
+        pad.save().expect("write erasure and keep receipts");
+        let mut reopened = Pad::of_page(t.path());
+        assert_eq!(reopened.absorb(t.path(), old_path), Some(0));
+        assert_eq!(reopened.strokes(), 0);
+        assert!(!reopened.dirty);
+    }
+
+    #[test]
+    fn stale_ink_prevents_saving_the_related_page_body() {
+        let t = TempDir::new("stale-conversion-ink");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "a newer drawing").expect("drawing on disk");
+        for replacement in [None, Some("converted ink".to_owned())] {
+            let saved = write_ink_with(
+                &file,
+                Some(b"an older drawing"),
+                false,
+                replacement,
+                Some(|| -> std::io::Result<()> { panic!("a stale drawing must not let the conversion save the page") }),
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+                None,
+            );
+            assert!(saved.is_err());
+            assert_eq!(std::fs::read_to_string(&file).expect("drawing remains"), "a newer drawing");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn partial_temporary_ink_write_cannot_truncate_the_live_drawing() {
+        use std::io::Write as _;
+        let t = TempDir::new("partial-ink-write");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, b"old ink is still here").expect("old ink");
+        let error = replace_ink(
+            &file,
+            |staged| {
+                staged.write_all(b"partially written new ink")?;
+                Err(std::io::Error::other("simulated write failure"))
+            },
+            || -> std::io::Result<()> { panic!("a failed staged write must not attempt replacement") },
+        );
+        assert!(error.is_err());
+        assert_eq!(std::fs::read(&file).expect("ink stays"), b"old ink is still here");
+        assert_eq!(std::fs::read_dir(t.path().join(notecraft_store::page::INK_STAGING_HOME)).expect("metadata").count(), 0);
+    }
+
+    #[test]
+    fn scaled_replay_and_preview_keep_fine_dots_in_page_units() {
+        let mut stroke = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        stroke.line = LineType::Dotted;
+        stroke.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(40.0, 0.0, 1.0)];
+        for (zoom, dark_page) in [(0.2, false), (0.5, false), (2.0, true)] {
+            let ctx = egui::Context::default();
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(120.0, 120.0));
+            let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| paint_page_stroke(ui.painter(), egui::pos2(10.0, 20.0), &stroke, zoom, dark_page));
+            out.textures_delta.clear();
+            let piece_counts: Vec<_> = out
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Vec(pieces) => Some(pieces.len()),
+                    _ => None,
+                })
+                .collect();
+            for shape in &out.shapes {
+                if let egui::Shape::Vec(pieces) = &shape.shape {
+                    for piece in pieces {
+                        let egui::Shape::Circle(circle) = piece else { panic!("dotted line must have round dots") };
+                        assert!((circle.radius - 0.2 * zoom).abs() < 0.001);
+                    }
+                }
+            }
+            assert_eq!(piece_counts, [27], "fine dots still fall every 1.5 page points at zoom {zoom}");
+        }
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    fn recovered_file(path: &Path, name: &str) -> String {
+        use std::io::Read as _;
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(path).expect("recovery archive")).expect("read archive");
+        let mut entry = archive.by_name(name).expect("recovery part");
+        let mut text = String::new();
+        entry.read_to_string(&mut text).expect("read recovery part");
+        text
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn recovery_export_never_replaces_the_live_file_or_an_earlier_picture() {
+        let t = TempDir::new("ink-recovery-export");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "another writer's ink").expect("existing ink");
+        let mut pad = Pad::of_page(t.path());
+        let mut mark = stroke(25.0);
+        mark.line = LineType::Dashed;
+        assert!(pad.drawing.add(mark.clone()));
+        pad.dirty = true;
+        let folder = t.path().join("recovery");
+        let first = pad.export_recovery(&folder, "Unsaved title", "<p>Unsaved body</p>").expect("recovery");
+        let second = pad.export_recovery(&folder, "Newer title", "Newer body").expect("second recovery");
+        assert_ne!(first, second);
+        assert_eq!(recovered_file(&first, "title.txt"), "Unsaved title");
+        assert_eq!(recovered_file(&first, "page-source.txt"), "<p>Unsaved body</p>");
+        assert_eq!(recovered_file(&second, "title.txt"), "Newer title");
+        let text = recovered_file(&first, "drawing.svg");
+        let (recovered, skipped) = svg::read(&text).expect("editable readings");
+        assert_eq!(skipped, 0);
+        assert_eq!(recovered.strokes, [mark]);
+        assert_eq!(recovered_file(&second, "drawing.svg"), text);
+        assert_eq!(std::fs::read_to_string(file).expect("live ink unchanged"), "another writer's ink");
+        assert!(pad.dirty);
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn oversized_conflict_ink_has_a_standalone_recovery_path() {
+        let t = TempDir::new("oversized-ink-recovery");
+        let mut pad = Pad::of_page(t.path());
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        mark.line = LineType::Dotted;
+        mark.dabs = (0..300).map(|x| Dab::new(x as f32 * 33.0, 60.0, 1.0)).collect();
+        assert!(pad.drawing.add(mark.clone()));
+        let one = svg::write_editable(&pad.drawing).expect("one stroke fits");
+        let path_bytes = one.lines().find(|line| line.starts_with("  <path")).expect("one path").len() + 1;
+        let strokes = svg::MAX_BYTES / path_bytes + 1;
+        for _ in 1..strokes {
+            assert!(pad.drawing.add(mark.clone()));
+        }
+        pad.dirty = true;
+        assert!(pad.prepare_copy().is_err(), "oversized ink may not become the editable page");
+        let recovered = pad.export_recovery(&t.path().join("recovery"), "Title", "Body").expect("export independent of page limit");
+        let picture = recovered_file(&recovered, "drawing.svg");
+        assert_eq!(recovered_file(&recovered, "page-source.txt"), "Body");
+        assert!(picture.len() > svg::MAX_BYTES);
+        assert_eq!(picture.matches("nc:line=\"dotted\"").count(), strokes);
+        assert!(picture.ends_with("</svg>\n"));
+        assert!(!t.path().join(FILE).exists());
+        assert!(pad.dirty);
+    }
+
+    #[test]
+    fn old_drawing_detection_only_accepts_files_directly_in_assets() {
+        assert!(is_old_sheet("assets/drawing-1.svg"));
+        assert!(!is_old_sheet("assets/drawing-archive/sheet.svg"));
     }
 
     /// A hand-drawn box: a wobbly walk round four corners.
@@ -2712,6 +3861,22 @@ mod tests {
         assert!(written.on_disk());
         pad.apply_save(Ok(written), true).expect("taken in");
         assert!(!pad.dirty, "the saved drawing is the one on disk");
+    }
+
+    #[test]
+    fn an_ink_encoding_error_leaves_the_previous_file_and_unsaved_edit_in_place() {
+        let t = TempDir::new("ink-encoding-error");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        pad.save().expect("original ink");
+        let before = std::fs::read(t.path().join(FILE)).expect("read original");
+        assert!(pad.drawing.add(stroke(100.0)));
+        pad.dirty = true;
+        let saved = pad.prepare_save().run_with(|_| Err(std::io::Error::other("refused during encoding")));
+        assert!(pad.apply_save(saved, true).is_err());
+        assert_eq!(std::fs::read(t.path().join(FILE)).expect("old ink file still exists"), before);
+        assert!(pad.dirty, "the unsaved edit still needs attention");
+        assert_eq!(pad.drawing.strokes.len(), 2, "both strokes are still on the page");
     }
 
     /// A page of thousands of strokes took seconds a frame when every stroke was handed to the
@@ -2937,6 +4102,29 @@ mod tests {
         assert!(pad.is_empty(), "a page nobody has drawn on starts clean");
         assert!(!pad.file.exists(), "and nothing was written to find that out");
         assert!(pad.file.ends_with(FILE), "the ink sits beside the page: {}", pad.file.display());
+    }
+
+    #[test]
+    fn pending_ink_does_not_recreate_a_moved_page_folder() {
+        for drawing in [false, true] {
+            let temp = TempDir::new("ink-moved-page");
+            let old = temp.path().join("old");
+            let new = temp.path().join("moved");
+            std::fs::create_dir(&old).expect("page folder");
+            let mut pad = Pad::of_page(&old);
+            if drawing {
+                assert!(pad.drawing.add(stroke(10.0)));
+            }
+            pad.dirty = true;
+            let pending = pad.prepare_save();
+
+            std::fs::rename(&old, &new).expect("move before the ink worker starts");
+            let result = pad.apply_save(pending.run(), true);
+            assert_eq!(result.expect_err("the save must not be reported as written").kind(), std::io::ErrorKind::NotFound);
+            assert!(pad.dirty, "the live edits can be retried or kept as a copy");
+            assert!(!old.exists(), "ink must not materialize the old folder");
+            assert!(new.is_dir() && !new.join(FILE).exists(), "do not write into a different location by guessing");
+        }
     }
 
     /// Issue #157: an ink file that holds lines with no readings, or that cannot be read at all,

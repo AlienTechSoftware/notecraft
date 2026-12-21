@@ -69,6 +69,7 @@ eframe = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 clipboard-win = "5.4.1"
+same-file = "1.0.6"
 
 # The system file dialogs and the system clipboard. Android has neither through these crates:
 # its clipboard is a Java service and its folders are browsed in the window (see
