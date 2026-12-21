@@ -2304,10 +2304,33 @@ fn drawing_over_text_keeps_ink_above_the_page_without_editing_words() {
     let (x, y) = (origin[0].as_f64().unwrap_or_default() + 70.0, origin[1].as_f64().unwrap_or_default() + 24.0);
     ask(&mut h, "ui.press", json!({"x": x, "y": y})).expect("start ink on words");
     pump(&mut h);
-    ask(&mut h, "ui.move", json!({"x": x + 36.0, "y": y + 4.0})).expect("draw over words");
-    pump(&mut h);
+    for step in 1..=4 {
+        ask(&mut h, "ui.move", json!({"x": x + 9.0 * f64::from(step), "y": y + f64::from(step)})).expect("draw over words");
+        pump(&mut h);
+    }
     ask(&mut h, "ui.release", json!({"x": x + 36.0, "y": y + 4.0})).expect("finish ink");
-    settle(&mut h);
+    settle_saved(&mut h);
+    // Read the finished stroke from the live drawing, without reopening the saved file.
+    let live = last_stroke(&mut h);
+    assert!(live.len() >= 2, "the drag has at least two pen readings: {live:?}");
+
+    let saved = notecraft_store::page::load_page(&sample.html_page).expect("saved HTML page");
+    assert_eq!(saved.body.matches("<img src=\"ink.svg\" alt=\"Ink\">").count(), 1, "the saved page names its drawing once");
+    let svg = std::fs::read_to_string(sample.html_page.join("ink.svg")).expect("the saved ink layer");
+    let (drawing, lost) = notecraft_ink::svg::read(&svg).expect("the ink layer opens");
+    assert_eq!((drawing.strokes.len(), lost), (1, 0), "the overlay saves one readable stroke");
+    let dabs = &drawing.strokes[0].dabs;
+    assert_eq!(dabs.len(), live.len(), "the saved stroke keeps every pen reading");
+    // The SVG writes coordinates to two decimal places.
+    const SVG_ROUNDING: f32 = 0.006;
+    for (index, (dab, &(x, y))) in dabs.iter().zip(&live).enumerate() {
+        assert!(
+            (dab.x - x).abs() <= SVG_ROUNDING && (dab.y - y).abs() <= SVG_ROUNDING,
+            "saved pen reading {index} moved from ({x}, {y}) to ({}, {})",
+            dab.x,
+            dab.y
+        );
+    }
 
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect overlay drawing");
     assert_eq!(state.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "the overlay owns the drag: {state}");
