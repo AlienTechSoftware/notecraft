@@ -3502,8 +3502,14 @@ fn caret_arrives_without_a_change(lines: [&str; 4]) {
         third_before,
         third_after
     );
-    // Measured where the finished line was drawn: the line being written in is in the same place.
-    let ink_editing = darkest(&mut h, second.expand2(egui::vec2(0.0, 8.0)));
+    // Allow platform-specific glyph overhang, but do not let a neighboring line
+    // supply the dark pixels if the line under test becomes invisible or too light.
+    let previous = h.get_by_label_contains(lines[0]).rect();
+    let mut editing_band = second.expand2(egui::vec2(0.0, 8.0));
+    editing_band.min.y = editing_band.min.y.max(previous.max.y);
+    editing_band.max.y = editing_band.max.y.min(third_after.min.y);
+    assert!(editing_band.height() > 0.0, "the second line has its own sampling band: {editing_band:?}");
+    let ink_editing = darkest(&mut h, editing_band);
     capture(&mut h, "after-caret");
     assert!(
         ink_finished.abs_diff(ink_editing) <= 12,
