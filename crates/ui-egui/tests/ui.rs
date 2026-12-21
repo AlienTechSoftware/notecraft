@@ -3265,6 +3265,101 @@ fn a_selection_can_be_made_inside_an_arabic_line() {
     assert_ne!(at3, 0, "and the caret is still in the line");
 }
 
+/// Issue #1068: typing on a line with a tag marker writes the words after the marker, once,
+/// in both page formats. It once showed the marker as words and added a new one on every key:
+/// `#important #iemportant #wimportant q`. Both the reported way in (Important on an empty
+/// line, then typing) and typing on a line that already has the tag are checked.
+#[test]
+fn typing_on_a_tagged_line_keeps_one_marker_in_both_formats() {
+    for html in [false, true] {
+        for empty in [true, false] {
+            let case = format!("html={html} empty={empty}");
+            let (_t, app, s) = sample_app("ui-tag-typing");
+            let (page, body) = match (html, empty) {
+                (true, true) => (&s.html_page, "<p>Words</p>\n"),
+                (true, false) => (&s.html_page, "<p>#important Words</p>\n"),
+                (false, true) => (&s.md_page, "Words\n"),
+                (false, false) => (&s.md_page, "#important Words\n"),
+            };
+            notecraft_store::page::save_body(page, body).expect("page");
+            let mut h = harness(app, LIGHT);
+            h.state_mut().open_path(&page.to_string_lossy());
+            settle(&mut h);
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+            settle(&mut h);
+            h.key_press(egui::Key::End);
+            settle(&mut h);
+            let line = if empty {
+                // A new empty line, tagged Important from the ribbon.
+                h.key_press(egui::Key::Enter);
+                settle(&mut h);
+                h.get_by_label("Important (Ctrl+2)").click();
+                h.run();
+                h.run();
+                settle(&mut h);
+                ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret back on the tagged line");
+                settle(&mut h);
+                1
+            } else {
+                0
+            };
+            let caret = look_at(&mut h)["page"]["caret"]["text"].as_str().unwrap_or_default().to_string();
+            assert!(!caret.contains("#important"), "{case}: the marker is not words: {caret:?}");
+            for key in ["q", "w", "e"] {
+                ask(&mut h, "ui.text", json!({"text": key})).expect("type");
+                settle(&mut h);
+            }
+            let after = h.state().body().expect("body").to_string();
+            assert_eq!(after.matches("#important").count(), 1, "{case}: one marker:\n{after}");
+            let want = if empty { "#important qwe" } else { "#important Wordsqwe" };
+            assert!(after.contains(want), "{case}: the words follow the marker:\n{after}");
+            let caret = look_at(&mut h)["page"]["caret"].clone();
+            assert_eq!(caret["block"], line, "{case}: {caret}");
+            assert_eq!(caret["text"], if empty { "qwe" } else { "Wordsqwe" }, "{case}: the caret holds the words only");
+        }
+    }
+}
+
+/// A tag typed by hand stays on its line when the ribbon then changes the line's kind or
+/// direction and typing goes on (review of #1068): the caret's view is read again from
+/// the line, and the marker it leaves out is the line's own.
+#[test]
+fn a_typed_tag_survives_a_change_of_kind_or_direction() {
+    for change in ["none", "code", "h1", "rtl"] {
+        let (_t, app, s) = sample_app("ui-typed-tag-change");
+        notecraft_store::page::save_body(&s.md_page, "hello\n").expect("page");
+        let mut h = harness(app, LIGHT);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        h.key_press(egui::Key::Home);
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "#idea "})).expect("type the marker");
+        settle(&mut h);
+        let typed = h.state().body().expect("body").to_string();
+        assert!(typed.contains("#idea hello"), "{change}: the marker is typed:\n{typed}");
+        if change == "none" {
+            // Typing simply goes on.
+        } else if change == "rtl" {
+            // Ctrl+Shift+R, which leaves the caret in the line.
+            h.key_press_modifiers(egui::Modifiers { ctrl: true, shift: true, command: true, ..egui::Modifiers::NONE }, egui::Key::R);
+            settle(&mut h);
+            let turned = h.state().body().expect("body").to_string();
+            assert!(turned.contains('\u{200F}'), "{change}: the line reads right to left:\n{turned:?}");
+        } else {
+            ask(&mut h, "ui.block", json!({"kind": change})).expect("change the kind");
+            settle(&mut h);
+        }
+        ask(&mut h, "ui.text", json!({"text": "!"})).expect("type on");
+        settle(&mut h);
+        let after = h.state().body().expect("body").to_string();
+        assert_eq!(after.matches("#idea").count(), 1, "{change}: the typed marker stays, once:\n{after}");
+        assert!(after.contains('!'), "{change}: the new key is kept:\n{after}");
+        assert!(after.contains("hello"), "{change}: the words are kept:\n{after}");
+    }
+}
+
 /// Clicking into a line must not change what the line says. The tag's marker is drawn as a
 /// mark beside it, and it stays a mark while the line is written in.
 #[test]
@@ -3379,11 +3474,19 @@ fn caret_arrives_without_a_change(lines: [&str; 4]) {
         least
     };
     let below = |h: &mut Harness<'_, NoteCraftApp>| h.get_by_label_contains(lines[2]).rect();
+    // Diagnostic only: opt in to before/after captures for this pixel test.
+    let capture = |h: &mut Harness<'_, NoteCraftApp>, name: &str| {
+        if let Some(dir) = std::env::var_os("NOTECRAFT_CAPTURE_RTL") {
+            let path = std::path::PathBuf::from(dir).join(format!("{name}.png"));
+            let _ = support::gui::render(h).and_then(|image| image.save(path).map_err(|error| error.to_string()));
+        }
+    };
 
     // The caret in the last line: the second line and the third are both finished lines.
     let third_before = below(&mut h);
     let second = h.get_by_label_contains(lines[1]).rect();
     let ink_finished = darkest(&mut h, second);
+    capture(&mut h, "before-caret");
 
     // Up two lines, into the second: it is written in now, and the third is still below it.
     for _ in 0..2 {
@@ -3399,8 +3502,15 @@ fn caret_arrives_without_a_change(lines: [&str; 4]) {
         third_before,
         third_after
     );
-    // Measured where the finished line was drawn: the line being written in is in the same place.
-    let ink_editing = darkest(&mut h, second);
+    // Allow platform-specific glyph overhang, but do not let a neighboring line
+    // supply the dark pixels if the line under test becomes invisible or too light.
+    let previous = h.get_by_label_contains(lines[0]).rect();
+    let mut editing_band = second.expand2(egui::vec2(0.0, 8.0));
+    editing_band.min.y = editing_band.min.y.max(previous.max.y);
+    editing_band.max.y = editing_band.max.y.min(third_after.min.y);
+    assert!(editing_band.height() > 0.0, "the second line has its own sampling band: {editing_band:?}");
+    let ink_editing = darkest(&mut h, editing_band);
+    capture(&mut h, "after-caret");
     assert!(
         ink_finished.abs_diff(ink_editing) <= 12,
         "the line is as dark written in as finished: darkest {ink_finished} finished, {ink_editing} with the caret in it"
