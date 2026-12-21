@@ -210,6 +210,21 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
+### Capturing flaky RTL pixel tests
+
+The RTL caret pixel test has an opt-in diagnostic capture hook. It is disabled unless
+`NOTECRAFT_CAPTURE_RTL` is set. Captures are written outside tracked source, for example:
+
+```powershell
+$dir = Join-Path $PWD 'target\rtl-capture'
+New-Item -ItemType Directory -Force $dir | Out-Null
+$env:NOTECRAFT_CAPTURE_RTL = $dir
+cargo test -p notecraft-ui-egui --test ui a_right_to_left_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives -- --exact
+```
+
+Inspect `before-caret.png` and `after-caret.png`. Remove the environment variable after
+diagnosis with `Remove-Item Env:NOTECRAFT_CAPTURE_RTL`. Do not commit the generated PNGs.
+
 ### OCR test and label lab
 
 `tools/ocr-lab` is a developer tool for OCR. It is never shipped and is not a default workspace

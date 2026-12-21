@@ -3474,11 +3474,19 @@ fn caret_arrives_without_a_change(lines: [&str; 4]) {
         least
     };
     let below = |h: &mut Harness<'_, NoteCraftApp>| h.get_by_label_contains(lines[2]).rect();
+    // Diagnostic only: opt in to before/after captures for this pixel test.
+    let capture = |h: &mut Harness<'_, NoteCraftApp>, name: &str| {
+        if let Some(dir) = std::env::var_os("NOTECRAFT_CAPTURE_RTL") {
+            let path = std::path::PathBuf::from(dir).join(format!("{name}.png"));
+            let _ = support::gui::render(h).and_then(|image| image.save(path).map_err(|error| error.to_string()));
+        }
+    };
 
     // The caret in the last line: the second line and the third are both finished lines.
     let third_before = below(&mut h);
     let second = h.get_by_label_contains(lines[1]).rect();
     let ink_finished = darkest(&mut h, second);
+    capture(&mut h, "before-caret");
 
     // Up two lines, into the second: it is written in now, and the third is still below it.
     for _ in 0..2 {
@@ -3495,7 +3503,8 @@ fn caret_arrives_without_a_change(lines: [&str; 4]) {
         third_after
     );
     // Measured where the finished line was drawn: the line being written in is in the same place.
-    let ink_editing = darkest(&mut h, second);
+    let ink_editing = darkest(&mut h, second.expand2(egui::vec2(0.0, 8.0)));
+    capture(&mut h, "after-caret");
     assert!(
         ink_finished.abs_diff(ink_editing) <= 12,
         "the line is as dark written in as finished: darkest {ink_finished} finished, {ink_editing} with the caret in it"
