@@ -122,14 +122,21 @@ pub struct Drawn {
 /// `page` is the page's direction, which decides the line's own when it has no mark (see
 /// [`based`]).
 pub fn runs(ui: &Ui, text: &str, pieces: &[Piece], size: f32, max_width: f32, page: Option<notecraft_model::Dir>) -> (Vec<Drawn>, Vec2) {
-    runs_impl(ui, text, pieces, size, max_width, page, false)
+    runs_impl(ui, text, pieces, size, max_width, page, RunPlacement::Document)
 }
 
 // Static labels have no caret to map back to a galley. Apply the resolved odd bidi level
 // to mirrored punctuation here, rather than relying on egui to guess the direction of a
 // fragment containing just a bracket. The page editor continues to use its original runs.
 fn label_runs(ui: &Ui, text: &str, pieces: &[Piece], size: f32, max_width: f32, page: Option<notecraft_model::Dir>) -> (Vec<Drawn>, Vec2) {
-    runs_impl(ui, text, pieces, size, max_width, page, true)
+    runs_impl(ui, text, pieces, size, max_width, page, RunPlacement::Label)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RunPlacement {
+    Document,
+    Label,
+    StyledLabel,
 }
 
 fn runs_impl(
@@ -139,14 +146,21 @@ fn runs_impl(
     size: f32,
     max_width: f32,
     page: Option<notecraft_model::Dir>,
-    labels: bool,
+    placement: RunPlacement,
 ) -> (Vec<Drawn>, Vec2) {
     let Some(split) = split(text, size, max_width, page) else { return (Vec::new(), Vec2::ZERO) };
-    let space = space_width(ui, size);
+    let styled = placement == RunPlacement::StyledLabel;
+    let space = if styled {
+        pieces.first().map_or_else(|| egui::FontId::proportional(size), |(_, format)| format.font_id.clone())
+    } else {
+        egui::FontId::proportional(size)
+    };
+    let space = font_space_width(ui, space);
     let mut out: Vec<Drawn> = Vec::new();
     let mut size_used = Vec2::ZERO;
     for line in split.lines {
         let mut placed: Vec<(f32, std::sync::Arc<egui::Galley>, std::ops::Range<usize>, bool)> = Vec::new();
+        let mut styled_x = 0.0;
         for run in line.runs {
             let Some(whole) = text.get(run.text.clone()) else { continue };
             // The spaces at the ends of a run are the gaps around it. They are measured and
@@ -177,8 +191,12 @@ fn runs_impl(
                 (!job.sections.is_empty()).then(|| ui.fonts_mut(|f| f.layout_job(job)))
             };
             if inner.is_empty() {
+                if styled {
+                    styled_x += lead as f32 * space;
+                }
                 continue;
             }
+            let group_start = placed.len();
             if run.rtl {
                 // egui lays the letters of an Arabic or Hebrew word out right to left, but
                 // puts the next word to the right of the one before it, so a line of them
@@ -192,7 +210,7 @@ fn runs_impl(
                 for (word, gap) in words_of(text, inner.clone()) {
                     // Keep joining letters together. Isolate only mirrorable graphemes
                     // in static labels so font fallback cannot make them face the wrong way.
-                    if labels {
+                    if placement != RunPlacement::Document {
                         for (chunk, mirror) in mirror_chunks(text, word) {
                             let Some(galley) = galley_of(ui, chunk.clone(), mirror) else { continue };
                             let width = galley.rect.width();
@@ -211,8 +229,23 @@ fn runs_impl(
                 let Some(galley) = galley_of(ui, inner.clone(), false) else { continue };
                 placed.push((run.x + lead as f32 * space, galley, inner, false));
             }
+            // Parley supplies visual order, but its default font's geometry must not
+            // position styled labels: the chosen face can be wider at the same size.
+            // Keep the shapes and in-run spacing, then place each run at its painted width.
+            let group = &mut placed[group_start..];
+            if styled && !group.is_empty() {
+                let (left_gap, right_gap) = if run.rtl { (trail, lead) } else { (lead, trail) };
+                let left = group.iter().map(|part| part.0).fold(f32::INFINITY, f32::min);
+                let right = group.iter().map(|part| part.0 + part.1.rect.width()).fold(f32::NEG_INFINITY, f32::max);
+                let shift = styled_x + left_gap as f32 * space - left;
+                for part in group {
+                    part.0 += shift;
+                }
+                styled_x = right + shift + right_gap as f32 * space;
+            }
         }
-        // Each run starts where parley put it. That is what makes a right-to-left line hang
+        // In the document and plain labels, each run starts where parley put it.
+        // That is what makes a right-to-left line hang
         // from the right edge of `max_width`, a shorter last line included, and what keeps
         // the drawing under the clicks: `hit` maps a point through parley's coordinates. An
         // egui galley is up to about a pixel wider than parley's run, so a run may lean that
@@ -282,8 +315,12 @@ fn words_of(text: &str, range: std::ops::Range<usize>) -> Vec<(std::ops::Range<u
 
 /// How wide a space is in this face and size.
 fn space_width(ui: &Ui, size: f32) -> f32 {
+    font_space_width(ui, egui::FontId::proportional(size))
+}
+
+fn font_space_width(ui: &Ui, font_id: egui::FontId) -> f32 {
     let mut job = LayoutJob { keep_trailing_whitespace: true, ..LayoutJob::default() };
-    job.append(" ", 0.0, egui::text::TextFormat { font_id: egui::FontId::proportional(size), ..egui::text::TextFormat::default() });
+    job.append(" ", 0.0, egui::text::TextFormat { font_id, ..egui::text::TextFormat::default() });
     ui.fonts_mut(|f| f.layout_job(job)).rect.width()
 }
 
@@ -384,6 +421,49 @@ pub fn line_at(ui: &Ui, painter: &egui::Painter, at: Pos2, align: Align2, text: 
     // Anchored on the ink the runs actually cover, which is what `Painter::text` anchors on.
     let box_ = align.anchor_size(at, vec2(right - left, tall));
     paint_with(painter, box_.min - vec2(left, 0.0), &drawn);
+}
+
+/// A styled static label with visual bidi ordering but logical source text.
+pub(crate) struct StyledLine {
+    runs: Vec<Drawn>,
+    left: f32,
+    pub(crate) size: Vec2,
+}
+
+impl StyledLine {
+    pub(crate) fn paint(&self, ui: &Ui, origin: Pos2) {
+        paint_with(ui.painter(), origin - vec2(self.left, 0.0), &self.runs);
+    }
+}
+
+pub(crate) fn styled_line(ui: &Ui, galley: &egui::Galley) -> Option<StyledLine> {
+    let job = &galley.job;
+    let text = job.text.as_str();
+    if !paints(text, None) {
+        return None;
+    }
+    // Use the formats resolved by egui instead of rebuilding the style's family,
+    // color and emphasis from the localized string.
+    let size = job.sections.first()?.format.font_id.size;
+    let pieces: Vec<_> = job.sections.iter().map(|section| (section.byte_range.start.0..section.byte_range.end.0, section.format.clone())).collect();
+    let (runs, _) = runs_impl(ui, text, &pieces, size, f32::INFINITY, None, RunPlacement::StyledLabel);
+    let left = runs.iter().map(|run| run.at.x).fold(f32::INFINITY, f32::min);
+    let right = runs.iter().map(|run| run.at.x + run.galley.rect.width()).fold(f32::NEG_INFINITY, f32::max);
+    let bottom = runs.iter().map(|run| run.at.y + run.galley.rect.height()).fold(0.0_f32, f32::max);
+    (left.is_finite() && right.is_finite()).then(|| StyledLine { runs, left, size: vec2(right - left, bottom) })
+}
+
+pub(crate) fn styled_ui_label(ui: &mut Ui, text: egui::RichText) -> egui::Response {
+    if !paints(text.text(), None) {
+        return ui.label(text);
+    }
+    let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
+    let Some(line) = styled_line(ui, &galley) else { return ui.label(galley) };
+    let sense = if ui.ctx().options(|options| options.screen_reader) { egui::Sense::focusable_noninteractive() } else { egui::Sense::hover() };
+    let (rect, response) = ui.allocate_exact_size(line.size, sense);
+    line.paint(ui, rect.min);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, response.enabled(), &galley.job.text));
+    response
 }
 
 /// A non-editable, one-line atom, painted by the same bidi path as tree names.
@@ -1277,6 +1357,66 @@ mod tests {
                 "point {x},{y}; runs {:?}",
                 drawn.iter().map(|run| (run.text.clone(), run.at, run.galley.rect)).collect::<Vec<_>>()
             );
+        });
+        frame.textures_delta.clear();
+    }
+
+    #[test]
+    fn styled_hebrew_labels_keep_wide_digits_clear_of_the_words() {
+        let ctx = ctx_with_fonts();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let label = "כותרת 1234";
+            let mut job = LayoutJob::default();
+            job.append("כותרת ", 0.0, TextFormat { font_id: egui::FontId::proportional(18.0), ..TextFormat::default() });
+            job.append("1234", 0.0, TextFormat { font_id: egui::FontId::monospace(44.0), ..TextFormat::default() });
+            let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+            let line = styled_line(ui, &galley).expect("mixed-direction style label");
+            let word = line.runs.iter().find(|run| &label[run.text.clone()] == "כותרת").expect("Hebrew run");
+            let digits = line.runs.iter().find(|run| &label[run.text.clone()] == "1234").expect("digit run");
+            assert!(
+                digits.at.x + digits.galley.rect.width() < word.at.x,
+                "the digits stay to the left of the Hebrew with a gap: digit end {} vs word start {}",
+                digits.at.x + digits.galley.rect.width(),
+                word.at.x
+            );
+        });
+        frame.textures_delta.clear();
+    }
+
+    #[test]
+    fn styled_hebrew_label_is_focusable_in_screen_reader_mode() {
+        let ctx = ctx_with_fonts();
+        for screen_reader in [false, true] {
+            ctx.options_mut(|options| options.screen_reader = screen_reader);
+            let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+                let response = styled_ui_label(ui, egui::RichText::new("כותרת הדף"));
+                let expected = if screen_reader { egui::Sense::focusable_noninteractive() } else { egui::Sense::hover() };
+                assert_eq!(response.sense, expected);
+            });
+            frame.textures_delta.clear();
+        }
+    }
+
+    #[test]
+    fn styled_hebrew_style_label_draws_the_first_word_on_the_right() {
+        let ctx = ctx_with_fonts();
+        let label = "כותרת הדף";
+        let color = Color32::from_rgb(25, 70, 170);
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let gallery = egui::RichText::new(label).monospace().strong().italics().size(18.0).color(color);
+            let galley = egui::WidgetText::from(gallery).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
+            let line = styled_line(ui, &galley).expect("bidi style label");
+            let first = line.runs.iter().find(|run| &label[run.text.clone()] == "כותרת").expect("first word");
+            let second = line.runs.iter().find(|run| &label[run.text.clone()] == "הדף").expect("second word");
+            assert!(first.at.x >= second.at.x + second.galley.rect.width(), "the first word is to the right of the second");
+            for run in &line.runs {
+                let format = &run.galley.job.sections[0].format;
+                assert_eq!(format.font_id, egui::FontId::monospace(18.0));
+                assert_eq!(format.color, color);
+                assert!(format.italics);
+            }
+            line.paint(ui, ui.min_rect().min);
+            assert_eq!(galley.text(), label, "the underlying accessibility string remains logical");
         });
         frame.textures_delta.clear();
     }

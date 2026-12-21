@@ -3268,7 +3268,9 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option
         }
     }
     let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
-    let width = ui.available_width().max(130.0).min(galley.size().x + 16.0).max(130.0);
+    let bidi = crate::bidi::styled_line(ui, &galley);
+    let measured = bidi.as_ref().map_or_else(|| galley.size(), |line| line.size);
+    let width = ui.available_width().max(130.0).min(measured.x + 16.0).max(130.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 22.0), Sense::click());
     // The style the caret is in is boxed, as OneNote boxes it; the one under the pointer is shaded.
     if current {
@@ -3280,8 +3282,12 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option
     if resp.has_focus() {
         ui.painter().rect_stroke(rect.shrink(0.5), 3.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
     }
-    let at = egui::pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(at, galley, color);
+    let at = egui::pos2(rect.left() + 6.0, rect.center().y - measured.y / 2.0);
+    if let Some(line) = bidi {
+        line.paint(ui, at);
+    } else {
+        ui.painter().galley(at, galley, color);
+    }
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
