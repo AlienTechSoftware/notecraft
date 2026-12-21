@@ -55,6 +55,16 @@ impl Drop for Asking {
     }
 }
 
+/// Bind an explicit discard to the exact page and edits shown in the confirmation.
+pub(super) struct LockSaved {
+    section: PathBuf,
+    page: PathBuf,
+    page_id: Option<String>,
+    generation: u64,
+    ink_changes: u64,
+    title: String,
+}
+
 /// The window's protected sections.
 #[derive(Default)]
 pub(super) struct SectionLocks {
@@ -147,10 +157,95 @@ impl NoteCraftApp {
             self.ask_section_password(section, Ask::LockLeftOpen);
             return Ok(());
         }
-        self.leave_section(section)?;
+        if let Err(error) = self.leave_section(section) {
+            if !self.page_conflict
+                && self.dialog.is_none()
+                && !self.own_modal_open()
+                && let Some(ed) = self.editor.as_ref().filter(|ed| ed.dir.starts_with(section))
+                && self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.prepare_copy().is_err())
+            {
+                self.dialog = Some(super::Dialog::LockSavedSection(LockSaved {
+                    section: section.to_owned(),
+                    page: ed.dir.clone(),
+                    page_id: ed.page_id.clone(),
+                    generation: ed.generation,
+                    ink_changes: self.ink_changes,
+                    title: ed.title_buf.clone(),
+                }));
+            }
+            return Err(error);
+        }
         let key = self.section_locks.keys.get(section).ok_or_else(|| crate::tl_id!("ui.section_lock_failed").to_string())?;
         protect::lock(section, key).map_err(|e| e.to_string())?;
         self.sealed(section);
+        Ok(())
+    }
+
+    pub(super) fn confirm_lock_saved_section(&mut self, ctx: &Context, pending: &LockSaved) -> bool {
+        let mut cancel = false;
+        let mut lock = false;
+        let title = crate::tl_id!("ui.section_lock_save_first");
+        let backdrop = super::modal_backdrop(ctx, "lock-saved-section-backdrop");
+        egui::Window::new(title)
+            .title_bar(false)
+            .collapsible(false)
+            .resizable(false)
+            .order(egui::Order::Foreground)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .frame(super::modal_frame(&self.tokens))
+            .show(ctx, |ui| {
+                super::stay_above(ui, backdrop);
+                ui.set_width((ctx.content_rect().width() - 40.0).clamp(80.0, 420.0));
+                super::modal_title(ui, &self.tokens, title);
+                ui.label(crate::tl_id!("ui.section_lock_discard_about"));
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    let no = super::modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
+                    let yes = super::modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.section_lock_discard"));
+                    super::hold_modal_focus(&no, &[&no, &yes]);
+                    cancel = no.clicked();
+                    lock = yes.clicked();
+                });
+            });
+        cancel |= ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+        if lock
+            && !cancel
+            && let Err(error) = self.lock_saved_section(pending)
+        {
+            self.complain(&error);
+        }
+        !cancel && !lock
+    }
+
+    fn lock_saved_section(&mut self, pending: &LockSaved) -> Result<(), String> {
+        // Finish already-started writes; do not attempt to write the rejected live ink
+        // again. Keep the editor alive until the normal section lock actually succeeds.
+        self.take_saves(true);
+        self.take_ink_save(true);
+        self.check_page_changes();
+        let changed = || crate::tl_id!("ui.the_page_changed_try_again").to_string();
+        if self.page_conflict
+            || self.ink_changes != pending.ink_changes
+            || !self.editor.as_ref().is_some_and(|ed| {
+                ed.dir == pending.page
+                    && ed.dir.starts_with(&pending.section)
+                    && ed.page_id == pending.page_id
+                    && ed.generation == pending.generation
+                    && ed.title_buf == pending.title
+            })
+        {
+            return Err(changed());
+        }
+        let key = self.section_locks.keys.get(&pending.section).ok_or_else(changed)?;
+        protect::lock(&pending.section, key).map_err(|error| error.to_string())?;
+        self.editor = None;
+        self.pad = None;
+        self.opening = None;
+        self.ink_save_at = None;
+        self.page_revision = None;
+        self.selected = Some(pending.section.clone());
+        self.sealed(&pending.section);
+        self.say(crate::tl_id!("ui.section_protected"));
         Ok(())
     }
 

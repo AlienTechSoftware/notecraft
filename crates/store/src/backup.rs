@@ -209,9 +209,13 @@ fn check_folder(notebook: &Path, folder: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Copies a folder and everything in it except version-control folders. Links are not
+/// Copies a folder and everything in it except version-control folders and unpublished ink. Links are not
 /// followed, so a backup holds only what is in the notebook. Returns the bytes copied.
 fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
+    copy_folder_inner(from, to, false)
+}
+
+fn copy_folder_inner(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<u64> {
     fs::create_dir(to)?;
     let mut bytes = 0;
     // A password-protected section is backed up sealed, as it is when locked, even while it is
@@ -221,7 +225,7 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
-        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) {
+        if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) || crate::page::is_ink_staging_dir(from, &name, kind.is_dir(), in_assets) {
             continue;
         }
         if sealed_only && name != "_node.toml" && name != crate::protect::SEALED {
@@ -229,7 +233,7 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
         }
         let target = to.join(&name);
         if kind.is_dir() {
-            bytes += copy_folder(&entry.path(), &target)?;
+            bytes += copy_folder_inner(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name))?;
         } else if kind.is_file() {
             bytes += fs::copy(entry.path(), &target)?;
         }
@@ -551,8 +555,19 @@ mod tests {
     }
 
     fn fixture(label: &str) -> Fixture {
+        fixture_at(label, false)
+    }
+
+    fn fixture_at(label: &str, nested_in_site: bool) -> Fixture {
         let temp = TempDir::new(label);
-        let root = temp.path().join("notebooks");
+        let root = if nested_in_site {
+            let site = temp.path().join("site");
+            fs::create_dir(&site).expect("unrelated site");
+            fs::write(site.join("index.html"), b"<p>site</p>").expect("unrelated page");
+            site.join("assets/notebooks")
+        } else {
+            temp.path().join("notebooks")
+        };
         fs::create_dir_all(&root).expect("root");
         let backups = temp.path().join("backups");
         let settings = Settings::at(temp.path().join("settings.toml"));
@@ -589,7 +604,21 @@ mod tests {
 
     #[test]
     fn a_backup_copies_both_page_formats_with_their_files_ink_and_history() {
-        let f = fixture("backup-copy");
+        let f = fixture_at("backup-copy", true);
+        let prefix = crate::page::INK_STAGING_PREFIX;
+        let stage = format!("{prefix}in-flight");
+        let attachment = format!("{prefix}ordinary.svg");
+        let pending = f.page.join(crate::page::INK_STAGING_HOME).join(&stage);
+        fs::create_dir_all(&pending).expect("stage");
+        fs::write(pending.join("ink.svg"), b"unpublished").expect("staged ink");
+        fs::create_dir(f.page.join(&stage)).expect("ordinary folder with the same name");
+        fs::write(f.page.join(&stage).join("asset"), b"ordinary folder").expect("file in ordinary folder");
+        fs::write(f.page.join("assets").join(&attachment), b"keep").expect("ordinary attachment");
+        let browser_asset = f.page.join("assets/site-export");
+        let nested = browser_asset.join(crate::page::INK_STAGING_HOME).join(&stage);
+        fs::create_dir_all(&nested).expect("nested attachment folder");
+        fs::write(browser_asset.join("index.html"), b"<p>an attachment</p>").expect("page-like attachment");
+        fs::write(nested.join("contents"), b"nested file").expect("attachment must not be classified as staging");
         let snap = back_up(&f.notebook, &f.backups).expect("back up");
         assert_eq!(snap.title, "Work");
         assert_eq!(snap.pages, 2);
@@ -597,6 +626,11 @@ mod tests {
         let copied = snap.notebook.join(f.section.file_name().expect("name")).join(f.page.file_name().expect("name"));
         assert_eq!(fs::read(copied.join("assets").join("receipt.pdf")).expect("attachment"), b"%PDF-1.4 receipt");
         assert_eq!(fs::read_to_string(copied.join("ink.svg")).expect("ink"), "<svg/>");
+        assert!(!copied.join(crate::page::INK_STAGING_HOME).join(&stage).exists(), "never back up unfinished writes");
+        assert_eq!(fs::read(copied.join(stage).join("asset")).expect("ordinary folder"), b"ordinary folder");
+        let relative = nested.strip_prefix(&f.page).expect("attachment tree");
+        assert_eq!(fs::read(copied.join(relative).join("contents")).expect("nested ordinary files"), b"nested file");
+        assert_eq!(fs::read(copied.join("assets").join(attachment)).expect("ordinary attachment"), b"keep");
         assert_eq!(page_text(&copied), page_text(&f.page), "the page is copied byte for byte");
         let tree = snap.tree().expect("the backup reads as a notebook");
         let formats: Vec<_> = tree.children[0].children.iter().map(|p| p.info.format).collect();

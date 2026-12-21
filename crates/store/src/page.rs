@@ -7,6 +7,28 @@ use notecraft_model::{Container, Dir, PageFormat, container, id::new_id, justify
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// NoteCraft-owned per-page metadata directory. Temporary ink never lives among
+/// ordinary page attachments, even while the save is in flight.
+pub const INK_STAGING_HOME: &str = ".notecraft";
+
+/// The directory prefix used only inside the metadata directory by the ink writer.
+pub const INK_STAGING_PREFIX: &str = "ink-stage-";
+
+/// Whether a directory being entered is an ordinary attachment tree for this traversal.
+pub(crate) fn is_page_assets(parent: &Path, name: &std::ffi::OsStr) -> bool {
+    name == "assets" && page_file(parent).is_some()
+}
+
+/// Staging belongs only to a page's own metadata within the current traversal.
+/// Once inside a page's assets, page-like attachment folders are just content.
+pub(crate) fn is_ink_staging_dir(parent: &Path, name: &std::ffi::OsStr, is_dir: bool, in_assets: bool) -> bool {
+    !in_assets
+        && is_dir
+        && parent.file_name().is_some_and(|name| name == INK_STAGING_HOME)
+        && name.as_encoded_bytes().starts_with(INK_STAGING_PREFIX.as_bytes())
+        && parent.parent().is_some_and(|page| page_file(page).is_some())
+}
+
 /// Pages larger than this are refused (a guard against hostile or accidental input).
 pub const MAX_PAGE_BYTES: usize = 50 * 1024 * 1024;
 

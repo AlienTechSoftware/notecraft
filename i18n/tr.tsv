@@ -1736,6 +1736,7 @@
 @id	ui.window_native_only	Ek not pencereleri masaüstü uygulamasında kullanılabilir. Bu tarayıcıda veya mobil uygulamada bunun yerine başka bir sekme ya da sayfa açın.
 @id	ui.window_conflict_title	Bu sayfa başka bir yerde değiştirildi
 @id	ui.window_conflict_detail	Kaydedilmemiş değişiklikleriniz hâlâ burada. Bunları yeni bir sayfa olarak saklayın veya yok sayıp daha yeni sayfayı yeniden yükleyin. Pencereyi kapatmadan önce bunu çözümleyin.
+@id	ui.window_export_ink_recovery	Mürekkep çizimini kurtarma görseli olarak kaydet
 @id	ui.window_keep_copy	Düzenlemelerimi yeni sayfa olarak sakla
 @id	ui.window_reload	Düzenlemelerimi yok say ve yeniden yükle
 @id	ui.window_quick_title	Hızlı Notlar - NoteCraft
@@ -2353,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	Önce el yazısını Seç veya Kement Seçimi ile seçin, ardından Mürekkepten Metne'yi seçin.
 @id	ui.ink_to_text_inserted	El yazısı artık metin. Geri Al mürekkebi geri getirir.
 @id	ui.ink_to_text_cannot_draw	El yazısı okumaya hazırlanamadı: {error}
+@id	ui.ink_conversion_partial_save	Dönüştürme kaydedildi ancak el yazısı güncellenmedi. Özgün mürekkep hâlâ açık. Yeniden denemeden önce işlemi geri alın veya bir kurtarma kopyası kaydedin. {error}
 @id	ui.ink_to_math	Mürekkepten Matematiğe
 @id	ui.ink_to_math_2	Mürekkepten\nMatematiğe
 @id	ui.ink_to_math_tip	Seçtiğiniz el yazısı denklemi düzenleyebileceğiniz bir denkleme dönüştürün. Önce denetleyip düzeltirsiniz; mürekkep, siz denklemi ekleyene kadar kalır.
