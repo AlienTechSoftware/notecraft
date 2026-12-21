@@ -2535,3 +2535,7 @@
 @id	ui.save_preset_title	[[RLI]]$$$Save Style Preset@@@[[PDI]]
 @id	ui.preset_name	[[RLI]]$$$Preset name@@@[[PDI]]
 @id	ui.save	[[RLI]]$$$Save@@@[[PDI]]
+@id	ui.style_page_title	[[RLI]]$$$Page Title@@@[[PDI]]
+@id	ui.style_citation	[[RLI]]$$$Citation@@@[[PDI]]
+@id	ui.style_normal	[[RLI]]$$$Normal@@@[[PDI]]
+@id	ui.style_numbered_code	[[RLI]]$$$123|code@@@[[PDI]]

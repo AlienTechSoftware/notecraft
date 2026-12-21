@@ -3241,14 +3241,16 @@ fn style_look(kind: &str, styles: Option<&notecraft_model::StyleSet>, t: &Tokens
 
 /// One line of the Styles gallery, drawn the way the style looks.
 // i18n-ui-text: label
+fn style_display_label(label: &str, kind: &str) -> String {
+    if kind == "codenumbers" {
+        return crate::tl_id!("ui.style_numbered_code").to_string();
+    }
+    notecraft_model::StyleKind::parse(kind).map(crate::editstyles::style_kind_label).unwrap_or_else(|| crate::tl!(label).to_string())
+}
+
 fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option<&notecraft_model::StyleSet>, t: &Tokens) -> egui::Response {
-    let heading;
-    let label = if let Some(level) = kind.strip_prefix('h').filter(|n| matches!(*n, "1" | "2" | "3" | "4" | "5" | "6")) {
-        heading = crate::i18n::format_message_id("ui.heading_level", &[("level", level)]);
-        heading.as_str()
-    } else {
-        crate::tl!(label)
-    };
+    let label = style_display_label(label, kind);
+    let label = label.as_str();
     let (size, color, bold, italics, family) = style_look(kind, styles, t);
     let mut text = egui::RichText::new(label).size(size).color(color);
     if bold {
@@ -6093,6 +6095,45 @@ mod grid_line_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn built_in_style_labels_are_localized_without_changing_style_ids() {
+        crate::i18n::set_current("he");
+        let labels: Vec<_> = super::STYLES.iter().map(|(label, kind)| super::style_display_label(label, kind)).collect();
+        assert_eq!(
+            labels,
+            [
+                "כותרת \u{2068}1\u{2069}",
+                "כותרת \u{2068}2\u{2069}",
+                "כותרת \u{2068}3\u{2069}",
+                "כותרת \u{2068}4\u{2069}",
+                "כותרת \u{2068}5\u{2069}",
+                "כותרת \u{2068}6\u{2069}",
+                "כותרת הדף",
+                "מראה מקום",
+                "ציטוט",
+                "קוד",
+                "קוד ממוספר",
+                "רגיל"
+            ]
+        );
+        for (kind, expected) in [
+            (notecraft_model::StyleKind::PageTitle, "כותרת הדף"),
+            (notecraft_model::StyleKind::Citation, "מראה מקום"),
+            (notecraft_model::StyleKind::Normal, "רגיל"),
+        ] {
+            assert_eq!(crate::editstyles::style_kind_label(kind), expected);
+        }
+        crate::i18n::set_current("en");
+        for (label, kind) in super::STYLES {
+            let actual = super::style_display_label(label, kind);
+            if let Some(level) = kind.strip_prefix('h').filter(|n| matches!(*n, "1" | "2" | "3" | "4" | "5" | "6")) {
+                assert_eq!(actual, format!("Heading {level}"));
+            } else {
+                assert_eq!(actual, label);
+            }
+        }
+    }
+
     use super::*;
     use crate::theme::Theme;
 

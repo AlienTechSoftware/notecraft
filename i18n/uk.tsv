@@ -2537,3 +2537,7 @@
 @id	ui.save_preset_title	Зберегти набір стилів
 @id	ui.preset_name	Назва набору налаштувань
 @id	ui.save	Зберегти
+@id	ui.style_page_title	Заголовок сторінки
+@id	ui.style_citation	Посилання на джерело
+@id	ui.style_normal	Звичайний
+@id	ui.style_numbered_code	Код із номерами рядків

@@ -2537,3 +2537,7 @@
 @id	ui.save_preset_title	Salva preimpostazione di stile
 @id	ui.preset_name	Nome della preimpostazione
 @id	ui.save	Salva
+@id	ui.style_page_title	Titolo della pagina
+@id	ui.style_citation	Citazione bibliografica
+@id	ui.style_normal	Normale
+@id	ui.style_numbered_code	Codice con numeri di riga
