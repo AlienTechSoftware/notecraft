@@ -11535,6 +11535,7 @@ fn a_shape_is_drawn_on_the_page_as_ink() {
     // It is in the page's drawing, and in the file beside the page.
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(state["ink"]["inked"], json!(true), "the page has ink on it now: {}", state["ink"]);
+    settle_saved(&mut h);
     let svg = std::fs::read_to_string(s.md_page.join("ink.svg")).expect("the drawing was written");
     assert!(svg.contains("nc:dabs"), "with the pen's own readings in it");
     assert_eq!(
