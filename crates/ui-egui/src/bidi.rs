@@ -386,6 +386,48 @@ pub fn line_at(ui: &Ui, painter: &egui::Painter, at: Pos2, align: Align2, text: 
     paint_with(painter, box_.min - vec2(left, 0.0), &drawn);
 }
 
+/// A styled static label with visual bidi ordering but logical source text.
+pub(crate) struct StyledLine {
+    runs: Vec<Drawn>,
+    left: f32,
+    pub(crate) size: Vec2,
+}
+
+impl StyledLine {
+    pub(crate) fn paint(&self, ui: &Ui, origin: Pos2) {
+        paint_with(ui.painter(), origin - vec2(self.left, 0.0), &self.runs);
+    }
+}
+
+pub(crate) fn styled_line(ui: &Ui, galley: &egui::Galley) -> Option<StyledLine> {
+    let job = &galley.job;
+    let text = job.text.as_str();
+    if !paints(text, None) {
+        return None;
+    }
+    // Use the formats resolved by egui instead of rebuilding the style's family,
+    // color and emphasis from the localized string.
+    let size = job.sections.first()?.format.font_id.size;
+    let pieces: Vec<_> = job.sections.iter().map(|section| (section.byte_range.start.0..section.byte_range.end.0, section.format.clone())).collect();
+    let (runs, _) = label_runs(ui, text, &pieces, size, f32::INFINITY, None);
+    let left = runs.iter().map(|run| run.at.x).fold(f32::INFINITY, f32::min);
+    let right = runs.iter().map(|run| run.at.x + run.galley.rect.width()).fold(f32::NEG_INFINITY, f32::max);
+    let bottom = runs.iter().map(|run| run.at.y + run.galley.rect.height()).fold(0.0_f32, f32::max);
+    (left.is_finite() && right.is_finite()).then(|| StyledLine { runs, left, size: vec2(right - left, bottom) })
+}
+
+pub(crate) fn styled_ui_label(ui: &mut Ui, text: egui::RichText) -> egui::Response {
+    if !paints(text.text(), None) {
+        return ui.label(text);
+    }
+    let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
+    let Some(line) = styled_line(ui, &galley) else { return ui.label(galley) };
+    let (rect, response) = ui.allocate_exact_size(line.size, egui::Sense::hover());
+    line.paint(ui, rect.min);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, response.enabled(), &galley.job.text));
+    response
+}
+
 /// A non-editable, one-line atom, painted by the same bidi path as tree names.
 pub(crate) fn ui_label_atom(ui: &Ui, text: impl Into<String>, style: egui::TextStyle, color: Option<Color32>) -> egui::Atom<'static> {
     label_atom(ui, text.into(), style, color, false)
@@ -1277,6 +1319,30 @@ mod tests {
                 "point {x},{y}; runs {:?}",
                 drawn.iter().map(|run| (run.text.clone(), run.at, run.galley.rect)).collect::<Vec<_>>()
             );
+        });
+        frame.textures_delta.clear();
+    }
+
+    #[test]
+    fn styled_hebrew_style_label_draws_the_first_word_on_the_right() {
+        let ctx = ctx_with_fonts();
+        let label = "כותרת הדף";
+        let color = Color32::from_rgb(25, 70, 170);
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let gallery = egui::RichText::new(label).monospace().strong().italics().size(18.0).color(color);
+            let galley = egui::WidgetText::from(gallery).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
+            let line = styled_line(ui, &galley).expect("bidi style label");
+            let first = line.runs.iter().find(|run| &label[run.text.clone()] == "כותרת").expect("first word");
+            let second = line.runs.iter().find(|run| &label[run.text.clone()] == "הדף").expect("second word");
+            assert!(first.at.x >= second.at.x + second.galley.rect.width(), "the first word is to the right of the second");
+            for run in &line.runs {
+                let format = &run.galley.job.sections[0].format;
+                assert_eq!(format.font_id, egui::FontId::monospace(18.0));
+                assert_eq!(format.color, color);
+                assert!(format.italics);
+            }
+            line.paint(ui, ui.min_rect().min);
+            assert_eq!(galley.text(), label, "the underlying accessibility string remains logical");
         });
         frame.textures_delta.clear();
     }

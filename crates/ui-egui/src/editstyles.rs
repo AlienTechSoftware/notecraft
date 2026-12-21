@@ -292,7 +292,7 @@ impl Dialog {
         let mut changed = false;
 
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(style_kind_label(kind)).strong().size(14.5).color(t.strong));
+            crate::bidi::styled_ui_label(ui, egui::RichText::new(style_kind_label(kind)).strong().size(14.5).color(t.strong));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if modal_button(ui, t, crate::tl_id!("ui.reset_style"), false).clicked() {
                     def = StyleSet::default().get(kind).clone();
@@ -413,7 +413,7 @@ impl Dialog {
                     text = text.family(family);
                 }
             }
-            ui.label(text);
+            crate::bidi::styled_ui_label(ui, text);
         });
 
         if changed {
