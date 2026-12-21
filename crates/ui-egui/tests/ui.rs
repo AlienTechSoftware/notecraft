@@ -2307,7 +2307,14 @@ fn drawing_over_text_keeps_ink_above_the_page_without_editing_words() {
     ask(&mut h, "ui.move", json!({"x": x + 36.0, "y": y + 4.0})).expect("draw over words");
     pump(&mut h);
     ask(&mut h, "ui.release", json!({"x": x + 36.0, "y": y + 4.0})).expect("finish ink");
-    settle(&mut h);
+    // The stroke becomes visible before the first background save publishes its reference.
+    settle_saved(&mut h);
+
+    let saved = notecraft_store::page::load_page(&sample.html_page).expect("saved HTML page");
+    assert_eq!(saved.body.matches("<img src=\"ink.svg\" alt=\"Ink\">").count(), 1, "the saved page names its drawing once");
+    let svg = std::fs::read_to_string(sample.html_page.join("ink.svg")).expect("the saved ink layer");
+    let (drawing, lost) = notecraft_ink::svg::read(&svg).expect("the ink layer opens");
+    assert_eq!((drawing.strokes.len(), lost), (1, 0), "the whole overlay stroke is saved");
 
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect overlay drawing");
     assert_eq!(state.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "the overlay owns the drag: {state}");
