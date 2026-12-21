@@ -2517,3 +2517,25 @@
 @id	ui.crop_no_original	התמונה המקורית אינה זמינה.
 @id	ui.crop_restored	התמונה המקורית שוחזרה
 @id	ui.crop_done	התמונה נחתכה
+@id	ui.edit_styles	עריכת סגנונות...
+@id	ui.edit_styles_title	עריכת סגנונות
+@id	ui.style_preset_label	ערכת סגנונות
+@id	ui.style_preset_default	ברירת מחדל
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	מותאמת אישית
+@id	ui.save_preset	שמור ערכת סגנונות...
+@id	ui.delete_preset	מחק ערכת סגנונות
+@id	ui.apply_globally	החל כברירת מחדל
+@id	ui.apply_to_notebook	החל במחברת
+@id	ui.use_global_styles	השתמש בסגנונות הכלליים
+@id	ui.reset_style	אפס סגנון
+@id	ui.style_size	גודל
+@id	ui.theme_default	ברירת המחדל של ערכת הנושא
+@id	ui.style_preview	תצוגה מקדימה
+@id	ui.save_preset_title	שמירת ערכת סגנונות
+@id	ui.preset_name	שם הערכה
+@id	ui.save	שמור
+@id	ui.style_page_title	כותרת הדף
+@id	ui.style_citation	מראה מקום
+@id	ui.style_normal	רגיל
+@id	ui.style_numbered_code	קוד ממוספר

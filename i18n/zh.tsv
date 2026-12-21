@@ -2537,3 +2537,7 @@
 @id	ui.save_preset_title	保存样式预设
 @id	ui.preset_name	预设名称
 @id	ui.save	保存
+@id	ui.style_page_title	页面标题
+@id	ui.style_citation	引证
+@id	ui.style_normal	正文
+@id	ui.style_numbered_code	带行号的代码

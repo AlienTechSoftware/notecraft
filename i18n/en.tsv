@@ -2537,3 +2537,7 @@
 @id	ui.save_preset_title	Save Style Preset
 @id	ui.preset_name	Preset name
 @id	ui.save	Save
+@id	ui.style_page_title	Page Title
+@id	ui.style_citation	Citation
+@id	ui.style_normal	Normal
+@id	ui.style_numbered_code	123|code
