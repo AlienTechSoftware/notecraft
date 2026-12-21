@@ -21,6 +21,7 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("de", "", include_str!("../../../i18n/de.tsv")),
     ("es", "", include_str!("../../../i18n/es.tsv")),
     ("fa", "", include_str!("../../../i18n/fa.tsv")),
+    ("fi", "", include_str!("../../../i18n/fi.tsv")),
     ("fr", "", include_str!("../../../i18n/fr.tsv")),
     ("he", "", include_str!("../../../i18n/he.tsv")),
     ("hi", "", include_str!("../../../i18n/hi.tsv")),
@@ -40,7 +41,8 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("zh", "", include_str!("../../../i18n/zh.tsv")),
 ];
 static OFFERED: &[&str] = &[
-    "en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk", "ur", "zh",
+    "en-XA", "ar-XB", "ar", "de", "es", "fa", "fi", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk",
+    "ur", "zh",
 ];
 static PSEUDO_LOOKED_UP: LazyLock<Mutex<std::collections::BTreeSet<String>>> = LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
 static AR_XB_RENDERED: LazyLock<Mutex<BTreeMap<String, &'static str>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
@@ -272,17 +274,18 @@ mod tests {
         assert_eq!(
             codes,
             [
-                "en", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk", "ur",
-                "zh", "en-XA", "ar-XB"
+                "en", "ar", "de", "es", "fa", "fi", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk",
+                "ur", "zh", "en-XA", "ar-XB"
             ]
         );
-        assert_eq!(languages[22].name, "English (Pseudo, LTR)");
-        assert_eq!(languages[23].name, "Arabic (Pseudo, RTL)");
+        assert_eq!(languages[23].name, "English (Pseudo, LTR)");
+        assert_eq!(languages[24].name, "Arabic (Pseudo, RTL)");
         for (code, name) in [
             ("ar", "العربية"),
             ("de", "Deutsch"),
             ("es", "Español"),
             ("fa", "فارسی"),
+            ("fi", "Suomi"),
             ("fr", "Français"),
             ("he", "עברית"),
             ("hi", "हिन्दी"),
@@ -522,6 +525,23 @@ mod tests {
         // A language with no catalog falls back to English.
         assert_eq!(translate_for("xx", "Phone storage"), "Phone storage");
         assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn finnish_catalog_resolves_regional_tags_and_translates_ui() {
+        assert_eq!(normalize_preference("FI"), "fi");
+        assert_eq!(resolve_preference(AUTO, &["fi-FI", "en-US"]), "fi");
+        assert_eq!(resolve_preference("en", &["fi-FI"]), "en", "an explicit English choice still wins");
+        assert_eq!(translate_for("fi", "Interface language"), "Käyttöliittymän kieli");
+        assert_eq!(translate_for("fi", "Search all pages"), "Hae kaikilta sivuilta");
+        assert_eq!(
+            format_message_for("fi", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "Käyttöliittymän kieltä ei voitu tallentaa: disk full"
+        );
+        let finnish = I18N.from_code("fi").expect("embedded Finnish");
+        assert_eq!(I18N.trn(finnish, 1, "{n} notebook", "{n} notebooks"), "1 muistikirja");
+        assert_eq!(I18N.trn(finnish, 2, "{n} notebook", "{n} notebooks"), "2 muistikirjaa");
+        assert_eq!(translate_for("fi", "Phone storage"), "Puhelimen tallennustila");
     }
 
     #[test]
