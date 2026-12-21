@@ -522,8 +522,12 @@ fn style_list_row(ui: &mut Ui, kind: StyleKind, def: &StyleDef, selected: bool, 
     } else if resp.hovered() || resp.has_focus() {
         ui.painter().rect_filled(rect, 3.0, t.row_hover);
     }
-    let at = egui::pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(at, galley, color);
+    if let Some(line) = crate::bidi::styled_line(ui, &galley) {
+        line.paint(ui, egui::pos2(rect.left() + 6.0, rect.center().y - line.size.y / 2.0));
+    } else {
+        let at = egui::pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0);
+        ui.painter().galley(at, galley, color);
+    }
     resp
 }
 

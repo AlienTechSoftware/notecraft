@@ -422,7 +422,8 @@ pub(crate) fn styled_ui_label(ui: &mut Ui, text: egui::RichText) -> egui::Respon
     }
     let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
     let Some(line) = styled_line(ui, &galley) else { return ui.label(galley) };
-    let (rect, response) = ui.allocate_exact_size(line.size, egui::Sense::hover());
+    let sense = if ui.ctx().options(|options| options.screen_reader) { egui::Sense::focusable_noninteractive() } else { egui::Sense::hover() };
+    let (rect, response) = ui.allocate_exact_size(line.size, sense);
     line.paint(ui, rect.min);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, response.enabled(), &galley.job.text));
     response
@@ -1321,6 +1322,20 @@ mod tests {
             );
         });
         frame.textures_delta.clear();
+    }
+
+    #[test]
+    fn styled_hebrew_label_is_focusable_in_screen_reader_mode() {
+        let ctx = ctx_with_fonts();
+        for screen_reader in [false, true] {
+            ctx.options_mut(|options| options.screen_reader = screen_reader);
+            let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+                let response = styled_ui_label(ui, egui::RichText::new("כותרת הדף"));
+                let expected = if screen_reader { egui::Sense::focusable_noninteractive() } else { egui::Sense::hover() };
+                assert_eq!(response.sense, expected);
+            });
+            frame.textures_delta.clear();
+        }
     }
 
     #[test]
