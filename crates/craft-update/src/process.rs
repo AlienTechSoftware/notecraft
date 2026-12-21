@@ -58,10 +58,16 @@ pub fn run(program: &str, args: &[&str], timeout: Duration) -> Result<String, St
     run_command(cmd, program, timeout)
 }
 
-/// Runs a configured helper with bounded output and a timeout.
-pub fn run_command(mut cmd: Command, program: &str, timeout: Duration) -> Result<String, String> {
-    let mut child =
-        cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("couldn't start {program} ({e})"))?;
+/// Runs a configured helper with bounded output and a timeout after it starts.
+pub fn run_command(cmd: Command, program: &str, timeout: Duration) -> Result<String, String> {
+    capture_started_child(start_captured(cmd, program)?, program, timeout)
+}
+
+fn start_captured(mut cmd: Command, program: &str) -> Result<Child, String> {
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("couldn't start {program} ({e})"))
+}
+
+fn capture_started_child(mut child: Child, program: &str, timeout: Duration) -> Result<String, String> {
     // Read both pipes while it runs, so a chatty helper can't block on a full one.
     let readers = read_all(child.stdout.take()).and_then(|stdout| Ok((stdout, read_all(child.stderr.take())?)));
     let (stdout, stderr) = match readers {
@@ -707,9 +713,12 @@ mod inherited_pipe_tests {
         loop {
             let holder = StopHolder(tempfile::tempdir().unwrap());
             let args = fixture_args("pipe_parent", holder.0.path().to_str().unwrap());
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            let mut cmd = command(&exe);
+            cmd.args(&args);
+            let child = start_captured(cmd, "pipe parent").expect("start the fixture");
+            // Measure the capture deadline, not the operating system's process launch.
             let start = Instant::now();
-            let result = run(exe.to_str().unwrap(), &args, deadline);
+            let result = capture_started_child(child, "pipe parent", deadline);
             let elapsed = start.elapsed();
             if !holder.0.path().join("parent-returning").exists() && deadline < Duration::from_secs(16) {
                 deadline *= 4;
