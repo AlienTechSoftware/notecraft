@@ -237,12 +237,7 @@ pub fn move_node(path: &Path, dest: &Path) -> Result<PathBuf> {
     }
     let order = next_order(&dest);
     let target = unique_child(&dest, &tree::folder_name(&path));
-    if fs::rename(&path, &target).is_err() {
-        // Another drive, for a notebook opened from elsewhere: copied over, then the old one
-        // taken away once the copy is whole.
-        copy_tree(&path, &target).map_err(|e| StoreError::io("copy", &target, e))?;
-        remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
-    }
+    move_whole(&path, &target)?;
     set_node_order(&target, order)?;
     if let Some(from) = from {
         compact_orders(&from)?;
@@ -298,12 +293,7 @@ pub fn place_node(path: &Path, dest: &Path, before: Option<&Path>) -> Result<Pat
         path
     } else {
         let target = unique_child(&dest, &tree::folder_name(&path));
-        if fs::rename(&path, &target).is_err() {
-            // Another drive, for a notebook opened from elsewhere: copied, then the old one taken
-            // away once the copy is whole.
-            copy_tree(&path, &target).map_err(|e| StoreError::io("copy", &target, e))?;
-            remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
-        }
+        move_whole(&path, &target)?;
         target
     };
     set_node_order(&target, order)?;
@@ -470,31 +460,37 @@ impl MoveError {
 /// cannot be taken away whole, `Ok(false)` says some of it is left behind, the page itself
 /// being whole in its new place.
 fn relocate(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
-    let taken = || MoveError::Taken(StoreError::io("move", to, std::io::Error::from(std::io::ErrorKind::AlreadyExists)));
     if to.exists() {
-        return Err(taken());
+        return Err(move_name_taken(to));
     }
     if fs::rename(from, to).is_ok() {
         return Ok(true);
     }
+    relocate_by_copy(from, to)
+}
+
+fn move_whole(from: &Path, to: &Path) -> Result<()> {
+    if !relocate(from, to).map_err(MoveError::into_error)? {
+        return Err(StoreError::invalid(format!(
+            "the folder was copied to {}, but the old folder at {} could not be removed",
+            to.display(),
+            from.display()
+        )));
+    }
+    Ok(())
+}
+
+fn move_name_taken(to: &Path) -> MoveError {
+    MoveError::Taken(StoreError::io("move", to, std::io::Error::from(std::io::ErrorKind::AlreadyExists)))
+}
+
+fn relocate_by_copy(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
     match fs::create_dir(to) {
         Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(taken()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(move_name_taken(to)),
         Err(e) => return Err(MoveError::Failed(StoreError::io("create", to, e))),
     }
-    let copied = (|| -> std::io::Result<()> {
-        for entry in fs::read_dir(from)? {
-            let entry = entry?;
-            let kind = entry.file_type()?;
-            let target = to.join(entry.file_name());
-            if kind.is_dir() {
-                copy_tree(&entry.path(), &target)?;
-            } else if kind.is_file() {
-                fs::copy(entry.path(), &target)?;
-            }
-        }
-        Ok(())
-    })();
+    let copied = copy_tree_entries(from, to, false, StagePolicy::Refuse);
     if let Err(e) = copied {
         if let Err(left) = remove_tree(to) {
             return Err(MoveError::Failed(StoreError::invalid(format!(
@@ -577,7 +573,7 @@ pub fn copy_node(path: &Path, dest: &Path) -> Result<PathBuf> {
 /// File > Save a Copy (issue #301): copies a page (with its subpages, files and ink), a section,
 /// a section group or a whole notebook into `folder`, anywhere on disk, as content of its own.
 /// The copy leaves out NoteCraft's own records kept beside the content (a page's saved
-/// versions, a notebook's recycle bin and templates: everything under `.notecraft`), and every
+/// versions, a notebook's recycle bin and templates under `.notecraft`), and every
 /// node in it gets an id of its own, so opening the copy beside the original confuses neither.
 /// The original is not touched. Returns where the copy is.
 pub fn save_copy(node: &Path, folder: &Path) -> Result<PathBuf> {
@@ -593,7 +589,7 @@ pub fn save_copy(node: &Path, folder: &Path) -> Result<PathBuf> {
         return Err(StoreError::invalid("a copy cannot go inside what is being copied"));
     }
     let target = unique_child(&folder, &tree::folder_name(&node));
-    if let Err(e) = copy_content(&node, &target) {
+    if let Err(e) = copy_content(&node, &target, false) {
         let _ = fs::remove_dir_all(&target);
         return Err(StoreError::io("copy", &target, e));
     }
@@ -604,14 +600,15 @@ pub fn save_copy(node: &Path, folder: &Path) -> Result<PathBuf> {
     Ok(target)
 }
 
-/// Removes every `.notecraft` folder under `dir`.
+/// Removes NoteCraft records under `dir` without entering page attachment trees.
 fn drop_records(dir: &Path) -> std::io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {
-            if entry.file_name() == ".notecraft" {
+            let name = entry.file_name();
+            if name == ".notecraft" {
                 fs::remove_dir_all(entry.path())?;
-            } else {
+            } else if !crate::page::is_page_assets(dir, &name) {
                 drop_records(&entry.path())?;
             }
         }
@@ -619,18 +616,19 @@ fn drop_records(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Copies a folder and everything in it except NoteCraft's `.notecraft` records.
-fn copy_content(from: &Path, to: &Path) -> std::io::Result<()> {
+/// Copies a folder without NoteCraft records or unpublished ink.
+fn copy_content(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<()> {
     fs::create_dir(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
-        let target = to.join(entry.file_name());
+        let name = entry.file_name();
+        let target = to.join(&name);
         if kind.is_dir() {
-            if entry.file_name() == ".notecraft" {
+            if !in_assets && name == ".notecraft" {
                 continue;
             }
-            copy_content(&entry.path(), &target)?;
+            copy_content(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name))?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
         }
@@ -643,17 +641,39 @@ fn next_order(parent: &Path) -> u32 {
     node_children(parent).iter().filter_map(|c| read_node(c).map(|n| n.order)).max().unwrap_or(0).saturating_add(10)
 }
 
-/// Copies a folder and everything in it.
+/// Copies a folder and its content and history, but not an in-flight ink write.
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir(to)?;
+    copy_tree_entries(from, to, false, StagePolicy::Skip)
+}
+
+#[derive(Clone, Copy)]
+enum StagePolicy {
+    Skip,
+    Refuse,
+}
+
+fn copy_tree_entries(from: &Path, to: &Path, in_assets: bool, stages: StagePolicy) -> std::io::Result<()> {
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
-        let target = to.join(entry.file_name());
+        let name = entry.file_name();
+        let target = to.join(&name);
         if kind.is_dir() {
-            copy_tree(&entry.path(), &target)?;
+            if crate::page::is_ink_staging_dir(from, &name, true, in_assets) {
+                match stages {
+                    StagePolicy::Skip => continue,
+                    StagePolicy::Refuse => {
+                        return Err(std::io::Error::other(format!("unpublished ink at {}; the original was kept", entry.path().display())));
+                    }
+                }
+            }
+            fs::create_dir(&target)?;
+            copy_tree_entries(&entry.path(), &target, in_assets || crate::page::is_page_assets(from, &name), stages)?;
         } else if kind.is_file() {
             fs::copy(entry.path(), &target)?;
+        } else if matches!(stages, StagePolicy::Refuse) {
+            return Err(std::io::Error::other(format!("unsupported entry at {}; the original was kept", entry.path().display())));
         }
     }
     Ok(())
@@ -1061,6 +1081,82 @@ fn retitle_heading(body: &str, was: &str, now: &str, format: PageFormat) -> Stri
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[test]
+    fn both_content_copies_exclude_only_staging_directories() {
+        let t = TempDir::new("copy-with-ink-in-flight");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let site = t.path().join("site");
+        fs::create_dir(&site).expect("unrelated site");
+        fs::write(site.join("index.html"), b"<p>site</p>").expect("unrelated page");
+        let notebook = create_notebook(&site.join("assets/books"), "Book", Some(PageFormat::Html), &settings).expect("notebook");
+        let section = create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+        let page = create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
+        let prefix = crate::page::INK_STAGING_PREFIX;
+        let staging = format!("{prefix}pending");
+        let attachment = format!("{prefix}attachment.svg");
+        let pending = page.join(crate::page::INK_STAGING_HOME).join(&staging);
+        fs::create_dir_all(&pending).expect("staging");
+        fs::write(pending.join("ink.svg"), b"unpublished").expect("pending file");
+        fs::create_dir(page.join(&staging)).expect("ordinary directory with the same name");
+        fs::write(page.join(&staging).join("ordinary.svg"), b"ordinary directory").expect("ordinary directory file");
+        fs::write(page.join("ink.svg"), b"committed ink").expect("saved ink");
+        fs::write(page.join("assets").join(&attachment), b"attachment").expect("ordinary file");
+        let nested = page.join("assets/site-export");
+        let nested_content = nested.join(crate::page::INK_STAGING_HOME).join(&staging);
+        fs::create_dir_all(&nested_content).expect("ordinary attachment directory");
+        fs::write(nested.join("index.html"), b"<p>ordinary site</p>").expect("page-like attachment");
+        fs::write(nested_content.join("asset"), b"attachment data").expect("keep nested attachment data");
+
+        let destination = site.join("assets/destination");
+        fs::create_dir(&destination).expect("destination");
+        let sibling = copy_node(&page, &section).expect("Copy");
+        let standalone = save_copy(&page, &destination).expect("Save a Copy");
+        for output in [&sibling, &standalone] {
+            assert!(!output.join(crate::page::INK_STAGING_HOME).join(&staging).exists());
+            assert_eq!(fs::read(output.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
+            assert_eq!(fs::read(output.join("ink.svg")).expect("published ink"), b"committed ink");
+            assert_eq!(fs::read(output.join("assets").join(&attachment)).expect("attachment"), b"attachment");
+        }
+        let fallback = destination.join("move-fallback");
+        let error = relocate_by_copy(&page, &fallback).map_err(MoveError::into_error).expect_err("would drop unpublished ink");
+        assert!(error.to_string().contains("unpublished ink"));
+        assert!(!fallback.exists(), "the partial destination was removed");
+        assert_eq!(fs::read(pending.join("ink.svg")).expect("source untouched"), b"unpublished");
+        fs::remove_dir_all(&pending).expect("writer cleaned up staging");
+        assert!(relocate_by_copy(&page, &fallback).map_err(MoveError::into_error).expect("move after staging finishes"));
+        assert!(!page.exists(), "the completed move removed its source");
+        assert_eq!(fs::read(fallback.join(&staging).join("ordinary.svg")).expect("ordinary folder"), b"ordinary directory");
+        assert_eq!(fs::read(fallback.join("ink.svg")).expect("committed drawing"), b"committed ink");
+        for output in [sibling, standalone, fallback] {
+            let relative = nested_content.strip_prefix(&page).expect("attachment is inside the page");
+            assert_eq!(fs::read(output.join(relative).join("asset")).expect("attachment survives"), b"attachment data");
+            assert_eq!(fs::read(output.join("assets/site-export/index.html")).expect("site index"), b"<p>ordinary site</p>");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn copy_based_move_never_discards_a_symbolic_link() {
+        let t = TempDir::new("relocate-with-link");
+        let from = t.path().join("from");
+        let to = t.path().join("to");
+        let nested = from.join("assets/subdirectory");
+        fs::create_dir_all(&nested).expect("source and assets");
+        fs::write(from.join("index.html"), b"<p>source</p>").expect("page file");
+        let link = nested.join("link");
+        let missing = Path::new("missing-target");
+        std::os::unix::fs::symlink(missing, &link).expect("dangling attachment link");
+        let error = relocate_by_copy(&from, &to).map_err(MoveError::into_error).expect_err("a move must not remove this link");
+        assert!(error.to_string().contains("unsupported entry"));
+        assert!(!to.exists(), "the partial destination was removed");
+        assert_eq!(fs::read_link(&link).expect("the source link remains"), missing);
+        assert_eq!(fs::read(from.join("index.html")).expect("the page remains"), b"<p>source</p>");
+        let copy = t.path().join("copy");
+        copy_tree(&from, &copy).expect("ordinary copies retain their no-link policy");
+        assert!(fs::symlink_metadata(copy.join("assets/subdirectory/link")).is_err());
+        assert_eq!(fs::read_link(link).expect("ordinary Copy did not change source"), missing);
+    }
 
     /// Issue #517 (review): a move never writes into or takes away a folder it did not make.
     #[test]

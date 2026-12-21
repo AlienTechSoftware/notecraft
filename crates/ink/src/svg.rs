@@ -19,7 +19,7 @@
 //! panic, and a file with some good strokes and some bad gives the good ones.
 
 use crate::thin;
-use crate::{Dab, Drawing, LineType, MAX_STROKES, Rgb, Stroke, Tool, shape};
+use crate::{Dab, Drawing, LineType, Rgb, Stroke, Tool, shape};
 
 /// Our namespace for the readings kept beside the drawn outline.
 pub const NS: &str = "https://notecraft.org/ns/ink";
@@ -43,6 +43,8 @@ pub enum Flavour {
 pub enum InkError {
     /// The file is larger than [`MAX_BYTES`].
     TooBig(usize),
+    /// More editable strokes than the reader can reopen.
+    TooManyStrokes(usize),
     /// There is no `<svg` in it at all.
     NotSvg,
 }
@@ -51,6 +53,7 @@ impl std::fmt::Display for InkError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             InkError::TooBig(n) => write!(f, "this drawing is {n} bytes, larger than a drawing may be"),
+            InkError::TooManyStrokes(n) => write!(f, "this drawing has {n} strokes, more than a drawing may hold"),
             InkError::NotSvg => write!(f, "this is not an SVG drawing"),
         }
     }
@@ -91,6 +94,38 @@ pub fn is_ink(text: &str) -> bool {
 
 /// The drawing as SVG.
 pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
+    write_with_limit(drawing, flavour, usize::MAX).expect("SVG with no size limit")
+}
+
+/// The editable SVG for a page save. Refuse to produce a file that the ink reader cannot reopen.
+pub fn write_editable(drawing: &Drawing) -> Result<String, InkError> {
+    if drawing.strokes.len() > crate::MAX_STROKES {
+        return Err(InkError::TooManyStrokes(drawing.strokes.len()));
+    }
+    write_with_limit(drawing, Flavour::Editable, MAX_BYTES)
+}
+
+fn check_size(size: usize, limit: usize) -> Result<(), InkError> {
+    if size > limit { Err(InkError::TooBig(size)) } else { Ok(()) }
+}
+
+fn write_with_limit(drawing: &Drawing, flavour: Flavour, limit: usize) -> Result<String, InkError> {
+    let mut out = String::with_capacity(1024.min(limit));
+    write_chunks(drawing, flavour, |chunk| {
+        check_size(out.len().saturating_add(chunk.len()), limit)?;
+        out.push_str(chunk);
+        Ok::<(), InkError>(())
+    })?;
+    Ok(out)
+}
+
+/// Export a recovery picture with the original pen readings, without buffering the whole drawing.
+/// This is not a page save: the result can be larger than the editable page reader allows.
+pub fn write_recovery(drawing: &Drawing, mut output: impl std::io::Write) -> std::io::Result<()> {
+    write_chunks(drawing, Flavour::Editable, |chunk| output.write_all(chunk.as_bytes()))
+}
+
+fn write_chunks<E>(drawing: &Drawing, flavour: Flavour, mut emit: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
     let mut out = String::with_capacity(1024);
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\"");
@@ -105,6 +140,17 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
         h = num(drawing.height)
     ));
     out.push_str("  <title>Ink</title>\n");
+    if flavour == Flavour::Editable && !drawing.migrated_sheets.is_empty() {
+        let mut receipts = drawing.migrated_sheets.iter().filter(|(name, content)| receipt_digest(name) && receipt_digest(content));
+        if let Some((name, content)) = receipts.next() {
+            out.push_str(&format!("  <metadata nc:migrated=\"{name}.{content}"));
+            for (name, content) in receipts {
+                out.push_str(&format!(" {name}.{content}"));
+            }
+            out.push_str("\"/>\n");
+        }
+    }
+    emit(&out)?;
     for stroke in &drawing.strokes {
         // One closed subpath for a solid line, one for each dash or dot of another.
         let mut d = String::new();
@@ -124,6 +170,7 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
         if d.is_empty() {
             continue;
         }
+        out.clear();
         out.push_str("  <path");
         if flavour == Flavour::Editable {
             out.push_str(&format!(" nc:tool=\"{}\" nc:width=\"{}\"", stroke.tool.id(), num(stroke.width)));
@@ -151,9 +198,9 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
             out.push_str(&format!(" fill-opacity=\"{}\"", num(opacity)));
         }
         out.push_str(&format!(" d=\"{}\"/>\n", d.trim_end()));
+        emit(&out)?;
     }
-    out.push_str("</svg>\n");
-    out
+    emit("</svg>\n")
 }
 
 /// How far, in points, a written outline may stray from the one computed. The outline is
@@ -199,7 +246,7 @@ fn dabs_from(text: &str) -> Vec<Dab> {
 /// Reads a drawing written by [`write`]. Strokes saved without their readings
 /// ([`Flavour::Plain`]) cannot be given back as strokes, so they are skipped and the count
 /// of them is returned beside the drawing: a caller can then say that the file holds ink it
-/// will not be able to edit.
+/// will not be able to edit. The count is also nonzero when the stroke cap truncated the drawing.
 pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
     if text.len() > MAX_BYTES {
         return Err(InkError::TooBig(text.len()));
@@ -210,11 +257,19 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
     let view_box = attr(open, "viewBox").as_deref().and_then(parse_view_box).unwrap_or([0.0, 0.0, width, height]);
     let mut drawing = Drawing::new(view_box[2], view_box[3]);
     drawing.set_view_box(view_box[0], view_box[1], view_box[2], view_box[3]);
+    // Older receipt-bearing files put them on the root tag. Keep reading those files.
+    let receipts = tags(text, "<metadata").find_map(|tag| attr(tag, "nc:migrated")).or_else(|| attr(open, "nc:migrated"));
+    if let Some(receipts) = receipts {
+        drawing.migrated_sheets.extend(
+            receipts
+                .split_ascii_whitespace()
+                .filter_map(|pair| pair.split_once('.'))
+                .filter(|(name, content)| receipt_digest(name) && receipt_digest(content))
+                .map(|(name, content)| (name.to_owned(), content.to_owned())),
+        );
+    }
     let mut flat = 0usize;
     for tag in tags(text, "<path") {
-        if drawing.strokes.len() >= MAX_STROKES {
-            break;
-        }
         let Some(dabs) = attr(tag, "nc:dabs") else {
             flat += 1;
             continue;
@@ -242,9 +297,18 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
             continue;
         }
         stroke.dabs.shrink_to_fit();
-        drawing.add(stroke);
+        if !drawing.add(stroke) {
+            // Distinguish a drawing that fits exactly from one that lost a stroke.
+            // The caller already treats any non-editable content as an incomplete read.
+            flat += 1;
+            break;
+        }
     }
     Ok((drawing, flat))
+}
+
+fn receipt_digest(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 fn parse_view_box(value: &str) -> Option<[f32; 4]> {
@@ -351,6 +415,69 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn editable_output_budget_counts_the_complete_document() {
+        let drawing = sample();
+        let ordinary = write(&drawing, Flavour::Editable);
+        assert_eq!(write_editable(&drawing).expect("normal page fits"), ordinary);
+        assert_eq!(write_with_limit(&drawing, Flavour::Editable, ordinary.len()), Ok(ordinary.clone()));
+        assert!(matches!(write_with_limit(&drawing, Flavour::Editable, ordinary.len() - 1), Err(InkError::TooBig(_))));
+        assert!(matches!(write_with_limit(&drawing, Flavour::Editable, 150), Err(InkError::TooBig(_))));
+        assert_eq!(read(&ordinary).expect("reopen output").0.strokes.len(), 2);
+    }
+
+    #[test]
+    fn exact_stroke_limit_is_complete_but_an_extra_path_is_not() {
+        let path = r#"<path nc:dabs="10,20,1" d="M10 20Z"/>"#;
+        let read_count = |count| read(&format!("<svg>{}</svg>", path.repeat(count))).expect("ink paths");
+        let (full, skipped) = read_count(crate::MAX_STROKES);
+        assert_eq!(full.strokes.len(), crate::MAX_STROKES);
+        assert_eq!(skipped, 0);
+        let (truncated, skipped) = read_count(crate::MAX_STROKES + 1);
+        assert_eq!(truncated.strokes.len(), crate::MAX_STROKES);
+        assert_ne!(skipped, 0);
+    }
+
+    #[test]
+    fn editable_output_rejects_stroke_overflow_even_within_the_byte_budget() {
+        let sample = sample();
+        let mut drawing = Drawing::new(sample.width, sample.height);
+        let mut stroke = sample.strokes[0].clone();
+        stroke.dabs.truncate(1);
+        drawing.strokes = vec![stroke.clone(); crate::MAX_STROKES];
+        assert!(write_editable(&drawing).is_ok(), "a drawing at the exact limit is allowed");
+        drawing.strokes.push(stroke);
+        assert_eq!(write_editable(&drawing), Err(InkError::TooManyStrokes(crate::MAX_STROKES + 1)));
+        let mut backup = Vec::new();
+        write_recovery(&drawing, &mut backup).expect("recovery remains available above the editable limit");
+        assert!(backup.len() < MAX_BYTES);
+    }
+
+    #[test]
+    fn receipts_do_not_push_the_opening_tag_past_ink_detection() {
+        let mut drawing = sample();
+        for n in 0..64 {
+            drawing.migrated_sheets.push((format!("{n:064x}"), format!("{:064x}", n + 100)));
+        }
+        let ink = write_editable(&drawing).expect("sheet with many receipts");
+        assert!(is_ink(&ink));
+        let (reopened, skipped) = read(&ink).expect("reopen receipts");
+        assert_eq!(reopened.migrated_sheets, drawing.migrated_sheets);
+        assert_eq!(skipped, 0);
+        assert!(!write(&drawing, Flavour::Plain).contains("nc:migrated"));
+        let first = &drawing.migrated_sheets[0];
+        let old = format!(r#"<svg xmlns:nc="{NS}" nc:migrated="{}.{}"></svg>"#, first.0, first.1);
+        assert_eq!(read(&old).expect("read earlier receipt format").0.migrated_sheets.as_slice(), std::slice::from_ref(first));
+    }
+
+    #[test]
+    fn recovery_stream_includes_the_same_editable_metadata() {
+        let d = sample();
+        let mut recovered = Vec::new();
+        write_recovery(&d, &mut recovered).expect("recovery stream");
+        assert_eq!(recovered, write_editable(&d).expect("normal page").as_bytes());
+    }
 
     fn sample() -> Drawing {
         let mut d = Drawing::new(300.0, 200.0);

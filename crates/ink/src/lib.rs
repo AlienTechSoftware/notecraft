@@ -382,11 +382,14 @@ pub struct Drawing {
     /// Height of the SVG view box, in points.
     pub height: f32,
     pub strokes: Vec<Stroke>,
+    /// Receipts kept with the delivered strokes, so a stale page body can finish removing
+    /// old references without importing the same sheet again.
+    pub migrated_sheets: Vec<(String, String)>,
 }
 
 impl Drawing {
     pub fn new(width: f32, height: f32) -> Self {
-        Self { view_x: 0.0, view_y: 0.0, width: width.max(1.0), height: height.max(1.0), strokes: Vec::new() }
+        Self { view_x: 0.0, view_y: 0.0, width: width.max(1.0), height: height.max(1.0), strokes: Vec::new(), migrated_sheets: Vec::new() }
     }
 
     /// Sets the SVG view box while keeping all stroke coordinates in page space.

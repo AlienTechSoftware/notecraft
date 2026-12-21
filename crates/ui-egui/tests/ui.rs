@@ -4771,11 +4771,11 @@ fn the_theme_menu_offers_twelve_themes() {
 fn picking_a_swatch_changes_the_theme_and_is_remembered() {
     let t = TempDir::new("ui-pick");
     let mut h = harness(NoteCraftApp::new(session(&t)), LIGHT);
-    h.run();
+    settle(&mut h);
     h.get_by_label("Theme: Light Default").click();
-    h.run();
+    settle(&mut h);
     h.get_by_label("Theme Dark Red").click();
-    h.run();
+    settle(&mut h);
     assert_eq!(h.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
     assert_eq!(h.state().mode_pref(), ModePref::Dark);
     drop(h);
@@ -4785,7 +4785,7 @@ fn picking_a_swatch_changes_the_theme_and_is_remembered() {
         .with_size(egui::vec2(1200.0, 760.0))
         .with_accessibility_check(false)
         .build_ui_state(|ui, a: &mut NoteCraftApp| a.show(ui), again);
-    h2.run();
+    settle(&mut h2);
     assert_eq!(h2.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
 }
 
@@ -4815,9 +4815,9 @@ fn a_swatch_overrides_the_system_mode() {
     let system = h.state().theme().mode;
     let (other, label) = if system == Mode::Dark { (Mode::Light, "Theme Light Default") } else { (Mode::Dark, "Theme Dark Default") };
     h.get_by_label(&format!("Theme: {}", Theme { mode: system, accent: Accent::Default }.label())).click();
-    h.run();
+    wait_until_quiet(&mut h);
     h.get_by_label(label).click();
-    h.run();
+    wait_until_quiet(&mut h);
     assert_eq!(h.state().theme(), Theme { mode: other, accent: Accent::Default });
     assert_eq!(h.state().mode_pref(), if other == Mode::Dark { ModePref::Dark } else { ModePref::Light }, "the swatch stops following the system");
     // And the window really is painted in that mode.
@@ -20435,15 +20435,9 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
     drop(first);
     let mut h = sized_harness(second, LIGHT, egui::vec2(1500.0, 900.0));
     settle(&mut h);
-    h.state_mut().set_body("<p>second view words</p>");
-    if title {
-        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
-        pump(&mut h);
-        ask(&mut h, "ui.key", json!({"key":"A", "ctrl":true})).expect("select title");
-        pump(&mut h);
-        ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
-        pump(&mut h);
-    }
+    let published_title = notecraft_store::tree::read_node(&page).expect("page title").title;
+    let title_heading = notecraft_formats::html::escape(&published_title);
+    h.state_mut().set_body(&format!("<h1>{title_heading}</h1><p>second view words</p>"));
     if ink {
         h.get_by_label("Draw").click();
         h.run();
@@ -20460,6 +20454,18 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
         ask(&mut h, "ui.release", json!({"x": body.min.x + 220.0, "y": y})).expect("up");
         pump(&mut h);
     }
+    if title {
+        if ink {
+            h.get_by_label("Type").click();
+            pump(&mut h);
+        }
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key":"A", "ctrl":true})).expect("select title");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
+        pump(&mut h);
+    }
     notecraft_store::page::save_body(&page, "<p>words saved elsewhere</p>").expect("a change from elsewhere");
     h.state_mut().save();
     assert!(h.state().has_page_conflict());
@@ -20472,7 +20478,7 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
 fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone() {
     // #497: the unsaved ink (or title) left the view marked unsaved, so the copy was made but
     // never opened, and change checks stopped.
-    for (ink, title) in [(true, false), (false, true)] {
+    for (ink, title) in [(true, false), (false, true), (true, true)] {
         let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-opens", ink, title);
         let page = sample.html_page;
         let copy = h.state_mut().keep_conflicted_copy().expect("keep copy");
@@ -20480,12 +20486,26 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
         assert_eq!(h.state().current_page(), Some(copy.as_path()), "the copy is the page shown (ink {ink}, title {title})");
         assert!(!h.state().has_page_conflict());
         assert!(!h.state().is_dirty());
-        assert!(notecraft_store::page::load_page(&copy).expect("copy").body.contains("second view words"));
+        let saved_copy = notecraft_store::page::load_page(&copy).expect("copy");
+        assert!(saved_copy.body.contains("second view words"));
         if ink {
             assert!(copy.join("ink.svg").exists(), "the ink went with the copy");
+            assert_eq!(
+                notecraft_formats::references::in_text(saved_copy.format, &saved_copy.body)
+                    .iter()
+                    .filter(|reference| reference.target == "ink.svg")
+                    .count(),
+                1,
+                "the saved copy names its drawing exactly once"
+            );
         }
         if title {
-            assert_eq!(notecraft_store::tree::read_node(&copy).expect("copy").title, "Title edited in the second view");
+            assert_eq!(saved_copy.title, "Title edited in the second view", "pending title (ink {ink})");
+            assert!(
+                saved_copy.body.contains("<h1>Title edited in the second view</h1>"),
+                "the matching heading stays renamed even when the first ink reference is added: {}",
+                saved_copy.body
+            );
         }
         for _ in 0..10 {
             settle(&mut h);
@@ -20494,6 +20514,28 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
         assert_eq!(notecraft_store::page::load_page(&page).expect("original").body, "<p>words saved elsewhere</p>");
         assert_ne!(notecraft_store::tree::read_node(&page).expect("original").title, "Title edited in the second view");
     }
+}
+
+#[test]
+fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
+    let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-refused-body", true, false);
+    let page = sample.html_page;
+    // The other view made the source read only after our editor took its snapshot.
+    // The sibling inherits the lock: a real store refusal, even when tests run as root.
+    notecraft_store::page::set_read_only(&page, true).expect("lock source page");
+    let parent = page.parent().expect("page section");
+    let siblings = notecraft_store::tree::child_dirs(parent);
+    let error = h.state_mut().keep_conflicted_copy().expect_err("body write must refuse a locked copy");
+    let copy = notecraft_store::tree::child_dirs(parent)
+        .into_iter()
+        .find(|candidate| !siblings.contains(candidate))
+        .expect("the copied sibling is identified in the error");
+    assert!(error.contains(&copy.display().to_string()) && error.contains("saving page text and layout"), "{error}");
+    assert!(!copy.join("ink.svg").exists(), "do not publish live ink with the source's newer text");
+    assert!(!page.join("ink.svg").exists(), "do not change the original");
+    assert_eq!(h.state().current_page(), Some(page.as_path()));
+    assert!(h.state().has_page_conflict() && h.state().is_dirty(), "live edits stay available");
+    assert!(h.state().body().expect("live page").contains("second view words"));
 }
 
 #[test]

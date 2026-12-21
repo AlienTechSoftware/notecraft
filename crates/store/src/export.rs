@@ -6,6 +6,7 @@ use crate::{Result, StoreError, links, tree};
 use notecraft_formats::{frontmatter, html};
 use notecraft_model::{NodeKind, PageFormat};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,17 @@ use std::path::{Path, PathBuf};
 const MAX_BYTES: usize = 256 * 1024 * 1024;
 const MAX_FILES: usize = 4096;
 const MAX_DEPTH: usize = 64;
+
+fn reserved(name: &OsStr) -> bool {
+    [".notecraft", ".git", ".hg", ".svn"].iter().any(|excluded| name == *excluded)
+}
+
+// Direct selections and explicit local dependencies must not get around the
+// staging rule on the directory walk. Regular files with the prefix are allowed.
+fn exportable_relative(path: &Path, notebook: &Path) -> bool {
+    path.starts_with(notebook)
+        && !path.ancestors().take_while(|ancestor| *ancestor != notebook).any(|ancestor| ancestor.file_name().is_some_and(reserved))
+}
 
 /// The open editor's text, in its original format. Never written back to the source.
 pub struct Snapshot<'a> {
@@ -49,10 +61,13 @@ pub fn prepare(node: &Path, snapshot: Option<Snapshot<'_>>) -> Result<Prepared> 
         .find(|p| tree::read_node(p).is_some_and(|n| n.kind == NodeKind::Notebook))
         .ok_or_else(|| StoreError::invalid("the selection must belong to a notebook"))?
         .to_path_buf();
+    if !exportable_relative(&node, &notebook) {
+        return Err(StoreError::invalid("the selection is outside exportable notebook content"));
+    }
     let snapshot = match snapshot {
         Some(s) => {
             let path = canonical(s.path)?;
-            if !path.starts_with(&node) || tree::page_file(&path).is_none() {
+            if !path.starts_with(&node) || !exportable_relative(&path, &notebook) || tree::page_file(&path).is_none() {
                 return Err(StoreError::invalid("the editor snapshot must be a page in the selected scope"));
             }
             Some((path, s.body, s.ink))
@@ -199,9 +214,11 @@ impl Prepared {
         } else if meta.is_dir() {
             for entry in fs::read_dir(path).map_err(|e| StoreError::io("read export", path, e))? {
                 let entry = entry.map_err(|e| StoreError::io("read export", path, e))?;
-                if ![".notecraft", ".git", ".hg", ".svn"].iter().any(|name| entry.file_name() == *name) {
-                    self.add_tree(&entry.path(), depth + 1)?;
+                let name = entry.file_name();
+                if reserved(&name) {
+                    continue;
                 }
+                self.add_tree(&entry.path(), depth + 1)?;
             }
         } else {
             return Err(StoreError::invalid("export only supports ordinary files and folders"));
@@ -260,9 +277,7 @@ impl Prepared {
                         return Err(StoreError::invalid("export refuses references through symbolic links"));
                     }
                     let target = if target.exists() { canonical(&target)? } else { target };
-                    if !target.starts_with(&self.notebook)
-                        || target.components().any(|c| [".notecraft", ".git", ".hg", ".svn"].iter().any(|name| c.as_os_str() == *name))
-                    {
+                    if !exportable_relative(&target, &self.notebook) {
                         return Err(StoreError::invalid("a local reference leaves the exportable notebook content"));
                     }
                     let rel = target.strip_prefix(&self.notebook).map_err(|_| StoreError::invalid("reference outside notebook"))?;
@@ -340,6 +355,45 @@ mod tests {
         assert_eq!(fs::read(exported.join("section/page/index.html")).expect("page"), original);
         assert!(!exported.join(".git").exists());
         assert_eq!(fs::read(file).expect("source unchanged"), original);
+    }
+
+    #[test]
+    fn portable_export_never_captures_unpublished_ink() {
+        let t = TempDir::new("portable-ink-staging");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let nb = ops::create_notebook(&t.path().join("books"), "Book", Some(PageFormat::Html), &settings).expect("book");
+        let section = ops::create_node(&nb, "Section", NodeKind::Section, None, &settings).expect("section");
+        let note = ops::create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
+        let staged_name = format!("{}open-write", page::INK_STAGING_PREFIX);
+        let stage = note.join(page::INK_STAGING_HOME).join(&staged_name);
+        fs::create_dir_all(&stage).expect("in-flight staging directory");
+        fs::write(stage.join("ink.svg"), b"unpublished").expect("staged ink");
+        fs::write(note.join("ink.svg"), b"published").expect("saved ink");
+        fs::write(note.join("assets/.ink-drawing.svg"), b"ordinary asset").expect("asset with a similar name");
+
+        let prefixed_file = format!("{}notes.svg", page::INK_STAGING_PREFIX);
+        fs::write(note.join("assets").join(&prefixed_file), b"normal attachment").expect("prefixed file");
+        fs::create_dir(note.join("assets/.GIT")).expect("ordinary case variant");
+        fs::write(note.join("assets/.GIT/asset.svg"), b"case variant").expect("case variant file");
+        let prefixed_directory = format!("{}ordinary", page::INK_STAGING_PREFIX);
+        fs::create_dir(note.join("assets").join(&prefixed_directory)).expect("same prefix but ordinary directory");
+        fs::write(note.join("assets").join(&prefixed_directory).join("asset.svg"), b"ordinary directory").expect("ordinary directory file");
+        page::save_body(&note, &format!(r#"<a href="assets/{prefixed_file}">attachment</a><a href="assets/.GIT/asset.svg">case variant</a><a href="assets/{prefixed_directory}/asset.svg">ordinary directory</a>"#))
+            .expect("ordinary links");
+        let prepared = prepare(&nb, None).expect("prepare");
+        let files: BTreeMap<_, _> = prepared.entries().collect();
+        assert_eq!(files.get(Path::new("section/page/ink.svg")).copied(), Some(&b"published"[..]));
+        assert_eq!(files.get(Path::new("section/page/assets/.ink-drawing.svg")).copied(), Some(&b"ordinary asset"[..]));
+        assert_eq!(files.get(Path::new(&format!("section/page/assets/{prefixed_file}"))).copied(), Some(&b"normal attachment"[..]));
+        assert_eq!(files.get(Path::new("section/page/assets/.GIT/asset.svg")).copied(), Some(&b"case variant"[..]));
+        assert_eq!(files.get(Path::new(&format!("section/page/assets/{prefixed_directory}/asset.svg"))).copied(), Some(&b"ordinary directory"[..]));
+        assert!(!prepared.files.iter().any(|p| p.contains(&staged_name)));
+        let output = prepared.write(t.path()).expect("publish");
+        assert!(!output.join("section/page").join(page::INK_STAGING_HOME).exists());
+        assert_eq!(fs::read(stage.join("ink.svg")).expect("untouched stage"), b"unpublished");
+
+        page::save_body(&note, &format!(r#"<a href="{}/{staged_name}/ink.svg">staged ink</a>"#, page::INK_STAGING_HOME)).expect("source link");
+        assert!(prepare(&note, None).expect_err("refuse explicit links to staging").to_string().contains("leaves the exportable"));
     }
 
     #[cfg(unix)]
