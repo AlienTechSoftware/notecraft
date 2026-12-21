@@ -314,7 +314,6 @@ fn words_of(text: &str, range: std::ops::Range<usize>) -> Vec<(std::ops::Range<u
 }
 
 /// How wide a space is in this face and size.
-#[cfg(test)]
 fn space_width(ui: &Ui, size: f32) -> f32 {
     font_space_width(ui, egui::FontId::proportional(size))
 }
