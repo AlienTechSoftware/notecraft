@@ -9,6 +9,7 @@ use notecraft_store::page::Page;
 use notecraft_store::page::Version;
 use notecraft_store::recycle::Recycled;
 use notecraft_store::tags::Tagged;
+use notecraft_store::tree::Reread;
 use notecraft_store::{StoreError, assets, check, ops, page, page_templates, recycle, search, tags, tree};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -69,7 +70,8 @@ pub struct CommandSpec {
     pub label: &'static str,
     /// Parameters, one per line: `name (required|optional): meaning`.
     pub params: &'static str,
-    /// True if the command can change the notebook tree (the session reloads it afterwards).
+    /// True if the command can change the notebook tree. It notes what it changed with
+    /// `Session::touched`, which is read again afterwards; when it notes nothing, everything is.
     pub changes_tree: bool,
     pub run: fn(&mut Session, &Params) -> Result<Output, EngineError>,
 }
@@ -113,6 +115,7 @@ fn notebook_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     if folder.is_some() {
         return Ok(Output::Path(s.open_notebook(&dir)?));
     }
+    s.touched(&dir, Reread::Below);
     Ok(Output::Path(dir))
 }
 
@@ -126,6 +129,13 @@ fn cloud_folders(_s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
 
 fn node_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let parent = s.resolve(req(p, "parent")?)?;
+    let made = node_create_in(s, p, &parent)?;
+    // The nodes beside it may have been numbered again to make room.
+    s.touched(&parent, Reread::Children);
+    Ok(Output::Path(made))
+}
+
+fn node_create_in(s: &Session, p: &Params, parent: &Path) -> Result<PathBuf, EngineError> {
     let kind = NodeKind::parse(req(p, "kind")?).ok_or_else(|| EngineError::BadParam("kind must be section-group, section or page".into()))?;
     let order = match p.get("order").map(|o| o.trim()).filter(|o| !o.is_empty()) {
         Some(o) => Some(o.parse::<u32>().map_err(|_| EngineError::BadParam("order must be a whole number".into()))?),
@@ -143,28 +153,28 @@ fn node_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         .flatten()
         .and_then(|id| page_templates::find(s.root(), &id));
     if let Some(template) = template {
-        let page = page_templates::new_page(&template, &parent, &s.settings)?;
+        let page = page_templates::new_page(&template, parent, &s.settings)?;
         if let Some(order) = order {
-            let before = tree::child_dirs(&parent)
-                .into_iter()
-                .find(|d| *d != page && tree::read_node(d).is_some_and(|n| n.kind == NodeKind::Page && n.order >= order));
-            return Ok(Output::Path(ops::place_node(&page, &parent, before.as_deref())?));
+            let before = tree::children(parent).into_iter().find(|(d, n)| *d != page && n.kind == NodeKind::Page && n.order >= order);
+            return Ok(ops::place_node(&page, parent, before.as_ref().map(|(d, _)| d.as_path()))?);
         }
-        return Ok(Output::Path(page));
+        return Ok(page);
     }
-    let dir = match title {
-        Some(title) => ops::create_node_at(&parent, title, kind, opt_format(p)?, &s.settings, order)?,
-        None if kind == NodeKind::Page => ops::create_untitled_page(&parent, opt_format(p)?, order, &s.settings)?,
-        None => return Err(EngineError::MissingParam("title")),
-    };
-    Ok(Output::Path(dir))
+    match title {
+        Some(title) => Ok(ops::create_node_at(parent, title, kind, opt_format(p)?, &s.settings, order)?),
+        None if kind == NodeKind::Page => Ok(ops::create_untitled_page(parent, opt_format(p)?, order, &s.settings)?),
+        None => Err(EngineError::MissingParam("title")),
+    }
 }
 
 /// The template a section's new pages start from (issue #519): `template` is one
 /// `page.templates` lists, or left out to clear it.
 fn section_merge(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let into = s.resolve(req(p, "into")?)?;
-    let merged = ops::merge_section(&s.resolve(req(p, "path")?)?, &into)?;
+    let source = s.resolve(req(p, "path")?)?;
+    let merged = ops::merge_section(&source, &into)?;
+    touched_beside(s, &source);
+    s.touched(&into, Reread::Children);
     // Where each page went, by its folder's name in the section it left and the one it went to,
     // so a caller holding its own spelling of the two sections can follow them.
     let name = |p: &std::path::Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -184,16 +194,34 @@ fn section_set_template(s: &mut Session, p: &Params) -> Result<Output, EngineErr
     Ok(Output::Text(template.map_or_else(|| "no template for new pages".to_string(), |t| format!("new pages start from {t}"))))
 }
 
+/// Notes that a command changed the nodes `node` is among, or was.
+fn touched_beside(s: &mut Session, node: &Path) {
+    s.touched(node.parent().unwrap_or(node), Reread::Children);
+}
+
+/// Notes that a command put `from` where `to` is: both the nodes it left and the ones it is among.
+fn touched_move(s: &mut Session, from: &Path, to: PathBuf) -> Result<Output, EngineError> {
+    touched_beside(s, from);
+    touched_beside(s, &to);
+    Ok(Output::Path(to))
+}
+
 fn node_demote(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::make_subpage(&s.resolve(req(p, "path")?)?)?))
+    let path = s.resolve(req(p, "path")?)?;
+    let made = ops::make_subpage(&path)?;
+    touched_move(s, &path, made)
 }
 
 fn node_promote(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::promote_subpage(&s.resolve(req(p, "path")?)?)?))
+    let path = s.resolve(req(p, "path")?)?;
+    let made = ops::promote_subpage(&path)?;
+    touched_move(s, &path, made)
 }
 
 fn node_move(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::move_node(&s.resolve(req(p, "path")?)?, &s.resolve(req(p, "to")?)?)?))
+    let path = s.resolve(req(p, "path")?)?;
+    let moved = ops::move_node(&path, &s.resolve(req(p, "to")?)?)?;
+    touched_move(s, &path, moved)
 }
 
 fn node_place(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -201,13 +229,18 @@ fn node_place(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let before = p.get("before").filter(|b| !b.trim().is_empty()).map(|b| s.resolve(b)).transpose()?;
     // A notebook goes among the open notebooks, wherever each is kept: the window's own order.
     if notecraft_store::tree::read_node(&path).is_some_and(|n| n.kind == NodeKind::Notebook) {
-        return Ok(Output::Path(s.place_notebook(&path, before.as_deref())?));
+        let placed = s.place_notebook(&path, before.as_deref())?;
+        s.touched_nothing();
+        return Ok(Output::Path(placed));
     }
-    Ok(Output::Path(ops::place_node(&path, &s.resolve(req(p, "to")?)?, before.as_deref())?))
+    let placed = ops::place_node(&path, &s.resolve(req(p, "to")?)?, before.as_deref())?;
+    touched_move(s, &path, placed)
 }
 
 fn node_copy(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::copy_node(&s.resolve(req(p, "path")?)?, &s.resolve(req(p, "to")?)?)?))
+    let copy = ops::copy_node(&s.resolve(req(p, "path")?)?, &s.resolve(req(p, "to")?)?)?;
+    touched_beside(s, &copy);
+    Ok(Output::Path(copy))
 }
 
 fn export_prepare(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -248,7 +281,9 @@ fn page_from_template(s: &mut Session, p: &Params) -> Result<Output, EngineError
     let id = req(p, "template")?;
     let template =
         page_templates::find(s.root(), id).ok_or_else(|| EngineError::BadParam(format!("there is no template {id}; page.templates lists them")))?;
-    Ok(Output::Path(page_templates::new_page(&template, &parent, &s.settings)?))
+    let page = page_templates::new_page(&template, &parent, &s.settings)?;
+    s.touched(&parent, Reread::Children);
+    Ok(Output::Path(page))
 }
 
 fn page_save_template(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -263,17 +298,22 @@ fn page_remove_template(s: &mut Session, p: &Params) -> Result<Output, EngineErr
 }
 
 fn node_move_up(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::move_page(&s.resolve(req(p, "path")?)?, true)?))
+    let page = ops::move_page(&s.resolve(req(p, "path")?)?, true)?;
+    touched_beside(s, &page);
+    Ok(Output::Path(page))
 }
 
 fn node_renumber(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let section = s.resolve(req(p, "path")?)?;
     ops::renumber_children(&section)?;
+    s.touched(&section, Reread::Children);
     Ok(Output::Path(section))
 }
 
 fn node_move_down(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::move_page(&s.resolve(req(p, "path")?)?, false)?))
+    let page = ops::move_page(&s.resolve(req(p, "path")?)?, false)?;
+    touched_beside(s, &page);
+    Ok(Output::Path(page))
 }
 
 fn node_color(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -288,6 +328,7 @@ fn node_color(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         )
     };
     ops::set_color(&path, color)?;
+    s.touched(&path, Reread::Itself);
     Ok(Output::None)
 }
 
@@ -306,7 +347,9 @@ fn node_delete(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         Some("permanent") => Some(recycle::Disposition::Permanent),
         Some(_) => return Err(EngineError::BadParam("disposition must be recycle or permanent".into())),
     };
-    Ok(Output::Count(recycle::delete_reviewed(&notebook, &path, reviewed)?))
+    let count = recycle::delete_reviewed(&notebook, &path, reviewed)?;
+    s.touched(&path, Reread::Below);
+    Ok(Output::Count(count))
 }
 
 fn recycle_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -316,13 +359,16 @@ fn recycle_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 
 fn recycle_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let notebook = s.resolve(req(p, "notebook")?)?;
-    recycle::restore(&notebook, req(p, "id")?)?;
+    let restored = recycle::restore(&notebook, req(p, "id")?)?;
+    s.touched(&restored, Reread::Below);
     Ok(Output::None)
 }
 
 fn recycle_purge(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let notebook = s.resolve(req(p, "notebook")?)?;
     recycle::purge(&notebook, req(p, "id")?)?;
+    // The bin is not part of the tree.
+    s.touched_nothing();
     Ok(Output::None)
 }
 
@@ -385,7 +431,11 @@ fn backup_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let snapshot = PathBuf::from(req(p, "backup")?);
     match p.get("node").map(|n| n.trim()).filter(|n| !n.is_empty()) {
-        None => Ok(Output::Path(backup::restore_notebook(&snapshot, s.root())?)),
+        None => {
+            let notebook = backup::restore_notebook(&snapshot, s.root())?;
+            s.touched(&notebook, Reread::Below);
+            Ok(Output::Path(notebook))
+        }
         Some(node) => {
             let snap = backup::open(&snapshot)?;
             let live =
@@ -394,7 +444,9 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
                 )?;
             let node = Path::new(node);
             let node = if node.is_absolute() { node.to_path_buf() } else { snap.notebook.join(node) };
-            Ok(Output::Path(backup::restore_copy(&snapshot, &node, &live)?))
+            let copy = backup::restore_copy(&snapshot, &node, &live)?;
+            touched_beside(s, &copy);
+            Ok(Output::Path(copy))
         }
     }
 }
@@ -402,6 +454,7 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = s.resolve(req(p, "path")?)?;
     ops::set_title(&path, req(p, "title")?)?;
+    s.touched(&path, Reread::Itself);
     Ok(Output::None)
 }
 
@@ -428,6 +481,7 @@ fn window_quick_note(s: &mut Session, _p: &Params) -> Result<Output, EngineError
         let notebook = s.root().join("quick-notes");
         if !notebook.exists() {
             ops::create_notebook(s.root(), "Quick Notes", None, &s.settings)?;
+            s.touched(&notebook, Reread::Below);
         }
         if !tree::read_node(&notebook).is_some_and(|n| n.kind == NodeKind::Notebook) {
             return Err(EngineError::BadParam("The Quick Notes notebook location is occupied by another file or folder.".into()));
@@ -435,13 +489,16 @@ fn window_quick_note(s: &mut Session, _p: &Params) -> Result<Output, EngineError
         let section = notebook.join("quick-notes");
         if !section.exists() {
             ops::create_node(&notebook, "Quick Notes", NodeKind::Section, None, &s.settings)?;
+            s.touched(&notebook, Reread::Children);
         }
         if !tree::read_node(&section).is_some_and(|n| n.kind == NodeKind::Section) {
             return Err(EngineError::BadParam("The Quick Notes section location is occupied by another file or folder.".into()));
         }
         section
     };
-    Ok(Output::Path(ops::create_untitled_page(&section, None, None, &s.settings)?))
+    let page = ops::create_untitled_page(&section, None, None, &s.settings)?;
+    s.touched(&section, Reread::Children);
+    Ok(Output::Path(page))
 }
 
 fn page_load(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -1215,19 +1272,23 @@ fn notebook_open(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 }
 
 fn open_page(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(s.page_to_show(req(p, "path")?)?))
+    let page = s.page_to_show(req(p, "path")?)?;
+    s.touched_nothing();
+    Ok(Output::Path(page))
 }
 
 /// Puts a notebook away again. The folder and its notes are untouched.
 fn notebook_close(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = std::path::PathBuf::from(req(p, "path")?);
     let closed = s.close_notebook(&path);
+    s.touched_nothing();
     Ok(Output::Text(if closed { "closed".into() } else { "that notebook is not open".into() }))
 }
 
 fn tree_refresh(s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
-    s.refresh();
-    Ok(Output::Count(s.tree().iter().map(|n| n.count()).sum()))
+    s.touched_everything();
+    // The session puts the number of nodes here once it has read them.
+    Ok(Output::Count(0))
 }
 
 /// One line per node: the title indented by its depth, what it is, and the path
