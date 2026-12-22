@@ -20404,7 +20404,18 @@ fn tab_in_the_page_words_keeps_the_caret() {
                     assert_eq!(now, start, "{case}: Shift+Tab takes the level off again");
                 } else {
                     assert_ne!(now, start, "{case}: Tab puts the item in a level");
-                    assert!(html || now.contains("- one item\n  - two item"), "{case}: one level, and only this item:\n{now}");
+                    // The whole page, written out: only "two item" went in, by one level, under "one item".
+                    let want = if html {
+                        "<p>plain words</p>\n<ul>\n<li>one item\n<ul>\n<li>two item</li>\n</ul>\n</li>\n</ul>\n<p>שלום עולם</p>"
+                    } else {
+                        "plain words\n\n- one item\n  - two item\n\nשלום עולם"
+                    };
+                    let flat = |page: &str| page.split_whitespace().collect::<String>();
+                    if html {
+                        assert_eq!(flat(&now), flat(want), "{case}: one level, and only this item");
+                    } else {
+                        assert_eq!(now, want, "{case}: one level, and only this item");
+                    }
                     deeper = now;
                 }
                 ask(&mut h, "ui.text", json!({"text": "7"})).expect("type");
