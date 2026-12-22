@@ -2543,6 +2543,9 @@ fn search_for(h: &mut Harness<'_, NoteCraftApp>, query: &str) {
     settle(h);
     ask(h, "ui.text", json!({"text": query})).expect("search query");
     settle(h);
+    // On a busy computer the search can take longer than `settle` waits: this waits for it.
+    ask(h, "ui.inspect", json!({})).expect("the results");
+    settle(h);
 }
 
 #[test]
@@ -20909,7 +20912,7 @@ fn window_capture_queued_autosave_refuses_newer_disk_content() {
     let writer = notecraft_store::coordination::writer(app.session().root()).expect("root writer");
     let guard = writer.lock().expect("pause controller writes");
     let mut saver = notecraft_ui_egui::saver::Saver::default();
-    assert!(saver.submit_checked(app.session().root(), page, "<p>queued older words</p>", &original));
+    assert!(saver.submit_checked(app.session().root(), page, "<p>queued older words</p>", (&original).into()));
     notecraft_store::page::save_body(page, "<p>new external words</p>").expect("external write");
     drop(guard);
     let results = saver.wait();
@@ -20926,7 +20929,7 @@ fn window_capture_metadata_commands_and_background_body_saves_keep_both_edits() 
     notecraft_store::page::save_body(&page, "seed words\n").expect("body without a matching title heading");
     let original = notecraft_store::page::load_page(&page).expect("load").body;
     let mut saver = notecraft_ui_egui::saver::Saver::default();
-    assert!(saver.submit_checked(app.session().root(), &page, "background words\n", &original));
+    assert!(saver.submit_checked(app.session().root(), &page, "background words\n", (&original).into()));
     app.session_mut().run("node.title", &params(&[("path", &page.to_string_lossy()), ("title", "Retained title")])).expect("metadata command");
     assert!(saver.wait().iter().all(|r| r.result.is_ok()));
     let saved = notecraft_store::page::load_page(&page).expect("page");
