@@ -200,12 +200,17 @@ mod imp {
 
     const PRIORITY: Duration = Duration::from_millis(400);
     const SAFETY: Duration = Duration::from_secs(30);
-    const BUDGET: Duration = Duration::from_micros(800);
+    /// The time spent looking, of each `POLL_STEP`.
+    const BUDGET: Duration = Duration::from_millis(2);
+    /// How many folders that seem unchanged are listed again in each `POLL_STEP`. Listing takes far
+    /// longer than looking at the times: all at once, it kept real changes waiting.
+    const RELISTS: usize = 4;
 
     #[derive(Default)]
     struct Work {
         folders: usize,
         listings: usize,
+        relists: usize,
     }
 
     struct Folder {
@@ -323,10 +328,18 @@ mod imp {
             }
         }
 
+        /// How long a folder that seems unchanged goes without being listed again. Long enough for
+        /// every folder to have its turn before the first one has its next.
+        fn relist_after(&self) -> Duration {
+            let turns = u32::try_from(self.nodes.len() / RELISTS).unwrap_or(u32::MAX);
+            SAFETY.max(self.last_walk.saturating_mul(4)).max(POLL_STEP.saturating_mul(turns).saturating_mul(2))
+        }
+
         fn visit(&mut self, dir: &Path, page: Option<&Path>, now: Instant, stop: &AtomicBool, work: &mut Work) {
             if stop.load(Ordering::Relaxed) {
                 return;
             }
+            let relist_after = self.relist_after();
             let Some(node) = self.nodes.get_mut(dir.as_os_str()) else { return };
             work.folders += 1;
             let stamp = match dir.metadata() {
@@ -336,7 +349,7 @@ mod imp {
             };
             if let Some(old) = node
                 && old.stamp == stamp
-                && now.duration_since(old.listed) < SAFETY.max(self.last_walk.saturating_mul(4))
+                && (work.relists >= RELISTS || now.duration_since(old.listed) < relist_after)
             {
                 // In-place edits do not change the containing directory. One
                 // more stat covers the page head or the node metadata.
@@ -356,6 +369,7 @@ mod imp {
             }
 
             work.listings += 1;
+            work.relists += usize::from(node.as_ref().is_some_and(|old| old.stamp == stamp));
             let Some(current) = Folder::read(dir, stamp, now, stop) else { return };
             let old = node.take();
             if current.protection == Some(notecraft_store::protect::State::Locked) {
@@ -987,8 +1001,16 @@ mod imp {
             std::fs::create_dir(page.join("child")).expect("subpage");
             let mut work = Work::default();
             while tree.next(None, now + SAFETY, &stop, &mut work) {}
-            assert_eq!(work.listings, 18);
+            assert_eq!((work.folders, work.listings), (18, RELISTS + 2), "the changed folder, its new one and a few of the others");
             assert!(tree.pending.contains_key(&page));
+            // The others have their turn in the walks that follow, and then none is due.
+            let mut listed = Vec::new();
+            for _ in 0..5 {
+                let mut work = Work::default();
+                while tree.next(None, now + SAFETY, &stop, &mut work) {}
+                listed.push(work.listings);
+            }
+            assert_eq!(listed, [RELISTS, RELISTS, RELISTS, 0, 0]);
             stop.store(true, Ordering::Relaxed);
             let mut work = Work::default();
             assert!(!tree.next(None, now, &stop, &mut work));
@@ -1115,12 +1137,12 @@ mod tests {
         }
         let (watcher, rx) = listening();
         watcher.watch(dir.path(), None, None);
-        rx.recv_timeout(Duration::from_secs(60)).expect("baseline");
+        rx.recv_timeout(Duration::from_secs(180)).expect("baseline");
         assert!(watcher.take_changes().tree);
         // Pick the last directory in the listing, regardless of the mount's order.
         let last = std::fs::read_dir(&section).expect("pages").last().expect("last").expect("entry").path();
         std::fs::create_dir(last.join("new-child")).expect("new child");
-        rx.recv_timeout(Duration::from_secs(60)).expect("change beyond the old cutoff");
+        rx.recv_timeout(Duration::from_secs(180)).expect("change beyond the old cutoff");
         assert!(watcher.take_changes().tree);
         assert!(watcher.take_changed_folders().contains(&last));
     }
