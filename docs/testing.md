@@ -145,6 +145,10 @@ counters and coverage maps, and the Coverage floor job joins them into one repor
 the packed data gives the same report as its test programs. `xtask` is left out of the report by
 file name. There is no second test run for coverage.
 
+Dependencies are built without debug information in these jobs only
+([`ci-test.toml`](../.github/ci-test.toml)), which keeps the cache small. A backtrace from CI names
+their functions but not their lines. Local builds and the workspace's own crates keep both.
+
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.
 

@@ -217,8 +217,9 @@ jobs:
         id: coverage-cache
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          # vendored-build.sh relies on the hash of vendor/ here.
-          shared-key: coverage-v3-${{ hashFiles('vendor/**') }}
+          # vendored-build.sh relies on the hash of vendor/ here. ci-test.toml decides how the
+          # dependencies are built, so a cache from other settings would not fit.
+          shared-key: coverage-v3-${{ hashFiles('vendor/**', '.github/ci-test.toml') }}
           workspaces: . -> target/llvm-cov-target
           cache-directories: target/vendored-build
           # Compare with true: rust-cache reads an empty value as a yes.

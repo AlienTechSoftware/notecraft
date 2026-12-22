@@ -1,6 +1,17 @@
-# For instrumented CI tests only. Cached dependencies keep the workspace settings.
+# For instrumented CI tests only. Dependencies keep the workspace's optimization.
 [profile.test]
 opt-level = 0
+
+# Dependencies, vendor/ included, get no debug information here. It is about a quarter of their
+# build, which every job downloads and unpacks. A backtrace still names their functions, without the
+# line. The crates of this workspace keep their lines, in backtraces and in coverage.
+#
+# It also makes every part of the tests use the same build. With debug information on, Cargo builds a
+# crate that only build scripts use without it, and one that the programs use too with it. Which of
+# the two applies depends on the selected targets. So on Windows `--test ui` compiled url, reqwest,
+# sigstore, winprint and then ui-egui again, although the cache had them.
+[profile.test.package."*"]
+debug = false
 
 # Cargo treats this vendored crate as an external dependency and would optimize it, which takes
 # minutes whenever the cache is new. The tests do not need it fast.
