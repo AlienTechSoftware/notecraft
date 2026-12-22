@@ -28,7 +28,7 @@ impl NoteCraftApp {
     }
 
     pub(crate) fn start_window_control(&mut self, ctx: Context) -> Result<(), String> {
-        let key_dir = self.session.settings.path().parent().ok_or("settings file has no parent folder")?;
+        let key_dir = self.session.settings.path().parent().ok_or(crate::tl_id!("ui.window_control_no_settings_folder"))?;
         let (server, receiver) = crate::control::start(0, key_dir, ctx)?;
         self.control_server = Some(server);
         self.control = Some(receiver);
@@ -280,26 +280,30 @@ impl NoteCraftApp {
 
     /// Preserve this editor and its ink as an ordinary sibling page without replacing the newer page.
     pub fn keep_conflicted_copy(&mut self) -> Result<PathBuf, String> {
-        let dir = self.live_page_location().ok_or("the original page is no longer available")?;
-        let parent = dir.parent().ok_or("the page has no section")?;
+        let dir = self.live_page_location().ok_or(crate::tl_id!("ui.window_copy_original_unavailable"))?;
+        let parent = dir.parent().ok_or(crate::tl_id!("ui.window_copy_page_has_no_section"))?;
         let ink = self.pad.as_ref().map(crate::inkpad::Pad::prepare_copy).transpose().map_err(|e| e.to_string())?;
         let Output::Path(copy) =
             self.session.run("node.copy", &params(&[("path", &path_str(&dir)), ("to", &path_str(parent))])).map_err(|e| e.to_string())?
         else {
-            return Err("the copy was not created".into());
+            return Err(crate::tl_id!("ui.window_copy_not_created").into());
         };
         let Some(ed) = &mut self.editor else {
-            return Err("no page is open".into());
+            return Err(crate::tl_id!("ui.window_copy_no_page_open").into());
         };
+        // `step` is a catalog ID, so the whole status line is in the interface language.
         let partial = |step: &str, error: &dyn std::fmt::Display| {
-            format!("Could not finish the copy at {} ({step}): {error}. Your unsaved edits are still open.", copy.display())
+            crate::i18n::format_message_id(
+                "ui.window_copy_unfinished",
+                &[("path", &copy.display().to_string()), ("step", crate::tl_id!(step)), ("error", &error.to_string())],
+            )
         };
         // The copied source can contain someone else's newer words. Commit this editor's
         // body, layout and title before putting its live drawing into the sibling. A refused
         // body write must not mix this drawing with the source's words.
         let body = ed.body_to_save();
         notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&ed.columns), Some(&ed.justified))
-            .map_err(|e| partial("saving page text and layout", &e))?;
+            .map_err(|e| partial("ui.window_copy_step_text_layout", &e))?;
         let before_title = match ed.format {
             PageFormat::Html => body.trim_matches('\n'),
             PageFormat::Cmgfm => body.trim_start_matches('\n'),
@@ -309,14 +313,14 @@ impl NoteCraftApp {
         let (_, saved) = self
             .session
             .run_with_page("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())]), &copy, before_title)
-            .map_err(|e| partial("saving page title", &e))?;
-        let saved = saved.ok_or_else(|| partial("checking saved page", &"the title write could not be verified"))?;
+            .map_err(|e| partial("ui.window_copy_step_title", &e))?;
+        let saved = saved.ok_or_else(|| partial("ui.window_copy_step_checking", &crate::tl_id!("ui.window_copy_title_unverified")))?;
         let stored_body = saved.body.as_str();
-        if notecraft_store::page::load_page(&copy).map_err(|e| partial("checking saved page", &e))?.body != stored_body {
-            return Err(partial("checking saved page", &"the copy's text changed"));
+        if notecraft_store::page::load_page(&copy).map_err(|e| partial("ui.window_copy_step_checking", &e))?.body != stored_body {
+            return Err(partial("ui.window_copy_step_checking", &crate::tl_id!("ui.window_copy_text_changed")));
         }
         if let Some(ink) = ink {
-            ink.save_to(&copy).map_err(|e| partial("saving drawing", &e))?;
+            ink.save_to(&copy).map_err(|e| partial("ui.window_copy_step_drawing", &e))?;
         }
         // The first drawing is deliberately unnamed in the live body until it reaches disk.
         // Reconcile against the sibling's files without changing the conflicted editor.
@@ -339,7 +343,7 @@ impl NoteCraftApp {
         ed.ink_files = ink_files;
         if let Some(body) = reconciled {
             notecraft_store::page::save_body_with_layout(&copy, &body, Some(stored_body), None, cols.as_ref(), justified.as_ref())
-                .map_err(|e| partial("saving drawing references", &e))?;
+                .map_err(|e| partial("ui.window_copy_step_drawing_references", &e))?;
         }
         // The edits are in the copy now. Left marked unsaved here, they kept the copy from opening
         // (a page with unsaved edits is not left), and a later save of the ink would have written
@@ -356,7 +360,7 @@ impl NoteCraftApp {
             self.restore_unsaved_edits(kept);
             self.page_revision = revision;
             self.page_conflict = true;
-            return Err(format!("the copy was kept at {}, but it could not be opened", copy.display()));
+            return Err(crate::i18n::format_message_id("ui.window_copy_kept_not_opened", &[("path", &copy.display().to_string())]));
         }
         Ok(copy)
     }

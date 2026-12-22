@@ -2541,3 +2541,19 @@
 @id	ui.style_citation	Odwołanie do źródła
 @id	ui.style_normal	Normalny
 @id	ui.style_numbered_code	Kod z numerami wierszy
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened
