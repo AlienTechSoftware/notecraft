@@ -16,6 +16,7 @@ use egui::text::{CCursor, CharIndex, LayoutJob};
 use egui::{Key, Sense, Ui, vec2};
 use notecraft_formats::markdown::{Block, Span, parse_inline};
 use unicode_segmentation::GraphemeCursor;
+pub(crate) mod calculator;
 mod inline_edit;
 pub use inline_edit::InlineEdit;
 
