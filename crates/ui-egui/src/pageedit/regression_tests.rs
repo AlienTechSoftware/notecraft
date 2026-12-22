@@ -320,3 +320,16 @@ fn stars_typed_for_italics_still_make_italics() {
         assert!(spans.iter().any(|s| s.text == words && (s.italic || s.bold)), "{typed:?}: {spans:?}");
     }
 }
+
+/// #1077 review: a sum's stars inside a link's address or a picture's description, pasted in
+/// one go, are not left as the editor's private markers.
+#[test]
+fn stars_in_a_pasted_link_address_or_picture_text_stay_as_they_were() {
+    let mut edit = InlineEdit::new(&literal(""), true);
+    let spans = edit.parse("[file](https://example.com/?q=2*3*4) and 2*3*4");
+    assert!(spans.iter().any(|s| s.link.as_deref() == Some("https://example.com/?q=2*3*4")), "{spans:?}");
+    assert_eq!(spans.iter().map(|s| s.text.as_str()).collect::<String>(), "file and 2*3*4", "{spans:?}");
+    let mut edit = InlineEdit::new(&literal(""), true);
+    let spans = edit.parse("![2*3*4](image.png)");
+    assert!(spans.iter().any(|s| s.image.as_deref() == Some("image.png") && s.text == "2*3*4"), "{spans:?}");
+}
