@@ -508,7 +508,8 @@ mod tests {
             let template = find(&root, id).unwrap();
             let new = new_page(&template, &sec, &settings).unwrap();
             assert_eq!(read_node(&new).unwrap().order, order);
-            assert_eq!(tree::child_dirs(&sec).last(), Some(&new));
+            let last = tree::child_dirs(&sec).pop().unwrap();
+            assert_eq!(last.canonicalize().unwrap(), new.canonicalize().unwrap());
         }
     }
 

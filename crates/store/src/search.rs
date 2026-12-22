@@ -1530,7 +1530,8 @@ mod tests {
         assert_eq!(crate::tags::find(&[page], true, 10).len(), visible);
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    // Windows keeps no time of the last change that a program cannot set.
+    #[cfg(unix)]
     #[test]
     fn restored_times_do_not_hide_changed_text_tags_or_authors() {
         let t = TempDir::new("search-same-time");

@@ -534,7 +534,8 @@ mod tests {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    // Windows keeps no time of the last change that a program cannot set.
+    #[cfg(unix)]
     #[test]
     fn restored_times_do_not_hide_updated_preferences() {
         let t = TempDir::new("settings-same-time");

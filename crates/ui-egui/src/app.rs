@@ -22197,7 +22197,7 @@ impl NoteCraftApp {
     }
 
     fn show_checked(&mut self, ui: &mut Ui) {
-        self.preload_dictionary(ui.ctx());
+        self.preload_dictionary();
         // egui's root `Ui` covers the whole window, the parts under a phone's status and
         // navigation bars included. Everything is laid out inside the safe area instead
         // (issue #315); on a desktop the two are the same.

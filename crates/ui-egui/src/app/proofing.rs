@@ -128,19 +128,18 @@ impl NoteCraftApp {
     }
 
     /// Reads the dictionary a few seconds after a page is first opened, so that it is there when
-    /// Spelling is asked for.
-    pub(super) fn preload_dictionary(&mut self, ctx: &Context) {
+    /// Spelling is asked for. No frame is asked for to do it: a window with nothing happening
+    /// stays still, and the pointer moves before Spelling is clicked. In the browser it would
+    /// hold the window up.
+    pub(super) fn preload_dictionary(&mut self) {
         const AFTER: Duration = Duration::from_secs(3);
-        if self.dictionary_preloaded || self.editor.is_none() {
+        if self.dictionary_preloaded || self.editor.is_none() || cfg!(target_arch = "wasm32") {
             return;
         }
         let since = *self.dictionary_wanted.get_or_insert_with(super::Instant::now);
-        match AFTER.checked_sub(since.elapsed()) {
-            Some(left) if !left.is_zero() => ctx.request_repaint_after(left),
-            _ => {
-                self.dictionary_preloaded = true;
-                self.proofing.prepare(Duration::ZERO);
-            }
+        if since.elapsed() >= AFTER {
+            self.dictionary_preloaded = true;
+            self.proofing.prepare(Duration::ZERO);
         }
     }
 
