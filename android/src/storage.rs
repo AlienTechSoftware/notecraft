@@ -28,6 +28,23 @@ pub struct Layout {
     pub notebooks: PathBuf,
 }
 
+/// The notebooks folder to open at start, and the saved folder when it cannot be opened.
+///
+/// A saved folder that is not there (a removed card, a sync folder not mounted yet, a
+/// permission taken away) is never replaced silently: the default folder opens for this
+/// run so the app still starts, the saved choice is left in the settings untouched, and
+/// the caller tells the person, so pages written meanwhile are known to be in the app
+/// folder and not in the folder they chose. Opening the saved path itself is not an
+/// option: the session creates a missing root, which would either fail with no window
+/// to explain why, or make an empty folder where the card used to be.
+pub fn startup_root(saved: Option<PathBuf>, default: &Path) -> (PathBuf, Option<PathBuf>) {
+    match saved {
+        Some(chosen) if chosen.is_dir() => (chosen, None),
+        Some(chosen) => (default.to_path_buf(), Some(chosen)),
+        None => (default.to_path_buf(), None),
+    }
+}
+
 /// The layout for the folders Android reported. `None` when it reported no internal storage,
 /// which a running app always has; there is then nowhere to keep the settings.
 pub fn layout(internal: Option<&Path>, external: Option<&Path>) -> Option<Layout> {
@@ -66,5 +83,37 @@ mod tests {
     #[test]
     fn without_internal_storage_there_is_no_layout() {
         assert_eq!(layout(None, Some(Path::new("/storage/x"))), None);
+    }
+
+    #[test]
+    fn a_saved_folder_that_is_there_opens_and_no_saved_folder_means_the_default() {
+        let default = Path::new("/storage/emulated/0/Android/data/app/files/NoteCraft");
+        let chosen = std::env::temp_dir();
+        assert_eq!(startup_root(Some(chosen.clone()), default), (chosen, None));
+        assert_eq!(startup_root(None, default), (default.to_path_buf(), None));
+    }
+
+    #[test]
+    fn a_saved_folder_that_is_missing_is_reported_not_silently_replaced() {
+        let default = Path::new("/storage/emulated/0/Android/data/app/files/NoteCraft");
+        // A real folder made for the test, then removed: the card that is not there any more.
+        let gone = std::env::temp_dir().join(format!("notecraft-gone-root-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&gone);
+        std::fs::create_dir_all(&gone).expect("make the saved folder");
+        std::fs::remove_dir_all(&gone).expect("remove the saved folder");
+        let (root, unavailable) = startup_root(Some(gone.clone()), default);
+        assert_eq!(root, default, "the app folder opens for this run");
+        assert_eq!(unavailable, Some(gone), "and the chosen folder is reported, not forgotten");
+    }
+
+    #[test]
+    fn a_saved_path_that_is_a_file_is_reported_too() {
+        let default = Path::new("/storage/emulated/0/Android/data/app/files/NoteCraft");
+        let file = std::env::temp_dir().join(format!("notecraft-root-file-{}", std::process::id()));
+        std::fs::write(&file, "not a folder").expect("make the file");
+        let (root, unavailable) = startup_root(Some(file.clone()), default);
+        let _ = std::fs::remove_file(&file);
+        assert_eq!(root, default);
+        assert_eq!(unavailable, Some(file));
     }
 }
