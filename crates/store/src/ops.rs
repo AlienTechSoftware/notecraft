@@ -52,10 +52,14 @@ fn clean_title(title: &str) -> Result<String> {
 /// A folder path under `parent` that does not exist yet, ignoring case, so two
 /// pages titled "Notes" and "notes" never collide on Windows or macOS.
 pub(crate) fn unique_child(parent: &Path, base: &str) -> PathBuf {
-    let taken: HashSet<String> = match fs::read_dir(parent) {
-        Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_lowercase()).collect(),
+    // `assets` is a page's own folder for pictures and attachments; a subpage
+    // created or renamed to it would be swallowed by it, so the name is always taken.
+    let parent_is_page = read_node(parent).is_some_and(|n| n.kind == NodeKind::Page);
+    let mut taken: HashSet<String> = if parent_is_page { ["assets".to_string()].into_iter().collect() } else { HashSet::new() };
+    taken.extend(match fs::read_dir(parent) {
+        Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_lowercase()).collect::<HashSet<String>>(),
         Err(_) => HashSet::new(),
-    };
+    });
     let mut name = base.to_string();
     let mut n = 2;
     while taken.contains(&name.to_lowercase()) {
@@ -1019,15 +1023,18 @@ pub fn set_title(dir: &Path, title: &str) -> Result<()> {
 /// that rename fails (a file inside is open on Windows, a sync tool holds it),
 /// the title has still changed and nothing is lost: asking for the same rename
 /// again finishes the folder half. A node that is a link to a folder elsewhere
-/// is refused, as is one in, or holding, an unlocked protected section, whose
+/// is refused, as is an unlocked protected section or a folder holding one, whose
 /// key is held for its place: lock it first, as for a move.
 pub fn rename_node(dir: &Path, title: &str) -> Result<PathBuf> {
-    if fs::symlink_metadata(dir).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+    if fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(StoreError::invalid("this is a link to a folder elsewhere; rename the folder it points to"));
     }
     let info = read_node(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a NoteCraft folder", dir.display())))?;
     let unlocked = |p: &Path| crate::protect::state(p) == Some(crate::protect::State::Unlocked);
-    if dir.ancestors().any(unlocked) || crate::protect::protected_sections(dir).iter().any(|s| unlocked(s)) {
+    // Renaming the protected section itself, or a folder holding one, moves
+    // the place its key is held for; a page inside an unlocked section is an
+    // ordinary rename and stays allowed.
+    if crate::protect::protected_sections(dir).iter().any(|s| unlocked(s)) {
         return Err(StoreError::invalid("lock this section before renaming it"));
     }
     let parent = dir.parent().ok_or_else(|| StoreError::invalid("this folder has no parent to be renamed in"))?;
@@ -1048,15 +1055,19 @@ pub fn rename_node(dir: &Path, title: &str) -> Result<PathBuf> {
 /// folder that is already `notes-2` because `notes` is taken stays `notes-2`.
 fn free_sibling_name(parent: &Path, base: &str, dir: &Path) -> PathBuf {
     let own = dir.file_name().map(|n| n.to_string_lossy().into_owned());
-    let taken: HashSet<String> = match fs::read_dir(parent) {
+    // `assets` is never a node's folder: it is a page's own folder for pictures
+    // and attachments, and child_dirs skips the name at every level, so a node
+    // renamed to it would vanish from the tree. The name is always taken.
+    let mut taken: HashSet<String> = ["assets".to_string()].into_iter().collect();
+    taken.extend(match fs::read_dir(parent) {
         Ok(rd) => rd
             .filter_map(|e| e.ok())
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .filter(|name| Some(name) != own.as_ref())
             .map(|name| name.to_lowercase())
-            .collect(),
+            .collect::<HashSet<String>>(),
         Err(_) => HashSet::new(),
-    };
+    });
     let mut name = base.to_string();
     let mut n = 2;
     while taken.contains(&name.to_lowercase()) {
@@ -1709,6 +1720,32 @@ mod tests {
         assert!(first.join("_node.toml").is_file(), "the sibling is untouched");
         assert_eq!(read_node(&first).map(|i| i.title).as_deref(), Some("Notes"));
         assert_eq!(rename_node(&renamed, "Notes").expect("rename again"), renamed, "notes-2 is its name now, not notes-3");
+    }
+
+    /// A subpage renamed "Assets" must not take the page's assets folder, and
+    /// a page inside an unlocked protected section renames like any other,
+    /// while the section itself still refuses until locked.
+    #[test]
+    fn renaming_a_subpage_to_assets_and_a_page_in_an_unlocked_section() {
+        let t = TempDir::new("ops-rename-assets-protected");
+        let s = settings(&t);
+        let nb = create_notebook(&root(&t), "NB", None, &s).expect("nb");
+        let section = create_node(&nb, "Section", NodeKind::Section, None, &s).expect("section");
+        let page = create_node(&section, "Page", NodeKind::Page, None, &s).expect("page");
+        let sub = create_node(&page, "Sub", NodeKind::Page, None, &s).expect("subpage");
+        let sub = rename_node(&sub, "Assets").expect("rename subpage");
+        assert_eq!(tree::folder_name(&sub), "assets-2");
+        let assets_section = create_node(&nb, "Other", NodeKind::Section, None, &s).expect("other section");
+        let assets_section = rename_node(&assets_section, "Assets").expect("rename section");
+        assert_eq!(tree::folder_name(&assets_section), "assets-2", "a section renamed Assets stays visible");
+        assert!(page.join("assets").is_dir(), "the assets folder is still the page's own");
+
+        crate::protect::protect(&section, "correct horse battery").expect("protect");
+        let _key = crate::protect::unlock(&section, "correct horse battery").expect("unlock");
+        let page = section.join("page");
+        let page = rename_node(&page, "Renamed Inside").expect("rename page inside unlocked section");
+        assert_eq!(tree::folder_name(&page), "renamed-inside");
+        assert!(rename_node(&section, "Renamed Section").is_err(), "the unlocked section itself still refuses");
     }
 
     /// Issue #132: a page's title can be cleared, in both formats. The page is then untitled,

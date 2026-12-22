@@ -2,6 +2,7 @@ package com.alientechsoftware.notecraft
 
 import com.alientechsoftware.notecraft.engine.Block
 import com.alientechsoftware.notecraft.engine.Span
+import com.alientechsoftware.notecraft.ui.remappedPath
 import com.alientechsoftware.notecraft.ui.retitleFirstHeading
 import com.alientechsoftware.notecraft.ui.sameButFirstHeading
 import org.junit.Assert.assertEquals
@@ -10,6 +11,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RenameTest {
+    @Test
+    fun aRenamedFolderTakesWhatIsKeptUnderItWithIt() {
+        val from = "/notebooks/work/section"
+        val to = "/notebooks/work/plans"
+        assertEquals(to, remappedPath(from, from, to))
+        assertEquals("$to/page", remappedPath("$from/page", from, to))
+        assertEquals("$to/page/subpage", remappedPath("$from/page/subpage", from, to))
+        assertEquals("a trailing slash on the old folder still matches", "$to/page", remappedPath("$from/page", "$from/", to))
+        assertEquals("a sibling named alike does not move", "/notebooks/work/section-2/page", remappedPath("/notebooks/work/section-2/page", from, to))
+        assertEquals("elsewhere does not move", "/notebooks/home/page", remappedPath("/notebooks/home/page", from, to))
+        assertEquals("no answer, no move", "$from/page", remappedPath("$from/page", from, ""))
+    }
+
     @Test
     fun aRenameThatMovedOnlyTheHeadingIsTold() {
         val before = "<h1>Old</h1>\n<p>Words</p>\n"

@@ -539,7 +539,9 @@ mod tests {
         assert_eq!(title, "Renamed source");
         assert_eq!(dialog.texts.first().map(String::as_str), Some("Renamed source"));
         app.make_translated_page(&dialog.source, title, slots, &["Titre traduit".into(), "Bonjour".into()], "fr").expect("make copy");
-        assert_eq!(notecraft_store::page::load_page(&page).expect("source").title, "Renamed source");
+        // Committing the pending title renamed the source folder too (#1093).
+        let source = page.parent().expect("section").join("renamed-source");
+        assert_eq!(notecraft_store::page::load_page(&source).expect("source").title, "Renamed source");
         assert_eq!(app.editor.as_ref().expect("copy").title, "Titre traduit");
     }
 

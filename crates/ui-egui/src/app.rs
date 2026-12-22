@@ -91,6 +91,8 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/calculator.rs"]
+mod calculator;
 #[path = "app/customize_ribbon.rs"]
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
@@ -19958,12 +19960,29 @@ impl NoteCraftApp {
                         self.relocate_paths(path, &moved);
                         if was_open {
                             // The title area and the tree read the new title.
+                            // Renaming the open page itself also rewrote its
+                            // heading on disk; read that back, or the next
+                            // save would put the old heading back.
                             if let Some(ed) = self.editor.as_mut()
                                 && ed.dir == moved
                             {
                                 ed.title = title.trim().to_string();
                                 ed.title_buf = title.trim().to_string();
                                 ed.titled = true;
+                                if let Ok(page) = notecraft_store::page::load_page(&moved)
+                                    && page.body != ed.saved_body
+                                {
+                                    ed.body = page.body.clone();
+                                    ed.blocks = notecraft_formats::boxes::read(ed.format, &ed.body).0;
+                                    if let Some(caret) = &mut ed.caret
+                                        && caret.cell.is_none()
+                                        && let Some(block) = ed.blocks.get(caret.block)
+                                    {
+                                        caret.text = pageedit::caret_text(block);
+                                        caret.inline = None;
+                                    }
+                                    ed.saved_body = page.body;
+                                }
                             }
                             self.session.refresh();
                         }
@@ -21988,6 +22007,8 @@ impl NoteCraftApp {
         // read from the end of the last frame.
         let picked_lines_escape = ctx.input(|i| i.key_pressed(Key::Escape)) && !self.control_had_keyboard && self.picked_lines_have_keys(ctx);
         self.replay_typing(ctx);
+        // After the typing put back, so a space or Enter in it can ask for an answer too.
+        self.calculator_keys(ctx);
         if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
             && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
             // Only a collapsed caret is handed back, as Bold does: a selection stays where it is.

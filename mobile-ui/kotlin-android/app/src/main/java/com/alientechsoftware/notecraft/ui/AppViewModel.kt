@@ -529,7 +529,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The app went to the background: everything typed is written now. */
     fun onPause() = viewModelScope.launch {
         flushSave()
-        editor?.let { renameIfChanged(it) }
+        // A title written here may have renamed the page's folder (#1093): the tree and the
+        // recent-pages widget follow it now, not whenever the app next happens to reload.
+        if (editor?.let { renameIfChanged(it) } == true) reloadTree()
     }
 
     /**
@@ -571,7 +573,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (wanted == was || !ed.editable) return false
         // The words as this page last wrote them (no save runs meanwhile: both hold the lock).
         val before = ed.expectedBody
-        io { it.run("node.title", mapOf("path" to ed.doc.path, "title" to wanted)) } ?: return false
+        val from = ed.doc.path
+        // Renaming renames the folder too (issue #1093): the answer is where
+        // the page went, and everything kept by its old path follows it.
+        val moved = io { it.runForPath("node.title", mapOf("path" to from, "title" to wanted)) } ?: return false
+        adoptRenamed(from, moved, ed)
+        ed.doc = ed.doc.copy(title = wanted, hasTitle = true)
         ed.savedTitle = wanted
         // Renaming moves the page's first heading too when it still said the old title. The open
         // page's heading moves with it, unless it was retyped meanwhile, and the next save checks
@@ -936,8 +943,84 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rename(path: String, title: String) = viewModelScope.launch {
         selection = null
-        io { it.run("node.title", mapOf("path" to path, "title" to title)) }
+        // The open page goes with it only once its changes are written; else nothing moves.
+        if (!flushSave() && holdsOpenPage(path)) return@launch
+        // One at a time with the page saves and title writes (saveLock), so no save is still
+        // writing into the folder as it is renamed, and none reads the old path afterwards.
+        saveLock.withLock {
+            // The open page itself, when this renames it: its heading and the words the next
+            // save checks against are settled below, as writeTitle settles them.
+            val open = editor?.takeIf { it.doc.path == path }
+            val was = open?.savedTitle?.trim()
+            val before = open?.expectedBody
+            // Renaming renames the folder too (issue #1093); follow where it went
+            // before the tree is read again, or what is kept under it looks gone.
+            val moved = io { it.runForPath("node.title", mapOf("path" to path, "title" to title)) } ?: return@withLock
+            adoptRenamed(path, moved)
+            // The open page renamed here shows its new title, not the one it had, so a later
+            // title write does not rename it (and its folder) back. An empty answer is an
+            // engine that did not say where it went; the page is then still at [path].
+            if (open != null && open.doc.path == moved.ifEmpty { path }) {
+                open.title = title.trim()
+                open.savedTitle = title.trim()
+                open.doc = open.doc.copy(title = title.trim(), hasTitle = true)
+                val now = io { it.openPage(open.doc.path) }?.body
+                if (now != null && before != null && now != before && sameButFirstHeading(open.doc.format, before, now)) {
+                    retitleFirstHeading(open.blocks, was.orEmpty(), title.trim())
+                    open.expectedBody = now
+                }
+            }
+        }
         reloadTree()
+    }
+
+    /**
+     * A node was renamed on disk (issue #1093): every place kept under its old
+     * folder follows it to the new one — the open page (and [also], an editor
+     * being written for), the columns, Back, Recent, and what is remembered
+     * between runs. Nothing is reopened.
+     */
+    private fun adoptRenamed(from: String, to: String, also: PageEditor? = null) {
+        if (from.isEmpty() || to.isEmpty() || from == to) return
+        fun r(path: String) = remappedPath(path, from, to)
+        fun rOrNull(path: String?) = path?.let { r(it) }
+        for (ed in listOfNotNull(editor, also).distinct()) {
+            val path = r(ed.doc.path)
+            if (path != ed.doc.path) ed.doc = ed.doc.copy(path = path, dir = rOrNull(ed.doc.dir))
+        }
+        navNotebook = rOrNull(navNotebook)
+        navFolder = rOrNull(navFolder)
+        navSection = rOrNull(navSection)
+        defaultSection = rOrNull(defaultSection)
+        lastPage = rOrNull(lastPage)
+        shortcut = rOrNull(shortcut)
+        if (recent.any { r(it) != it }) {
+            // Kept, but not published to the widget yet: the tree still holds the old paths,
+            // so publishing now would drop the renamed page from it. The reload every caller
+            // makes after a rename publishes it against the new tree.
+            recent = recent.map { r(it) }
+            prefs.edit().putString("recent", recent.joinToString("\n")).apply()
+        }
+        for (i in stack.indices) {
+            val screen = stack[i]
+            if (screen is Screen.Page) stack[i] = Screen.Page(r(screen.path))
+        }
+        searchHits = searchHits.map { it.copy(path = r(it.path)) }
+        if (selection?.let { r(it.path) != it.path } == true) selection = null
+        val edit = prefs.edit()
+        for (key in listOf("page", "notebook", "defaultSection", "pendingShortcut")) {
+            prefs.getString(key, null)?.let { if (r(it) != it) edit.putString(key, r(it)) }
+        }
+        // The section last open in a notebook is kept under the notebook's path.
+        for ((key, value) in prefs.all) {
+            if (!key.startsWith("section:") || value !is String) continue
+            val notebook = key.removePrefix("section:")
+            if (r(notebook) != notebook || r(value) != value) {
+                edit.remove(key)
+                edit.putString("section:${r(notebook)}", r(value))
+            }
+        }
+        edit.apply()
     }
 
     fun recolor(path: String, color: String) = viewModelScope.launch {
@@ -1267,6 +1350,21 @@ internal fun copyAtMost(input: InputStream, output: OutputStream, limit: Long): 
         total += n
         if (total > limit) return false
         output.write(buffer, 0, n)
+    }
+}
+
+/**
+ * [path] with the folder [from] renamed to [to] (#1093), when it is that folder or inside
+ * it; [path] itself otherwise. A sibling whose name merely starts alike (`section-2` beside
+ * `section`) is not inside it and does not move.
+ */
+internal fun remappedPath(path: String, from: String, to: String): String {
+    val old = from.trimEnd('/')
+    return when {
+        old.isEmpty() || to.isEmpty() -> path
+        path == old -> to
+        path.startsWith("$old/") -> to.trimEnd('/') + path.removePrefix(old)
+        else -> path
     }
 }
 

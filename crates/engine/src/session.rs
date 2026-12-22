@@ -336,14 +336,17 @@ impl Session {
         if notecraft_store::page::load_page(page)?.body != expected {
             return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload.").into());
         }
+        // Where a rename would move this page from, read before it runs: only
+        // node.title relocating the supplied page (or a folder above it) moves
+        // the receipt; any other command answering with a path did not.
+        let renamed_from = (id == "node.title").then(|| params.get("path")).flatten().and_then(|path| self.resolve(path).ok());
         let output = self.run_locked(id, params)?;
-        // A command that renamed the page's folder answers with where it went
-        // (issue #1093); the receipt is read there, not at the old place.
-        let at = match &output {
-            Output::Path(moved) => moved.as_path(),
-            _ => page,
+        let at = match (&output, &renamed_from) {
+            (Output::Path(moved), Some(from)) => page.strip_prefix(from).map_or_else(|_| page.to_path_buf(), |rest| moved.join(rest)),
+            _ => page.to_path_buf(),
         };
-        Ok((output, notecraft_store::coordination::Snapshot::read(at).ok()))
+        let snapshot = notecraft_store::coordination::Snapshot::read(&at).ok();
+        Ok((output, snapshot))
     }
 
     fn run_locked(&mut self, id: &str, params: &Params) -> Result<Output, EngineError> {

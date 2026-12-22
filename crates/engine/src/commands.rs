@@ -400,6 +400,13 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 }
 
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    // A linked notebook is refused as written, before resolve follows the
+    // link to the real folder and the rename would move that instead.
+    let written = Path::new(req(p, "path")?);
+    let written = if written.is_absolute() { written.to_path_buf() } else { s.root().join(written) };
+    if std::fs::symlink_metadata(&written).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(StoreError::invalid("this is a link to a folder elsewhere; rename the folder it points to").into());
+    }
     let path = s.resolve(req(p, "path")?)?;
     // The folder is renamed with the title (issue #1093), and where the node
     // went is the answer: every path the caller kept under it is stale.
@@ -3041,6 +3048,11 @@ mod tests {
         let canon = std::fs::canonicalize(&nb).expect("canonical");
         let listed = s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count();
         assert_eq!(listed, 1, "{:?}", s.tree().iter().map(|n| &n.path).collect::<Vec<_>>());
+
+        // Renaming through the link is refused, and the real folder stays put.
+        let link_arg = link.to_string_lossy().to_string();
+        assert!(s.run("node.title", &p(&[("path", &link_arg), ("title", "Renamed")])).is_err(), "a linked notebook is not renamed");
+        assert!(nb.is_dir(), "the real folder was not moved");
 
         // Opened by its real path or through the link, the notebook is the one the tree lists,
         // so the window finds its pages by the path it is given back.

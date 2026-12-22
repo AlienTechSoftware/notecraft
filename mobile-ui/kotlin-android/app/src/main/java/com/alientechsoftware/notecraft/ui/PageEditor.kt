@@ -24,10 +24,17 @@ data class FindHit(val block: Int, val range: IntRange, val row: Int = -1, val c
  * save needs (the text the page had, for the store's check). Changes bump [revision]; the view
  * model saves a moment after the last one.
  */
-class PageEditor(val doc: PageDoc) {
+class PageEditor(opened: PageDoc) {
+    /**
+     * The page as opened, at the path it lives at now: renaming the page (or a folder above
+     * it) renames its folder on disk (#1093), and the view model moves this with it, so saves
+     * and everything reading the path follow. The blocks and caret are not reopened.
+     */
+    var doc by mutableStateOf(opened)
+
     val blocks = mutableStateListOf<Block>().apply {
-        addAll(doc.blocks.map(::withTagTakenOut))
-        if (doc.editable && none { it.isText }) add(Block.paragraph())
+        addAll(opened.blocks.map(::withTagTakenOut))
+        if (opened.editable && none { it.isText }) add(Block.paragraph())
     }
 
     /** VIEW: the paper (page.paper's ids) and the page's colour, from the page's header. */
@@ -41,18 +48,18 @@ class PageEditor(val doc: PageDoc) {
     var lastColumns = ""
 
     /** How many blocks each box holds, in order; null when the page keeps no boxes in its text. */
-    private val boxCounts: MutableList<Int>? = doc.boxes?.map { it.blocks }?.toMutableList()?.also { counts ->
+    private val boxCounts: MutableList<Int>? = opened.boxes?.map { it.blocks }?.toMutableList()?.also { counts ->
         // The empty line put on a page with no text to type in belongs to the last box, so the
         // boxes still hold every block and are written back as they were.
-        val added = blocks.size - doc.blocks.size
+        val added = blocks.size - opened.blocks.size
         if (added > 0 && counts.isNotEmpty()) counts[counts.lastIndex] += added
     }
 
-    var expectedBody: String = doc.body
-    var title by mutableStateOf(if (doc.hasTitle) doc.title else "")
+    var expectedBody: String = opened.body
+    var title by mutableStateOf(if (opened.hasTitle) opened.title else "")
 
     /** The title as the page file has it now. */
-    var savedTitle = if (doc.hasTitle) doc.title else ""
+    var savedTitle = if (opened.hasTitle) opened.title else ""
     var revision by mutableIntStateOf(0)
         private set
     var savedRevision = 0
