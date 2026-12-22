@@ -201,8 +201,7 @@ impl Settings {
     /// never replaced with just this key. Callers that show the result to the person must
     /// surface that error instead of reporting the setting as saved.
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
-        // Not worth waiting for the disk: the window saves many, some at each page opened.
-        self.update_settings([(key, value.to_string())], false)
+        self.update_settings_atomically([(key, value.to_string())])
     }
 
     /// Presentation preferences for dates and times. Older settings use the built-in defaults.
@@ -300,11 +299,6 @@ impl Settings {
     /// file that cannot be read, a read-only file, or a file with more than one hard link is
     /// an error and is left unchanged. A symlinked settings file is written through its link.
     pub fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
-        self.update_settings(entries, true)
-    }
-
-    /// Without `synced` the new file is not forced to the disk: every other promise is kept.
-    fn update_settings<const N: usize>(&self, entries: [(&str, String); N], synced: bool) -> Result<()> {
         let preferences = self.preferences();
         let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
         cached.stamp = None;
@@ -377,7 +371,7 @@ impl Settings {
             }
             #[cfg(target_arch = "wasm32")]
             let _ = permissions;
-            if synced { file.sync_all() } else { Ok(()) }
+            file.sync_all()
         })();
         drop(file);
         written
