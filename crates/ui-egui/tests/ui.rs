@@ -3766,13 +3766,14 @@ fn clearing_a_page_title_makes_it_untitled() {
     ask(&mut h, "ui.click", json!({"x": ox + 80.0, "y": oy + 120.0})).expect("click into the page");
     settle(&mut h);
 
-    // Enter renamed the folder with the finished title too (issue #1093).
-    let moved = s.html_page.parent().expect("section").join(notecraft_model::names::slug(&shown));
+    // Clearing the title renamed the folder too (issue #1093): an untitled
+    // page's folder is named as a new page's is.
+    let moved = s.html_page.parent().expect("section").join(notecraft_model::names::slug("Untitled page"));
     let page = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": moved.to_string_lossy()}})).expect("load");
     assert_eq!(page.pointer("/title").and_then(Value::as_str), Some("Untitled page"), "saved untitled: {page}");
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     let rows = state.pointer("/rows").and_then(Value::as_array).expect("tree rows");
-    let path = s.html_page.to_string_lossy().into_owned();
+    let path = moved.to_string_lossy().into_owned();
     assert!(
         rows.iter().any(|row| row.get("title").and_then(Value::as_str) == Some("Untitled page")),
         "the tree shows the page as untitled: {rows:?}"

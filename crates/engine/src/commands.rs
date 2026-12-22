@@ -412,7 +412,15 @@ fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     // went is the answer: every path the caller kept under it is stale.
     let moved = ops::rename_node(&path, req(p, "title")?)?;
     s.note_renamed(&path, &moved);
-    Ok(Output::Path(moved))
+    // Answer in the spelling the caller used: a child of a notebook linked
+    // into the root is reached through the link, and its real folder outside
+    // the root is a path this session would then refuse. Only the last
+    // component changed, so the moved name under the written parent is it.
+    let answered = match (written.parent(), moved.file_name()) {
+        (Some(parent), Some(name)) => parent.join(name),
+        _ => moved,
+    };
+    Ok(Output::Path(answered))
 }
 
 /// Validate the target; the host owns native window creation.
@@ -3053,6 +3061,15 @@ mod tests {
         let link_arg = link.to_string_lossy().to_string();
         assert!(s.run("node.title", &p(&[("path", &link_arg), ("title", "Renamed")])).is_err(), "a linked notebook is not renamed");
         assert!(nb.is_dir(), "the real folder was not moved");
+
+        // A child renamed through the link is answered through the link, so
+        // the path handed back is one this session still resolves.
+        let section_arg = link.join("new-section-1").to_string_lossy().to_string();
+        let moved = path_of(s.run("node.title", &p(&[("path", &section_arg), ("title", "Renamed Section")])).expect("rename section"));
+        assert_eq!(moved, link.join("renamed-section"));
+        assert!(moved.is_dir());
+        let moved_arg = moved.to_string_lossy().to_string();
+        assert!(s.resolve(&moved_arg).is_ok(), "the answered path resolves");
 
         // Opened by its real path or through the link, the notebook is the one the tree lists,
         // so the window finds its pages by the path it is given back.

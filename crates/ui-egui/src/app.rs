@@ -19956,7 +19956,7 @@ impl NoteCraftApp {
                     if !self.is_dirty()
                         && let Some(Output::Path(moved)) = self.run("node.title", &params(&[("path", &path_str(path)), ("title", title.trim())]))
                     {
-                        let was_open = self.editor.as_ref().is_some_and(|e| e.dir.starts_with(path));
+                        let was_open = self.editor.as_ref().is_some_and(|e| e.dir.starts_with(&*path));
                         self.relocate_paths(path, &moved);
                         if was_open {
                             // The title area and the tree read the new title.

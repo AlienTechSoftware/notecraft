@@ -340,9 +340,13 @@ impl Session {
         // node.title relocating the supplied page (or a folder above it) moves
         // the receipt; any other command answering with a path did not.
         let renamed_from = (id == "node.title").then(|| params.get("path")).flatten().and_then(|path| self.resolve(path).ok());
+        // The page in the same canonical form resolve answers in, read before
+        // the move: supplied through a link, its written spelling would never
+        // strip the canonical rename source.
+        let page_from = std::fs::canonicalize(page).unwrap_or_else(|_| page.to_path_buf());
         let output = self.run_locked(id, params)?;
         let at = match (&output, &renamed_from) {
-            (Output::Path(moved), Some(from)) => page.strip_prefix(from).map_or_else(|_| page.to_path_buf(), |rest| moved.join(rest)),
+            (Output::Path(moved), Some(from)) => page_from.strip_prefix(from).map_or_else(|_| page.to_path_buf(), |rest| moved.join(rest)),
             _ => page.to_path_buf(),
         };
         let snapshot = notecraft_store::coordination::Snapshot::read(&at).ok();
