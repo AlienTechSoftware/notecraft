@@ -454,17 +454,19 @@ fn system_japanese_face() -> Option<egui::FontData> {
     #[cfg(windows)]
     {
         let dir = std::env::var_os("SystemRoot").map(std::path::PathBuf::from).unwrap_or_else(|| "C:\\Windows".into());
-        WINDOWS_JAPANESE_CANDIDATES
-            .iter()
-            .find_map(|(name, index)| usable_japanese_face(std::fs::read(dir.join("Fonts").join(name)).ok()?, *index))
+        WINDOWS_JAPANESE_CANDIDATES.iter().find_map(|(name, index)| usable_japanese_face(std::fs::read(dir.join("Fonts").join(name)).ok()?, *index))
     }
     #[cfg(target_os = "linux")]
     {
-        LINUX_JAPANESE_CANDIDATES.iter().find_map(|(name, index)| {
-            LINUX_JAPANESE_DIRS
-                .iter()
-                .find_map(|dir| usable_japanese_face(std::fs::read(std::path::Path::new(dir).join(name)).ok()?, *index))
-        })
+        // The user's own font folder comes first, then the system folders.
+        let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+        if let Some(home) = std::env::var_os("HOME") {
+            dirs.push(std::path::PathBuf::from(home).join(".local/share/fonts"));
+        }
+        dirs.extend(LINUX_JAPANESE_DIRS.iter().map(std::path::PathBuf::from));
+        LINUX_JAPANESE_CANDIDATES
+            .iter()
+            .find_map(|(name, index)| dirs.iter().find_map(|dir| usable_japanese_face(std::fs::read(dir.join(name)).ok()?, *index)))
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -559,34 +561,33 @@ fn definitions_with_named(face: Option<egui::FontData>, face_name: &str) -> egui
 /// Carries the page fonts a context already loaded into a fresh set of definitions. A
 /// language switch reinstalls the interface faces; without this the page families would be
 /// dropped while `ensure_page_fonts` still counts them as loaded, so page text would fall
-/// back to its default style until the window is recreated. Each preserved family keeps its
-/// face and takes the new proportional chain as its fallbacks.
-fn preserve_page_fonts(previous: &egui::FontDefinitions, fonts: &mut egui::FontDefinitions) {
-    let proportional = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
-    for (family, chain) in &previous.families {
-        let egui::FontFamily::Name(name) = family else {
-            continue;
-        };
-        if !name.starts_with("notecraft-system-font:") {
+/// back to its default style until the window is recreated. The families this context
+/// loaded are rebuilt from the shared load cache, so installing before the first frame
+/// (printing does) never has to read the context's current font set.
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+fn preserve_page_fonts(ctx: &egui::Context, fonts: &mut egui::FontDefinitions) {
+    let id = egui::Id::new("notecraft-page-font-results");
+    let results = ctx.data(|data| data.get_temp::<std::collections::BTreeMap<String, bool>>(id).unwrap_or_default());
+    for (family, loaded) in results {
+        if !loaded {
             continue;
         }
-        let (Some(face), Some(data)) = (chain.first(), chain.first().and_then(|face| previous.font_data.get(face))) else {
-            continue;
-        };
-        fonts.font_data.insert(face.clone(), data.clone());
-        let mut chain = vec![face.clone()];
-        chain.extend(proportional.iter().cloned());
-        fonts.families.insert(family.clone(), chain);
+        if let Some(Ok(data)) = with_loads(|loads| loads.loaded.get(&family).cloned()) {
+            let _ = system::insert_face_arc(fonts, &family, data);
+        }
     }
 }
+
+/// Off the desktop no page fonts are loaded, so there is nothing to carry over.
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+fn preserve_page_fonts(_ctx: &egui::Context, _fonts: &mut egui::FontDefinitions) {}
 
 /// Installs them in a context. Rebuilding the atlas is not cheap, so the window does this
 /// once; `installed` says whether it has been done for this context.
 pub fn install(ctx: &egui::Context) {
     let cjk = cjk_interface();
-    let previous = ctx.fonts(|fonts| fonts.definitions().clone());
     let mut fonts = definitions();
-    preserve_page_fonts(&previous, &mut fonts);
+    preserve_page_fonts(ctx, &mut fonts);
     ctx.set_fonts(fonts);
     ctx.data_mut(|d| d.insert_temp(installed_id(), cjk));
 }
@@ -860,25 +861,32 @@ mod tests {
         assert_eq!(face.index, 0);
     }
 
+    #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
     #[test]
     fn reinstalling_the_interface_faces_keeps_loaded_page_fonts() {
         // Issue #1072 review: switching the interface language reinstalls the faces, and a
         // page font loaded before the switch must stay registered with the new fallbacks.
+        // Installing before the first frame must work too: printing does that.
+        let family = "Test Page Face 1072".to_owned();
+        let name = format!("notecraft-system-font:{family}");
+        with_loads(|loads| {
+            loads.loaded.insert(family.clone(), Ok(Arc::new(egui::FontData::from_static(notecraft_text::fonts::CJK))));
+        });
         let ctx = egui::Context::default();
-        let name = "notecraft-system-font:Test Page Face".to_owned();
-        let mut before = definitions_with(None);
-        before.font_data.insert(name.clone(), Arc::new(egui::FontData::from_static(notecraft_text::fonts::CJK)));
-        before.families.insert(named_family("Test Page Face"), vec![name.clone()]);
-        ctx.set_fonts(before);
+        ctx.data_mut(|data| {
+            data.insert_temp(egui::Id::new("notecraft-page-font-results"), std::collections::BTreeMap::from([(family.clone(), true)]));
+        });
         install(&ctx);
-        let fonts = ctx.fonts(|fonts| fonts.definitions().clone());
-        let chain = fonts.families.get(&named_family("Test Page Face")).expect("the page family survives the reinstall");
-        assert_eq!(chain.first(), Some(&name));
-        assert!(fonts.font_data.contains_key(&name), "the page face bytes survive");
-        let proportional = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
-        assert_eq!(&chain[1..], proportional.as_slice(), "the page family takes the new fallback chain");
-        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let fonts = ui.ctx().fonts(|fonts| fonts.definitions().clone());
+            let chain = fonts.families.get(&named_family(&family)).expect("the page family survives the reinstall");
+            assert_eq!(chain.first(), Some(&name));
+            assert!(fonts.font_data.contains_key(&name), "the page face bytes survive");
+            let proportional = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
+            assert_eq!(&chain[1..], proportional.as_slice(), "the page family takes the new fallback chain");
+        });
         out.textures_delta.clear();
+        with_loads(|loads| loads.loaded.remove(&family));
     }
 
     #[test]
