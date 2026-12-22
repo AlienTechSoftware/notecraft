@@ -363,3 +363,45 @@ fn a_page_added_while_the_folders_are_first_looked_through_does_not_reload_them_
     assert!(node_at(w.app.session.tree(), &theirs).is_some(), "the watcher told of it");
     assert_eq!(FULL_RELOADS.with(std::cell::Cell::get), reloads);
 }
+
+/// Draws frames until `done`, for as long as the watcher may take.
+fn until(w: &mut Bare, done: impl Fn(&Bare) -> bool) -> bool {
+    let end = Instant::now() + Duration::from_secs(20);
+    while !done(w) && Instant::now() < end {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    done(w)
+}
+
+#[test]
+fn a_page_changed_before_the_first_frame_is_read_again() {
+    let (large, app) = large("large-before-first");
+    let file = large.page(6).join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read").replace("\"Page 6\"", "\"Renamed\"");
+    std::fs::write(&file, text).expect("write");
+    let mut w = Bare::new(app);
+    let renamed = |w: &Bare| node_at(w.app.session.tree(), &large.page(6)).is_some_and(|n| n.info.title == "Renamed");
+    assert!(until(&mut w, renamed));
+}
+
+/// A sync tool can put a file there of the same size, with the time the old one had.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[test]
+fn an_open_page_replaced_by_one_of_the_same_size_and_time_is_shown() {
+    let (large, mut app) = large("large-same-stamp");
+    let page = large.page(0);
+    app.open_path(&page.to_string_lossy());
+    let mut w = Bare::new(app);
+    // The watcher has to have seen the page as it was.
+    std::thread::sleep(Duration::from_millis(600));
+    w.frame(Vec::new());
+    let file = page.join("index.md");
+    let time = file.metadata().and_then(|m| m.modified()).expect("time");
+    let text = std::fs::read_to_string(&file).expect("read").replace("Words of", "Other in");
+    std::fs::write(&file, text).expect("write");
+    std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(time)).expect("set the time");
+    let shown = |w: &Bare| w.app.editor.as_ref().is_some_and(|ed| ed.saved_body.contains("Other in page 0"));
+    assert!(until(&mut w, shown));
+    assert!(!w.app.page_conflict);
+}
