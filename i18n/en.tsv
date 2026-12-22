@@ -1655,6 +1655,24 @@
 @id	ui.print_next_sheet	Next sheet
 @id	ui.print_sheet_of	Sheet {sheet} of {total}
 @id	ui.print_cut_off	The note is wider than the paper. What lies past the right margin is not printed. Turn on Fit to the paper's width to print all of it.
+@id	ui.printout_unsupported	Printout is supported for PDF and Office documents only
+@id	ui.printout_workspace_failed	cannot create printout workspace: {error}
+@id	ui.printout_no_pages	the renderer produced no printout pages
+@id	ui.printout_read_pdf_failed	cannot read PDF for rendering: {error}
+@id	ui.printout_parse_pdf_failed	cannot parse PDF for rendering: {error}
+@id	ui.printout_page_too_large_preview	PDF page {page} is too large or has invalid dimensions for automatic preview
+@id	ui.printout_page_invalid_dimensions	PDF page {page} has invalid dimensions
+@id	ui.printout_pages_folder_failed	cannot create printout pages folder: {error}
+@id	ui.printout_encode_failed	cannot encode PDF page {page} as PNG: {error}
+@id	ui.printout_write_failed	cannot write rendered PDF page {page}: {error}
+@id	ui.printout_page_render_failed	a page could not be rendered
+@id	ui.printout_office_too_long	LibreOffice took too long
+@id	ui.printout_office_no_pdf	{program} reported success but produced no PDF
+@id	ui.printout_office_failed	cannot render Office document. Install LibreOffice (soffice) and ensure it is available: {error}
+@id	ui.printout_start_failed	cannot start making the printout: {error}
+@id	ui.printout_stopped	the printout stopped before it was done
+@id	ui.printout_no_free_name	no free name for the rendered printout page
+@id	ui.printout_clock_failed	clock error: {error}
 @id	ui.print_send	Print
 @id	ui.print_sending	Sending to the printer...
 @id	ui.print_sent	Sent to the printer.

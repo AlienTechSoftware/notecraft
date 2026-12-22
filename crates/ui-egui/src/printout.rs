@@ -38,6 +38,20 @@ const DEFAULT_SCALE: f32 = 2.0;
 // Automatic previews should not allocate an unbounded pixmap or start eight renderers at once.
 const PREVIEW_MAX_SIDE: f32 = 4096.0;
 const PREVIEW_MAX_PIXELS: f32 = 4_000_000.0;
+// An explicit printout renders large pages smaller instead of refusing them: no page is rendered
+// past this many pixels, and the pages being rendered at once stay within the second budget, so
+// an A0 plan or a page at the PDF size limit cannot exhaust memory however many workers run.
+const PAGE_MAX_PIXELS: f32 = 16_000_000.0;
+const IN_FLIGHT_MAX_PIXELS: f32 = 64_000_000.0;
+
+/// The scale an explicit printout renders a page of `width` by `height` points at: the usual
+/// scale, lowered so the pixmap fits the pixel budget. `None` for a page with no real size.
+fn page_scale(width: f32, height: f32) -> Option<f32> {
+    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    Some(DEFAULT_SCALE.min((PAGE_MAX_PIXELS / (width * height)).sqrt()))
+}
 
 fn preview_dimensions_fit(width: f32, height: f32) -> bool {
     let width = (width * DEFAULT_SCALE).floor();
@@ -76,10 +90,10 @@ pub(crate) fn render_bounded(
     most: Option<usize>,
 ) -> Result<Rendered, String> {
     if !supports(source) {
-        return Err("Printout is supported for PDF and Office documents only".into());
+        return Err(crate::tl_id!("ui.printout_unsupported").to_string());
     }
     let workspace = temporary_workspace()?;
-    fs::create_dir_all(&workspace).map_err(|e| format!("cannot create printout workspace: {e}"))?;
+    fs::create_dir_all(&workspace).map_err(|e| crate::i18n::format_message_id("ui.printout_workspace_failed", &[("error", &e.to_string())]))?;
     let result = render_in_workspace(source, &workspace, progress, cancel, most);
     match result {
         Ok((pages, total)) => Ok(Rendered { workspace, pages, total }),
@@ -104,7 +118,7 @@ fn render_in_workspace(
     };
     let (pages, total) = render_pdf_with(&pdf, workspace, progress, cancel, most)?;
     if pages.is_empty() {
-        return Err("the renderer produced no printout pages".into());
+        return Err(crate::tl_id!("ui.printout_no_pages").to_string());
     }
     Ok((pages, total))
 }
@@ -127,46 +141,72 @@ fn render_pdf_with(
     cancel: &std::sync::atomic::AtomicBool,
     most: Option<usize>,
 ) -> Result<(Vec<PathBuf>, usize), String> {
-    let data = Arc::new(fs::read(pdf_path).map_err(|e| format!("cannot read PDF for rendering: {e}"))?);
-    let (total, count) = {
-        let pdf = Pdf::new(data.clone()).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?;
+    let data = Arc::new(fs::read(pdf_path).map_err(|e| crate::i18n::format_message_id("ui.printout_read_pdf_failed", &[("error", &e.to_string())]))?);
+    let (total, count, scales, largest) = {
+        let pdf =
+            Pdf::new(data.clone()).map_err(|e| crate::i18n::format_message_id("ui.printout_parse_pdf_failed", &[("error", &format!("{e:?}"))]))?;
         let total = pdf.pages().len();
         let count = most.map_or(total, |most| total.min(most));
-        if most.is_some() {
-            for (index, page) in pdf.pages().iter().take(count).enumerate() {
-                if cancel.load(std::sync::atomic::Ordering::Acquire) {
-                    return Err(CANCELLED.into());
-                }
-                let (width, height) = page.render_dimensions();
-                if !preview_dimensions_fit(width, height) {
-                    return Err(format!("PDF page {} is too large or has invalid dimensions for automatic preview", index + 1));
-                }
+        // Every page is measured before any is rendered. A preview refuses a page past its
+        // limits; an explicit printout renders it smaller, within the pixel budget.
+        let mut scales = Vec::with_capacity(count);
+        let mut largest = 1.0f32;
+        for (index, page) in pdf.pages().iter().take(count).enumerate() {
+            if cancel.load(std::sync::atomic::Ordering::Acquire) {
+                return Err(CANCELLED.into());
             }
+            let (width, height) = page.render_dimensions();
+            let scale = if most.is_some() {
+                if !preview_dimensions_fit(width, height) {
+                    return Err(crate::i18n::format_message_id("ui.printout_page_too_large_preview", &[("page", &(index + 1).to_string())]));
+                }
+                DEFAULT_SCALE
+            } else {
+                page_scale(width, height)
+                    .ok_or_else(|| crate::i18n::format_message_id("ui.printout_page_invalid_dimensions", &[("page", &(index + 1).to_string())]))?
+            };
+            largest = largest.max(width * scale * height * scale);
+            scales.push(scale);
         }
-        (total, count)
+        (total, count, scales, largest)
     };
     let pages_dir = workspace.join("pages");
-    fs::create_dir_all(&pages_dir).map_err(|e| format!("cannot create printout pages folder: {e}"))?;
+    fs::create_dir_all(&pages_dir).map_err(|e| crate::i18n::format_message_id("ui.printout_pages_folder_failed", &[("error", &e.to_string())]))?;
     let thread_cap = if most.is_some() { 2 } else { 8 };
-    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).clamp(1, thread_cap).min(count.max(1));
+    // Workers are also sized to the pixel budget, so several large pages at once stay bounded.
+    let by_budget = ((IN_FLIGHT_MAX_PIXELS / largest).floor() as usize).clamp(1, thread_cap);
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).clamp(1, thread_cap).min(by_budget).min(count.max(1));
     let done = std::sync::atomic::AtomicUsize::new(0);
     let results: Vec<Result<Vec<(usize, PathBuf)>, String>> = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|worker| {
                 let (data, pages_dir, done) = (data.clone(), &pages_dir, &done);
+                let scales = &scales;
                 scope.spawn(move || -> Result<Vec<(usize, PathBuf)>, String> {
-                    let pdf = Pdf::new(data).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?;
+                    let pdf = Pdf::new(data)
+                        .map_err(|e| crate::i18n::format_message_id("ui.printout_parse_pdf_failed", &[("error", &format!("{e:?}"))]))?;
                     let interpreter = InterpreterSettings::default();
-                    let settings = RenderSettings { x_scale: DEFAULT_SCALE, y_scale: DEFAULT_SCALE, bg_color: WHITE, ..Default::default() };
                     let mut mine = Vec::new();
                     for (index, page) in pdf.pages().iter().enumerate().take(count).skip(worker).step_by(threads) {
                         if cancel.load(std::sync::atomic::Ordering::Acquire) {
                             return Err(CANCELLED.into());
                         }
+                        let scale = scales.get(index).copied().unwrap_or(DEFAULT_SCALE);
+                        let settings = RenderSettings { x_scale: scale, y_scale: scale, bg_color: WHITE, ..Default::default() };
                         let pixmap = render_pdf_page(page, &interpreter, &settings);
                         let path = pages_dir.join(format!("page-{:03}.png", index + 1));
-                        let png = pixmap.into_png().map_err(|e| format!("cannot encode PDF page {} as PNG: {e}", index + 1))?;
-                        fs::write(&path, png).map_err(|e| format!("cannot write rendered PDF page {}: {e}", index + 1))?;
+                        let png = pixmap.into_png().map_err(|e| {
+                            crate::i18n::format_message_id(
+                                "ui.printout_encode_failed",
+                                &[("page", &(index + 1).to_string()), ("error", &e.to_string())],
+                            )
+                        })?;
+                        fs::write(&path, png).map_err(|e| {
+                            crate::i18n::format_message_id(
+                                "ui.printout_write_failed",
+                                &[("page", &(index + 1).to_string()), ("error", &e.to_string())],
+                            )
+                        })?;
                         mine.push((index, path));
                         progress(done.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1, count);
                     }
@@ -174,7 +214,7 @@ fn render_pdf_with(
                 })
             })
             .collect();
-        workers.into_iter().map(|w| w.join().unwrap_or_else(|_| Err("a page could not be rendered".to_string()))).collect()
+        workers.into_iter().map(|w| w.join().unwrap_or_else(|_| Err(crate::tl_id!("ui.printout_page_render_failed").to_string()))).collect()
     });
     let mut pages: Vec<(usize, PathBuf)> = Vec::with_capacity(count);
     for result in results {
@@ -192,25 +232,70 @@ fn run_office(
     cancel: &std::sync::atomic::AtomicBool,
     deadline: std::time::Instant,
 ) -> std::io::Result<std::process::Output> {
-    let mut child = Command::new(executable)
+    let child = Command::new(executable)
         .args(["--headless", "--convert-to", "pdf", "--outdir"])
         .arg(workspace)
         .arg(source)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped())
         .spawn()?;
+    wait_draining(child, cancel, deadline)
+}
+
+/// Waits for `child`, draining its stderr on a thread of its own and keeping the first 4 KiB for
+/// the error text. A child that writes more than a pipe holds would otherwise block on the full
+/// pipe and be killed at the deadline for a conversion that would have finished.
+fn wait_draining(
+    mut child: std::process::Child,
+    cancel: &std::sync::atomic::AtomicBool,
+    deadline: std::time::Instant,
+) -> std::io::Result<std::process::Output> {
+    let mut stderr = child.stderr.take();
+    let drain = std::thread::spawn(move || {
+        use std::io::Read as _;
+        let mut kept = Vec::new();
+        if let Some(pipe) = stderr.as_mut() {
+            let mut buffer = [0u8; 8192];
+            loop {
+                match pipe.read(&mut buffer) {
+                    Ok(0) | Err(_) => break,
+                    Ok(read) => {
+                        if kept.len() < 4096 {
+                            kept.extend_from_slice(&buffer[..read.min(4096 - kept.len())]);
+                        }
+                    }
+                }
+            }
+        }
+        kept
+    });
     loop {
-        if child.try_wait()?.is_some() {
-            return child.wait_with_output();
+        if let Some(status) = child.try_wait()? {
+            let stderr = drain.join().unwrap_or_default();
+            return Ok(std::process::Output { status, stdout: Vec::new(), stderr });
         }
         if cancel.load(std::sync::atomic::Ordering::Acquire) || std::time::Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
-            let why = if cancel.load(std::sync::atomic::Ordering::Acquire) { CANCELLED } else { "LibreOffice took too long" };
+            let _ = drain.join();
+            let why = if cancel.load(std::sync::atomic::Ordering::Acquire) {
+                CANCELLED.to_string()
+            } else {
+                crate::tl_id!("ui.printout_office_too_long").to_string()
+            };
             return Err(std::io::Error::other(why));
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+}
+
+/// Where LibreOffice puts the PDF of `source` in `workspace`: the file name with its last
+/// extension replaced by `.pdf`, dots in the name kept. `Budget 2.0.xlsx` becomes
+/// `Budget 2.0.pdf`, not `Budget 2.pdf`.
+fn converted_pdf_path(workspace: &Path, source: &Path) -> PathBuf {
+    let mut name: OsString = source.file_stem().map(OsStr::to_os_string).unwrap_or_else(|| OsString::from("printout"));
+    name.push(".pdf");
+    workspace.join(name)
 }
 
 fn office_to_pdf(source: &Path, workspace: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<PathBuf, String> {
@@ -221,23 +306,22 @@ fn office_to_pdf(source: &Path, workspace: &Path, cancel: &std::sync::atomic::At
             return Err(CANCELLED.into());
         }
         if std::time::Instant::now() >= deadline {
-            return Err("LibreOffice took too long".into());
+            return Err(crate::tl_id!("ui.printout_office_too_long").to_string());
         }
         match run_office(&executable, source, workspace, cancel, deadline) {
             Err(error) if error.to_string() == CANCELLED => return Err(CANCELLED.into()),
             Ok(output) if output.status.success() => {
-                let stem: OsString = source.file_stem().map(OsStr::to_os_string).unwrap_or_else(|| OsString::from("printout"));
-                let pdf = workspace.join(stem).with_extension("pdf");
+                let pdf = converted_pdf_path(workspace, source);
                 if pdf.is_file() {
                     return Ok(pdf);
                 }
-                last_error = format!("{} reported success but produced no PDF", executable.to_string_lossy());
+                last_error = crate::i18n::format_message_id("ui.printout_office_no_pdf", &[("program", &executable.to_string_lossy().into_owned())]);
             }
             Ok(output) => last_error = format!("{}: {}", executable.to_string_lossy(), String::from_utf8_lossy(&output.stderr).trim()),
             Err(error) => last_error = format!("{}: {error}", executable.to_string_lossy()),
         }
     }
-    Err(format!("cannot render Office document. Install LibreOffice (soffice) and ensure it is available: {last_error}"))
+    Err(crate::i18n::format_message_id("ui.printout_office_failed", &[("error", &last_error)]))
 }
 
 fn office_renderers() -> Vec<OsString> {
@@ -305,7 +389,7 @@ impl Job {
             }
         });
         if let Err(e) = spawned {
-            let _ = tell.send(News::Done(Err(format!("cannot start making the printout: {e}"))));
+            let _ = tell.send(News::Done(Err(crate::i18n::format_message_id("ui.printout_start_failed", &[("error", &e.to_string())]))));
         }
         Job { dir: dir.to_path_buf(), name, pages: (0, 0), news }
     }
@@ -317,7 +401,7 @@ impl Job {
                 Ok(News::Pages(done, total)) => self.pages = (done, total),
                 Ok(News::Done(made)) => return Some(made),
                 Err(std::sync::mpsc::TryRecvError::Empty) => return None,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => return Some(Err("the printout stopped before it was done".into())),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => return Some(Err(crate::tl_id!("ui.printout_stopped").to_string())),
             }
         }
     }
@@ -376,14 +460,17 @@ fn store_printout_page(assets: &Path, base: &str, page: usize, source: &Path) ->
         }
         return Ok(name);
     }
-    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "no free name for the rendered printout page"))
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, crate::tl_id!("ui.printout_no_free_name").to_string()))
 }
 
 fn temporary_workspace() -> Result<PathBuf, String> {
     // A counter makes the name unique within the process: the clock can give two calls the same
     // stamp (macOS keeps microseconds), and then one printout would delete the other's pages (#616).
     static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| format!("clock error: {e}"))?.as_nanos();
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|e| crate::i18n::format_message_id("ui.printout_clock_failed", &[("error", &e.to_string())]))?
+        .as_nanos();
     let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     Ok(std::env::temp_dir().join(format!("notecraft-printout-{}-{stamp}-{n}", std::process::id())))
 }
@@ -404,6 +491,87 @@ pub(crate) mod tests {
         assert!(!fits(f32::NAN, 100.0));
         assert!(!fits(0.0, 100.0));
         assert!(!fits(0.1, 100.0));
+    }
+
+    #[test]
+    fn a_large_page_is_rendered_smaller_within_the_pixel_budget_not_refused() {
+        let scale = super::page_scale;
+        assert_eq!(scale(595.0, 842.0), Some(2.0), "an A4 page keeps the usual scale");
+        // A0 plan drawings and a page at the PDF size limit both fit the budget.
+        for (width, height) in [(2384.0, 3370.0), (14400.0, 14400.0)] {
+            let scale = scale(width, height).expect("a real size");
+            assert!(scale < 2.0, "{width}x{height} at {scale}");
+            assert!(width * scale * height * scale <= super::PAGE_MAX_PIXELS * 1.001, "{width}x{height} at {scale} fits the budget");
+        }
+        assert_eq!(scale(0.0, 100.0), None);
+        assert_eq!(scale(f32::NAN, 100.0), None);
+        assert_eq!(scale(100.0, f32::INFINITY), None);
+    }
+
+    /// The whole path: a one-page PDF at the largest size the format allows renders, bounded,
+    /// instead of allocating gigabytes.
+    #[test]
+    fn a_page_at_the_pdf_size_limit_renders_bounded() {
+        let workspace = temporary_workspace().expect("temporary workspace");
+        fs::create_dir_all(&workspace).expect("create temporary workspace");
+        let pdf_path = workspace.join("huge.pdf");
+        fs::write(&pdf_path, pdf_with_mediabox(14400, 14400)).expect("write sample PDF");
+        let pages = render_pdf(&pdf_path, &workspace).expect("render huge page");
+        assert_eq!(pages.len(), 1);
+        use image::GenericImageView as _;
+        let image = image::open(&pages[0]).expect("a PNG");
+        assert!(image.width() <= 4001 && image.height() <= 4001, "bounded: {}x{}", image.width(), image.height());
+        fs::remove_dir_all(workspace).expect("remove temporary workspace");
+    }
+
+    #[test]
+    fn the_converted_pdf_keeps_dots_in_the_file_name() {
+        let workspace = Path::new("workspace");
+        assert_eq!(super::converted_pdf_path(workspace, Path::new("Budget 2.0.xlsx")), workspace.join("Budget 2.0.pdf"));
+        assert_eq!(super::converted_pdf_path(workspace, Path::new("Q1.2027 plan.docx")), workspace.join("Q1.2027 plan.pdf"));
+        assert_eq!(super::converted_pdf_path(workspace, Path::new("brief.docx")), workspace.join("brief.pdf"));
+    }
+
+    /// A converter that writes far more than a pipe holds to stderr still finishes, and the
+    /// first part of what it said is kept.
+    #[cfg(unix)]
+    #[test]
+    fn a_chatty_converter_is_drained_and_finishes() {
+        let child = std::process::Command::new("sh")
+            .args(["-c", "head -c 262144 /dev/zero >&2"])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("spawn sh");
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let output = super::wait_draining(child, &cancel, deadline).expect("the child finishes");
+        assert!(output.status.success());
+        assert_eq!(output.stderr.len(), 4096, "the first 4 KiB are kept");
+    }
+
+    /// A one-page PDF of the given size in points, filled red.
+    fn pdf_with_mediabox(width: u32, height: u32) -> Vec<u8> {
+        let content = format!("1 0 0 rg 0 0 {width} {height} re f");
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_owned(),
+            format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents 4 0 R >>"),
+            format!("<< /Length {} >>\nstream\n{}\nendstream", content.len(), content),
+        ];
+        let mut pdf = b"%PDF-1.4\n".to_vec();
+        let mut offsets = vec![0usize];
+        for (index, object) in objects.iter().enumerate() {
+            offsets.push(pdf.len());
+            write!(pdf, "{} 0 obj\n{}\nendobj\n", index + 1, object).expect("write PDF object");
+        }
+        let xref_offset = pdf.len();
+        write!(pdf, "xref\n0 {}\n0000000000 65535 f \n", offsets.len()).expect("write PDF xref");
+        for offset in offsets.iter().skip(1) {
+            writeln!(pdf, "{offset:010} 00000 n ").expect("write PDF xref entry");
+        }
+        write!(pdf, "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n", offsets.len()).expect("write PDF trailer");
+        pdf
     }
 
     #[test]
