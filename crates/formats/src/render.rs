@@ -432,7 +432,21 @@ pub fn escape_alt(alt: &str) -> String {
     let mut out = String::with_capacity(alt.len());
     let mut chars = alt.chars().peekable();
     while let Some(c) = chars.next() {
-        if matches!(c, '[' | ']') || (c == '\\' && matches!(chars.peek(), None | Some('[' | ']' | '\\'))) {
+        if c == '\\' {
+            let mut count = 1;
+            while chars.peek() == Some(&'\\') {
+                chars.next();
+                count += 1;
+            }
+            // Runs before ordinary text never needed quoting, including old UNC labels.
+            // Only a run before a bracket or the closing label delimiter has to be doubled.
+            if matches!(chars.peek(), None | Some('[' | ']')) {
+                count *= 2;
+            }
+            out.extend(std::iter::repeat_n('\\', count));
+            continue;
+        }
+        if matches!(c, '[' | ']') {
             out.push('\\');
         }
         out.push(c);
