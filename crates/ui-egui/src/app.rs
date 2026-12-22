@@ -26318,7 +26318,17 @@ mod band_title_tests {
     fn node(kind: NodeKind, path: &str, title: &str, children: Vec<Node>) -> Node {
         Node {
             path: PathBuf::from(path),
-            info: NodeInfo { kind, title: title.into(), color: None, format: None, id: title.into(), order: 0, read_only: false, protected: None },
+            info: NodeInfo {
+                kind,
+                title: title.into(),
+                color: None,
+                format: None,
+                id: title.into(),
+                order: 0,
+                read_only: false,
+                updated: None,
+                protected: None,
+            },
             children,
         }
     }
