@@ -175,4 +175,17 @@ done
 files=$(git ls-files | grep -E '^(apps|crates|tools|mobile-ui|xtask|android|docs/demo/scripts)(/[^/]+)?/tests/[^/]+\.rs$' | sed 's|.*/||; s|\.rs$||' | sort -u)
 listed=$({ echo "$ui_suite"; sed -n 's/^--test=//p' <<< "$known"; } | sort -u)
 [[ "$files" == "$listed" ]] || fail "Integration tests differ: $(diff <(echo "$files") <(echo "$listed") || true)"
+
+# The two coverage tools write the last digit of a percentage differently (seen on Windows in the
+# first run of the parts). Only a different count is a different report.
+report() { # covered lines of the total, covered lines of one file, percentage of the total
+  echo "{\"data\":[{\"totals\":{\"lines\":{\"count\":28370,\"covered\":$1,\"percent\":$3}},"
+  echo "\"files\":[{\"filename\":\"a.rs\",\"summary\":{\"lines\":{\"count\":9,\"covered\":$2,\"percent\":1}}}]}]}"
+}
+same() {
+  bash .github/scripts/coverage-parts.sh same <(report 10118 5 35.66443426154389) <(report "$@")
+}
+same 10118 5 35.664434261543889 || fail "Equal coverage reports count as different"
+if same 10117 5 35.66443426154389; then fail "Another total in a coverage report counts as equal"; fi
+if same 10118 4 35.66443426154389; then fail "Another file in a coverage report counts as equal"; fi
 echo 'CI test parts run every test of the workspace once.'

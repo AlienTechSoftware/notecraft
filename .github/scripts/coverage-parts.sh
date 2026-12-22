@@ -4,6 +4,7 @@
 #   pack            on the runner that ran a part: leave its data in target/coverage-part
 #   merge PLATFORM  on Linux: join the parts under coverage-parts/ into
 #                   coverage/PLATFORM/coverage-summary.json
+#   same A B        succeed if two reports have the same counts (for test-ci-parts.sh)
 #
 # A report needs the counters and the coverage maps inside the test programs. The programs take
 # gigabytes. `llvm-cov convert-for-testing` keeps only the sections llvm-cov reads, from Linux,
@@ -31,6 +32,15 @@ summary() {
   "$llvm/llvm-cov" export -summary-only -instr-profile="$profile" -ignore-filename-regex="$ignored" "${maps[@]}"
 }
 
+# True if two reports count the same in every total and every file. The percentages follow from the
+# counts and are left out: cargo-llvm-cov and llvm-cov write the last digit differently, and jq
+# compares numbers as they are written.
+same_report() {
+  jq -en --slurpfile a "$1" --slurpfile b "$2" '
+    [$a, $b | .[0].data[0] | {totals, files: (.files | sort_by(.filename))} | del(.. | .percent?)]
+    | .[0].totals != null and .[0] == .[1]' > /dev/null
+}
+
 pack() {
   local out=target/coverage-part native=target/coverage-native.json small=target/coverage-small.json program count=0
   rm -rf "$out"
@@ -46,8 +56,7 @@ pack() {
   cargo llvm-cov report --ignore-filename-regex '(^|[/\\])xtask[/\\]' --json --summary-only --output-path "$native"
   cp target/llvm-cov-target/*.profdata "$out/part.profdata"
   summary "$out/part.profdata" "$out"/maps/*.covmapping > "$small"
-  if ! jq -en --slurpfile a "$native" --slurpfile b "$small" \
-    '[$a, $b | .[0].data[0] | {totals, files: (.files | sort_by(.filename))}] | .[0] == .[1]' > /dev/null; then
+  if ! same_report "$native" "$small"; then
     echo "::error title=Coverage data differs::The packed coverage maps do not give the report of the test programs."
     jq -c '.data[0].totals.lines' "$native" "$small"
     return 1
@@ -75,8 +84,9 @@ merge() {
 case "${1:-}" in
   pack) pack ;;
   merge) merge "$2" ;;
+  same) same_report "$2" "$3" ;;
   *)
-    echo "usage: bash .github/scripts/coverage-parts.sh pack | merge PLATFORM" >&2
+    echo "usage: bash .github/scripts/coverage-parts.sh pack | merge PLATFORM | same A B" >&2
     exit 2
     ;;
 esac
