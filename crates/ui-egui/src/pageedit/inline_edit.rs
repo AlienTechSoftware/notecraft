@@ -875,8 +875,7 @@ mod tests {
         let mut edit = InlineEdit::from_spans(&spans);
         let len = edit.text.chars().count();
         edit.format("", (0, len), InlineFormat::Size(22));
-        let maths: Vec<(&str, Option<u8>)> =
-            edit.spans.iter().filter(|s| s.math).map(|s| (s.text.as_str(), s.font_size)).collect();
+        let maths: Vec<(&str, Option<u8>)> = edit.spans.iter().filter(|s| s.math).map(|s| (s.text.as_str(), s.font_size)).collect();
         assert_eq!(maths, [("\\alpha", Some(22)), ("x", Some(22))]);
     }
 }
