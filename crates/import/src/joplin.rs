@@ -3,6 +3,12 @@
 //! A `.jex` file is an uncompressed POSIX tar archive containing `<id>.md` item files
 //! (notes, notebooks/folders, resources, tags) and `resources/<id>[.ext]` binary blobs.
 //! The source archive is only ever read.
+//!
+//! A notebook that fails to write is recorded in the report's skipped list and the import
+//! continues with the next notebook, so one bad notebook never drops the whole run's report.
+//! Folders that no root can reach (a parent cycle, for example) are imported as top-level
+//! notebooks rather than dropped, and folder nesting past `MAX_FOLDER_DEPTH` is reported
+//! as skipped instead of recursing without bound.
 
 use crate::{Existing, Skipped, child_by_title, clean_title, reads_right_to_left};
 use notecraft_formats::markdown::{self, Block, Span};
@@ -20,6 +26,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
+
+/// How deep folder nesting may go inside a notebook. Deeper folders are reported as
+/// skipped. This also bounds every walk over the planned tree, which recurses per level.
+const MAX_FOLDER_DEPTH: usize = 64;
 
 #[derive(Clone, Debug)]
 pub struct JoplinOptions {
@@ -144,12 +154,20 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
     let settings = Settings::default_location();
     let mut report = JoplinReport { dry_run: options.dry_run, ..JoplinReport::default() };
 
-    let plan = build_plan(&options.source, options, &index);
+    let mut plan = build_plan(&options.source, options, &index);
     progress(&JoplinEvent::Found { notebooks: plan.notebooks.len(), notes: plan.total_notes, resources: index.resource_locs.len() });
 
     if plan.total_notes == 0 {
-        return Err(format!("no matching notes were found in {}", options.source.display()));
+        if plan.skipped.is_empty() {
+            return Err(format!("no matching notes were found in {}", options.source.display()));
+        }
+        return Err(format!(
+            "no matching notes were found in {}; {} folders were nested too deeply to import",
+            options.source.display(),
+            plan.skipped.len()
+        ));
     }
+    report.skipped.append(&mut plan.skipped);
 
     let mut archive_file = if options.dry_run {
         None
@@ -174,7 +192,9 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
             break;
         }
         let existing_path = pre_existing.get(&nb.title.to_lowercase()).map(PathBuf::as_path);
-        import_notebook(
+        // One notebook failing must not stop the archive or drop the report of the
+        // notebooks that already imported: record it as skipped and carry on.
+        if let Err(err) = import_notebook(
             options,
             &settings,
             nb,
@@ -185,7 +205,9 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
             plan.total_notes,
             &mut report,
             progress,
-        )?;
+        ) {
+            report.skipped.push(Skipped { label: nb.title.clone(), reason: format!("could not be imported: {err}"), file: None });
+        }
     }
 
     report.elapsed = started.elapsed();
@@ -321,6 +343,8 @@ enum PlannedNode {
 struct Plan {
     notebooks: Vec<PlannedNotebook>,
     total_notes: usize,
+    /// Folders left out while planning, for example ones nested too deeply.
+    skipped: Vec<Skipped>,
 }
 
 fn matches_only(only: &[String], text: &str) -> bool {
@@ -356,12 +380,18 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
     }
 
     let mut notebooks: Vec<PlannedNotebook> = Vec::new();
-    let top_folders = children_by_parent.get("").cloned().unwrap_or_default();
+    let mut skipped: Vec<Skipped> = Vec::new();
+    // Folders no root can reach, such as a parent cycle, would otherwise be dropped
+    // with their notes and no word in the report. Treat them as top-level folders.
+    let mut top_folders = children_by_parent.get("").cloned().unwrap_or_default();
+    top_folders.extend(unreached_roots(data, &children_by_parent));
 
     if let Some(nb_title) = &options.notebook {
         let mut nodes = Vec::new();
         for fid in &top_folders {
-            if let Some(node) = build_folder_node(fid, data, &children_by_parent, &notes_by_folder, &options.only, nb_title) {
+            if let Some(node) =
+                build_folder_node(fid, data, &children_by_parent, &notes_by_folder, &options.only, nb_title, 1, &mut Vec::new(), &mut skipped)
+            {
                 nodes.push(node);
             }
         }
@@ -380,7 +410,17 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             let mut nodes = Vec::new();
             if let Some(child_ids) = children_by_parent.get(fid) {
                 for cid in child_ids {
-                    if let Some(node) = build_folder_node(cid, data, &children_by_parent, &notes_by_folder, &options.only, &nb_title) {
+                    if let Some(node) = build_folder_node(
+                        cid,
+                        data,
+                        &children_by_parent,
+                        &notes_by_folder,
+                        &options.only,
+                        &nb_title,
+                        1,
+                        &mut vec![fid.clone()],
+                        &mut skipped,
+                    ) {
                         nodes.push(node);
                     }
                 }
@@ -429,9 +469,61 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
     }
 
     let total_notes = notebooks.iter().map(|nb| count_notes(&nb.nodes)).sum();
-    Plan { notebooks, total_notes }
+    Plan { notebooks, total_notes, skipped }
 }
 
+/// One folder from each part of the folder graph that no root can reach, in title
+/// order, to be imported as a top-level folder. A parent cycle is the usual cause:
+/// every folder in it has a parent, so none of them is keyed as a root.
+fn unreached_roots(data: &ArchiveIndex, children_by_parent: &HashMap<String, Vec<String>>) -> Vec<String> {
+    let mut covered: HashSet<String> = HashSet::new();
+    let mut stack: Vec<String> = children_by_parent.get("").cloned().unwrap_or_default();
+    while let Some(fid) = stack.pop() {
+        if covered.insert(fid.clone())
+            && let Some(children) = children_by_parent.get(&fid)
+        {
+            stack.extend(children.iter().cloned());
+        }
+    }
+    let mut unreached: Vec<&JoplinFolder> = data.folders.values().filter(|f| !covered.contains(&f.id)).collect();
+    unreached.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)));
+    let mut roots = Vec::new();
+    for folder in unreached {
+        if covered.contains(&folder.id) {
+            continue;
+        }
+        roots.push(folder.id.clone());
+        let mut stack = vec![folder.id.clone()];
+        while let Some(fid) = stack.pop() {
+            if covered.insert(fid.clone())
+                && let Some(children) = children_by_parent.get(&fid)
+            {
+                stack.extend(children.iter().cloned());
+            }
+        }
+    }
+    roots
+}
+
+/// How many notes sit in a folder and everything under it. Iterative, and each
+/// folder counts once, so a cycle cannot make it loop.
+fn count_subtree_notes(fid: &str, children_by_parent: &HashMap<String, Vec<String>>, notes_by_folder: &HashMap<String, Vec<JoplinNote>>) -> usize {
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut stack = vec![fid.to_string()];
+    let mut total = 0;
+    while let Some(id) = stack.pop() {
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        total += notes_by_folder.get(&id).map_or(0, Vec::len);
+        if let Some(children) = children_by_parent.get(&id) {
+            stack.extend(children.iter().cloned());
+        }
+    }
+    total
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_folder_node(
     fid: &str,
     data: &ArchiveIndex,
@@ -439,9 +531,21 @@ fn build_folder_node(
     notes_by_folder: &HashMap<String, Vec<JoplinNote>>,
     only: &[String],
     ancestor_match_text: &str,
+    depth: usize,
+    ancestors: &mut Vec<String>,
+    skipped: &mut Vec<Skipped>,
 ) -> Option<PlannedNode> {
     let folder = data.folders.get(fid)?;
     let title = clean_title(&folder.title, "Section");
+    if depth > MAX_FOLDER_DEPTH {
+        let left_out = count_subtree_notes(fid, children_by_parent, notes_by_folder);
+        let reason =
+            if left_out == 1 { "nested too deeply, 1 note left out".to_string() } else { format!("nested too deeply, {left_out} notes left out") };
+        if left_out > 0 {
+            skipped.push(Skipped { label: title, reason, file: None });
+        }
+        return None;
+    }
     let combined = format!("{ancestor_match_text} {title}");
     let direct: Vec<JoplinNote> = notes_by_folder
         .get(fid)
@@ -460,11 +564,19 @@ fn build_folder_node(
     }
 
     let mut children = Vec::new();
+    ancestors.push(fid.to_string());
     for cid in child_ids {
-        if let Some(child) = build_folder_node(cid, data, children_by_parent, notes_by_folder, only, &combined) {
+        // A folder that is its own ancestor is a parent cycle. Its notes are
+        // already planned at the level where the cycle was entered, so cut the
+        // edge here instead of recursing round it for ever.
+        if ancestors.iter().any(|a| a == cid) {
+            continue;
+        }
+        if let Some(child) = build_folder_node(cid, data, children_by_parent, notes_by_folder, only, &combined, depth + 1, ancestors, skipped) {
             children.push(child);
         }
     }
+    ancestors.pop();
     if !direct.is_empty() {
         children.push(PlannedNode::Section { title: "Notes".to_string(), notes: direct });
     }

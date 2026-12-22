@@ -340,3 +340,114 @@ fn cancelled_replace_preserves_original_notebook() {
     assert!(after_content.contains("SENTINEL_ORIGINAL_CONTENT"), "{after_content}");
     assert_eq!(child_dirs(&dest).len(), 1);
 }
+
+fn hex_id(n: u32) -> String {
+    format!("{n:032x}")
+}
+
+#[cfg(unix)]
+#[test]
+fn one_notebook_failing_does_not_stop_the_archive_or_drop_the_report() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let tmp = TempDir::new("joplin_one_bad_notebook");
+    let jex = tmp.path().join("two.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let (alpha, beta) = (hex_id(1), hex_id(2));
+    append_tar_bytes(&mut builder, &format!("{alpha}.md"), joplin_folder(&alpha, "Alpha", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{beta}.md"), joplin_folder(&beta, "Beta", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(3)), joplin_note(&hex_id(3), "First", "hello", &alpha, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(4)), joplin_note(&hex_id(4), "Second", "world", &beta, 0, 0).as_bytes());
+    builder.finish().expect("finish jex");
+
+    // Notebooks import in title order, so Alpha is written first. Making the
+    // destination read-only as its first note is written leaves Beta nowhere
+    // to be created, the way a full or read-only disk would. This assumes the
+    // test process is not running as root, which ignores the permission.
+    let dest_in_cb = dest.clone();
+    let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |ev| {
+        if matches!(ev, notecraft_import::joplin::JoplinEvent::Note { .. }) {
+            let _ = fs::set_permissions(&dest_in_cb, fs::Permissions::from_mode(0o555));
+        }
+    })
+    .expect("the import returns its report instead of an error");
+    fs::set_permissions(&dest, fs::Permissions::from_mode(0o755)).expect("restore dest permissions");
+
+    assert_eq!(report.notebooks_made, 1);
+    assert_eq!(report.pages, 1);
+    assert_eq!(report.skipped.len(), 1, "{:?}", report.skipped);
+    assert_eq!(report.skipped[0].label, "Beta");
+    assert!(report.skipped[0].reason.contains("could not be imported"), "{}", report.skipped[0].reason);
+    assert!(find_child(&dest, "Alpha", NodeKind::Notebook).is_some());
+    assert!(find_child(&dest, "Beta", NodeKind::Notebook).is_none());
+}
+
+#[test]
+fn folders_in_a_parent_cycle_are_imported_not_dropped() {
+    let tmp = TempDir::new("joplin_parent_cycle");
+    let jex = tmp.path().join("cycle.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let (root, a, b) = (hex_id(1), hex_id(2), hex_id(3));
+    append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Root", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{a}.md"), joplin_folder(&a, "Alpha", &b).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{b}.md"), joplin_folder(&b, "Beta", &a).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(4)), joplin_note(&hex_id(4), "RootNote", "one", &root, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(5)), joplin_note(&hex_id(5), "NoteA", "two", &a, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(6)), joplin_note(&hex_id(6), "NoteB", "three", &b, 0, 0).as_bytes());
+    builder.finish().expect("finish jex");
+
+    let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("import cycle");
+    assert_eq!(report.pages, 3);
+    assert_eq!(report.notebooks_made, 2);
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+
+    // The cycle is entered at Alpha, the first of the two by title, and Beta
+    // hangs under it. The edge back from Beta to Alpha is cut, so each note
+    // appears exactly once.
+    let alpha = find_child(&dest, "Alpha", NodeKind::Notebook).expect("Alpha notebook");
+    let alpha_notes = find_child(&alpha, "Notes", NodeKind::Section).expect("Alpha notes section");
+    assert!(find_child(&alpha_notes, "NoteA", NodeKind::Page).is_some());
+    let beta = find_child(&alpha, "Beta", NodeKind::SectionGroup).expect("Beta group");
+    let beta_notes = find_child(&beta, "Notes", NodeKind::Section).expect("Beta notes section");
+    assert!(find_child(&beta_notes, "NoteB", NodeKind::Page).is_some());
+}
+
+#[test]
+fn folder_nesting_past_the_cap_is_reported_as_skipped() {
+    let tmp = TempDir::new("joplin_deep_folders");
+    let jex = tmp.path().join("deep.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    // Eighty folders in a single chain, one note in each. The notebook folder
+    // and the 64 levels under it import; the 15 folders below that are
+    // reported as skipped instead of recursing without bound.
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    for i in 0..80u32 {
+        let parent = if i == 0 { String::new() } else { hex_id(i) };
+        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(i + 1)), joplin_folder(&hex_id(i + 1), "F", &parent).as_bytes());
+        append_tar_bytes(
+            &mut builder,
+            &format!("{}.md", hex_id(1000 + i)),
+            joplin_note(&hex_id(1000 + i), "N", "deep", &hex_id(i + 1), 0, 0).as_bytes(),
+        );
+    }
+    builder.finish().expect("finish jex");
+
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.dry_run = true;
+    let report = import_jex(&opts, &mut |_| {}).expect("dry run deep chain");
+    assert_eq!(report.notebooks_made, 1);
+    assert_eq!(report.pages, 65);
+    assert_eq!(report.skipped.len(), 1, "{:?}", report.skipped);
+    assert!(report.skipped[0].reason.contains("nested too deeply, 15 notes left out"), "{}", report.skipped[0].reason);
+}
