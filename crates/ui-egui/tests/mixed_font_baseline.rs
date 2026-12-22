@@ -53,7 +53,8 @@ fn one(galley: &Galley, part: &str) -> f32 {
     ys[0]
 }
 
-/// Every line box fits inside its row: nothing is drawn above the row or below it.
+/// Every glyph's line box (its font's ascent to its descent) fits inside its row. This checks
+/// the metric boxes, not the ink: a glyph that draws past its own font's box is not caught.
 fn boxes_fit(galley: &Galley) {
     for row in &galley.rows {
         let height = row.row.size.y;
@@ -174,4 +175,59 @@ fn scripts_keep_their_place_next_to_another_font() {
     assert!(one(&galley, "2") > base, "the subscript still drops below the baseline");
     assert!(one(&galley, "3") < base, "the superscript still rises above it");
     boxes_fit(&galley);
+}
+
+/// A row of English at `latin` points, a Bengali word at `bengali` points and, first, a small
+/// centre-aligned letter, laid out as one unwrapped row.
+fn mixed_row(h: &Harness<'static>, latin: f32, bengali: f32) -> std::sync::Arc<Galley> {
+    let mut job = egui::text::LayoutJob::default();
+    let format = |size: f32, family: egui::FontFamily, valign: egui::Align| egui::TextFormat {
+        font_id: egui::FontId::new(size, family),
+        valign,
+        ..Default::default()
+    };
+    job.append("c", 0.0, format(10.0, egui::FontFamily::Proportional, egui::Align::Center));
+    job.append("Hello ", 0.0, format(latin, egui::FontFamily::Proportional, egui::Align::BOTTOM));
+    job.append(WORDS, 0.0, format(bengali, fonts::named_family(BENGALI), egui::Align::BOTTOM));
+    h.ctx.fonts_mut(|f| f.layout_job(job))
+}
+
+/// The tallest line box in the first row: the height the row had before #1092.
+fn tallest_box(galley: &Galley) -> f32 {
+    galley.rows[0].row.glyphs.iter().map(|g| g.line_height).fold(0.0, f32::max).round()
+}
+
+#[test]
+fn a_row_made_taller_by_the_shared_baseline_reports_that_height() {
+    // When the other font stands lower or higher than the reference font's box reaches, the
+    // row grows. The size egui is asked for before it lays a widget out must grow with it, or
+    // the bottom of the row would be cut off.
+    let h = harness();
+    let mut grew = 0;
+    for (latin, bengali) in [(20.0, 20.0), (30.0, 20.0), (40.0, 20.0), (20.0, 30.0), (20.0, 14.0), (14.0, 20.0)] {
+        let galley = mixed_row(&h, latin, bengali);
+        assert_eq!(galley.rows.len(), 1);
+        assert_eq!(galley.intrinsic_size().y, galley.size().y, "{latin}/{bengali}: the reported height is the drawn height");
+        if galley.size().y > tallest_box(&galley) {
+            grew += 1;
+        }
+        boxes_fit(&galley);
+    }
+    assert!(grew > 0, "at least one of the rows is made taller, or the test proves nothing");
+}
+
+#[test]
+fn a_centre_aligned_section_keeps_its_place_when_the_row_grows() {
+    // A centre-aligned section is not part of the shared baseline: it is centred in the height
+    // the row had without it, as before #1092, even when the shared baseline adds height.
+    let h = harness();
+    let galley = mixed_row(&h, 30.0, 20.0);
+    let height = tallest_box(&galley);
+    assert!(galley.size().y > height, "this row is made taller: {} > {height}", galley.size().y);
+    let c = galley.rows[0].row.glyphs[0];
+    assert_eq!(c.chr, 'c');
+    let expected =
+        (c.font_face_ascent + 0.5 * (height - c.line_height) + 0.5 * (c.line_height - c.font_height) + 0.5 * (c.font_height - c.font_face_height))
+            .round();
+    assert_eq!(c.pos.y, expected, "centred in the row's height before the shared baseline");
 }

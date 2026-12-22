@@ -677,6 +677,11 @@ fn calculate_intrinsic_size(
         if idx == 0 {
             height = f32::max(height, job.first_row_min_height);
         }
+        // NoteCraft (#1092): an unwrapped paragraph is laid out as one row, which a shared
+        // baseline can make taller than its tallest line box (see `galley_from_rows`).
+        if let Some(shared) = SharedBaseline::of(job, &paragraph.glyphs) {
+            height = height.at_least(shared.height);
+        }
         intrinsic_size.y += point_scale.round_to_pixel(height);
     }
     intrinsic_size
@@ -1438,7 +1443,10 @@ fn galley_from_rows(
         for glyph in &row.glyphs {
             max_row_height = max_row_height.at_least(glyph.line_height);
         }
-        // NoteCraft (#1092): a row that mixes font families shares one baseline.
+        // NoteCraft (#1092): a row that mixes font families shares one baseline. Sections
+        // outside that group are aligned within the height the row had without it, so a centre
+        // aligned section stays where it was when the group makes the row taller.
+        let align_height = point_scale.round_to_pixel(max_row_height);
         let shared = SharedBaseline::of(&job, &row.glyphs);
         if let Some(shared) = &shared {
             max_row_height = max_row_height.at_least(shared.height);
@@ -1454,7 +1462,9 @@ fn galley_from_rows(
                 .and_then(|shared| Some((shared.height, shared.baseline(index)?)))
             {
                 // The whole group sits at the bottom of the row, as one bottom-aligned
-                // section would, and every glyph in it stands on the group's baseline.
+                // section would, and every glyph in it stands on the group's baseline. A glyph
+                // drawn from a fallback face of its family keeps upstream's centring of that
+                // face within the family's line box, as it does in a row of one family.
                 glyph.pos.y = (max_row_height - height)
                     + baseline
                     + (glyph.font_face_ascent - glyph.font_ascent)
@@ -1467,7 +1477,7 @@ fn galley_from_rows(
 
                 // Apply valign to the difference in height of the entire row,
                 // and the line height of this glyph (which is the font height, unless explicitly set):
-                + format.valign.to_factor() * (max_row_height - glyph.line_height)
+                + format.valign.to_factor() * (align_height - glyph.line_height)
 
                 // If the line height was set explicitly (e.g. taller than the font),
                 // we always center the text within that line height, like CSS does.
