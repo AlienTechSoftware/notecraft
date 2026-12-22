@@ -14,7 +14,7 @@ kódnézet ezt a mappát mutatja meg, fájlról fájlra. Próbáld ki most: nyom
 
 ## Mit fogsz látni
 
-Bal oldalon **Az oldal fájljai**: először az oldal saját fájlja, az `index.md`, utána minden más,
+Bal oldalon **Az oldal fájljai**: először az oldal saját fájlja, az `index.md` vagy az `index.html`, utána minden más,
 ami a mappában van. Az a fájl, amelyet semmi sem használ az oldalon, *az oldal nem használja*
 jelölést kap. Jobb oldalon a kiválasztott fájl látható. Ez az az oldal, amelyet olvasol, így a
 megjelenítő a saját szövegét mutatja.

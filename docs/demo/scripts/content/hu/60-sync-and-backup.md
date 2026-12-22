@@ -11,15 +11,10 @@ kell értenie a NoteCrafthoz. Fájlokat másolnak.
 
 ## Miért működik
 
-- **Oldalanként egy fájl.** Egy oldal szerkesztése egyetlen kis fájlt ír újra, így két gép
-  ritkán nyúl ugyanazokhoz a bájtokhoz.
-- **Atomi írás.** Az oldal egy ideiglenes fájlba íródik, majd a régi helyére nevezik át, így a
-  szinkronizáló kliens soha nem lát félig megírt oldalt.
-- **Rövid, biztonságos nevek.** A mappanevek legfeljebb 64, az elérési utak legfeljebb 255
-  karakteresek, és soha nem íródik ki semmi, amit a Windows elutasít.
-- **Az ütközési másolatok nem maradnak észrevétlenek.** Ha egy szinkronizáló eszköz ütközési
-  másolatot hagy egy oldal mellett, az ellenőrző jelzi: **Fájl**, majd **Ellenőrzés**, vagy
-  `notecraft-cli check` egy terminálból.
+- **Oldalanként egy fájl.** Egy oldal szerkesztése egyetlen kis fájlt ír újra, így két gép ritkán nyúl ugyanazokhoz a bájtokhoz.
+- **Atomi írás.** Az oldal egy ideiglenes fájlba íródik, majd a régi helyére nevezik át, így a szinkronizáló kliens soha nem lát félig megírt oldalt.
+- **Rövid, biztonságos nevek.** A mappanevek legfeljebb 64, az elérési utak legfeljebb 255 karakteresek, és soha nem íródik ki semmi, amit a Windows elutasít.
+- **Az ütközési másolatok nem maradnak észrevétlenek.** Ha egy szinkronizáló eszköz ütközési másolatot hagy egy oldal mellett, az ellenőrző jelzi: **Fájl**, majd **Ellenőrzés**, vagy `notecraft-cli check` egy terminálból.
 
 ## Biztonsági mentés
 

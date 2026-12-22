@@ -7,7 +7,7 @@ updated: 2026-10-18T00:00:00Z
 tags: []
 ---
 
-Ez az oldal egy **HTML**-fájl. A szakasz többi oldala **Markdown**-fájl. Mindkettőt ugyanúgy szerkesztheted, és az oldalon nem lehet megkülönböztetni őket; a formátum a jobb felső sarokban látható, amellett, hogy az oldal mentve van-e.
+Egy NoteCraft-oldal **HTML**- vagy **Markdown**-fájl lehet. Ennek a jegyzetfüzetnek minden oldala ugyanazt a formátumot használja. A két formátumot ugyanúgy szerkesztheted, és az oldalon nem lehet megkülönböztetni őket; a formátum a jobb felső sarokban látható, amellett, hogy az oldal mentve van-e.
 
 | Formátum | Fájl | Mire jó |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ A beállítás csak az új oldalakat változtatja meg. A meglévő oldalaid megt
 
 ## Nézd meg az oldal forrását
 
-Kattints az oldal melletti `< >` gombra. A fájl feje `<meta name="notecraft:...">` címkékként tartalmazza az oldal azonosítóját és dátumait; egy Markdown-oldal ugyanezt az elején lévő fejlécben tárolja. A NoteCraft csak azt szerkeszti, ami a `<body>` elemen belül van.
+Kattints az oldal melletti `< >` gombra. Egy HTML-oldal feje `<meta name="notecraft:...">` címkékként tartalmazza az oldal azonosítóját és dátumait; egy Markdown-oldal ugyanezt az elején lévő fejlécben tárolja. Az oldalon a szerkesztő csak a törzset módosítja, HTML-ben azt, ami a `<body>` elemen belül van. A kódnézetben viszont a teljes fájlt szerkesztheted, a fejet is.
 
 Következő: [Szinkronizálás és biztonsági mentés](../sync-and-backup/).
 

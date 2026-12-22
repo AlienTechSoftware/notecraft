@@ -19,11 +19,8 @@ megnyitni egy böngészőből.
 
 ## Hogyan tervezzük a regisztrációt
 
-- **Windows-telepítő:** regisztrálja a NoteCraftot a telepítéskor, és eltávolítja ezt a
-  regisztrációt a NoteCraft eltávolításakor.
-- **Hordozható Windows ZIP:** külön **NoteCraft-hivatkozások regisztrálása** művelet, amelyet
-  csak akkor futtatsz, ha úgy döntesz, és egy lehetőség a visszavonására. A ZIP kicsomagolása
-  önmagában nem regisztrálja a hivatkozást.
+- **Windows-telepítő:** regisztrálja a NoteCraftot a telepítéskor, és eltávolítja ezt a regisztrációt a NoteCraft eltávolításakor.
+- **Hordozható Windows ZIP:** külön **NoteCraft-hivatkozások regisztrálása** művelet, amelyet csak akkor futtatsz, ha úgy döntesz, és egy lehetőség a visszavonására. A ZIP kicsomagolása önmagában nem regisztrálja a hivatkozást.
 - **macOS:** a hivatkozástípus megadása a NoteCraft alkalmazáscsomagjában.
 - **Linux:** asztali alkalmazás-társítás telepítése a hivatkozástípushoz.
 

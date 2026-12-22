@@ -10,6 +10,6 @@ A jobbról balra írt szöveg a begépelés sorrendjében marad meg. Itt egy ara
 
 ![Fénykép egy nyomtatott arab éttermi blokkról, alatta kék tintával kézzel írt végösszeg](assets/ocr-receipt-ar-photo.jpg)
 
-A nyomtatott arab sorok kereséssel megtalálhatók. A kézzel írt megjegyzést még nem olvassa ki.
+Az MVP felismerője csak a latin betűs nyomtatott szöveget olvassa, így az arab szavak még nem találhatók meg kereséssel. A kézzel írt megjegyzést sem olvassa ki még.
 
 *Ezt az oldalt egy MI-modell fordította. A javításokat szívesen fogadjuk.*
