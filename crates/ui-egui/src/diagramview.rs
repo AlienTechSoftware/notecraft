@@ -344,7 +344,7 @@ mod tests {
                     Shown::Failed(why) => panic!("diagram {i} failed: {why}"),
                 }
             }
-            let _ = ctx.end_pass();
+            ctx.end_pass().textures_delta.clear();
             if all_drawn {
                 break;
             }
