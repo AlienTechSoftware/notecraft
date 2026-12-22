@@ -396,7 +396,17 @@ fn remove_empty_created(created: &[(PathBuf, bool)]) {
 fn holds_section(dir: &Path, depth: usize) -> bool {
     // Past the depth the importer itself makes, keep the folder rather than guess: a
     // linked folder placed there during the run must not be followed for ever.
-    depth > 32 || child_dirs(dir).iter().any(|child| read_node(child).is_some_and(|n| n.kind == NodeKind::Section) || holds_section(child, depth + 1))
+    if depth > 32 {
+        return true;
+    }
+    // Read the folder directly rather than through `child_dirs`, which hides a folder named
+    // `assets`: a section titled "Assets" is kept in exactly such a folder, and would be missed.
+    // A folder that cannot be listed is kept too.
+    let Ok(entries) = fs::read_dir(dir) else { return true };
+    entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.is_dir())
+        .any(|child| read_node(&child).is_some_and(|n| n.kind == NodeKind::Section) || holds_section(&child, depth + 1))
 }
 
 struct LoadedToc {
