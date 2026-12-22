@@ -20363,6 +20363,255 @@ fn indent_and_clear_formatting_act_on_a_selection_across_lines() {
     assert!(!body.contains("**") && !body.contains("*two*"), "and every mark on both lines is gone:\n{body}");
 }
 
+/// Issue #1081: Tab in the page's words sent the keyboard to the next control of the window, so
+/// what was typed next was lost. The page keeps it: a list item goes in a level, a plain line
+/// stays as it is and the status line says why, and typing goes on at the caret.
+#[test]
+fn tab_in_the_page_words_keeps_the_caret() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-tab-page-words");
+        let mut h = harness(app, LIGHT);
+        h.run();
+        let (page, body) = if html {
+            (&s.html_page, "<p>plain words</p>\n<ul>\n<li>one item</li>\n<li>two item</li>\n</ul>\n<p>שלום עולם</p>\n")
+        } else {
+            (&s.md_page, "plain words\n\n- one item\n- two item\n\nשלום עולם\n")
+        };
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        // A plain line, a list item, and a line written in by the right-to-left editor.
+        for (block, words) in [(0, "plain words"), (2, "two item"), (3, "שלום עולם")] {
+            ask(&mut h, "ui.caret", json!({"block": block})).expect("caret");
+            settle(&mut h);
+            assert_eq!(caret_now(&mut h), (Some(block), words.to_string()), "html={html}: the caret starts in the line");
+            let had = h.ctx.memory(|m| m.focused());
+            assert!(had.is_some(), "html={html} block {block}: the line has the keyboard");
+            // Typing writes the page again, with or without its last line end: that is not a change here.
+            let start = h.state().body().unwrap_or_default().trim_end().to_string();
+            let mut deeper = String::new();
+            // The harness holds Shift down as the window does: the line reads Shift from there.
+            for modifiers in [egui::Modifiers::NONE, egui::Modifiers::SHIFT] {
+                let case = format!("html={html} block {block} shift={}", modifiers.shift);
+                h.key_press_modifiers(modifiers, egui::Key::Tab);
+                settle(&mut h);
+                assert_eq!(h.ctx.memory(|m| m.focused()), had, "{case}: the line keeps the keyboard");
+                let now = h.state().body().unwrap_or_default().trim_end().to_string();
+                if block != 2 {
+                    assert_eq!(now, start, "{case}: a plain line is not changed");
+                    assert_eq!(look_at(&mut h)["status"]["text"], "Only a list item can be indented", "{case}");
+                } else if modifiers.shift {
+                    assert_eq!(now, start, "{case}: Shift+Tab takes the level off again");
+                } else {
+                    assert_ne!(now, start, "{case}: Tab puts the item in a level");
+                    // The whole page, written out: only "two item" went in, by one level, under "one item".
+                    let want = if html {
+                        "<p>plain words</p>\n<ul>\n<li>one item\n<ul>\n<li>two item</li>\n</ul>\n</li>\n</ul>\n<p>שלום עולם</p>"
+                    } else {
+                        "plain words\n\n- one item\n  - two item\n\nשלום עולם"
+                    };
+                    let flat = |page: &str| page.split_whitespace().collect::<String>();
+                    if html {
+                        assert_eq!(flat(&now), flat(want), "{case}: one level, and only this item");
+                    } else {
+                        assert_eq!(now, want, "{case}: one level, and only this item");
+                    }
+                    deeper = now;
+                }
+                ask(&mut h, "ui.text", json!({"text": "7"})).expect("type");
+                settle(&mut h);
+                assert!(caret_now(&mut h).1.contains('7'), "{case}: typing goes on in the line");
+                ask(&mut h, "ui.key", json!({"key": "Backspace"})).expect("take it back");
+                settle(&mut h);
+            }
+            assert_eq!(block == 2, !deeper.is_empty(), "html={html} block {block}: only the list item has levels");
+        }
+    }
+}
+
+/// Issue #1081: Enter and then Tab at once, before the new item has been drawn with the keyboard
+/// for a frame, indents the new item, and the words typed next go into it.
+#[test]
+fn tab_right_after_enter_indents_the_new_list_item() {
+    let (_t, app, s) = sample_app("ui-tab-after-enter");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    settle(&mut h);
+    // One event a frame, with no frame between them.
+    h.state_mut().take_events();
+    let press = |key, pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    for event in [press(egui::Key::Enter, true), press(egui::Key::Tab, true), egui::Event::Text("new".into())] {
+        h.input_mut().events.push(event);
+        h.step();
+    }
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("- one item\n  - new"), "the new item is in a level and has the words:\n{body}");
+}
+
+/// Drags from the words "one item" to the end of "two item", so that both lines are picked.
+fn pick_two_items(h: &mut Harness<'_, NoteCraftApp>) {
+    let first = h.query_all_by_value("one item").next().expect("the first item").rect();
+    let second = h.query_all_by_value("two item").next().expect("the second item").rect();
+    ask(h, "ui.press", json!({"x": first.min.x + 2.0, "y": first.center().y})).expect("press");
+    settle(h);
+    ask(h, "ui.move", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("drag");
+    settle(h);
+    ask(h, "ui.release", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("release");
+    settle(h);
+    assert_eq!(look_at(h).pointer("/page/across/to/0"), Some(&json!(1)), "the drag spans both items");
+}
+
+/// Issue #1081: with lines picked, no text box has the keyboard, and Tab went to the window's
+/// first control. It moves the picked list items, as Increase Indent does.
+#[test]
+fn tab_indents_the_list_items_of_a_selection_across_lines() {
+    let (_t, app, s) = sample_app("ui-tab-across");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    for (shift, want) in [(false, "  - one item\n  - two item"), (true, "- one item\n- two item")] {
+        ask(&mut h, "ui.key", json!({"key": "Tab", "shift": shift})).expect("tab");
+        settle(&mut h);
+        let body = h.state().body().unwrap_or_default().to_string();
+        assert!(body.trim_end().ends_with(want) && (shift != body.contains("  - ")), "shift={shift}: both items moved:\n{body}");
+        assert_eq!(h.ctx.memory(|m| m.focused()), None, "shift={shift}: no control took the keyboard");
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "shift={shift}: the lines stay picked");
+    }
+}
+
+/// Issue #1081: Tab moves the picked items only while the page has the keyboard. Under a dialog, or
+/// with a menu or one of the ribbon's lists open, Tab leaves them alone, and the Escape that closes
+/// what is open does not let go of them.
+#[test]
+fn a_dialog_a_menu_or_a_list_keeps_tab_and_escape_from_the_picked_items() {
+    for over in ["customize ribbon", "customize pencil case", "page menu", "box menu", "alignment list", "folded ribbon"] {
+        for key in [egui::Key::Tab, egui::Key::Escape] {
+            let (_t, app, s) = sample_app("ui-tab-across-covered");
+            let mut h = harness(app, LIGHT);
+            h.run();
+            notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+            ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+            settle(&mut h);
+            match over {
+                "customize pencil case" => {
+                    for name in ["Draw", "Pencil Case", "Home"] {
+                        h.get_by_label(name).click();
+                        settle(&mut h);
+                    }
+                }
+                "folded ribbon" => {
+                    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold the ribbon");
+                    settle(&mut h);
+                }
+                _ => {}
+            }
+            pick_two_items(&mut h);
+            let layers = h.ctx.memory(|m| m.areas().visible_layer_ids().len());
+            match over {
+                "customize ribbon" => {
+                    h.state_mut().open_backstage_page("Options");
+                    settle(&mut h);
+                    h.get_by_label("Customize the Ribbon…").click();
+                }
+                "customize pencil case" => {
+                    h.get_by_label("Pencil Case options").click();
+                    h.run_steps(2);
+                    h.get_by_label("Customize Pencil Case...").click();
+                }
+                "page menu" => {
+                    let at = h.query_all_by_value("one item").next().expect("the first item").rect().center();
+                    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "button": "right"})).expect("right click");
+                }
+                "box menu" => {
+                    let v = look_at(&mut h);
+                    let origin = |i: usize| v.pointer(&format!("/page/origin/{i}")).and_then(Value::as_f64).expect("where the page is drawn");
+                    let (x, y) = (origin(0), bar_y(&mut h, origin(1)));
+                    ask(&mut h, "ui.click", json!({"x": x + 160.0, "y": y, "button": "right"})).expect("right click the handle");
+                }
+                "alignment list" => h.get_by_label("Alignment and direction").click(),
+                _ => h.get_by_label("Home").click(),
+            }
+            settle(&mut h);
+            let case = format!("{over}, {key:?}");
+            assert!(h.ctx.memory(|m| m.areas().visible_layer_ids().len()) > layers, "{case}: something is open over the page");
+            assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines are still picked underneath");
+            let before = h.state().body().unwrap_or_default().to_string();
+            h.key_press(key);
+            settle(&mut h);
+            assert_eq!(h.state().body().unwrap_or_default(), before, "{case}: the page is not changed");
+            assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines stay picked");
+        }
+    }
+}
+
+/// Issue #1081: with nothing open over the page, Escape lets go of the picked lines, and Tab goes
+/// between controls again. An Escape pressed in a control is that control's.
+#[test]
+fn escape_lets_go_of_picked_lines_and_frees_tab() {
+    let (_t, app, s) = sample_app("ui-escape-across");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    h.get_by_label("Bold").focus();
+    settle(&mut h);
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(!look_at(&mut h)["page"]["across"].is_null(), "Escape in a control leaves the lines picked");
+
+    let before = h.state().body().unwrap_or_default().to_string();
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(look_at(&mut h)["page"]["across"].is_null(), "Escape with the page lets go of the lines");
+    for _ in 0..2 {
+        h.key_press(egui::Key::Tab);
+        settle(&mut h);
+    }
+    assert_eq!(h.state().body().unwrap_or_default(), before, "Tab no longer moves the items");
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab goes to a control");
+}
+
+/// Issue #1081: Tab still goes from control to control outside the page's words, so the window can
+/// be used from the keyboard: out of the search box, and after Escape has left the words.
+#[test]
+fn tab_still_moves_between_controls_outside_the_page_words() {
+    let (_t, app, s) = sample_app("ui-tab-outside");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F", "ctrl": true})).expect("search");
+    settle(&mut h);
+    let search = h.ctx.memory(|m| m.focused());
+    assert!(search.is_some(), "the search box has the keyboard");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_ne!(h.ctx.memory(|m| m.focused()), search, "Tab leaves the search box");
+
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    let words = h.ctx.memory(|m| m.focused());
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    let now = h.ctx.memory(|m| m.focused());
+    assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
 #[test]
 fn window_capture_actions_are_available_in_view() {

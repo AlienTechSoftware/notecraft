@@ -380,6 +380,7 @@ pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens)
     // An area, not a window: it has no egui title bar, so its own small header is the only header.
     // It is above the page and the ribbon, like the app's other dialogs, and moves when its header
     // is dragged.
+    crate::floating::note_list_open(ctx);
     egui::Area::new(Id::new("colour-picker-window"))
         .order(egui::Order::Foreground)
         .movable(true)

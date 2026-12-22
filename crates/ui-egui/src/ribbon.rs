@@ -2867,6 +2867,7 @@ fn gallery(
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(box_rect.min)
@@ -2969,6 +2970,7 @@ fn equation_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
         // Under the button, but kept inside the window: the button is far to the right.
         const WIDTH: f32 = 330.0;
         let at = egui::pos2(resp.rect.left().min(ui.ctx().content_rect().right() - WIDTH - 6.0).max(4.0), resp.rect.bottom());
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(at)
@@ -3034,6 +3036,7 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
         const COLUMNS: usize = 4;
         let width = CELL * COLUMNS as f32 + 24.0;
         let at = egui::pos2(resp.rect.left().min(ui.ctx().content_rect().right() - width - 6.0).max(4.0), resp.rect.bottom());
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(at)
@@ -3096,6 +3099,7 @@ fn align_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -3181,6 +3185,7 @@ fn run_direction_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -3986,6 +3991,7 @@ fn shading_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         return;
     }
     let mut picked = false;
+    floating::note_list_open(ui.ctx());
     let area = egui::Area::new(open_id.with("area"))
         .order(egui::Order::Foreground)
         .fixed_pos(resp.rect.left_bottom())
@@ -4084,6 +4090,7 @@ fn table_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         cursor = Some((step(r, down), step(c, right)));
     }
     let mut picked = false;
+    floating::note_list_open(ui.ctx());
     let area = egui::Area::new(open_id.with("area"))
         .order(egui::Order::Foreground)
         .fixed_pos(resp.rect.left_bottom())
@@ -4379,6 +4386,7 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -4539,6 +4547,7 @@ fn add_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -4961,6 +4970,7 @@ fn modify_tool(ui: &mut Ui, id: egui::Id, under: Rect, i: usize, nib: Nib, rack_
     let mut done = false;
     let more_colours_id = id.with("more-colours-open");
     let mut more_colours = ui.data(|d| d.get_temp::<bool>(more_colours_id)).unwrap_or(false);
+    floating::note_list_open(ui.ctx());
     let area = egui::Area::new(id.with("area"))
         .order(egui::Order::Foreground)
         .fixed_pos(under.left_bottom())

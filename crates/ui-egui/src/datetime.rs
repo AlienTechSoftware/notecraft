@@ -139,6 +139,7 @@ fn time_list(ui: &mut Ui, value: &mut Time, scroll: bool, changed: &mut bool, op
 
 /// The popup under a button: shown while `open`, and closed by a click away from it.
 fn popup(ui: &mut Ui, id: Id, button: &egui::Response, contents: impl FnOnce(&mut Ui)) -> bool {
+    crate::floating::note_list_open(ui.ctx());
     let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(button.rect.left_bottom()).show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| contents(ui));
     });

@@ -468,6 +468,7 @@ fn language_picker(
     let mut filter = ui.data(|d| d.get_temp::<String>(id.with("filter"))).unwrap_or_default();
     let fresh = ui.data(|d| d.get_temp::<bool>(id.with("fresh"))).unwrap_or(false);
     let plain_text = crate::tl_id!("ui.plain_text");
+    crate::floating::note_list_open(ui.ctx());
     let area = egui::Area::new(id.with("area")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(width);
