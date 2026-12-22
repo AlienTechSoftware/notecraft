@@ -396,8 +396,9 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
         h.event(egui::Event::Text(words.into()));
         while start.elapsed() < Duration::from_secs(120) {
             longest = longest.max(timed(|| frame(h)).0);
-            let took = start.elapsed().as_secs_f64() * 1000.0;
+            // Asked what it lists, the window first waits for a search under way: timed with it.
             let shown = ask(h, "ui.inspect", json!({}))?;
+            let took = start.elapsed().as_secs_f64() * 1000.0;
             if shown["search"]["query"] == words && shown["search"]["hits"].as_array().is_some_and(|hits| !hits.is_empty()) {
                 return Ok((took, longest));
             }
