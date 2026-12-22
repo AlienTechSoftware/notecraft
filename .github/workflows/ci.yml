@@ -230,7 +230,15 @@ jobs:
           bash .github/scripts/ci-test.sh tests
       - name: Generate coverage report
         id: coverage-report
-        env: *instrumented
+        env:
+          CARGO_BUILD_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
+          CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
+          CARGO_LLVM_COV_BUILD_DIR: ${{ github.workspace }}/target/llvm-cov-target
+          # The commit this run is compared with: the pull request or merge
+          # queue base, or the previous main head on a push. The drop warning
+          # reads the baseline from there, so a change cannot silence it by
+          # lowering docs/coverage.json in the same pull request.
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -241,7 +249,14 @@ jobs:
           # Reuse the timing wrapper binary from the build, avoiding a second plain build.
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
-          cargo xtask coverage --report-existing
+          if [ -n "$COVERAGE_BASE" ]; then
+            # The checkout is shallow; fetch just the base commit. A failed
+            # fetch leaves xtask to fall back to the working baseline.
+            git fetch --no-tags --depth=1 origin "$COVERAGE_BASE" || true
+            cargo xtask coverage --report-existing --base "$COVERAGE_BASE"
+          else
+            cargo xtask coverage --report-existing
+          fi
       - name: Upload coverage report
         if: steps.coverage-report.outcome == 'success'
         continue-on-error: true

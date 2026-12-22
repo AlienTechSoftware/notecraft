@@ -123,7 +123,10 @@ only, because code for one platform counts only where it is built. `--update` wr
 current platform and keeps the others. `badges` holds the README figures, with "not measured"
 for a platform that has no baseline yet. CI measures Linux, Windows and macOS.
 
-Baseline drops of more than 0.5 points remain warnings. Each platform job attaches
+Baseline drops of more than 0.5 points remain warnings. CI reads the baseline from the
+base commit of the pull request, merge queue entry or push, not from the change itself,
+so lowering `coverage.json` in a pull request does not silence its own warning; a local
+run compares with the working copy. Each platform job attaches
 its report and shows a coverage table in the run summary. The **Coverage floor** check in
 [`ci.yml`](../.github/workflows/ci.yml) requires valid reports and at least 80% total line
 coverage on each platform for code changes. It stands apart from the existing required
