@@ -134,8 +134,10 @@ via the [coverage backstop](../.github/workflows/coverage-backstop.yml).
 Coverage rebuilds the workspace with instrumentation and runs outside `cargo xtask ci`
 and the pre-push hook.
 
-CI restores the Rust dependency cache for the instrumented build and downloads the platform
-binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
+CI restores the Rust dependency cache for the instrumented build. The cache also keeps the build of
+`vendor/` ([`vendored-build.sh`](../.github/scripts/vendored-build.sh)), so egui and the crates above
+it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. CI downloads the
+platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
 version. On each platform the build/test jobs' one instrumented run of the workspace tests is also
 the coverage run: it includes the UI suite, doc tests and the voice feature. Each job uploads its
 counters and coverage maps, and the Coverage floor job joins them into one report per platform

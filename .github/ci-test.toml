@@ -2,7 +2,8 @@
 [profile.test]
 opt-level = 0
 
-# Cargo treats this vendored crate as an external dependency, but builds it every run.
+# Cargo treats this vendored crate as an external dependency and would optimize it, which takes
+# minutes whenever the cache is new. The tests do not need it fast.
 [profile.test.package.mermaid-rs-renderer]
 opt-level = 0
 

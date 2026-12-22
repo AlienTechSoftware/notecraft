@@ -216,15 +216,18 @@ jobs:
       - name: Restore instrumented Rust build
         id: coverage-cache
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        env:
-          # Match the environment hash of the former standalone coverage job, so its caches serve.
-          CARGO_BUILD_JOBS: "2"
         with:
-          shared-key: coverage-v2-coverage
+          # vendored-build.sh relies on the hash of vendor/ here.
+          shared-key: coverage-v3-${{ hashFiles('vendor/**') }}
           workspaces: . -> target/llvm-cov-target
+          cache-directories: target/vendored-build
           # Compare with true: rust-cache reads an empty value as a yes.
           save-if: ${{ matrix.saves-cache == true && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
           cache-on-failure: true
+      - name: Restore the build of vendored crates
+        env:
+          EXACT_CACHE_HIT: ${{ steps.coverage-cache.outputs.cache-hit }}
+        run: bash .github/scripts/vendored-build.sh restore
       - name: Install pinned coverage tool
         env:
           COV_ARCHIVE: ${{ matrix.host.archive }}
@@ -234,6 +237,7 @@ jobs:
       # CARGO_BUILD_TARGET_DIR rather than CARGO_TARGET_DIR: the timing wrapper keeps its history
       # in target/devx unless CARGO_TARGET_DIR moves it, and the history cache reads it there.
       - name: Build workspace and voice tests with coverage
+        id: build
         env: &instrumented
           CARGO_BUILD_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
           CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
@@ -247,6 +251,16 @@ jobs:
           cargo llvm-cov clean --workspace
           # Plain cargo test keeps stable Rust's doc tests alongside unit and integration tests.
           bash .github/scripts/ci-test.sh build "$PART" "$UI_TENTHS"
+      # When main is about to save a new cache. A saved cache is never replaced, so one without
+      # this build would keep every later run slow. Do it before anything else can fail, and save
+      # no cache at all from a build that failed.
+      - name: Keep the build of vendored crates
+        if: matrix.saves-cache && github.ref == 'refs/heads/main' && steps.coverage-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: bash .github/scripts/vendored-build.sh save
+      - name: Save no cache from a failed build
+        if: failure() && steps.build.outcome == 'failure'
+        run: echo "CACHE_ON_FAILURE=false" >> "$GITHUB_ENV"
       # The tests build with the voice feature, so the default features are checked on their own.
       # Linux uses workspace clippy and Windows checks in the parallel voice job. Reuse the timing
       # wrapper binary from the build, avoiding a second plain build. It finds the repository by
