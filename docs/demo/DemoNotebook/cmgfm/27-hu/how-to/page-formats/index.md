@@ -7,7 +7,7 @@ updated: 2026-10-18T00:00:00Z
 tags: []
 ---
 
-Egy NoteCraft-oldal **HTML**- vagy **Markdown**-fájl lehet. Ennek a jegyzetfüzetnek minden oldala ugyanazt a formátumot használja. A két formátumot ugyanúgy szerkesztheted, és az oldalon nem lehet megkülönböztetni őket; a formátum a jobb felső sarokban látható, amellett, hogy az oldal mentve van-e.
+Egy NoteCraft-oldal **HTML**- vagy **Markdown**-fájl lehet. Ennek a jegyzetfüzetnek minden oldala ugyanazt a formátumot használja. A két formátumot ugyanúgy szerkesztheted, és az oldalon nem lehet megkülönböztetni őket; a formátum az ablak alján lévő állapotsorban látható, amellett, hogy az oldal mentve van-e.
 
 | Formátum | Fájl | Mire jó |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Egy NoteCraft-oldal **HTML**- vagy **Markdown**-fájl lehet. Ennek a jegyzetfüz
 
 1. Az a formátum, amelyet az oldal létrehozásakor választasz.
 2. A legközelebbi formátum, amelyet egy fölötte lévő szakaszon, csoporton vagy jegyzetfüzeten beállítottak.
-3. A globális beállítás, az **Alapértelmezett formátum** mező a felső sávban.
+3. A globális beállítás, az **Alapértelmezett formátum** mező az ablak alján lévő állapotsorban.
 4. A beépített alapértelmezés, a HTML.
 
 A beállítás csak az új oldalakat változtatja meg. A meglévő oldalaid megtartják a formátumukat, amely a fájlnévből látszik, így egy oldal olvasásához soha nincs szükség beállításra.
