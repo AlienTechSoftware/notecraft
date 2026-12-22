@@ -20807,6 +20807,16 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
 fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
     let (_t, mut h, sample, ink_before) = conflicted_second_view("window-keep-copy-refused-body", true, false);
     let page = sample.html_page;
+    // The other view drew too. The copy starts with its drawing, not with the one still open
+    // here, so ink published before the refused body write shows.
+    let mut elsewhere = notecraft_ui_egui::inkpad::Pad::of_page(&page);
+    let mut mark = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
+    mark.dabs.extend([notecraft_ink::Dab::new(10.0, 10.0, 1.0), notecraft_ink::Dab::new(20.0, 20.0, 1.0)]);
+    assert!(elsewhere.drawing.add(mark));
+    elsewhere.dirty = true;
+    elsewhere.save().expect("a drawing from elsewhere");
+    let ink_elsewhere = ink_snapshot(&page);
+    assert_ne!(ink_elsewhere, ink_before, "the drawing on disk differs from the open one");
     // The other view made the source read only after our editor took its snapshot.
     // The sibling inherits the lock: a real store refusal, even when tests run as root.
     notecraft_store::page::set_read_only(&page, true).expect("lock source page");
@@ -20818,8 +20828,8 @@ fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
         .find(|candidate| !siblings.contains(candidate))
         .expect("the copied sibling is identified in the error");
     assert!(error.contains(&copy.display().to_string()) && error.contains("saving page text and layout"), "{error}");
-    assert_eq!(ink_snapshot(&copy), ink_before, "do not publish new live ink with the source's newer text");
-    assert_eq!(ink_snapshot(&page), ink_before, "do not change the original");
+    assert_eq!(ink_snapshot(&copy), ink_elsewhere, "do not publish new live ink with the source's newer text");
+    assert_eq!(ink_snapshot(&page), ink_elsewhere, "do not change the original");
     assert_eq!(h.state().current_page(), Some(page.as_path()));
     assert!(h.state().has_page_conflict() && h.state().is_dirty(), "live edits stay available");
     assert!(h.state().body().expect("live page").contains("second view words"));
