@@ -360,7 +360,15 @@ jobs:
       - name: Branch check
         run: cargo xtask check-branch
       - name: PII scanner
-        run: bash SKILLS/nc-devx/scripts/check-pii.sh origin/main
+        env:
+          # Scan what this event adds. On a push, origin/main is the pushed
+          # commit itself, so diffing against it scans nothing; the base is
+          # the previous main head. Pull requests and the merge queue name
+          # their base; a manual run falls back to origin/main.
+          PII_BASE: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
+        run: bash SKILLS/nc-devx/scripts/check-pii.sh "$PII_BASE"
+      - name: Test the PII scanner base handling
+        run: bash .github/scripts/test-check-pii.sh
       - name: Layers
         run: cargo xtask layers
       - name: Assets
