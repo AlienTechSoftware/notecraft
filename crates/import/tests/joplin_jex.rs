@@ -395,17 +395,20 @@ fn folders_in_a_parent_cycle_are_imported_not_dropped() {
 
     let file = File::create(&jex).expect("create jex");
     let mut builder = Builder::new(file);
-    let (root, a, b) = (hex_id(1), hex_id(2), hex_id(3));
+    let (root, a, b, leaf) = (hex_id(1), hex_id(2), hex_id(3), hex_id(7));
     append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Root", "").as_bytes());
     append_tar_bytes(&mut builder, &format!("{a}.md"), joplin_folder(&a, "Alpha", &b).as_bytes());
     append_tar_bytes(&mut builder, &format!("{b}.md"), joplin_folder(&b, "Beta", &a).as_bytes());
+    // Alphabetically first, but not itself a member of the parent cycle.
+    append_tar_bytes(&mut builder, &format!("{leaf}.md"), joplin_folder(&leaf, "Aardvark", &b).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(8)), joplin_note(&hex_id(8), "LeafNote", "four", &leaf, 0, 0).as_bytes());
     append_tar_bytes(&mut builder, &format!("{}.md", hex_id(4)), joplin_note(&hex_id(4), "RootNote", "one", &root, 0, 0).as_bytes());
     append_tar_bytes(&mut builder, &format!("{}.md", hex_id(5)), joplin_note(&hex_id(5), "NoteA", "two", &a, 0, 0).as_bytes());
     append_tar_bytes(&mut builder, &format!("{}.md", hex_id(6)), joplin_note(&hex_id(6), "NoteB", "three", &b, 0, 0).as_bytes());
     builder.finish().expect("finish jex");
 
     let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("import cycle");
-    assert_eq!(report.pages, 3);
+    assert_eq!(report.pages, 4);
     assert_eq!(report.notebooks_made, 2);
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
 
@@ -418,36 +421,41 @@ fn folders_in_a_parent_cycle_are_imported_not_dropped() {
     let beta = find_child(&alpha, "Beta", NodeKind::SectionGroup).expect("Beta group");
     let beta_notes = find_child(&beta, "Notes", NodeKind::Section).expect("Beta notes section");
     assert!(find_child(&beta_notes, "NoteB", NodeKind::Page).is_some());
+    let aardvark = find_child(&beta, "Aardvark", NodeKind::Section).expect("leaf remains under Beta");
+    assert!(find_child(&aardvark, "LeafNote", NodeKind::Page).is_some());
+    assert!(find_child(&dest, "Aardvark", NodeKind::Notebook).is_none(), "no duplicate leaf notebook");
 }
 
 #[test]
 fn folder_nesting_past_the_cap_is_reported_as_skipped() {
-    let tmp = TempDir::new("joplin_deep_folders");
-    let jex = tmp.path().join("deep.jex");
-    let dest = tmp.path().join("notebooks");
-    fs::create_dir_all(&dest).expect("mkdir dest");
+    for cycle in [false, true] {
+        let tmp = TempDir::new("joplin_deep_folders");
+        let jex = tmp.path().join("deep.jex");
+        let dest = tmp.path().join("notebooks");
+        fs::create_dir_all(&dest).expect("mkdir dest");
 
-    // Eighty folders in a single chain, one note in each. The notebook folder
-    // and the 64 levels under it import; the 15 folders below that are
-    // reported as skipped instead of recursing without bound.
-    let file = File::create(&jex).expect("create jex");
-    let mut builder = Builder::new(file);
-    for i in 0..80u32 {
-        let parent = if i == 0 { String::new() } else { hex_id(i) };
-        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(i + 1)), joplin_folder(&hex_id(i + 1), "F", &parent).as_bytes());
-        append_tar_bytes(
-            &mut builder,
-            &format!("{}.md", hex_id(1000 + i)),
-            joplin_note(&hex_id(1000 + i), "N", "deep", &hex_id(i + 1), 0, 0).as_bytes(),
-        );
+        // Eighty folders in a single chain, one note in each. The notebook folder
+        // and the 64 levels under it import; the 15 folders below that are
+        // reported as skipped instead of recursing without bound.
+        let file = File::create(&jex).expect("create jex");
+        let mut builder = Builder::new(file);
+        for i in 0..80u32 {
+            let parent = if i == 0 { if cycle { hex_id(80) } else { String::new() } } else { hex_id(i) };
+            append_tar_bytes(&mut builder, &format!("{}.md", hex_id(i + 1)), joplin_folder(&hex_id(i + 1), "F", &parent).as_bytes());
+            append_tar_bytes(
+                &mut builder,
+                &format!("{}.md", hex_id(1000 + i)),
+                joplin_note(&hex_id(1000 + i), "N", "deep", &hex_id(i + 1), 0, 0).as_bytes(),
+            );
+        }
+        builder.finish().expect("finish jex");
+
+        let mut opts = JoplinOptions::new(&jex, &dest);
+        opts.dry_run = true;
+        let report = import_jex(&opts, &mut |_| {}).expect("dry run deep chain or cycle");
+        assert_eq!(report.notebooks_made, 1);
+        assert_eq!(report.pages, 65);
+        assert_eq!(report.skipped.len(), 1, "{:?}", report.skipped);
+        assert!(report.skipped[0].reason.contains("nested too deeply, 15 notes left out"), "{}", report.skipped[0].reason);
     }
-    builder.finish().expect("finish jex");
-
-    let mut opts = JoplinOptions::new(&jex, &dest);
-    opts.dry_run = true;
-    let report = import_jex(&opts, &mut |_| {}).expect("dry run deep chain");
-    assert_eq!(report.notebooks_made, 1);
-    assert_eq!(report.pages, 65);
-    assert_eq!(report.skipped.len(), 1, "{:?}", report.skipped);
-    assert!(report.skipped[0].reason.contains("nested too deeply, 15 notes left out"), "{}", report.skipped[0].reason);
 }
