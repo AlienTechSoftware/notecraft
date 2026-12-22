@@ -231,3 +231,30 @@ fn a_centre_aligned_section_keeps_its_place_when_the_row_grows() {
             .round();
     assert_eq!(c.pos.y, expected, "centred in the row's height before the shared baseline");
 }
+
+#[test]
+fn a_tall_superscript_grows_the_line_and_leaves_the_words_where_they_were() {
+    // A large top-aligned run sets the row's height, and a smaller Bengali word reaches below
+    // the English line box. The English stays exactly where egui put it before #1092, on the
+    // line's baseline, and the line grows to fit the Bengali, as Word does, rather than lifting
+    // the English to make room.
+    let h = harness();
+    let mut job = egui::text::LayoutJob::default();
+    let format = |size: f32, family: egui::FontFamily, valign: egui::Align| egui::TextFormat {
+        font_id: egui::FontId::new(size, family),
+        valign,
+        ..Default::default()
+    };
+    job.append("X", 0.0, format(60.0, egui::FontFamily::Proportional, egui::Align::TOP));
+    job.append("Hello ", 0.0, format(30.0, egui::FontFamily::Proportional, egui::Align::BOTTOM));
+    job.append(WORDS, 0.0, format(20.0, fonts::named_family(BENGALI), egui::Align::BOTTOM));
+    let galley = h.ctx.fonts_mut(|f| f.layout_job(job));
+    let height = tallest_box(&galley);
+    assert!(galley.size().y > height, "the line grows: {} > {height}", galley.size().y);
+    let e = galley.rows[0].row.glyphs.iter().find(|g| g.chr == 'H').copied().expect("H");
+    let before =
+        (e.font_face_ascent + (height - e.line_height) + 0.5 * (e.line_height - e.font_height) + 0.5 * (e.font_height - e.font_face_height)).round();
+    assert_eq!(e.pos.y, before, "the English stands where it stood before #1092");
+    assert_eq!(galley.intrinsic_size().y, galley.size().y);
+    boxes_fit(&galley);
+}

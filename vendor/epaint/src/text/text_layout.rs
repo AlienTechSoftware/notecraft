@@ -680,7 +680,7 @@ fn calculate_intrinsic_size(
         // NoteCraft (#1092): an unwrapped paragraph is laid out as one row, which a shared
         // baseline can make taller than its tallest line box (see `galley_from_rows`).
         if let Some(shared) = SharedBaseline::of(job, &paragraph.glyphs) {
-            height = height.at_least(shared.height);
+            height = height.at_least(shared.row_height(point_scale.round_to_pixel(height)));
         }
         intrinsic_size.y += point_scale.round_to_pixel(height);
     }
@@ -1344,10 +1344,12 @@ fn halign_and_justify_row(
 /// exactly as upstream does it. Top and centre aligned sections (superscripts, egui's centred
 /// labels) are never part of the group.
 struct SharedBaseline {
-    /// The height of the group's line boxes stacked on the shared baseline.
-    height: f32,
-    /// For each glyph of the row, its baseline measured from the top of the group, or `None`
-    /// for a glyph that is not part of the group.
+    /// How far the group's line boxes reach above the bottom of the reference box (zero or
+    /// negative) and below it (zero or positive).
+    top: f32,
+    bottom: f32,
+    /// For each glyph of the row, its baseline measured from the bottom of the reference box,
+    /// or `None` for a glyph that is not part of the group.
     baselines: Vec<Option<f32>>,
 }
 
@@ -1411,12 +1413,23 @@ impl SharedBaseline {
             bottom = bottom.max(base + own_below);
             placed.push(Some(base));
         }
-        let height = bottom - top;
-        let baselines = placed
-            .into_iter()
-            .map(|place| place.map(|base| base - top))
-            .collect();
-        Some(Self { height, baselines })
+        Some(Self {
+            top,
+            bottom,
+            baselines: placed,
+        })
+    }
+
+    /// Where the bottom of the reference box goes in a row that is `align_height` tall without
+    /// the group: where upstream puts it (the row's bottom), or lower when the group reaches
+    /// higher than that row is tall. The reference font is never lifted.
+    fn anchor(&self, align_height: f32) -> f32 {
+        align_height.max(-self.top)
+    }
+
+    /// How tall the row must be so the whole group fits below the top and above the bottom.
+    fn row_height(&self, align_height: f32) -> f32 {
+        align_height.max(self.anchor(align_height) + self.bottom)
     }
 
     fn baseline(&self, index: usize) -> Option<f32> {
@@ -1449,7 +1462,7 @@ fn galley_from_rows(
         let align_height = point_scale.round_to_pixel(max_row_height);
         let shared = SharedBaseline::of(&job, &row.glyphs);
         if let Some(shared) = &shared {
-            max_row_height = max_row_height.at_least(shared.height);
+            max_row_height = max_row_height.at_least(shared.row_height(align_height));
         }
         max_row_height = point_scale.round_to_pixel(max_row_height);
 
@@ -1457,15 +1470,16 @@ fn galley_from_rows(
         for (index, glyph) in row.glyphs.iter_mut().enumerate() {
             let format = &job.sections[glyph.section_index as usize].format;
 
-            if let Some((height, baseline)) = shared
+            if let Some((anchor, baseline)) = shared
                 .as_ref()
-                .and_then(|shared| Some((shared.height, shared.baseline(index)?)))
+                .and_then(|shared| Some((shared.anchor(align_height), shared.baseline(index)?)))
             {
-                // The whole group sits at the bottom of the row, as one bottom-aligned
-                // section would, and every glyph in it stands on the group's baseline. A glyph
+                // The reference font stays where upstream puts it, at the bottom of the row it
+                // would have without the group, and every glyph in the group stands on its
+                // baseline; the row grows for a font that reaches further. A glyph
                 // drawn from a fallback face of its family keeps upstream's centring of that
                 // face within the family's line box, as it does in a row of one family.
-                glyph.pos.y = (max_row_height - height)
+                glyph.pos.y = anchor
                     + baseline
                     + (glyph.font_face_ascent - glyph.font_ascent)
                     + 0.5 * (glyph.font_height - glyph.font_face_height);

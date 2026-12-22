@@ -31,9 +31,10 @@ issue #1092 (a word in another font sits higher or lower than the words around i
   that section's size, would put its baseline. A section in the reference family is placed
   exactly as before, so a row in one family (with any mix of sizes, and the small drop egui
   gives a subscript) is laid out as upstream does it, and top or centre aligned sections are
-  not touched. The row grows if it must, so every line box still fits; the galley's intrinsic
-  size grows with it, and a centre aligned section is still centred in the height the row had
-  without the group. This is a stopgap: drop
+  not touched. The reference font stays where upstream puts it, and the row grows if a line
+  box would not fit, as a word processor makes a line taller rather than moving its words; the
+  galley's intrinsic size grows with it, and a centre aligned section is still centred in the
+  height the row had without the group. This is a stopgap: drop
   it when page text is laid out by parley (Option B in
   `SKILLS/nc-uiux-bidi/references/caret-options.md`), which puts every run on one baseline
   itself. The tests are in `crates/ui-egui/tests/mixed_font_baseline.rs`.
