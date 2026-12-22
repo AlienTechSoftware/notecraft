@@ -86,6 +86,13 @@ impl ByAuthor {
         ByAuthor { pages, when, names, unknown }
     }
 
+    /// Leaves out the pages in `section`, which was locked.
+    pub fn leave_out(&mut self, section: &Path) {
+        let kept = std::mem::take(&mut self.pages).into_iter().zip(std::mem::take(&mut self.when));
+        (self.pages, self.when) = kept.filter(|(page, _)| !page.page.starts_with(section)).unzip();
+        (self.names, self.unknown) = authors::names(&self.pages);
+    }
+
     /// The places in `pages` of those `author` changed, or with `None` of those with no name.
     pub fn by(&self, author: Option<&str>) -> Vec<usize> {
         let wanted = |page: &authors::Page| match author {

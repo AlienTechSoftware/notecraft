@@ -8,12 +8,13 @@
 //! while with no input, and when it closes. A section the program left unlocked when it last
 //! stopped is found when the window starts, and its password asked for to lock it again.
 
-use super::NoteCraftApp;
+use super::{Dialog, NoteCraftApp, node_at};
 use crate::floating::{self, Glyph};
 use crate::icons::Icon;
 use egui::{Context, Ui};
 use notecraft_model::NodeKind;
 use notecraft_store::protect::{self, Key, State};
+use notecraft_store::tree::Node;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -142,12 +143,85 @@ impl NoteCraftApp {
             self.selected = Some(section.to_path_buf());
         }
         self.section_changed(section);
+        self.forget_words(section);
+    }
+
+    /// Lets go of every word of the pages in `section` that the window kept, and of what is still
+    /// being found: it may have been read before the section was locked.
+    fn forget_words(&mut self, section: &Path) {
+        let outside = |page: &Path| !page.starts_with(section);
+        let reading = self.recent_coming.is_some() || self.authors_coming.is_some();
         self.forget_spelling();
-        // Neither do its words, in the results of a search or the tagged notes listed.
+        (self.search_coming, self.search_next, self.tags_coming) = (None, None, None);
+        (self.recent_coming, self.authors_coming, self.unread_coming) = (None, None, None);
+        self.hits.clear();
+        self.hit_trails.clear();
+        self.spoken = Default::default();
+        self.search_pick = None;
+        if let Some(pinned) = self.pinned_search.as_mut() {
+            let chosen = pinned.chosen.and_then(|at| pinned.hits.get(at)).map(|hit| hit.path.clone());
+            let kept = std::mem::take(&mut pinned.hits).into_iter().zip(std::mem::take(&mut pinned.trails));
+            (pinned.hits, pinned.trails) = kept.filter(|(hit, _)| outside(&hit.path)).unzip();
+            pinned.chosen = chosen.and_then(|page| pinned.hits.iter().position(|hit| hit.path == page));
+        }
+        self.take_tags(Vec::new());
+        self.unread.retain(|page| outside(page));
+        self.page_stamps = Default::default();
+        self.page_find.take_if(|find| !outside(&find.page));
+        self.thesaurus.take_if(|pane| !outside(&pane.page));
+        if self.code.dir.as_ref().is_some_and(|dir| !outside(dir)) {
+            self.code = Default::default();
+        }
+        self.linked_notes.forget_in(section);
+        let mut close = false;
+        match self.dialog.as_mut() {
+            // What was still being read for it is not waited for any more.
+            Some(Dialog::RecentEdits { .. } | Dialog::FindByAuthor { .. }) if reading => close = true,
+            Some(Dialog::RecentEdits { items, .. }) => items.retain(|item| outside(&item.page)),
+            Some(Dialog::FindByAuthor { found: Some(found), .. }) => found.leave_out(section),
+            Some(Dialog::PageVersions { page, .. } | Dialog::Link { page, .. }) => close = !outside(page),
+            _ => {}
+        }
+        if close {
+            self.dialog = None;
+        }
         if !self.search.trim().is_empty() {
             self.refresh_search();
         }
         self.refresh_tags();
+    }
+
+    /// Another window or program may have locked a section in one of `folders`, none named for
+    /// anywhere: this window then lets go of its words too.
+    pub(super) fn forget_locked_in(&mut self, folders: &[PathBuf]) {
+        let tree = self.session.tree();
+        let named: Vec<&Node> = folders.iter().filter_map(|folder| node_at(tree, folder)).collect();
+        let sections = if folders.is_empty() {
+            protect::protected_in(tree)
+        } else {
+            named.iter().flat_map(|n| protect::protected_in(std::slice::from_ref(*n))).collect()
+        };
+        for section in sections {
+            if protect::state(&section) == Some(State::Locked) && self.keeps_words_of(&section) {
+                self.section_locks.forget_pictures = true;
+                self.forget_words(&section);
+            }
+        }
+    }
+
+    /// Whether a list in the window shows something of a page in `section`.
+    fn keeps_words_of(&self, section: &Path) -> bool {
+        let inside = |page: &Path| page.starts_with(section);
+        let busy = self.search_coming.is_some() || self.tags_coming.is_some() || self.recent_coming.is_some() || self.authors_coming.is_some();
+        busy || self.hits.iter().any(|hit| inside(&hit.path))
+            || self.spoken.clips.iter().any(|clip| inside(&clip.page))
+            || self.pinned_search.as_ref().is_some_and(|pinned| pinned.hits.iter().any(|hit| inside(&hit.path)))
+            || self.tags_pane.as_ref().is_some_and(|pane| pane.found.iter().any(|tagged| inside(&tagged.path)))
+            || match &self.dialog {
+                Some(Dialog::RecentEdits { items, .. }) => items.iter().any(|item| inside(&item.page)),
+                Some(Dialog::FindByAuthor { found: Some(found), .. }) => found.pages.iter().any(|page| inside(&page.page)),
+                _ => false,
+            }
     }
 
     /// Gives a section a password and locks it.
@@ -342,6 +416,8 @@ impl NoteCraftApp {
     pub(super) fn section_locks_tick(&mut self, ctx: &Context) {
         if std::mem::take(&mut self.section_locks.forget_pictures) {
             ctx.forget_all_images();
+            // The undo steps of the text boxes hold the lines as they were.
+            ctx.data_mut(|d| d.remove_by_type::<egui::text_edit::TextEditState>());
         }
         if !self.section_locks.recovered && !self.secondary_window {
             self.section_locks.recovered = true;
@@ -569,5 +645,171 @@ impl NoteCraftApp {
         walk(self.session.tree(), &mut sections);
         let asking = self.section_locks.asking.as_ref().map(|a| json!({"ask": format!("{:?}", a.ask), "problem": a.problem}));
         json!({"sections": sections, "unlockedHere": self.section_locks.keys.len(), "asking": asking})
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{NoteCraftApp, pagelists, path_str, ribbon};
+    use super::*;
+    use crate::searching::SearchFound;
+    use notecraft_store::ops;
+    use notecraft_store::testing::TempDir;
+
+    const SECRET: &str = "quokkaword";
+
+    struct Books {
+        t: TempDir,
+        private: PathBuf,
+        page: PathBuf,
+        plain: PathBuf,
+    }
+
+    /// A section to lock, with a page that has the secret in its title, words and tagged line, and
+    /// one beside it with the same tag.
+    fn window(name: &str) -> (Books, NoteCraftApp) {
+        let t = TempDir::new(name);
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let root = t.path().join("notebooks");
+        let notebook = ops::create_notebook(&root, "Book", None, &settings).expect("notebook");
+        let make = |parent: &Path, title: &str, kind| {
+            ops::create_node(parent, title, kind, Some(notecraft_model::PageFormat::Cmgfm), &settings).expect("made")
+        };
+        let private = make(&notebook, "Private", NodeKind::Section);
+        let open = make(&notebook, "Open", NodeKind::Section);
+        let page = make(&private, &format!("Page {SECRET}"), NodeKind::Page);
+        let plain = make(&open, "Plain", NodeKind::Page);
+        notecraft_store::page::save_body(&page, &format!("The {SECRET} is here.\n\n- [ ] {SECRET} call\n")).expect("body");
+        notecraft_store::page::save_body(&plain, "The cat is here.\n\n- [ ] plain call\n").expect("body");
+        let session = notecraft_engine::Session::new(&root, settings).expect("session");
+        let inside = |p: &Path| session.root().join(p.strip_prefix(&root).expect("inside"));
+        let (private, page, plain) = (inside(&private), inside(&page), inside(&plain));
+        let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
+        (Books { t, private, page, plain }, NoteCraftApp::new(session).with_dictionary_folders(vec![dicts], Some("en-US")))
+    }
+
+    fn frame(ctx: &Context, app: &mut NoteCraftApp) {
+        let input =
+            egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 800.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| app.show(ui)).drop_without_applying_deltas();
+    }
+
+    /// Everything the window's lists show or hold of the pages, as text.
+    fn kept(app: &NoteCraftApp) -> String {
+        let mut out = format!("{:?} {:?} {:?}", app.hits, app.hit_trails, app.spoken.clips);
+        if let Some(pane) = &app.spelling {
+            out += &format!("{:?}", pane.found);
+        }
+        if let Some(pinned) = &app.pinned_search {
+            out += &format!("{:?} {:?}", pinned.hits, pinned.trails);
+        }
+        if let Some(pane) = &app.tags_pane {
+            out += &format!("{:?} {}", pane.found, pane.groups.is_some());
+        }
+        match &app.dialog {
+            Some(Dialog::RecentEdits { items, .. }) => out += &format!("{items:?}"),
+            Some(Dialog::FindByAuthor { found: Some(found), .. }) => out += &format!("{:?}", found.pages),
+            _ => {}
+        }
+        out + &app.code.text
+    }
+
+    /// The lists are filled from the open section, each checked to show the secret first.
+    fn fill(ctx: &Context, app: &mut NoteCraftApp, books: &Books) {
+        app.open_path(&path_str(&books.page));
+        // Each of these closes a pane that is open.
+        if app.spelling.is_none() {
+            app.ribbon_act(ribbon::Act::Spelling);
+        }
+        if app.tags_pane.is_none() {
+            app.ribbon_act(ribbon::Act::FindTags);
+        }
+        app.search = "call".into();
+        app.refresh_search();
+        frame(ctx, app);
+        app.finish_lookups();
+        app.pinned_search = Some(super::super::PinnedSearch {
+            query: "call".into(),
+            scope: String::new(),
+            hits: app.hits.clone(),
+            trails: app.hit_trails.clone(),
+            chosen: None,
+        });
+        assert!(app.spelling.as_ref().is_some_and(|pane| format!("{:?}", pane.found).contains(SECRET)), "the word is spelt wrong");
+        assert!(app.tags_pane.as_ref().is_some_and(|pane| pane.found.iter().any(|tagged| tagged.text.contains(SECRET))));
+        assert_eq!(app.hits.len(), 2);
+    }
+
+    #[test]
+    fn locking_a_section_leaves_none_of_its_text_in_the_window() {
+        let (books, mut app) = window("lock-forgets");
+        let ctx = Context::default();
+        app.protect_section(&books.private, "pass").expect("protect");
+        app.unlock_section(&books.private, "pass").expect("unlock");
+        for dialog in [ribbon::Act::RecentEdits, ribbon::Act::FindByAuthor] {
+            fill(&ctx, &mut app, &books);
+            app.ribbon_act(dialog);
+            // Whatever the ribbon does to the search, its results are there as the section is locked.
+            app.search = "call".into();
+            app.refresh_search();
+            app.finish_lookups();
+            assert_eq!(app.hits.len(), 2);
+            assert!(kept(&app).contains(SECRET));
+            app.lock_section(&books.private).expect("lock");
+            assert!(app.editor.is_none(), "its page is not open any more");
+            assert!(!kept(&app).contains(SECRET), "{}", kept(&app));
+            app.finish_lookups();
+            assert_eq!(app.hits.iter().map(|hit| hit.path.clone()).collect::<Vec<_>>(), [books.plain.clone()], "the search is made again");
+            for _ in 0..3 {
+                assert!(!kept(&app).contains(SECRET), "{}", kept(&app));
+                frame(&ctx, &mut app);
+                app.finish_lookups();
+            }
+            assert!(!app.inspect(&ctx).to_string().contains("quokkaword call"), "nor in what is told of the window");
+            // What is not locked is still there.
+            assert!(app.dialog.is_some());
+            assert_eq!(app.pinned_search.as_ref().map(|pinned| (pinned.hits.len(), pinned.trails.len())), Some((1, 1)));
+            app.dialog = None;
+            app.unlock_section(&books.private, "pass").expect("unlock");
+        }
+    }
+
+    #[test]
+    fn answers_found_before_a_section_was_locked_elsewhere_are_not_taken_after() {
+        let (books, mut app) = window("lock-late-answers");
+        let ctx = Context::default();
+        app.protect_section(&books.private, "pass").expect("protect");
+        app.unlock_section(&books.private, "pass").expect("unlock");
+        fill(&ctx, &mut app, &books);
+        app.open_path(&path_str(&books.plain));
+        app.search = "call".into();
+        app.refresh_search();
+        app.finish_search();
+        let old = app.hits.clone();
+        assert_eq!(old.len(), 2);
+        // Another window locks it while an older answer is on its way here.
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.search_coming = Some(rx);
+        let key = app.section_locks.keys.remove(&books.private).expect("unlocked");
+        protect::lock(&books.private, &key).expect("lock");
+        app.session.refresh_folders(std::slice::from_ref(&books.private));
+        app.forget_locked_in(std::slice::from_ref(&books.private));
+        let _ = tx.send(SearchFound { hits: old, ..Default::default() });
+        for _ in 0..3 {
+            frame(&ctx, &mut app);
+            assert!(!kept(&app).contains(SECRET), "{}", kept(&app));
+        }
+        drop(books.t);
+    }
+
+    #[test]
+    fn the_authors_left_after_a_section_is_locked_are_counted_again() {
+        let (books, app) = window("lock-authors");
+        let mut found = pagelists::ByAuthor::read(app.session.tree());
+        assert_eq!((found.pages.len(), found.when.len()), (2, 2));
+        found.leave_out(&books.private);
+        assert_eq!((found.pages.len(), found.when.len()), (1, 1));
+        assert_eq!(found.unknown + found.names.iter().map(|(_, count)| count).sum::<usize>(), 1);
     }
 }

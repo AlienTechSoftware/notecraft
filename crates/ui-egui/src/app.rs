@@ -75,6 +75,10 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Answer<PageRead> {
     let page = dir.to_path_buf();
     offthread::ask("notecraft-page-files", wait, move || {
         let read = notecraft_store::page::open_page(&page);
+        if cfg!(target_arch = "wasm32") {
+            // This is the window's own thread there, and no file is waited for.
+            return read;
+        }
         for folder in [page.clone(), page.join(".notecraft")] {
             let Ok(entries) = std::fs::read_dir(&folder) else { continue };
             for entry in entries.flatten() {
@@ -21987,12 +21991,15 @@ impl NoteCraftApp {
             && let Some(folders) = self.tree_changes.take()
         {
             if folders.is_empty() {
+                #[cfg(test)]
+                FULL_RELOADS.with(|n| n.set(n.get() + 1));
                 crate::fscache::forget_all();
                 self.session.refresh();
             } else {
                 crate::fscache::forget_in(&folders);
                 self.session.refresh_folders(&folders);
             }
+            self.forget_locked_in(&folders);
             // The tree says when each page last changed.
             self.unread_checked = None;
         }
@@ -22652,6 +22659,8 @@ const SECTION_PAGES_KEPT: usize = 200;
 
 #[cfg(test)]
 thread_local! {
+    /// How many times every notebook was read again for changes on disk.
+    static FULL_RELOADS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static ROWS_DRAWN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static QUIET_LINES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }

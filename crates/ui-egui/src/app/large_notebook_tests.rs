@@ -342,3 +342,24 @@ fn a_page_another_program_changed_is_read_again_and_the_others_are_not() {
     assert_eq!(title(&w, &large.page(3)).as_deref(), Some("Renamed"));
     assert_eq!(title(&w, &large.page(4)).as_deref(), Some("Page 4"));
 }
+
+/// At ten thousand pages that held one frame up for two tenths of a second.
+#[test]
+fn a_page_added_while_the_folders_are_first_looked_through_does_not_reload_them_all() {
+    let (large, mut app) = large("large-add");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let reloads = FULL_RELOADS.with(std::cell::Cell::get);
+    let made = w.app.run("node.create", &params(&[("parent", &path_str(&large.other)), ("kind", "page"), ("title", "Added")]));
+    assert!(matches!(made, Some(Output::Path(_))));
+    // A page another program adds is what tells that the changes have been looked through.
+    let theirs = large.other.join("theirs");
+    write_page(&theirs, 9999);
+    let end = Instant::now() + Duration::from_secs(30);
+    while node_at(w.app.session.tree(), &theirs).is_none() && Instant::now() < end {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(node_at(w.app.session.tree(), &theirs).is_some(), "the watcher told of it");
+    assert_eq!(FULL_RELOADS.with(std::cell::Cell::get), reloads);
+}
