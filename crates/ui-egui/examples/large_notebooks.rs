@@ -4,6 +4,7 @@
 //! cargo run --release -p notecraft-ui-egui --example large_notebooks -- make DIR PAGES
 //! cargo run --release -p notecraft-ui-egui --example large_notebooks -- measure DIR [ROUNDS]
 //! cargo run --release -p notecraft-ui-egui --example large_notebooks -- clicks DIR [PART/PARTS]
+//! cargo run --release -p notecraft-ui-egui --example large_notebooks -- replay DIR LIST PART/PARTS
 //! ```
 //!
 //! `make` writes a notebooks folder that is the same on every run. `measure` drives the real window
@@ -41,7 +42,11 @@ fn main() -> Result<(), Fail> {
             let (part, parts) = part.split_once('/').ok_or("PART/PARTS, for example 1/4")?;
             clicks(Path::new(dir), part.parse::<usize>()? - 1, parts.parse()?)
         }
-        _ => Err("usage: large_notebooks make DIR PAGES | measure DIR [ROUNDS] | clicks DIR [PART/PARTS]".into()),
+        ["replay", dir, list, part] => {
+            let (part, parts) = part.split_once('/').ok_or("PART/PARTS, for example 1/4")?;
+            replay(Path::new(dir), Path::new(list), part.parse::<usize>()? - 1, parts.parse()?)
+        }
+        _ => Err("usage: large_notebooks make DIR PAGES | measure DIR [ROUNDS] | clicks DIR [PART/PARTS] | replay DIR LIST PART/PARTS".into()),
     }
 }
 
@@ -533,16 +538,52 @@ fn go(h: &mut Harness<'_, NoteCraftApp>, place: Place, page: &Path) {
 /// Of a long list a click opens (fonts, symbols, emoji), this many are clicked, evenly spread.
 const OF_A_LIST: usize = 30;
 
+/// The window over the notebooks in `dir`, 2400 points wide so that the whole ribbon shows, and a
+/// page to open.
+fn wide_window(dir: &Path) -> Result<(Harness<'static, NoteCraftApp>, PathBuf), Fail> {
+    let session = Session::new(&dir.join("notebooks"), settings(dir))?;
+    let page = middle_page(&session).ok_or("no page to open")?;
+    let app = NoteCraftApp::new(session);
+    let size = egui::vec2(2400.0, 1000.0);
+    Ok((Harness::builder().with_size(size).build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app), page))
+}
+
+/// Clicks again what `clicks` listed, so that two versions can be compared on the same clicks:
+/// `list` holds one click a line, as `clicks` names them. Each starts from a new window.
+fn replay(dir: &Path, list: &Path, part: usize, parts: usize) -> Result<(), Fail> {
+    let text = std::fs::read_to_string(list)?;
+    let mut rows = Vec::new();
+    for line in text.lines().skip(part).step_by(parts) {
+        let mut words: std::collections::VecDeque<&str> = line.split(" > ").collect();
+        let first = words.pop_front().unwrap_or_default();
+        let named = if first == "File" { words.pop_front().unwrap_or_default() } else { first };
+        let place = PLACES.iter().copied().find(|p| match p {
+            Place::Tab(tab) => first != "File" && *tab == named,
+            Place::File(screen) => first == "File" && *screen == named,
+        });
+        let Some(place) = place else { continue };
+        let (mut h, page) = wide_window(dir)?;
+        let went = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            go(&mut h, place, &page);
+            let mut answer = None;
+            for word in words {
+                let control = controls(&h).into_iter().rfind(|(_, label)| label == word)?;
+                answer = Some(click(&mut h, &control)?);
+            }
+            answer
+        }));
+        rows.push(match went {
+            Ok(Some(a)) => json!({"click": line, "first": a.first, "longest": a.longest, "still": a.still}),
+            Ok(None) => json!({"click": line, "missing": true}),
+            Err(_) => json!({"click": line, "panicked": true}),
+        });
+    }
+    println!("{}", serde_json::to_string_pretty(&rows)?);
+    Ok(())
+}
+
 /// Clicks every `parts`th control of every place, starting at `part`, and what each opens.
 fn clicks(dir: &Path, part: usize, parts: usize) -> Result<(), Fail> {
-    let root = dir.join("notebooks");
-    let fresh = || -> Result<(Harness<'static, NoteCraftApp>, PathBuf), Fail> {
-        let session = Session::new(&root, settings(dir))?;
-        let page = middle_page(&session).ok_or("no page to open")?;
-        let app = NoteCraftApp::new(session);
-        let size = egui::vec2(2400.0, 1000.0);
-        Ok((Harness::builder().with_size(size).build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app), page))
-    };
     let quiet = std::panic::take_hook();
     let began = Instant::now();
     let mut rows = Vec::new();
@@ -551,7 +592,7 @@ fn clicks(dir: &Path, part: usize, parts: usize) -> Result<(), Fail> {
             Place::Tab(tab) => tab.to_string(),
             Place::File(screen) => format!("File > {screen}"),
         };
-        let (mut h, mut page) = fresh()?;
+        let (mut h, mut page) = wide_window(dir)?;
         go(&mut h, place, &page);
         let here = controls(&h);
         // A control is a path: the click that opened a menu or dialog, then the one inside it.
@@ -591,7 +632,7 @@ fn clicks(dir: &Path, part: usize, parts: usize) -> Result<(), Fail> {
             }
             // A control that is not there any more, or a crash, leaves a window not to be trusted.
             if rows.last().is_some_and(|row| row.get("first").is_none()) {
-                (h, page) = fresh()?;
+                (h, page) = wide_window(dir)?;
             }
         }
     }
