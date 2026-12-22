@@ -2668,6 +2668,8 @@ pub struct NoteCraftApp {
     /// While folded, a tab was clicked: its commands are shown over the page until one is used,
     /// the page is clicked or Escape is pressed.
     ribbon_peek: bool,
+    /// Whether a widget had the keyboard when the last frame ended (see `leave_picked_lines`).
+    control_had_keyboard: bool,
     /// Where the band with the tab names ends, which is where a shown-over ribbon starts.
     band_bottom: f32,
     /// The page's zoom. The ribbon and the rest of the window keep their own size.
@@ -3019,6 +3021,7 @@ impl NoteCraftApp {
             ribbon_collapsed: session_ribbon_collapsed,
             ribbon_layout: session_ribbon_layout,
             ribbon_peek: false,
+            control_had_keyboard: false,
             band_bottom: 0.0,
             zoom_percent: 100,
             restore_scroll: None,
@@ -5516,13 +5519,13 @@ impl NoteCraftApp {
     }
 
     /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
-    /// so it is while no control has it and no menu is open over them.
+    /// so it is while no control has it and no menu or list is open over them.
     fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
         !self.show_source
             && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
-            && !crate::pagemenu::is_open(ctx)
+            && !crate::floating::list_open(ctx)
             && !egui::Popup::is_any_open(ctx)
             && crate::keytips::level(ctx) == crate::keytips::Level::Off
     }
@@ -9962,6 +9965,7 @@ impl NoteCraftApp {
             // shows them, so the page does not jump down and back. Using one, clicking anywhere
             // else or Escape folds it away again.
             let screen = ui.ctx().content_rect();
+            crate::floating::note_list_open(ui.ctx());
             let area = egui::Area::new(egui::Id::new("ribbon-peek"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(screen.min.x, self.band_bottom))
@@ -15573,6 +15577,7 @@ impl NoteCraftApp {
             d.insert_temp(id, pick);
             before != Some(pick)
         });
+        crate::floating::note_list_open(ctx);
         let popup = egui::Area::new(Id::new("search-results")).order(egui::Order::Foreground).fixed_pos(egui::pos2(left, top)).show(ctx, |ui| {
             let frame = egui::Frame::popup(ui.style());
             let content_width = (width - frame.total_margin().sum().x).max(0.0);
@@ -21894,7 +21899,9 @@ impl NoteCraftApp {
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
         self.page_tab(ctx);
-        let picked_lines_escape = ctx.input(|i| i.key_pressed(Key::Escape)) && self.picked_lines_have_keys(ctx);
+        // egui takes the keyboard from a control on Escape before this runs, so whether one had it is
+        // read from the end of the last frame.
+        let picked_lines_escape = ctx.input(|i| i.key_pressed(Key::Escape)) && !self.control_had_keyboard && self.picked_lines_have_keys(ctx);
         self.replay_typing(ctx);
         if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
             && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
@@ -22024,6 +22031,7 @@ impl NoteCraftApp {
     }
 
     fn finish_editor_frame(&mut self, ctx: &Context) {
+        self.control_had_keyboard = ctx.memory(|m| m.focused()).is_some();
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.

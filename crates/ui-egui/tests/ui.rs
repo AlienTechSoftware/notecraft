@@ -20478,59 +20478,98 @@ fn tab_indents_the_list_items_of_a_selection_across_lines() {
     }
 }
 
-/// Issue #1081: Tab moves the picked items only while the page has the keyboard. Under a dialog or
-/// with the page's menu open it leaves them alone, and Escape lets go of them, so that Tab goes
-/// between controls again.
+/// Issue #1081: Tab moves the picked items only while the page has the keyboard. Under a dialog, or
+/// with a menu or one of the ribbon's lists open, Tab leaves them alone, and the Escape that closes
+/// what is open does not let go of them.
 #[test]
-fn tab_leaves_picked_items_alone_under_a_dialog_a_menu_and_after_escape() {
-    for over in ["ribbon", "pencil case", "menu", "escape"] {
-        let (_t, app, s) = sample_app("ui-tab-across-covered");
-        let mut h = harness(app, LIGHT);
-        h.run();
-        notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
-        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
-        settle(&mut h);
-        if over == "pencil case" {
-            for name in ["Draw", "Pencil Case", "Home"] {
-                h.get_by_label(name).click();
-                settle(&mut h);
-            }
-        }
-        pick_two_items(&mut h);
-        match over {
-            "ribbon" => {
-                h.state_mut().open_backstage_page("Options");
-                settle(&mut h);
-                h.get_by_label("Customize the Ribbon…").click();
-                settle(&mut h);
-                assert!(h.query_all_by_label("Customize the Ribbon").count() > 0, "the window is open");
-            }
-            "pencil case" => {
-                h.get_by_label("Pencil Case options").click();
-                h.run_steps(2);
-                h.get_by_label("Customize Pencil Case...").click();
-                settle(&mut h);
-            }
-            "menu" => {
-                let at = h.query_all_by_value("one item").next().expect("the first item").rect().center();
-                ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "button": "right"})).expect("right click");
-                settle(&mut h);
-            }
-            _ => {
-                ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
-                settle(&mut h);
-                assert!(look_at(&mut h)["page"]["across"].is_null(), "Escape lets go of the lines");
-            }
-        }
-        assert_eq!(look_at(&mut h)["page"]["across"].is_null(), over == "escape", "{over}: the lines are still picked underneath");
-        let before = h.state().body().unwrap_or_default().to_string();
-        for _ in 0..2 {
-            h.key_press(egui::Key::Tab);
+fn a_dialog_a_menu_or_a_list_keeps_tab_and_escape_from_the_picked_items() {
+    for over in ["customize ribbon", "customize pencil case", "page menu", "box menu", "alignment list", "folded ribbon"] {
+        for key in [egui::Key::Tab, egui::Key::Escape] {
+            let (_t, app, s) = sample_app("ui-tab-across-covered");
+            let mut h = harness(app, LIGHT);
+            h.run();
+            notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+            ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
             settle(&mut h);
+            match over {
+                "customize pencil case" => {
+                    for name in ["Draw", "Pencil Case", "Home"] {
+                        h.get_by_label(name).click();
+                        settle(&mut h);
+                    }
+                }
+                "folded ribbon" => {
+                    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold the ribbon");
+                    settle(&mut h);
+                }
+                _ => {}
+            }
+            pick_two_items(&mut h);
+            let layers = h.ctx.memory(|m| m.areas().visible_layer_ids().len());
+            match over {
+                "customize ribbon" => {
+                    h.state_mut().open_backstage_page("Options");
+                    settle(&mut h);
+                    h.get_by_label("Customize the Ribbon…").click();
+                }
+                "customize pencil case" => {
+                    h.get_by_label("Pencil Case options").click();
+                    h.run_steps(2);
+                    h.get_by_label("Customize Pencil Case...").click();
+                }
+                "page menu" => {
+                    let at = h.query_all_by_value("one item").next().expect("the first item").rect().center();
+                    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "button": "right"})).expect("right click");
+                }
+                "box menu" => {
+                    let v = look_at(&mut h);
+                    let origin = |i: usize| v.pointer(&format!("/page/origin/{i}")).and_then(Value::as_f64).expect("where the page is drawn");
+                    let (x, y) = (origin(0), bar_y(&mut h, origin(1)));
+                    ask(&mut h, "ui.click", json!({"x": x + 160.0, "y": y, "button": "right"})).expect("right click the handle");
+                }
+                "alignment list" => h.get_by_label("Alignment and direction").click(),
+                _ => h.get_by_label("Home").click(),
+            }
+            settle(&mut h);
+            let case = format!("{over}, {key:?}");
+            assert!(h.ctx.memory(|m| m.areas().visible_layer_ids().len()) > layers, "{case}: something is open over the page");
+            assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines are still picked underneath");
+            let before = h.state().body().unwrap_or_default().to_string();
+            h.key_press(key);
+            settle(&mut h);
+            assert_eq!(h.state().body().unwrap_or_default(), before, "{case}: the page is not changed");
+            assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines stay picked");
         }
-        assert_eq!(h.state().body().unwrap_or_default(), before, "{over}: Tab changed the page");
-        assert!(h.ctx.memory(|m| m.focused()).is_some(), "{over}: Tab goes to a control");
     }
+}
+
+/// Issue #1081: with nothing open over the page, Escape lets go of the picked lines, and Tab goes
+/// between controls again. An Escape pressed in a control is that control's.
+#[test]
+fn escape_lets_go_of_picked_lines_and_frees_tab() {
+    let (_t, app, s) = sample_app("ui-escape-across");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    h.get_by_label("Bold").focus();
+    settle(&mut h);
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(!look_at(&mut h)["page"]["across"].is_null(), "Escape in a control leaves the lines picked");
+
+    let before = h.state().body().unwrap_or_default().to_string();
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(look_at(&mut h)["page"]["across"].is_null(), "Escape with the page lets go of the lines");
+    for _ in 0..2 {
+        h.key_press(egui::Key::Tab);
+        settle(&mut h);
+    }
+    assert_eq!(h.state().body().unwrap_or_default(), before, "Tab no longer moves the items");
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab goes to a control");
 }
 
 /// Issue #1081: Tab still goes from control to control outside the page's words, so the window can
