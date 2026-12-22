@@ -31,7 +31,8 @@ const CACHE_LIMIT: usize = 256;
 
 type Key = (String, u32, bool);
 
-/// One kept layout, and the frame that last asked for it.
+/// One kept layout, and the frame that last asked for it. Cloning shares the layout (`Arc`), it does not copy it.
+#[derive(Clone)]
 struct Entry {
     laid: Arc<Typeset>,
     /// The `cumulative_pass_nr` that last asked for this formula.
