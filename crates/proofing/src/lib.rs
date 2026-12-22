@@ -600,6 +600,16 @@ impl Checker {
     }
 }
 
+// The checker has no section or lock events. Keep two independent
+// fingerprints for cache lookups so the keys never own the page text.
+type TextKey = [u64; 2];
+
+fn text_key(text: &str) -> TextKey {
+    use std::hash::{BuildHasher, RandomState};
+    static KEYS: std::sync::OnceLock<[RandomState; 2]> = std::sync::OnceLock::new();
+    KEYS.get_or_init(Default::default).each_ref().map(|key| key.hash_one(text))
+}
+
 /// Checks words in one language.
 pub struct Proofer {
     tag: String,
@@ -610,7 +620,7 @@ pub struct Proofer {
     ignored: HashSet<String>,
     paragraphs: RefCell<paragraphs::Paragraphs>,
     work: Cell<Work>,
-    known: RefCell<HashMap<String, bool>>,
+    known: RefCell<HashMap<TextKey, bool>>,
     suggestions: RefCell<suggestions::Suggestions>,
 }
 
@@ -703,7 +713,8 @@ impl Proofer {
         if self.ignored.contains(word) || self.personal.contains(word) {
             return true;
         }
-        if let Some(known) = self.known.borrow().get(word) {
+        let key = text_key(word);
+        if let Some(known) = self.known.borrow().get(&key) {
             return *known;
         }
         let engine = engine.as_engine();
@@ -714,7 +725,7 @@ impl Proofer {
             if known.len() >= 4096 {
                 known.clear();
             }
-            known.insert(word.to_string(), ok);
+            known.insert(key, ok);
         }
         ok
     }

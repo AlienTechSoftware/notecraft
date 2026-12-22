@@ -15,7 +15,7 @@
 use crate::coordination::{FileStamp, SharedFiles};
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -49,40 +49,21 @@ struct History {
     since: String,
     seen: BTreeMap<String, String>,
     stamp: Option<FileStamp>,
-    tail: Vec<u8>,
+    rows: usize,
+    needs_newline: bool,
 }
 
-const TAIL_BYTES: usize = 128;
-
 impl History {
-    // The caller holds the file lock. Another process may have appended rows,
-    // or an older version may have replaced the file with a fresh snapshot.
     fn refresh(&mut self, file: &mut File) -> io::Result<()> {
         let stamp = FileStamp::of(&file.metadata()?);
-        if self.stamp.as_ref() == Some(&stamp) {
+        // A longer file can have an entirely different prefix. Only our
+        // own appends advance the cached stamp without reading it again.
+        if cfg!(unix) && self.stamp.as_ref() == Some(&stamp) {
             return Ok(());
         }
         let mut text = String::new();
-        // A longer file can also be an in-place rewrite. Verify the end of
-        // the previous batch before treating the rest as new rows.
-        let appended = if let Some(old) = &self.stamp
-            && stamp.grew_from(old)
-            && self.tail.ends_with(b"\n")
-        {
-            let mut boundary = [0; TAIL_BYTES];
-            file.seek(SeekFrom::Start(old.len.saturating_sub(self.tail.len() as u64)))?;
-            file.read_exact(&mut boundary[..self.tail.len()])?;
-            boundary[..self.tail.len()] == self.tail
-        } else {
-            false
-        };
-        if !appended {
-            if self.stamp.is_some() {
-                file.rewind()?;
-            }
-            *self = Self::default();
-        }
         file.read_to_string(&mut text)?;
+        *self = Self::default();
         self.apply(&text);
         self.stamp = Some(stamp);
         Ok(())
@@ -90,6 +71,7 @@ impl History {
 
     fn apply(&mut self, text: &str) {
         for line in text.lines() {
+            self.rows += 1;
             let Some((key, value)) = line.split_once('\t') else { continue };
             if key == "since" {
                 self.since = value.to_string();
@@ -97,10 +79,60 @@ impl History {
                 self.seen.insert(key.to_string(), value.to_string());
             }
         }
-        let bytes = text.as_bytes();
-        self.tail.extend_from_slice(&bytes[bytes.len().saturating_sub(TAIL_BYTES)..]);
-        self.tail.drain(..self.tail.len().saturating_sub(TAIL_BYTES));
+        self.needs_newline = !text.is_empty() && !text.ends_with('\n');
     }
+
+    fn replace(&mut self, path: &Path) -> io::Result<bool> {
+        let mut text = format!("since\t{}\n", self.since);
+        for (id, stamp) in &self.seen {
+            text.push_str(&format!("{id}\t{stamp}\n"));
+        }
+        let tmp = path.with_file_name(format!(".notecraft-tmp-{}", notecraft_model::id::new_id()));
+        let mut out = File::options().write(true).create_new(true).open(&tmp)?;
+        let result = out.write_all(text.as_bytes()).and_then(|()| {
+            drop(out);
+            // An older window can replace even a locked file by rename.
+            if self.stamp.as_ref() != Some(&FileStamp::of(&path.metadata()?)) {
+                return Ok(false);
+            }
+            std::fs::rename(&tmp, path)?;
+            Ok(true)
+        });
+        if !matches!(result, Ok(true)) {
+            let _ = std::fs::remove_file(&tmp);
+            return result;
+        }
+        self.rows = 1 + self.seen.len();
+        self.needs_newline = false;
+        self.stamp = None;
+        Ok(true)
+    }
+}
+
+// Give other windows a few chances to finish a short append. Some
+// mounts have no locks at all. There we use the original TSV snapshots.
+fn open_history(path: &Path, write: bool) -> io::Result<(File, bool)> {
+    let open = || File::options().read(true).append(write).create(write).open(path);
+    #[cfg(not(target_arch = "wasm32"))]
+    for attempt in 0..10 {
+        let file = open()?;
+        let result = if write { file.try_lock() } else { file.try_lock_shared() };
+        match result {
+            Ok(()) => {
+                // Another writer can replace the path while we wait.
+                if still_current(path, &file)? {
+                    return Ok((file, true));
+                }
+            }
+            Err(std::fs::TryLockError::WouldBlock) if attempt < 9 => std::thread::sleep(std::time::Duration::from_millis(1)),
+            Err(_) => break,
+        }
+    }
+    Ok((open()?, false))
+}
+
+fn still_current(path: &Path, file: &File) -> io::Result<bool> {
+    Ok(FileStamp::of(&file.metadata()?) == FileStamp::of(&std::fs::metadata(path)?))
 }
 
 /// The `updated` stamp a page keeps in its own file, as written.
@@ -116,12 +148,13 @@ impl ReadState {
         let history = FILES.get(file);
         let since = {
             let mut index = history.lock().unwrap_or_else(|e| e.into_inner());
-            let read = File::open(file).and_then(|mut f| {
-                #[cfg(not(target_arch = "wasm32"))]
-                f.lock_shared()?;
+            let read = open_history(file, false).and_then(|(mut f, locked)| {
+                if !locked {
+                    index.stamp = None;
+                }
                 index.refresh(&mut f)
             });
-            if read.is_err() {
+            if read.is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
                 *index = History::default();
             }
             index.since.clone()
@@ -146,30 +179,57 @@ impl ReadState {
             std::fs::create_dir_all(parent)?;
         }
         let mut index = self.history.lock().unwrap_or_else(|e| e.into_inner());
-        let mut file = File::options().read(true).append(true).create(true).open(&self.file)?;
-        #[cfg(not(target_arch = "wasm32"))]
-        file.lock()?;
-        index.refresh(&mut file)?;
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        for _ in 0..3 {
+            let (mut file, locked) = open_history(&self.file, true)?;
+            if !locked {
+                let mut fresh = History::default();
+                fresh.refresh(&mut file)?;
+                fresh.apply(&self.changes(&fresh, &pending));
+                if !fresh.replace(&self.file)? {
+                    continue;
+                }
+                *index = fresh;
+            } else {
+                index.refresh(&mut file)?;
+                let changes = self.changes(&index, &pending);
+                if !changes.is_empty() {
+                    file.write_all(changes.as_bytes())?;
+                    let stamp = FileStamp::of(&file.metadata()?);
+                    if !index.stamp.as_ref().is_some_and(|old| stamp.grew_from(old) && stamp.len - old.len == changes.len() as u64) {
+                        index.stamp = None;
+                        continue;
+                    }
+                    index.apply(&changes);
+                    index.stamp = Some(stamp);
+                }
+                if !still_current(&self.file, &file)? {
+                    continue;
+                }
+                if index.rows > 1000 && index.rows > 2 * index.seen.len() && !index.replace(&self.file)? {
+                    continue;
+                }
+            }
+            pending.clear();
+            return Ok(());
+        }
+        Err(io::Error::other("read history changed while saving"))
+    }
+
+    fn changes(&self, index: &History, pending: &BTreeMap<String, String>) -> String {
         let mut changes = String::new();
         if index.since.is_empty() || (!self.original_since.is_empty() && self.since != self.original_since && self.since != index.since) {
             changes.push_str(&format!("since\t{}\n", self.since));
         }
-        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        for (id, stamp) in pending.iter() {
+        for (id, stamp) in pending {
             if index.seen.get(id) != Some(stamp) {
                 changes.push_str(&format!("{id}\t{stamp}\n"));
             }
         }
-        if !changes.is_empty() {
-            if !index.tail.is_empty() && !index.tail.ends_with(b"\n") {
-                changes.insert(0, '\n');
-            }
-            file.write_all(changes.as_bytes())?;
-            index.apply(&changes);
-            index.stamp = file.metadata().ok().map(|meta| FileStamp::of(&meta));
+        if !changes.is_empty() && index.needs_newline {
+            changes.insert(0, '\n');
         }
-        pending.clear();
-        Ok(())
+        changes
     }
 
     fn with_mark(&self, id: &str, check: impl FnOnce(Option<&str>) -> bool) -> bool {
@@ -227,6 +287,68 @@ mod tests {
         let before = crate::coordination::tests::bytes_read();
         assert_eq!(page_stamp(t.path()).as_deref(), Some("yesterday"));
         assert!(crate::coordination::tests::bytes_read() - before < 8192);
+    }
+
+    #[test]
+    fn rewriting_the_prefix_then_appending_drops_old_marks() {
+        let t = TempDir::new("history-prefix");
+        let file = t.path().join("read-state.tsv");
+        let rows = format!("since\t2020-01-01T00:00:00Z\nold\tunread\n{}\tunread\n", "x".repeat(150));
+        std::fs::write(&file, &rows).unwrap();
+        let prior = ReadState::load(&file);
+        assert!(prior.is_marked_unread("old"));
+        std::fs::write(&file, rows.replace("old", "new") + "last\tunread\n").unwrap();
+        let state = ReadState::load(&file);
+        assert!(state.is_marked_unread("last"));
+        assert!(state.is_marked_unread("new"));
+        assert!(!state.is_marked_unread("old"));
+    }
+
+    #[test]
+    fn repeated_marks_keep_history_small() {
+        let t = TempDir::new("history-compact");
+        let file = t.path().join("read-state.tsv");
+        let mut state = ReadState::load(&file);
+        for _ in 0..500 {
+            state.mark_unread("page");
+            state.save().unwrap();
+            state.mark_read("page", Some("2026-01-01T00:00:00Z"));
+            state.save().unwrap();
+        }
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text.lines().count(), 2);
+        assert!(text.contains("page\t2026-01-01T00:00:00Z"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn busy_history_is_read_and_replaced_without_the_lock() {
+        let t = TempDir::new("history-busy");
+        let path = t.path().join("read-state.tsv");
+        let text = "since\t2020-01-01T00:00:00Z\nfirst\tunread\n";
+        std::fs::write(&path, text).unwrap();
+        let mut busy = File::open(&path).unwrap();
+        busy.try_lock().unwrap();
+        std::thread::scope(|scope| {
+            let (done, wait) = std::sync::mpsc::channel();
+            let file = &path;
+            let worker = scope.spawn(move || {
+                let mut state = ReadState::load(file);
+                assert!(state.is_marked_unread("first"));
+                state.mark_unread("second");
+                state.save().unwrap();
+                let _ = done.send(());
+            });
+            // Release even a blocking implementation so the test can finish.
+            let _ = wait.recv_timeout(std::time::Duration::from_secs(3));
+            busy.unlock().unwrap();
+            worker.join().unwrap();
+        });
+        let mut original = String::new();
+        busy.read_to_string(&mut original).unwrap();
+        assert_eq!(original, text, "the busy file must not be appended to");
+        let again = ReadState::load(&path);
+        assert!(again.is_marked_unread("first") && again.is_marked_unread("second"));
     }
 
     #[test]

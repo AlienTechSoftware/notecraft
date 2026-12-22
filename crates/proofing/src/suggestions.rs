@@ -1,31 +1,31 @@
 //! The pane can poll for its selected word. A menu that needs the answer
 //! immediately can still use the same result through `suggest`.
 
-use super::Proofer;
 #[cfg(not(target_arch = "wasm32"))]
 use super::{Checker, Engine};
+use super::{Proofer, TextKey, text_key};
 use std::collections::HashMap;
 
 #[derive(Default)]
 pub(super) struct Suggestions {
-    ready: HashMap<String, Vec<String>>,
+    ready: HashMap<TextKey, Vec<String>>,
     bytes: usize,
     #[cfg(not(target_arch = "wasm32"))]
-    pending: Option<(String, std::thread::JoinHandle<Vec<String>>)>,
+    pending: Option<(TextKey, std::thread::JoinHandle<Vec<String>>)>,
 }
 
 impl Suggestions {
-    fn remember(&mut self, word: String, mut choices: Vec<String>) {
+    fn remember(&mut self, key: TextKey, mut choices: Vec<String>) {
         choices.dedup();
-        choices.retain(|s| s != &word);
+        choices.retain(|s| text_key(s) != key);
         // Keep at least the current selection across frames.
-        let bytes = 96 + word.capacity() + choices.capacity() * size_of::<String>() + choices.iter().map(String::capacity).sum::<usize>();
+        let bytes = 112 + choices.capacity() * size_of::<String>() + choices.iter().map(String::capacity).sum::<usize>();
         if self.bytes + bytes > 256 * 1024 {
             self.ready.clear();
             self.bytes = 0;
         }
         self.bytes += bytes;
-        self.ready.insert(word, choices);
+        self.ready.insert(key, choices);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -57,8 +57,9 @@ impl Proofer {
         if max > 0
             && let Some(Checker::Dictionary(dictionary)) = &self.engine
         {
+            let key = text_key(word);
             let mut suggestions = self.suggestions.borrow_mut();
-            if let Some(found) = suggestions.ready.get(word) {
+            if let Some(found) = suggestions.ready.get(&key) {
                 return Some(found.iter().take(max).cloned().collect());
             }
             if let Some((_, worker)) = &suggestions.pending {
@@ -66,7 +67,7 @@ impl Proofer {
                     return None;
                 }
                 suggestions.finish();
-                if let Some(found) = suggestions.ready.get(word) {
+                if let Some(found) = suggestions.ready.get(&key) {
                     return Some(found.iter().take(max).cloned().collect());
                 }
             }
@@ -74,7 +75,7 @@ impl Proofer {
             let selected = word.to_string();
             if let Ok(worker) = std::thread::Builder::new().spawn(move || dictionary.suggest(&selected)) {
                 self.count_suggestion();
-                suggestions.pending = Some((word.to_string(), worker));
+                suggestions.pending = Some((key, worker));
                 return None;
             }
         }
@@ -94,15 +95,16 @@ impl Proofer {
         if max == 0 {
             return Vec::new();
         }
+        let key = text_key(word);
         let mut suggestions = self.suggestions.borrow_mut();
         #[cfg(not(target_arch = "wasm32"))]
-        if suggestions.pending.as_ref().is_some_and(|(selected, _)| selected == word) {
+        if suggestions.pending.as_ref().is_some_and(|(selected, _)| *selected == key) {
             suggestions.finish();
         }
-        if !suggestions.ready.contains_key(word) {
+        if !suggestions.ready.contains_key(&key) {
             self.count_suggestion();
-            suggestions.remember(word.to_string(), engine.as_engine().suggest(word));
+            suggestions.remember(key, engine.as_engine().suggest(word));
         }
-        suggestions.ready.get(word).into_iter().flatten().take(max).cloned().collect()
+        suggestions.ready.get(&key).into_iter().flatten().take(max).cloned().collect()
     }
 }

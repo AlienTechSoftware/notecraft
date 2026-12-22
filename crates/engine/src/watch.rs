@@ -240,14 +240,10 @@ mod imp {
                 if torn {
                     continue;
                 }
-                folder.file = ["index.html", "index.md", "_node.toml"].into_iter().find_map(|name| {
-                    if !names.contains(std::ffi::OsStr::new(name)) {
-                        return None;
-                    }
-                    let meta = dir.join(name).metadata().ok()?;
-                    meta.is_file().then(|| (name, Stamp::of(&meta)))
-                });
-                if names.contains(std::ffi::OsStr::new("_node.toml")) {
+                let node = dir.join("_node.toml").is_file();
+                let name = notecraft_store::tree::page_file(dir).map(|(format, _)| format.file_name()).or_else(|| node.then_some("_node.toml"));
+                folder.file = name.and_then(|name| Stamp::read(&dir.join(name)).map(|stamp| (name, stamp)));
+                if node {
                     folder.protection = protect::state(dir);
                     if folder.protection == Some(protect::State::Locked) {
                         folder.children.clear();
@@ -490,6 +486,7 @@ mod imp {
     struct Target {
         roots: Vec<PathBuf>,
         roots_gen: u64,
+        reconcile: bool,
         initial_refresh: bool,
         initial: BTreeMap<PathBuf, Option<Stamp>>,
         started: Option<SystemTime>,
@@ -592,12 +589,17 @@ mod imp {
                     target.initial =
                         roots.iter().map(PathBuf::as_path).chain(page.and_then(Path::parent)).map(|dir| (dir.to_owned(), Stamp::read(dir))).collect();
                     if let Ok(mut changes) = self.shared.changes.lock() {
-                        *changes = Notifications::default();
+                        // When a root survives, its old observations and any
+                        // pending edits are about to lose their baseline.
+                        target.reconcile |= target.roots.iter().any(|root| roots.contains(root)) || changes.flags.tree;
+                        changes.folders.clear();
                     }
                     target.roots = roots.to_vec();
                     target.roots_gen = target.roots_gen.wrapping_add(1);
                 }
                 if page_changed {
+                    // The first walk may not even have picked up the old target.
+                    target.reconcile |= !roots_changed && !target.initial.is_empty();
                     target.page = page_buf;
                     target.page_gen = target.page_gen.wrapping_add(1);
                 }
@@ -677,7 +679,7 @@ mod imp {
                 }
             }
 
-            let (roots_gen, page_gen, roots, page, own_rev, initial_refresh, started, initial) = {
+            let (roots_gen, page_gen, roots, page, own_rev, initial_refresh, started, initial, mut reconcile) = {
                 let Ok(mut target) = shared.target.lock() else { continue };
                 (
                     target.roots_gen,
@@ -688,10 +690,20 @@ mod imp {
                     target.initial_refresh,
                     target.started,
                     std::mem::take(&mut target.initial),
+                    std::mem::take(&mut target.reconcile),
                 )
             };
 
             let start = Instant::now();
+            // Compare the new page with the tree's last observation before
+            // the tree starts leaving that file to the open-page watcher.
+            let switching = page_gen != tracked_page_gen && tracked_roots_gen != 0;
+            let before = if switching {
+                reconcile |= open.pending.is_some() || page_gen != tracked_page_gen.wrapping_add(1);
+                page.as_ref().and_then(|dir| tree.nodes.get(dir.as_os_str())).and_then(Option::as_ref).and_then(|f| f.file)
+            } else {
+                None
+            };
             if page_gen != tracked_page_gen {
                 tracked_page_gen = page_gen;
                 open = OpenPage::default();
@@ -722,13 +734,19 @@ mod imp {
                 open = OpenPage::default();
                 WatchChanges::default()
             };
-            if hit.tree
+            if switching && page.is_some() {
+                let after = open.base.as_ref().and_then(|s| s.index).map(|(format, stamp)| (format.file_name(), stamp));
+                reconcile |= before.is_none() || before != after || !cfg!(unix);
+            }
+            if reconcile {
+                folders.clear();
+            } else if hit.tree
                 && (!tree_hit || !folders.is_empty())
                 && let Some(path) = page
             {
                 folders.insert(path);
             }
-            if hit.page || tree_hit {
+            if hit.page || tree_hit || reconcile {
                 {
                     let Ok(target) = shared.target.lock() else { return };
                     if target.roots_gen != roots_gen || shared.stop.load(Ordering::Relaxed) {
@@ -740,7 +758,7 @@ mod imp {
                             c.delivered.retain(outside);
                             c.folders.retain(outside);
                         }
-                        c.publish(WatchChanges { page: hit.page && target.page_gen == page_gen, tree: tree_hit || hit.tree }, folders);
+                        c.publish(WatchChanges { page: hit.page && target.page_gen == page_gen, tree: reconcile || tree_hit || hit.tree }, folders);
                     }
                 }
                 if let Some(wake) = shared.wake.lock().ok().and_then(|g| g.clone()) {
@@ -777,6 +795,15 @@ mod imp {
     mod scans {
         use super::*;
         use notecraft_store::testing::TempDir;
+
+        #[test]
+        fn watched_page_name_agrees_with_the_store() {
+            let dir = notecraft_store::testing::TempDir::new("watch-case");
+            std::fs::write(dir.path().join("INDEX.MD"), "# One").unwrap();
+            let folder = Folder::read(dir.path(), Stamp::read(dir.path()), Instant::now(), &AtomicBool::new(false)).unwrap();
+            let page = notecraft_store::tree::page_file(dir.path());
+            assert_eq!(folder.file.map(|(name, _)| name), page.map(|(format, _)| format.file_name()));
+        }
 
         #[test]
         fn idle_polls_reuse_the_open_revision_until_recheck() {
@@ -1219,6 +1246,54 @@ mod tests {
 
         std::thread::sleep(Duration::from_millis(1_100));
         assert_eq!(watcher.take_changes(), WatchChanges::default(), "initial refresh must not repeat");
+    }
+
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    fn edit_before_switch(add_root: bool) {
+        let dir = notecraft_store::testing::TempDir::new("watch-before-switch");
+        let root = dir.path().join("book");
+        let other = dir.path().join("other");
+        let page = root.join("page");
+        std::fs::create_dir_all(&page).unwrap();
+        std::fs::create_dir(&other).unwrap();
+        std::fs::write(page.join("index.md"), "# One").unwrap();
+        let watcher = FileWatcher::new();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let resume = Arc::new(std::sync::Barrier::new(2));
+        let barrier = resume.clone();
+        watcher.set_wake(Arc::new(move || {
+            tx.send(()).unwrap();
+            barrier.wait();
+        }));
+        watcher.watch(&root, None, None);
+        rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(watcher.take_changes().tree);
+        let (tx, rx) = std::sync::mpsc::channel();
+        watcher.set_wake(Arc::new(move || {
+            let _ = tx.send(());
+        }));
+        std::fs::write(page.join("index.md"), "# Renamed").unwrap();
+        if add_root {
+            watcher.watch_roots(&[root, other], None, None);
+        } else {
+            watcher.watch_roots(&[root], Some(&page), None);
+        }
+        resume.wait();
+        rx.recv_timeout(Duration::from_secs(5)).expect("the edit should wake the window");
+        assert!(watcher.take_changes().tree);
+        assert!(watcher.take_changed_folders().is_empty());
+    }
+
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    #[test]
+    fn edit_before_switching_page() {
+        edit_before_switch(false);
+    }
+
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    #[test]
+    fn edit_before_adding_root() {
+        edit_before_switch(true);
     }
 
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]

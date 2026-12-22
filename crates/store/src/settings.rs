@@ -89,14 +89,16 @@ pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
     (local.is_file() || cwd.join("Cargo.toml").is_file()).then_some(local)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(unix)]
 fn stable_stamp(path: &Path) -> Option<FileStamp> {
     let stamp = FileStamp::of(&std::fs::metadata(path).ok()?);
     // Two writes can share a two-second tick. A sync can also restore the old mtime.
     (stamp.modified?.elapsed().ok()? >= crate::search::SETTLE).then_some(stamp)
 }
 
-#[cfg(target_arch = "wasm32")]
+// Without a change counter an in-place edit can preserve every time
+// we can see. Compare the text before reusing the parsed values.
+#[cfg(not(unix))]
 fn stable_stamp(_: &Path) -> Option<FileStamp> {
     None
 }
@@ -111,7 +113,6 @@ struct Preferences {
 #[derive(Clone)]
 pub struct Settings {
     path: PathBuf,
-    preferences: Arc<Mutex<Preferences>>,
 }
 
 // Keep the values out of diagnostic output.
@@ -124,10 +125,28 @@ impl std::fmt::Debug for Settings {
 impl Settings {
     /// Settings stored in `path` (used by tests and by `NOTECRAFT_SETTINGS`).
     pub fn at(path: impl Into<PathBuf>) -> Settings {
+        Settings { path: path.into() }
+    }
+
+    // Resolve on use. A link may have been made or redirected since
+    // the window opened. Atomic replacement changes a single file's inode.
+    fn preferences(&self) -> Arc<Mutex<Preferences>> {
         static FILES: SharedFiles<Preferences> = SharedFiles::new();
-        let path = path.into();
-        let preferences = FILES.get(&path);
-        Settings { path, preferences }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt as _;
+            if let Ok(meta) = self.path.metadata()
+                && meta.nlink() > 1
+            {
+                static LINKS: SharedFiles<Preferences> = SharedFiles::new();
+                return LINKS.get(Path::new(&format!("{}-{}", meta.dev(), meta.ino())));
+            }
+        }
+        let path = self.path.canonicalize().or_else(|_| {
+            let parent = self.path.parent().unwrap_or(Path::new("."));
+            Ok::<_, std::io::Error>(parent.canonicalize()?.join(self.path.file_name().unwrap_or_default()))
+        });
+        FILES.get(path.as_deref().unwrap_or(&self.path))
     }
 
     /// The usual place: `NOTECRAFT_SETTINGS`, else `%APPDATA%\NoteCraft\settings.toml`,
@@ -168,7 +187,8 @@ impl Settings {
 
     /// Any saved setting by key (for example `theme_mode`). Unknown keys are kept by every write.
     pub fn get(&self, key: &str) -> Option<String> {
-        let mut cached = self.preferences.lock().unwrap_or_else(|e| e.into_inner());
+        let preferences = self.preferences();
+        let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
         let stamp = stable_stamp(&self.path);
         if stamp.is_none() || stamp != cached.stamp {
             cached.stamp = None;
@@ -186,7 +206,14 @@ impl Settings {
     }
 
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
-        self.set_atomically(key, value)
+        // A configured link can predate the first settings file. Resolve
+        // its relative target before choosing the writer for the new file.
+        if matches!(self.path.try_exists(), Ok(false))
+            && let Ok(target) = self.path.read_link()
+        {
+            return Settings::at(self.path.with_file_name(target)).update_settings([(key, value.to_string())], true);
+        }
+        self.update_settings([(key, value.to_string())], true)
     }
 
     /// Presentation preferences for dates and times. Older settings use the built-in defaults.
@@ -217,7 +244,8 @@ impl Settings {
 
     /// Removes all saved application preferences. Missing settings are already at defaults.
     pub fn reset(&self) -> Result<()> {
-        let mut cached = self.preferences.lock().unwrap_or_else(|e| e.into_inner());
+        let preferences = self.preferences();
+        let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
         *cached = Preferences::default();
         match std::fs::remove_file(&self.path) {
             Ok(()) => Ok(()),
@@ -277,8 +305,13 @@ impl Settings {
     }
 
     fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+        self.update_settings(entries, false)
+    }
+
+    fn update_settings<const N: usize>(&self, entries: [(&str, String); N], allow_in_place: bool) -> Result<()> {
         // Hold the lock across the read and replacement so windows keep each other's keys.
-        let mut cached = self.preferences.lock().unwrap_or_else(|e| e.into_inner());
+        let preferences = self.preferences();
+        let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
         cached.stamp = None;
         // Atomic replacement must target the settings file, not replace a configured link.
         let resolved;
@@ -303,17 +336,28 @@ impl Settings {
                 if metadata.permissions().readonly() {
                     return Err(StoreError::invalid("settings must be a writable regular file"));
                 }
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::MetadataExt as _;
-                    if metadata.nlink() > 1 {
-                        return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
-                    }
-                }
                 // Do not let directory replacement rights bypass the existing file's write permissions.
                 let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
                 let mut text = String::new();
                 std::io::Read::read_to_string(&mut file, &mut text).map_err(|e| StoreError::io("read", path, e))?;
+                #[cfg(unix)]
+                if std::os::unix::fs::MetadataExt::nlink(&file.metadata().map_err(|e| StoreError::io("inspect", path, e))?) > 1 {
+                    use std::io::{Seek, Write};
+                    if !allow_in_place {
+                        return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
+                    }
+                    // Renaming would leave the other links pointing at old preferences.
+                    let mut map = kv::parse(&text);
+                    map.extend(entries.map(|(key, value)| (key.to_string(), value)));
+                    let text = kv::render(&map);
+                    return file
+                        .rewind()
+                        .and_then(|()| file.write_all(text.as_bytes()))
+                        .and_then(|()| file.set_len(text.len() as u64))
+                        .map_err(|e| StoreError::io("write", path, e));
+                }
+                #[cfg(not(unix))]
+                let _ = allow_in_place;
                 #[cfg(not(target_arch = "wasm32"))]
                 let permissions = Some(metadata.permissions());
                 #[cfg(target_arch = "wasm32")]
@@ -379,6 +423,82 @@ mod tests {
             assert_eq!(Settings::at(&path).get("theme").as_deref(), Some("dark"));
         }
         assert!(crate::coordination::tests::bytes_read() - before < 2 * text.len() as u64);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ordinary_settings_follow_a_link_before_the_first_save() {
+        let t = TempDir::new("settings-first-link");
+        let file = t.path().join("settings.toml");
+        let link = t.path().join("link");
+        std::os::unix::fs::symlink("settings.toml", &link).unwrap();
+        Settings::at(&link).set("theme", "dark").unwrap();
+        assert!(link.is_symlink());
+        assert_eq!(Settings::at(&file).get("theme").as_deref(), Some("dark"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ordinary_settings_keep_hard_links_and_file_links() {
+        let t = TempDir::new("settings-hard-links");
+        let file = t.path().join("settings.toml");
+        let backup = t.path().join("backup");
+        let link = t.path().join("link");
+        let settings = Settings::at(&file);
+        settings.set("theme", "dark").unwrap();
+        std::fs::hard_link(&file, &backup).unwrap();
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        Settings::at(&link).set("book", "notes").unwrap();
+        Settings::at(&backup).set("other", "kept").unwrap();
+        assert!(link.is_symlink());
+        for path in [&file, &link, &backup] {
+            let saved = Settings::at(path);
+            assert_eq!(saved.get("theme").as_deref(), Some("dark"));
+            assert_eq!(saved.get("book").as_deref(), Some("notes"));
+            assert_eq!(saved.get("other").as_deref(), Some("kept"));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn concurrent_settings_through_a_link_keep_both_keys() {
+        let t = TempDir::new("settings-alias");
+        let file = t.path().join("settings.toml");
+        let link = t.path().join("alias");
+        let first = Settings::at(&file);
+        first.set("initial", "saved").unwrap();
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        let second = Settings::at(&link);
+        let start = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            for (writer, key) in [(&first, "one"), (&second, "two")] {
+                let start = &start;
+                scope.spawn(move || {
+                    for n in 0..8 {
+                        start.wait();
+                        writer.set(&format!("{key}{n}"), "saved").unwrap();
+                    }
+                });
+            }
+        });
+        for n in 0..8 {
+            for key in ["one", "two"] {
+                assert_eq!(first.get(&format!("{key}{n}")).as_deref(), Some("saved"));
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn restored_times_do_not_hide_updated_preferences() {
+        let t = TempDir::new("settings-same-time");
+        let path = t.path().join("settings.toml");
+        let settings = Settings::at(&path);
+        for theme in ["dark", "blue"] {
+            std::fs::write(&path, format!("theme = \"{theme}\"\n")).unwrap();
+            std::fs::File::options().write(true).open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+            assert_eq!(settings.get("theme").as_deref(), Some(theme));
+        }
     }
 
     #[test]
