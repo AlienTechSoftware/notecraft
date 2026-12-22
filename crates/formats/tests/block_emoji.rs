@@ -92,3 +92,20 @@ fn consecutive_marker_only_paragraphs_survive_a_box_round_trip() {
     let written = render::blocks_to_markdown(&blocks);
     assert_eq!(markdown::parse(&written), blocks, "written as: {written}");
 }
+
+#[test]
+fn empty_marked_paragraph_and_heading_keep_their_own_blocks() {
+    let marked = emoji(&["\u{1F600}"]);
+    let text = markdown::parse("Following words")[0].clone();
+    let blocks =
+        vec![Block::Paragraph(Vec::new(), marked.clone()), text.clone(), Block::Heading { level: 2, spans: Vec::new(), emoji: marked }, text];
+    let layout = vec![Container::new(40.0, 20.0, 320.0, blocks.len())];
+    for format in [PageFormat::Cmgfm, PageFormat::Html] {
+        let written = boxes::write(format, &blocks, Some(&layout));
+        let (back, boxes_back) = boxes::read(format, &written);
+        assert_eq!(back, blocks, "{format:?} written as: {written}");
+        assert_eq!(boxes_back.map(|b| b.len()), Some(1));
+    }
+    assert_eq!(markdown::parse(&render::blocks_to_markdown(&blocks)), blocks);
+    assert_eq!(markdown::parse(&html::to_markdown(&render::blocks_to_html(&blocks))), blocks);
+}
