@@ -11450,6 +11450,18 @@ impl NoteCraftApp {
     }
 
     fn paste_picture(&mut self, dir: &std::path::Path, picture: crate::clipboard::Picture) {
+        // A page that is locked, or whose markup the block editor cannot write back
+        // without loss, takes no picture: attaching one would write into its folder
+        // and rebuild its body from the blocks, dropping what the blocks do not hold.
+        // The same guard `insert_literal_text` makes, so every paste route agrees.
+        let Some(ed) = self.editor.as_ref() else {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        };
+        if ed.locked || !ed.writable {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
         let name = crate::clipboard::picture_name();
         let (w, h) = (picture.width, picture.height);
         log::debug!("clipboard image paste received: width={w} height={h} bytes={}", picture.png.len());
@@ -11458,6 +11470,8 @@ impl NoteCraftApp {
                 log::debug!("clipboard image paste attached: name={name:?} link={link:?}");
                 self.read_pictures(dir);
                 if let Some(ed) = self.editor.as_mut() {
+                    // One Undo takes the pasted picture back out, as with a sticker.
+                    Self::remember_step(ed);
                     let at = ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block + 1).min(ed.blocks.len());
                     ed.blocks.insert(
                         at,
@@ -11473,6 +11487,7 @@ impl NoteCraftApp {
                     ed.rebuild_body();
                     Self::mark_dirty_from_blocks(ed);
                     ed.attachments = notecraft_store::assets::list(dir);
+                    Self::remember_edit(ed);
                     self.save_block_marks(marks);
                 }
                 self.say(crate::i18n::format_message_id(
@@ -23954,6 +23969,62 @@ mod keep_boxes_tests {
             h.state_mut().paste_picture(&page, crate::clipboard::Picture { png, width: 1, height: 1 });
             assert_kept(&mut h, &format!("html={html} picture"), was, 1);
         }
+    }
+
+    /// A 1x1 PNG, for the picture paste tests below.
+    fn one_pixel_picture() -> crate::clipboard::Picture {
+        let png = vec![
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15,
+            0xc4, 0x89, 0, 0, 0, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0, 0, 0x05, 0, 0x01, 0xff, 0x89, 0x99,
+            0x3d, 0x1d, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+        ];
+        crate::clipboard::Picture { png, width: 1, height: 1 }
+    }
+
+    /// A picture pasted into a page that cannot be written changes nothing: not the
+    /// words, not the page file, and nothing is copied into the page's folder. That
+    /// covers a page locked read only and an HTML page holding markup the block
+    /// editor would lose if it wrote the body back from its blocks.
+    #[test]
+    fn a_pasted_picture_is_refused_on_a_page_that_cannot_be_written() {
+        for case in ["locked", "unknown markup"] {
+            let (_t, page, mut h) = two_boxes(true, "paste-picture-read-only");
+            match case {
+                "locked" => h.state_mut().set_read_only(&page, true),
+                _ => {
+                    let body = "<p>Keep me</p><aside data-x=\"1\">side</aside>";
+                    h.state_mut().session_mut().run("page.save", &params(&[("path", &path_str(&page)), ("body", body)])).expect("save");
+                    h.state_mut().open_path(&path_str(&page));
+                    for _ in 0..3 {
+                        h.step();
+                    }
+                }
+            }
+            let ed = h.state().editor.as_ref().expect("editor");
+            assert!(ed.locked || !ed.writable, "{case}: the page cannot be written");
+            let (blocks, body) = (ed.blocks.clone(), ed.body.clone());
+            let folder = notecraft_store::assets::list(&page);
+            let on_disk = notecraft_store::page::load_page(&page).expect("the page on disk").body;
+            h.state_mut().paste_picture(&page, one_pixel_picture());
+            let ed = h.state().editor.as_ref().expect("editor");
+            assert_eq!((&ed.blocks, &ed.body), (&blocks, &body), "{case}: the page's words stay");
+            assert!(ed.dirty_since.is_none(), "{case}: nothing to save");
+            assert_eq!(notecraft_store::assets::list(&page), folder, "{case}: nothing was copied into the page's folder");
+            assert_eq!(notecraft_store::page::load_page(&page).expect("the page on disk").body, on_disk, "{case}: the page file is unchanged");
+            assert_eq!(h.state().status, crate::tl_id!("ui.page_is_read_only"), "{case}: says why");
+        }
+    }
+
+    /// A picture pasted into a writable page is one step of the history, so one
+    /// Undo takes it back out again.
+    #[test]
+    fn a_pasted_picture_is_one_undo_step() {
+        let (_t, page, mut h) = two_boxes(false, "paste-picture-undo");
+        let blocks = h.state().editor.as_ref().map(|e| e.blocks.clone()).expect("editor");
+        h.state_mut().paste_picture(&page, one_pixel_picture());
+        assert_eq!(h.state().editor.as_ref().map(|e| e.blocks.len()), Some(blocks.len() + 1), "the picture went in");
+        h.state_mut().step_back(true);
+        assert_eq!(h.state().editor.as_ref().map(|e| &e.blocks), Some(&blocks), "one undo takes the picture back out");
     }
 
     #[test]
