@@ -80,6 +80,7 @@ pub mod offthread;
 pub mod ownstyles;
 pub mod pagelists;
 pub mod searching;
+pub mod speller;
 pub mod turn;
 pub mod versions;
 pub mod window_place;

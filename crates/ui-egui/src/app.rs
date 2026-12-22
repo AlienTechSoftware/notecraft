@@ -5397,6 +5397,7 @@ impl NoteCraftApp {
     /// by the whole answer.
     fn finish_lookups(&mut self) {
         self.finish_search();
+        self.finish_spelling();
         if let Some(found) = self.tags_coming.take().and_then(|coming| coming.recv().ok()) {
             self.take_tags(found);
         }

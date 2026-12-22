@@ -10,6 +10,7 @@
 //! it, the words ignored until NoteCraft is closed, and the thesauri read so far.
 
 use crate::pageedit;
+use crate::speller::{Opening, Speller};
 use notecraft_formats::Block;
 use notecraft_proofing::{Catalog, Personal, Proofer, Status, Thesaurus};
 use std::collections::HashMap;
@@ -38,11 +39,26 @@ pub struct Found {
     pub other_script: usize,
 }
 
-fn add(found: &mut Found, proofer: &Proofer, block: usize, cell: Option<(usize, usize)>, text: &str, prose: &[(usize, usize)]) {
-    let (wrong, other) = proofer.misspelled(text, prose);
-    found.other_script += other;
-    let chars: Vec<char> = text.chars().collect();
-    found.places.extend(wrong.into_iter().map(|(start, end)| Place { block, cell, start, end, word: chars[start..end].iter().collect() }));
+/// One line of a page, or a table's cell, with the ranges of it that are prose.
+#[derive(Clone, Debug)]
+pub struct Line {
+    pub block: usize,
+    pub cell: Option<(usize, usize)>,
+    pub text: String,
+    pub prose: Vec<(usize, usize)>,
+}
+
+/// The words spelt wrong in `lines`, in their order.
+pub fn check_lines(lines: &[Line], proofer: &Proofer) -> Found {
+    let mut found = Found::default();
+    for Line { block, cell, text, prose } in lines {
+        let (wrong, other) = proofer.misspelled(text, prose);
+        found.other_script += other;
+        let chars: Vec<char> = text.chars().collect();
+        let place = |(start, end): (usize, usize)| Place { block: *block, cell: *cell, start, end, word: chars[start..end].iter().collect() };
+        found.places.extend(wrong.into_iter().map(place));
+    }
+    found
 }
 
 /// The spelling entries for the page's menu (issue #276): the word spelt wrong that the caret
@@ -57,13 +73,18 @@ pub struct SpellMenu {
 
 /// The words spelt wrong on a page, in reading order: table cells row by row.
 pub fn check(blocks: &[Block], proofer: &Proofer, shown_title: &str) -> Found {
-    let mut found = Found::default();
+    check_lines(&lines(blocks, shown_title), proofer)
+}
+
+/// What there is to check on a page, in reading order.
+pub fn lines(blocks: &[Block], shown_title: &str) -> Vec<Line> {
+    let mut out = Vec::new();
     for (at, block) in blocks.iter().enumerate() {
         if let Some((rows, columns)) = pageedit::table_size(block) {
             for row in 0..rows {
                 for column in 0..columns {
                     if let Some((text, prose)) = pageedit::cell_prose(block, (row, column)) {
-                        add(&mut found, proofer, at, Some((row, column)), &text, &prose);
+                        out.push(Line { block: at, cell: Some((row, column)), text, prose });
                     }
                 }
             }
@@ -73,10 +94,10 @@ pub fn check(blocks: &[Block], proofer: &Proofer, shown_title: &str) -> Found {
             continue;
         }
         if let Some((text, prose)) = pageedit::prose_of(block) {
-            add(&mut found, proofer, at, None, &text, &prose);
+            out.push(Line { block: at, cell: None, text, prose });
         }
     }
-    found
+    out
 }
 
 /// The word at character `at` of `text`, or touching it from either side, as a character range.
@@ -106,9 +127,7 @@ pub struct Proofing {
     /// The words the person added, one per line.
     personal_path: PathBuf,
     catalog: Option<Catalog>,
-    proofer: Option<Proofer>,
-    /// Why the chosen language's dictionary could not be read, when it could not.
-    problem: Option<String>,
+    speller: Option<Speller>,
     thesauri: HashMap<String, Result<Rc<Thesaurus>, String>>,
     /// The language chosen; empty is Automatic.
     chosen: String,
@@ -127,8 +146,7 @@ impl Proofing {
             user_folder: dir.join("dictionaries"),
             personal_path: dir.join("dictionary.txt"),
             catalog: None,
-            proofer: None,
-            problem: None,
+            speller: None,
             thesauri: HashMap::new(),
             chosen,
             system: sys_locale::get_locale(),
@@ -141,7 +159,7 @@ impl Proofing {
         self.folders = Some(folders);
         self.system = system.map(str::to_string);
         self.catalog = None;
-        self.proofer = None;
+        self.speller = None;
         self
     }
 
@@ -167,15 +185,15 @@ impl Proofing {
     /// Looks for the dictionaries again next time, so one just put in a folder is found.
     pub fn forget_scan(&mut self) {
         self.catalog = None;
-        self.proofer = None;
+        self.speller = None;
         self.thesauri.clear();
     }
 
     /// The language words are checked in and what the checker can do, as far as is known
     /// without looking: `None` before the checker is first needed.
     pub fn known(&self) -> (String, Option<Status>) {
-        match &self.proofer {
-            Some(p) => (p.tag().to_string(), Some(p.status())),
+        match self.speller.as_ref().and_then(Speller::opened) {
+            Some((tag, status, _)) => (tag.clone(), Some(status.clone())),
             None if !self.chosen.is_empty() => (self.chosen.clone(), None),
             None => (self.system.clone().unwrap_or_default(), None),
         }
@@ -214,43 +232,50 @@ impl Proofing {
     /// Chooses the language; empty is Automatic. The words ignored stay ignored.
     pub fn choose(&mut self, tag: &str) {
         self.chosen = tag.to_string();
-        self.proofer = None;
-        self.problem = None;
+        self.speller = None;
     }
 
-    /// The checker for the language, opened the first time it is asked.
-    pub fn proofer(&mut self) -> &mut Proofer {
-        if self.proofer.is_none() {
-            let tag = self.language();
-            let personal = Personal::load(&self.personal_path);
-            let (mut proofer, problem) = Proofer::open(self.catalog(), &tag, personal);
-            for word in &self.ignored {
-                proofer.ignore(word);
+    /// The checker for the language, which starts to open the first time it is asked.
+    pub fn speller(&mut self) -> &mut Speller {
+        let speller = match self.speller.take() {
+            Some(speller) => speller,
+            None => {
+                let tag = self.language();
+                let personal = Personal::load(&self.personal_path).words().map(str::to_string).collect();
+                Speller::open(Opening { catalog: self.catalog().clone(), tag, personal, ignored: self.ignored.clone() })
             }
-            if let Some(problem) = &problem {
-                log::warn!("proofing: {problem}");
-            }
-            self.problem = problem;
-            self.proofer = Some(proofer);
+        };
+        self.speller.insert(speller)
+    }
+
+    /// What the checker can do, and why not when it cannot; `None` until it is open.
+    pub fn status(&self) -> Option<(Status, Option<String>)> {
+        self.speller.as_ref().and_then(Speller::opened).map(|(_, status, problem)| (status.clone(), problem.clone()))
+    }
+
+    /// Whether the checker is still at something that was asked of it.
+    pub fn busy(&self) -> bool {
+        self.speller.as_ref().is_some_and(Speller::busy)
+    }
+
+    /// Waits for all that was asked of the checker.
+    pub fn finish(&mut self) {
+        if let Some(speller) = self.speller.as_mut() {
+            speller.finish();
         }
-        self.proofer.get_or_insert_with(|| Proofer::open(&Catalog::default(), "en-US", Personal::default()).0)
-    }
-
-    /// What the checker can do, and why not when it cannot.
-    pub fn status(&mut self) -> (Status, Option<String>) {
-        let status = self.proofer().status();
-        (status, self.problem.clone())
     }
 
     /// Passes over a word everywhere until NoteCraft is closed.
     pub fn ignore(&mut self, word: &str) {
         self.ignored.push(word.to_string());
-        self.proofer().ignore(word);
+        self.speller().ignore(word);
     }
 
-    /// Adds a word to the person's dictionary.
+    /// Adds a word to the person's dictionary, as its file is now.
     pub fn add(&mut self, word: &str) -> std::io::Result<()> {
-        self.proofer().add(word)
+        let written = Personal::load(&self.personal_path).add(word);
+        self.speller().add(word);
+        written
     }
 
     /// The thesaurus for `tag`, read the first time it is asked. `Ok(None)` when there is none
@@ -304,20 +329,30 @@ mod tests {
 
     #[test]
     fn automatic_follows_the_system_and_a_choice_is_kept_apart() {
+        // Whether the checker, once it is open, finds nothing wrong with the word.
+        let is_correct = |p: &mut Proofing, word: &str| {
+            p.speller().check(lines(&parse(word), ""), std::time::Duration::ZERO);
+            p.finish();
+            p.speller().take_found().expect("checked").places.is_empty()
+        };
+        let status = |p: &mut Proofing| {
+            is_correct(p, "a");
+            p.status().map(|(status, _)| status)
+        };
         let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
         let t = std::env::temp_dir().join(format!("nc-spelling-{}", std::process::id()));
         let mut p = Proofing::new(&t.join("settings.toml"), String::new()).with_folders(vec![dicts], Some("en-GB"));
         assert_eq!(p.languages(), ["en-US"]);
         assert_eq!(p.automatic().as_deref(), Some("en-US"), "the system's language for another region");
         assert_eq!(p.language(), "en-US");
-        assert_eq!(p.status().0, Status::Checking { native: false });
+        assert_eq!(status(&mut p), Some(Status::Checking { native: false }));
         p.choose("fr-FR");
-        assert_eq!(p.status().0, Status::NoDictionary, "a language with no dictionary says so");
+        assert_eq!(status(&mut p), Some(Status::NoDictionary), "a language with no dictionary says so");
         p.choose("");
-        assert!(!p.proofer().is_correct("speling"));
+        assert!(!is_correct(&mut p, "speling"));
         p.ignore("speling");
         p.choose("en-US");
-        assert!(p.proofer().is_correct("speling"), "an ignored word stays ignored in the new checker");
+        assert!(is_correct(&mut p, "speling"), "an ignored word stays ignored in the new checker");
         let (tag, th) = p.thesaurus("en-GB").expect("read").expect("found");
         assert_eq!(tag, "en-US");
         assert!(!th.lookup("happy").is_empty());
