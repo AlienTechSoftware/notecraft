@@ -30983,3 +30983,139 @@ fn a_typed_font_size_applies_to_part_of_a_line() {
     let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
     assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(6), Some(11)), "the words stay selected: {caret}");
 }
+
+// ---------- the inline calculator (issue #1077) ----------
+
+/// A page in `format` holding `body`, open, with the caret at the end of its first line.
+fn calculator_page(label: &str, format: notecraft_model::PageFormat, md: &str, html: &str) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
+    let (t, app, sample) = sample_app(label);
+    let (page, body) = if format == notecraft_model::PageFormat::Html { (sample.html_page, html) } else { (sample.md_page, md) };
+    notecraft_store::page::save_body(&page, body).expect("page");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+    settle(&mut h);
+    (t, h, page)
+}
+
+/// The words of each block of the page, from the page as the window holds it. A space at the
+/// end of a line is not kept in the page's text, so it is left off here too.
+fn calculator_lines(h: &Harness<'_, NoteCraftApp>, format: notecraft_model::PageFormat) -> Vec<String> {
+    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body"));
+    blocks
+        .iter()
+        .map(|b| match b {
+            notecraft_formats::Block::Paragraph(spans, _) | notecraft_formats::Block::Heading { spans, .. } => {
+                spans.iter().map(|s| s.text.as_str()).collect::<String>().trim_end().to_string()
+            }
+            other => format!("{other:?}"),
+        })
+        .collect()
+}
+
+fn type_chars(h: &mut Harness<'_, NoteCraftApp>, text: &str) {
+    for c in text.chars() {
+        ask(h, "ui.text", json!({"text": c.to_string()})).expect("type");
+    }
+    settle(h);
+}
+
+/// Issue #1077: `12+8=` and a space puts the answer after the `=`; the caret stays after the
+/// space; one Undo takes back only the answer and Redo puts it back; the answer is saved as
+/// plain words and reads back the same in both formats.
+#[test]
+fn calculator_a_sum_and_a_space_puts_the_answer_in_and_one_undo_takes_it_back() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, mut h, page) = calculator_page("ui-calculator-space", format, "Lunch\n", "<p>Lunch</p>\n");
+        type_chars(&mut h, " 12+8=");
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: nothing yet on the =");
+        type_chars(&mut h, " ");
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: the answer after the space");
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: one Undo keeps what was typed");
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: Redo puts the answer back");
+        // The next letters go after the space, not between the answer and the space.
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        settle(&mut h);
+        type_chars(&mut h, "ok");
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20 ok"], "{format:?}");
+        settle_saved(&mut h);
+        let saved = notecraft_store::page::load_page(&page).expect("saved page");
+        let (blocks, _) = notecraft_formats::boxes::read(format, &saved.body);
+        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else { panic!("{format:?}: one paragraph: {blocks:?}") };
+        assert_eq!(spans.as_slice(), [notecraft_formats::Span { text: "Lunch 12+8=20 ok".into(), ..Default::default() }], "{format:?}");
+    }
+}
+
+/// Issue #1077: the answer goes in right after the space, with no other key, and a letter typed
+/// at once lands after the space.
+#[test]
+fn calculator_a_letter_typed_straight_after_the_answer_goes_after_the_space() {
+    use notecraft_model::PageFormat;
+    let format = PageFormat::Cmgfm;
+    let (_t, mut h, _page) = calculator_page("ui-calculator-next-letter", format, "2+3\n", "<p>2+3</p>\n");
+    for c in "= x".chars() {
+        ask(&mut h, "ui.text", json!({"text": c.to_string()})).expect("type");
+    }
+    settle(&mut h);
+    assert_eq!(calculator_lines(&h, format), ["2+3=5 x"]);
+}
+
+/// Issue #1077: Enter after `=` puts the answer on the line and starts the next one; one Undo
+/// takes back only the answer, and keeps the new line. (An empty last line is not written into
+/// the page's text, so it shows as the caret's line below.)
+#[test]
+fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, mut h, _page) = calculator_page("ui-calculator-enter", format, "Total\n", "<p>Total</p>\n");
+        type_chars(&mut h, " 2*3*4=");
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        assert_eq!(look_at(&mut h)["page"]["caret"]["block"], json!(1), "{format:?}: the caret is on the new line");
+        type_chars(&mut h, "next");
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", "next"], "{format:?}");
+        ask(&mut h, "ui.undo", json!({})).expect("undo the typing");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        ask(&mut h, "ui.undo", json!({})).expect("undo the answer");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4="], "{format:?}: the sum stays");
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!(caret["block"], json!(1), "{format:?}: and so does the new line: {caret}");
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+    }
+}
+
+/// Issue #1077: what is not a sum, or has no answer, is left as typed: a plain number, a
+/// division by zero, words, the `=` alone, a paste, and a heading.
+#[test]
+fn the_calculator_leaves_alone_what_it_cannot_work_out() {
+    use notecraft_model::PageFormat;
+    let format = PageFormat::Cmgfm;
+    for typed in ["42= ", "1/0= ", "a+b= ", "2+3=x "] {
+        let (_t, mut h, _page) = calculator_page("ui-calculator-no", format, "Sum\n", "<p>Sum</p>\n");
+        type_chars(&mut h, &format!(" {typed}"));
+        assert_eq!(calculator_lines(&h, format), [format!("Sum {}", typed.trim_end())], "{typed:?}");
+    }
+    // A pasted space does not ask.
+    let (_t, mut h, _page) = calculator_page("ui-calculator-paste", format, "Sum\n", "<p>Sum</p>\n");
+    type_chars(&mut h, " 2+3=");
+    ask(&mut h, "ui.paste", json!({"text": " "})).expect("paste");
+    settle(&mut h);
+    assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
+    // Nor does a sum in a heading.
+    let (_t, mut h, _page) = calculator_page("ui-calculator-heading", format, "# Sum\n", "<h1>Sum</h1>\n");
+    type_chars(&mut h, " 2+3= ");
+    assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
+}
