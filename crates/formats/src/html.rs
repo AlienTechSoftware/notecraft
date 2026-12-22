@@ -80,6 +80,19 @@ pub fn meta(text: &str, name: &str) -> Option<String> {
     text.get(start..start + end).map(unescape)
 }
 
+const HEAD_END: &str = "</head>";
+
+/// Where the head of a page ends in its bytes, `</head>` included. `None` when it is not there.
+pub fn head_end(bytes: &[u8]) -> Option<usize> {
+    let at = bytes.windows(HEAD_END.len()).position(|w| w == HEAD_END.as_bytes())?;
+    Some(at + HEAD_END.len())
+}
+
+/// The page up to the end of its head, or all of it when it has none.
+pub fn head(text: &str) -> &str {
+    text.find(HEAD_END).and_then(|at| text.get(..at + HEAD_END.len())).unwrap_or(text)
+}
+
 /// The text of `<title>...</title>`.
 pub fn title(text: &str) -> Option<String> {
     between(text, "<title>", "</title>").map(|t| unescape(&t))

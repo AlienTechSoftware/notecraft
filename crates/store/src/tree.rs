@@ -2,6 +2,7 @@
 
 use notecraft_formats::{frontmatter, html};
 use notecraft_model::{NodeColor, NodeKind, PageFormat, kv};
+use rayon::prelude::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +21,8 @@ pub struct NodeInfo {
     /// For a page, whether it is locked read only, as its own head says (issue #441). Always
     /// false for a notebook, group or section.
     pub read_only: bool,
+    /// For a page, when it last changed, as its own head says (`updated`).
+    pub updated: Option<String>,
     /// For a section with a password, whether it is locked or open (issue #523). `None` for
     /// everything else.
     pub protected: Option<crate::protect::State>,
@@ -79,7 +82,7 @@ pub const UNTITLED_PAGE: &str = "Untitled page";
 /// needs to tell a real title from the fallback so the title area can be drawn blank.
 pub(crate) fn raw_title(format: PageFormat, text: &str) -> Option<String> {
     let title = match format {
-        PageFormat::Html => html::title(text),
+        PageFormat::Html => html::title(html::head(text)),
         PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(text).0, "title"),
     };
     title.filter(|t| !t.trim().is_empty())
@@ -93,13 +96,14 @@ pub fn page_file(dir: &Path) -> Option<(PageFormat, PathBuf)> {
 
 pub fn read_node(dir: &Path) -> Option<NodeInfo> {
     if let Some((format, file)) = page_file(dir) {
-        let text = fs::read_to_string(&file).unwrap_or_default();
-        let (id, order) = match format {
-            PageFormat::Html => (html::meta(&text, "notecraft:id"), html::meta(&text, "notecraft:order").and_then(|v| v.parse().ok())),
-            PageFormat::Cmgfm => {
-                let (front, _) = frontmatter::split_front(&text);
-                (frontmatter::value(&front, "id"), frontmatter::value(&front, "order").and_then(|v| v.parse().ok()))
-            }
+        let text = page_head(format, &file);
+        let (front, _) = match format {
+            PageFormat::Html => Default::default(),
+            PageFormat::Cmgfm => frontmatter::split_front(&text),
+        };
+        let value = |key: &str| match format {
+            PageFormat::Html => html::meta(&text, &format!("notecraft:{key}")),
+            PageFormat::Cmgfm => frontmatter::value(&front, key),
         };
         // A page with no title of its own is called "Untitled page" here, not by the
         // folder's slug: the owner asked for a page with nothing typed yet to read as
@@ -110,9 +114,10 @@ pub fn read_node(dir: &Path) -> Option<NodeInfo> {
             title: raw_title(format, &text).unwrap_or_else(|| UNTITLED_PAGE.to_string()),
             color: None,
             format: Some(format),
-            id: id.unwrap_or_default(),
-            order: order.unwrap_or(0),
+            id: value("id").unwrap_or_default(),
+            order: value("order").and_then(|v| v.parse().ok()).unwrap_or(0),
             read_only: crate::page::read_only_in(format, &text),
+            updated: value("updated").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()),
             protected: None,
         });
     }
@@ -126,26 +131,63 @@ pub fn read_node(dir: &Path) -> Option<NodeInfo> {
         id: map.get("id").cloned().unwrap_or_default(),
         order: map.get("order").and_then(|v| v.parse().ok()).unwrap_or(0),
         read_only: false,
+        updated: None,
         protected: crate::protect::state_in(dir, &map),
     })
+}
+
+/// The start of a page's file, up to the end of its head: all that the tree shows of a page is
+/// there, and a page can be megabytes long. Empty when the file cannot be read or its head is not
+/// text.
+fn page_head(format: PageFormat, file: &Path) -> String {
+    use std::io::Read;
+    const FIRST: usize = 4 * 1024;
+    let Ok(mut open) = fs::File::open(file) else { return String::new() };
+    let (mut bytes, mut want) = (Vec::with_capacity(FIRST), FIRST);
+    loop {
+        let Ok(got) = open.by_ref().take(want as u64).read_to_end(&mut bytes) else { return String::new() };
+        let end = match format {
+            PageFormat::Html => html::head_end(&bytes),
+            PageFormat::Cmgfm => frontmatter::front_end(&bytes),
+        };
+        if end.is_some() || got < want {
+            bytes.truncate(end.unwrap_or(bytes.len()));
+            return String::from_utf8(bytes).unwrap_or_default();
+        }
+        want = bytes.len();
+    }
 }
 
 /// Child folders in display order: by `order`, then by name. Skips `assets` and
 /// folders whose names start with a dot.
 pub fn child_dirs(dir: &Path) -> Vec<PathBuf> {
-    let listing = whole_listing(|| fs::read_dir(dir).map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).collect()));
-    let mut dirs: Vec<(u32, String, PathBuf)> = match listing {
-        Ok(paths) => paths
-            .into_iter()
-            .filter(|p| p.is_dir())
-            .map(|p| (folder_name(&p), p))
-            .filter(|(n, _)| n != "assets" && !n.starts_with('.'))
-            .map(|(n, p)| (read_node(&p).map(|i| i.order).unwrap_or(0), n, p))
-            .collect(),
-        Err(_) => Vec::new(),
+    listed(dir).into_iter().map(|(path, _)| path).collect()
+}
+
+/// The nodes directly in `dir` in display order, each with what it says about itself. Each is read
+/// once: use this rather than [`child_dirs`] and [`read_node`].
+pub fn children(dir: &Path) -> Vec<(PathBuf, NodeInfo)> {
+    listed(dir).into_iter().filter_map(|(path, info)| Some((path, info?))).collect()
+}
+
+/// The child folders of `dir` in display order, with `None` for one that has no node file.
+fn listed(dir: &Path) -> Vec<(PathBuf, Option<NodeInfo>)> {
+    let Ok(paths) = whole_listing(|| fs::read_dir(dir).map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).collect())) else {
+        return Vec::new();
     };
-    dirs.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-    dirs.into_iter().map(|(_, _, p)| p).collect()
+    let named = paths.into_iter().map(|p| (folder_name(&p), p)).filter(|(n, _)| n != "assets" && !n.starts_with('.'));
+    let named: Vec<(String, PathBuf)> = named.collect();
+    let mut found: Vec<(u32, String, PathBuf, Option<NodeInfo>)> = named
+        .into_par_iter()
+        .with_min_len(16)
+        .filter(|(_, p)| p.is_dir())
+        .map(|(n, p)| {
+            let info = read_node(&p);
+            (info.as_ref().map_or(0, |i| i.order), n, p, info)
+        })
+        .collect();
+    found.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    found.into_iter().map(|(_, _, path, info)| (path, info)).collect()
 }
 
 /// A folder's entries, each once. A synced folder's mount (onedriver, for OneDrive) now and then
@@ -183,18 +225,24 @@ fn whole_listing(mut read: impl FnMut() -> std::io::Result<Vec<PathBuf>>) -> std
 }
 
 pub fn load_tree(dir: &Path) -> Option<Node> {
-    let Some(info) = read_node(dir) else {
+    load_node(dir.to_path_buf(), read_node(dir))
+}
+
+/// The node at `path`, already read, with everything below it.
+fn load_node(path: PathBuf, info: Option<NodeInfo>) -> Option<Node> {
+    let Some(info) = info else {
         // A folder with no node file is not listed. Say so, so that a folder which should show does not vanish silently.
-        log::warn!("folder not listed: {} has no node file", dir.display());
+        log::warn!("folder not listed: {} has no node file", path.display());
         return None;
     };
-    let children = child_dirs(dir).iter().filter_map(|c| load_tree(c)).collect();
-    Some(Node { path: dir.to_path_buf(), info, children })
+    let children = listed(&path).into_par_iter().with_min_len(8).filter_map(|(child, info)| load_node(child, info)).collect();
+    Some(Node { path, info, children })
 }
 
 /// Every notebook directly inside `root`.
 pub fn load_notebooks(root: &Path) -> Vec<Node> {
-    child_dirs(root).iter().filter_map(|d| load_tree(d)).filter(|n| n.info.kind == NodeKind::Notebook).collect()
+    let notebooks = listed(root).into_par_iter().filter(|(_, info)| info.as_ref().is_some_and(|i| i.kind == NodeKind::Notebook));
+    notebooks.filter_map(|(path, info)| load_node(path, info)).collect()
 }
 
 #[cfg(test)]
@@ -270,6 +318,57 @@ mod tests {
         assert_eq!(display_path(Path::new(r"\\?\UNC\VBoxSvr\C_DRIVE\nb")), r"\\VBoxSvr\C_DRIVE\nb");
         assert_eq!(display_path(Path::new(r"\\server\share\nb")), r"\\server\share\nb");
         assert_eq!(display_path(Path::new("/home/me/notes")), "/home/me/notes");
+    }
+
+    /// The tree reads only the start of each page, so what it shows must not depend on how long
+    /// the head is or on what comes after it.
+    #[test]
+    fn a_page_is_known_by_its_head_however_long_the_head_or_the_page() {
+        let t = TempDir::new("tree-heads");
+        let s = Settings::at(t.path().join("s.toml"));
+        let nb = ops::create_notebook(t.path(), "Book", None, &s).expect("notebook");
+        for format in PageFormat::ALL {
+            // Around the size of the first read, and well past it.
+            for padding in [0, 3_700, 4_000, 4_096, 9_000, 70_000] {
+                let page = ops::create_node(&nb, "Long head", NodeKind::Page, Some(format), &s).expect("page");
+                let (_, file) = page_file(&page).expect("file");
+                let text = fs::read_to_string(&file).expect("read");
+                let filler = "é".repeat(padding / 2);
+                let (head, with_title) = match format {
+                    PageFormat::Html => ("<head>", format!("<head>\n<meta name=\"filler\" content=\"{filler}\">")),
+                    PageFormat::Cmgfm => ("---\n", format!("---\nfiller: {filler}\n")),
+                };
+                let text = text.replacen(head, &with_title, 1);
+                fs::write(&file, format!("{text}\n{}", "words after the head ".repeat(5_000))).expect("write");
+                let info = read_node(&page).expect("node");
+                assert_eq!(info.title, "Long head", "{format:?} with {padding} bytes of filler");
+                assert!(!info.id.is_empty() && info.order > 0 && info.updated.is_some(), "{format:?} with {padding}: {info:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_page_with_no_head_is_untitled() {
+        let t = TempDir::new("tree-headless");
+        for (file, text) in [("index.md", "# Only words\n\n---\ntitle: not a head\n---\n"), ("index.md", "---\ntitle: never closed\n"), ("index.md", "")] {
+            fs::write(t.path().join(file), text).expect("write");
+            let info = read_node(t.path()).expect("node");
+            assert_eq!((info.title.as_str(), info.id.as_str(), info.order), (UNTITLED_PAGE, "", 0), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn the_children_of_a_folder_come_in_order_with_what_each_says() {
+        let t = TempDir::new("tree-children");
+        let s = Settings::at(t.path().join("s.toml"));
+        let nb = ops::create_notebook(t.path(), "Book", None, &s).expect("notebook");
+        for title in ["Zebra", "Apple"] {
+            ops::create_node(&nb, title, NodeKind::Section, None, &s).expect("section");
+        }
+        fs::create_dir(nb.join("not-a-node")).expect("plain folder");
+        let titles: Vec<String> = children(&nb).into_iter().map(|(_, info)| info.title).collect();
+        assert_eq!(titles, ["Zebra", "Apple"]);
+        assert_eq!(child_dirs(&nb).len(), 3, "a plain folder is still a child folder");
     }
 
     #[test]
