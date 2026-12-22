@@ -55,6 +55,56 @@ fn tag_head(text: &str) -> String {
     text.chars().take(keep).collect()
 }
 
+/// Whether the `*` at `at` is a multiplication sign in a sum being typed (issue #1077): it
+/// comes straight after a digit, a closing bracket, a percent sign or a name the calculator
+/// knows (`pi`), and straight before a digit, a point, an opening bracket or a known name,
+/// with any signs in between (`2*-3`), in a run of characters that does not itself start with
+/// a star (`star_led`, worked out once for the whole line). So the stars in `2*3*4`, `(1+2)*pi*2` and `2*-3*4` stay stars, while `*10*`,
+/// `**bold 5**` and `2*word*` typed for emphasis are still emphasis. A star with nothing after
+/// it yet waits, as every unpaired mark does.
+fn is_times_star(chars: &[char], at: usize, star_led: bool) -> bool {
+    if chars.get(at) != Some(&'*') || at == 0 {
+        return false;
+    }
+    let left = chars.get(at - 1).is_some_and(|c| c.is_ascii_digit() || matches!(c, ')' | '%')) || {
+        let from = chars[..at].iter().rposition(|c| !c.is_ascii_lowercase()).map_or(0, |i| i + 1);
+        let word: String = chars[from..at].iter().collect();
+        notecraft_math::calc::is_name(&word)
+    };
+    if !left {
+        return false;
+    }
+    let mut after = at + 1;
+    while matches!(chars.get(after), Some('-' | '+' | '\u{2212}')) {
+        after += 1;
+    }
+    let operand = match chars.get(after) {
+        Some(c) if c.is_ascii_digit() || matches!(c, '.' | '(') => true,
+        Some(c) if c.is_ascii_lowercase() => {
+            let word: String = chars[after..].iter().take_while(|c| c.is_ascii_lowercase()).collect();
+            notecraft_math::calc::is_name(&word)
+        }
+        _ => false,
+    };
+    operand && !star_led
+}
+
+/// For each character, whether the run of characters without spaces that holds it starts with a
+/// star: one pass, so classifying many stars in a long line stays linear.
+fn star_led_runs(chars: &[char]) -> Vec<bool> {
+    let mut led = Vec::with_capacity(chars.len());
+    let mut current = false;
+    for (i, c) in chars.iter().enumerate() {
+        if c.is_whitespace() {
+            current = false;
+        } else if i == 0 || chars[i - 1].is_whitespace() {
+            current = *c == '*';
+        }
+        led.push(current);
+    }
+    led
+}
+
 /// The words one span shows while editing: an image is one object character, everything
 /// else is its own text (code ticks, link targets, maths dollars and style tags are markup,
 /// not words).
@@ -388,17 +438,24 @@ impl InlineEdit {
         // the closing stars arrive, or the half-formed pair italicises "bold" and the
         // canonical text loses the stars the next keystroke needs. These stay pending, so
         // the completed `**bold**` parses as bold on the next edit.
+        // A star typed straight after a number in a sum, as in `2*3*4` (issue #1077), is a
+        // multiplication sign: it stays a star and never pairs up into italics. It is decided
+        // again on every edit, so `2*e` on its way to `2*every*` still ends in italics.
+        let led = star_led_runs(&new_chars);
+        let times: Vec<bool> =
+            (0..new_run.len()).map(|i| !stored[i] && new_run[i] == '*' && is_times_star(&new_chars, run_start + i, led[run_start + i])).collect();
         let mut typed = vec![false; new_run.len()];
         for mark in ['*', '_', '~'] {
-            if new_run.iter().zip(&stored).filter(|(c, s)| !**s && **c == mark).count() % 2 == 1 {
-                for (t, c) in typed.iter_mut().zip(new_run) {
-                    if *c == mark {
+            let free = |i: usize| !stored[i] && !times[i] && new_run[i] == mark;
+            if (0..new_run.len()).filter(|&i| free(i)).count() % 2 == 1 {
+                for (i, t) in typed.iter_mut().enumerate() {
+                    if free(i) {
                         *t = true;
                     }
                 }
             }
         }
-        let marked: Vec<bool> = stored.iter().zip(&typed).map(|(s, t)| *s || *t).collect();
+        let marked: Vec<bool> = (0..new_run.len()).map(|i| stored[i] || typed[i] || times[i]).collect();
         let mut projected = String::new();
         let mut restore: Vec<(char, char, bool)> = Vec::new();
         for (i, c) in new_run.iter().enumerate() {
@@ -410,7 +467,21 @@ impl InlineEdit {
                 projected.push(*c);
             }
         }
-        let fragment = parse_inline(&projected);
+        // A protected character the parser read into a link's address or a picture's source or
+        // description is put back there too, not left as a private marker (#1099 review).
+        let unproject =
+            |s: &str| -> String { s.chars().map(|c| restore.iter().find(|(m, _, _)| *m == c).map_or(c, |(_, original, _)| *original)).collect() };
+        let fragment: Vec<Span> = parse_inline(&projected)
+            .into_iter()
+            .map(|mut span| {
+                span.link = span.link.as_deref().map(unproject);
+                if span.image.is_some() {
+                    span.image = span.image.as_deref().map(unproject);
+                    span.text = unproject(&span.text);
+                }
+                span
+            })
+            .collect();
         // A styled run produced by wrapping existing words (such as a ribbon font choice)
         // remains the typing style. Resume the donor only after completing markup by appending.
         let closed_at_end = prefix == old_chars.len() && fragment.last().is_some_and(|span| !plain(span));
