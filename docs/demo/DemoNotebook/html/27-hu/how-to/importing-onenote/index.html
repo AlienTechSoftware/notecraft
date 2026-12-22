@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>OneNote importálása a NoteCraftba</title>
+<meta name="notecraft:id" content="1621167b87a3c556ad0c">
+<meta name="notecraft:order" content="95">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>A NoteCraft saját olvasója a támogatott OneNote-szakaszokat a saját, egyszerű mappaformátumába importálja. A forrás változatlan marad. Az olvashatatlan szakaszokat helyreállítási lépésekkel együtt listázza; nyisd meg mindegyiket a OneNote-ban, és mentsd <code>.one</code> szakaszként, mielőtt újra próbálkozol. A jelszóval védett szakaszok zárolását előbb oldd fel.</p>
+<p>A <b>Fájl &gt; Megnyitás</b> képernyőn használd a két importálási műveletet:</p>
+<ul>
+<li>A <b>Jegyzetfüzet-mappa importálása</b> egy teljes mappafát importál.</li>
+<li>A <b>Fájl importálása</b> egyetlen <code>.one</code> szakaszfájlt importál.</li>
+</ul>
+<p><img src="assets/import-open.png" alt="Importálási műveletek"></p>
+<h2>Jegyzetfüzet-mappa importálása</h2>
+<p>Válaszd a <b>Jegyzetfüzet-mappa importálása</b> lehetőséget, és jelölj ki egy mappát, például a <code>2026</code> nevűt. A mappa neve lesz a jegyzetfüzet neve. A beágyazott mappákból szakaszcsoportok, a <code>.one</code> fájlokból szakaszok lesznek. Az oldalak és a beágyazott oldalak megtartják a nevüket és a hierarchiájukat.</p>
+<h2>Fájl importálása</h2>
+<p>Válaszd a <b>Fájl importálása</b> lehetőséget, és jelölj ki egy <code>.one</code> fájlt. A NoteCraft a fájlról elnevezett jegyzetfüzetet hoz létre, és abba helyezi az importált szakaszt.</p>
+<h2>Mi történik importáláskor</h2>
+<p>A NoteCraft a beállított jegyzetfüzet-mappában hozza létre a célt, sikeres importálás után megnyitja az importált jegyzetfüzetet, és felveszi a Legutóbb megnyitott listába. Az eredeti OneNote-fájlok soha nem változnak. Egy folyamatjelző párbeszédablak mutatja az aktuális szakaszt, és lehetővé teszi a biztonságos megszakítást.</p>
+<p>Ha már létezik azonos nevű jegyzetfüzet, a NoteCraft nem írja felül, hanem Windows-stílusú utótagot fűz hozzá: <code>2026</code>, <code>2026 (1)</code>, <code>2026 (2)</code>, és így tovább.</p>
+<p>A mappaimportálás a beágyazott mappákon is végigmegy. A mappákból szakaszcsoportok, a <code>.one</code> fájlokból szakaszok lesznek, az oldalak és a beágyazott oldalak pedig megtartják a nevüket és a hierarchiájukat.</p>
+<p><img src="assets/imported-notebook.png" alt="Jegyzetfüzet nézet"></p>
+<p>Importálás közben a NoteCraft egyetlen, a témához illő folyamatjelző párbeszédablakot mutat az aktuális szakasszal, a haladást jelző számlálóval és egy Importálás megszakítása gombbal.</p>
+<p><img src="assets/import-progress.png" alt="Importálás folyamata"></p>
+<p>A titkosított vagy nem támogatott szakaszokat az importált jegyzetfüzet <code>import-errors.txt</code> fájlja sorolja fel. Az olvasható szakaszok akkor is megnyílnak, ha egy mappában olvasható és nem támogatott fájlok vegyesen vannak.</p>
+<p><i>Ezt az oldalt egy MI-modell fordította. A javításokat szívesen fogadjuk.</i></p>
+</body>
+</html>

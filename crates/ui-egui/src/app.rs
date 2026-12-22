@@ -121,6 +121,8 @@ type PageRead = Result<notecraft_store::page::OpenedPage, notecraft_store::Store
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/calculator.rs"]
+mod calculator;
 #[path = "app/customize_ribbon.rs"]
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
@@ -22426,6 +22428,8 @@ impl NoteCraftApp {
         // read from the end of the last frame.
         let picked_lines_escape = ctx.input(|i| i.key_pressed(Key::Escape)) && !self.control_had_keyboard && self.picked_lines_have_keys(ctx);
         self.replay_typing(ctx);
+        // After the typing put back, so a space or Enter in it can ask for an answer too.
+        self.calculator_keys(ctx);
         if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
             && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
             // Only a collapsed caret is handed back, as Bold does: a selection stays where it is.
