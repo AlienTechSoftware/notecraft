@@ -77,10 +77,22 @@ pub fn row_menu<R>(resp: &Response, add: impl FnOnce(&mut Ui) -> R) -> Option<eg
 pub fn on_opening<T: Clone + Send + Sync + 'static>(ctx: &egui::Context, id: Id, read: impl FnOnce() -> T) -> T {
     let id = id.with(ctx.viewport_id());
     let pass = ctx.cumulative_pass_nr();
-    let kept = ctx.data(|d| d.get_temp::<(u64, T)>(id)).filter(|(last, _)| pass.saturating_sub(*last) <= 1);
-    let value = kept.map_or_else(read, |(_, value)| value);
-    ctx.data_mut(|d| d.insert_temp(id, (pass, value.clone())));
+    let kept = ctx.data(|d| d.get_temp::<Opened>(id)).filter(|kept| pass.saturating_sub(kept.last) <= 1);
+    let value = kept.and_then(|kept| kept.value.downcast_ref::<T>().cloned()).unwrap_or_else(read);
+    ctx.data_mut(|d| d.insert_temp(id, Opened { last: pass, value: std::sync::Arc::new(value.clone()) }));
     value
+}
+
+/// What was read on opening, whatever it is, and the frame it was last asked for in.
+#[derive(Clone)]
+struct Opened {
+    last: u64,
+    value: std::sync::Arc<dyn std::any::Any + Send + Sync>,
+}
+
+/// Lets go of all that [`on_opening`] keeps: what is open reads it again.
+pub fn forget_openings(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.remove_by_type::<Opened>());
 }
 
 /// A round button, `size` points across, with one glyph in it: an opener such as a picture's (>). The

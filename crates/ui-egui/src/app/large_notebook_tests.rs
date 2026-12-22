@@ -319,7 +319,7 @@ fn a_page_saved_in_the_background_is_found_by_its_new_words_and_dated_in_the_tre
         std::thread::sleep(Duration::from_millis(5));
     }
     w.frame(Vec::new());
-    assert_eq!(find(&mut w, "pangolin"), [page.clone()]);
+    assert_eq!(find(&mut w, "pangolin"), std::slice::from_ref(&page));
     assert_ne!(dated(&w), before);
 }
 
@@ -404,4 +404,154 @@ fn an_open_page_replaced_by_one_of_the_same_size_and_time_is_shown() {
     let shown = |w: &Bare| w.app.editor.as_ref().is_some_and(|ed| ed.saved_body.contains("Other in page 0"));
     assert!(until(&mut w, shown));
     assert!(!w.app.page_conflict);
+
+fn shown(w: &Bare) -> Option<PathBuf> {
+    w.app.editor.as_ref().map(|ed| ed.dir.clone())
+}
+
+/// Puts another page, with the same words, in the place of `page`, as a sync tool does.
+fn replace_page(page: &Path) {
+    let file = page.join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read");
+    let id = text.lines().find(|line| line.starts_with("id: ")).expect("its id").to_string();
+    std::fs::write(file, text.replace(&id, "id: replacement-id")).expect("replace");
+}
+
+/// The page is read, then the files beside it. Taken as it was read, it was given the revision of
+/// the page that had come in its place meanwhile, and its words were saved into that one.
+#[cfg(unix)]
+#[test]
+fn a_page_replaced_while_the_files_beside_it_are_read_is_opened_as_it_is_now() {
+    let (large, mut app) = large("large-replaced");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let page = large.page(3);
+    let pipe = page.join("still-coming.bin");
+    assert!(std::process::Command::new("mkfifo").arg(&pipe).status().expect("mkfifo").success());
+    let replaced = page.clone();
+    // The pipe is opened for reading once the page itself was read.
+    let other = std::thread::spawn(move || {
+        let mut out = std::fs::File::options().write(true).open(&pipe).expect("pipe");
+        replace_page(&replaced);
+        std::io::Write::write_all(&mut out, b"in").expect("write");
+        drop(out);
+        // Opened again, it is read as it is now.
+        std::fs::remove_file(&pipe).expect("remove");
+    });
+    w.app.open_page_soon(&page);
+    let end = Instant::now() + Duration::from_secs(20);
+    while shown(&w).as_deref() != Some(page.as_path()) && Instant::now() < end {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    other.join().expect("the other program");
+    let ed = w.app.editor.as_ref().expect("page");
+    assert_eq!((ed.dir.as_path(), ed.page_id.as_deref()), (page.as_path(), Some("replacement-id")));
+}
+
+/// `page` read already, on its way to the window.
+fn coming_in(page: &Path) -> PendingOpen {
+    let (tx, done) = std::sync::mpsc::channel();
+    tx.send(notecraft_store::page::open_page(page)).expect("read");
+    PendingOpen { dir: page.to_path_buf(), done, keep_list: false, retry_at: None, refresh_ocr: false }
+}
+
+#[test]
+fn a_page_that_took_long_to_read_is_not_read_again_on_the_windows_thread() {
+    let (large, mut app) = large("large-slow-open");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let here = || PAGES_READ_HERE.with(std::cell::Cell::get);
+    let before = here();
+    w.app.opening = Some(coming_in(&large.page(3)));
+    w.frame(Vec::new());
+    assert_eq!(shown(&w), Some(large.page(3)));
+    assert_eq!(here(), before);
+    // One that is not on disk as it was read is.
+    w.app.opening = Some(coming_in(&large.page(4)));
+    replace_page(&large.page(4));
+    w.frame(Vec::new());
+    assert_eq!(w.app.editor.as_ref().and_then(|ed| ed.page_id.as_deref()), Some("replacement-id"));
+    assert_eq!(here(), before + 1);
+}
+
+/// Next Unread found page 5 to be unread, on its way to the window.
+fn unread_found(w: &mut Bare, page: &Path) {
+    let node = notecraft_store::tree::read_node(page).expect("page");
+    let (tx, rx) = std::sync::mpsc::channel();
+    let found =
+        UnreadCheck { stamps: Default::default(), pages: vec![(page.to_path_buf(), node.id)], updated: vec![Some("2099-01-01T00:00:00Z".into())] };
+    assert!(tx.send(found).is_ok());
+    w.app.unread_coming = Some(rx);
+    w.app.unread_from = Some(shown(w));
+}
+
+#[test]
+fn next_unread_waits_for_an_open_dialog_and_gives_way_to_a_page_opened_since() {
+    let (large, mut app) = large("large-next-unread");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    unread_found(&mut w, &large.page(5));
+    w.app.dialog = Some(Dialog::InsertTable { rows: "3".into(), columns: "3".into(), first: true });
+    for _ in 0..5 {
+        w.frame(Vec::new());
+    }
+    assert_eq!(shown(&w), Some(large.page(0)), "the dialog is for the page shown");
+    w.app.finish_lookups();
+    assert_eq!(shown(&w), Some(large.page(0)));
+    w.app.dialog = None;
+    w.frame(Vec::new());
+    assert_eq!(shown(&w), Some(large.page(5)), "it goes on once the dialog is closed");
+
+    w.app.open_path(&large.page(0).to_string_lossy());
+    unread_found(&mut w, &large.page(5));
+    w.app.open_path(&large.page(9).to_string_lossy());
+    w.frame(Vec::new());
+    assert_eq!(shown(&w), Some(large.page(9)), "the page opened since stays");
+}
+
+#[test]
+fn results_of_older_words_are_not_listed_under_newer_ones() {
+    let (large, mut app) = large("large-old-hits");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    w.app.search = "words of page 7".into();
+    w.app.refresh_search();
+    w.app.finish_search();
+    assert!(!w.app.hits.is_empty());
+    // Newer words wait for a search still being made.
+    let (tx, rx) = std::sync::mpsc::channel();
+    w.app.search_coming = Some(rx);
+    w.app.search = "pangolin".into();
+    w.app.refresh_search();
+    assert!(w.app.hits.is_empty() && w.app.hit_trails.is_empty() && w.app.search_pick.is_none());
+    assert!(tx.send(SearchFound::default()).is_ok());
+}
+
+#[test]
+fn a_result_taken_in_is_drawn_in_the_next_frame() {
+    let (large, mut app) = large("large-repaint");
+    app.open_path(&large.page(0).to_string_lossy());
+    app.ribbon_act(ribbon::Act::FindTags);
+    let mut w = Bare::new(app);
+    w.app.finish_lookups();
+    let wait = |w: &mut Bare| {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 800.0))),
+            time: Some(w.time + 1.0),
+            ..Default::default()
+        };
+        w.time += 1.0;
+        let app = &mut w.app;
+        let out = w.ctx.run_ui(input, |ui| app.show(ui));
+        let wait = out.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+        out.drop_without_applying_deltas();
+        wait
+    };
+    let end = Instant::now() + Duration::from_secs(20);
+    while wait(&mut w).is_zero() && Instant::now() < end {}
+    let (tx, rx) = std::sync::mpsc::channel();
+    tx.send(Vec::new()).expect("tags");
+    w.app.tags_coming = Some(rx);
+    assert_eq!(wait(&mut w), Duration::ZERO);
 }

@@ -50,6 +50,8 @@ pub fn take<T>(ctx: &egui::Context, coming: &mut Option<Receiver<T>>) -> Option<
     match coming.as_ref()?.try_recv() {
         Ok(answer) => {
             *coming = None;
+            // What it is for may have been drawn already in this frame.
+            ctx.request_repaint();
             Some(answer)
         }
         Err(TryRecvError::Empty) => {

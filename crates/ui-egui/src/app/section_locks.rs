@@ -8,16 +8,18 @@
 //! while with no input, and when it closes. A section the program left unlocked when it last
 //! stopped is found when the window starts, and its password asked for to lock it again.
 
-use super::{Dialog, NoteCraftApp, node_at};
+use super::{Dialog, NoteCraftApp};
 use crate::floating::{self, Glyph};
 use crate::icons::Icon;
+use crate::offthread;
 use egui::{Context, Ui};
 use notecraft_model::NodeKind;
 use notecraft_store::protect::{self, Key, State};
 use notecraft_store::tree::Node;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use zeroize::Zeroize;
 
 /// The setting for how many minutes without input lock the window's unlocked sections again.
@@ -88,10 +90,30 @@ pub(super) struct SectionLocks {
     /// What is typed in the locked section's password box, and why the last try failed.
     typed: String,
     problem: Option<(PathBuf, String)>,
+    /// The sections that were locked when the tree was last looked at.
+    locked: HashSet<PathBuf>,
     /// Pictures drawn from a section just locked are still in egui's memory: forgotten next frame.
     forget_pictures: bool,
     /// Minutes without input before unlocked sections lock again; read again after each unlock.
     idle_minutes: Option<u32>,
+}
+
+/// The locked sections among `nodes`, at any depth. Pages are not looked at.
+fn locked_in(nodes: &[Node]) -> HashSet<PathBuf> {
+    fn walk(nodes: &[Node], out: &mut HashSet<PathBuf>) {
+        for node in nodes {
+            match node.info.kind {
+                NodeKind::Page => {}
+                NodeKind::Section if node.info.protected == Some(State::Locked) => {
+                    out.insert(node.path.clone());
+                }
+                _ => walk(&node.children, out),
+            }
+        }
+    }
+    let mut out = HashSet::new();
+    walk(nodes, &mut out);
+    out
 }
 
 impl NoteCraftApp {
@@ -144,6 +166,7 @@ impl NoteCraftApp {
         }
         self.section_changed(section);
         self.forget_words(section);
+        self.section_locks.locked.insert(section.to_path_buf());
     }
 
     /// Lets go of every word of the pages in `section` that the window kept, and of what is still
@@ -154,10 +177,7 @@ impl NoteCraftApp {
         self.forget_spelling();
         (self.search_coming, self.search_next, self.tags_coming) = (None, None, None);
         (self.recent_coming, self.authors_coming, self.unread_coming) = (None, None, None);
-        self.hits.clear();
-        self.hit_trails.clear();
-        self.spoken = Default::default();
-        self.search_pick = None;
+        self.clear_hits();
         if let Some(pinned) = self.pinned_search.as_mut() {
             let chosen = pinned.chosen.and_then(|at| pinned.hits.get(at)).map(|hit| hit.path.clone());
             let kept = std::mem::take(&mut pinned.hits).into_iter().zip(std::mem::take(&mut pinned.trails));
@@ -173,6 +193,9 @@ impl NoteCraftApp {
             self.code = Default::default();
         }
         self.linked_notes.forget_in(section);
+        // A page of it read already, or still being read, to be opened.
+        self.opening.take_if(|pending| !outside(&pending.dir));
+        self.fetched.take_if(|(page, _)| !outside(page));
         let mut close = false;
         match self.dialog.as_mut() {
             // What was still being read for it is not waited for any more.
@@ -191,22 +214,36 @@ impl NoteCraftApp {
         self.refresh_tags();
     }
 
-    /// Another window or program may have locked a section in one of `folders`, none named for
-    /// anywhere: this window then lets go of its words too.
-    pub(super) fn forget_locked_in(&mut self, folders: &[PathBuf]) {
-        let tree = self.session.tree();
-        let named: Vec<&Node> = folders.iter().filter_map(|folder| node_at(tree, folder)).collect();
-        let sections = if folders.is_empty() {
-            protect::protected_in(tree)
-        } else {
-            named.iter().flat_map(|n| protect::protected_in(std::slice::from_ref(*n))).collect()
-        };
-        for section in sections {
-            if protect::state(&section) == Some(State::Locked) && self.keeps_words_of(&section) {
-                self.section_locks.forget_pictures = true;
-                self.forget_words(&section);
-            }
+    /// The words of each section that is locked in the tree now and was not before are let go of,
+    /// whoever locked it and whatever read the tree again. Only sections are looked at, not pages.
+    pub(super) fn notice_protection(&mut self) {
+        let locked = locked_in(self.session.tree());
+        if locked == self.section_locks.locked {
+            return;
         }
+        let known = std::mem::replace(&mut self.section_locks.locked, locked.clone());
+        for section in locked.difference(&known) {
+            self.section_locks.forget_pictures = true;
+            if self.editor.as_ref().is_some_and(|ed| ed.dir.starts_with(section)) {
+                // Its file is gone: the page is closed, or asked about if it has unsaved edits.
+                self.check_page_changes();
+            }
+            self.search_feed.note(std::slice::from_ref(section));
+            self.forget_words(section);
+            // A search under way holds what it goes by: that is not waited for here.
+            let section = section.clone();
+            offthread::ask("notecraft-forget", Duration::ZERO, move || notecraft_store::search::forget_under(&section));
+        }
+    }
+
+    /// Something changed on disk in `folders`, none named for anywhere. A section locked there may
+    /// have been open for a moment, and looked through, since the tree was last read.
+    pub(super) fn protection_changed_in(&mut self, folders: &[PathBuf]) {
+        let named = |section: &Path| folders.is_empty() || folders.iter().any(|f| section.starts_with(f) || f.starts_with(section));
+        let mut locked = std::mem::take(&mut self.section_locks.locked);
+        locked.retain(|section| !(named(section) && self.keeps_words_of(section)));
+        self.section_locks.locked = locked;
+        self.notice_protection();
     }
 
     /// Whether a list in the window shows something of a page in `section`.
@@ -222,6 +259,19 @@ impl NoteCraftApp {
                 Some(Dialog::FindByAuthor { found: Some(found), .. }) => found.pages.iter().any(|page| inside(&page.page)),
                 _ => false,
             }
+    }
+
+    /// [`Self::notice_protection`], and what egui keeps of a section just locked is let go of.
+    pub(super) fn protection_tick(&mut self, ctx: &Context) {
+        self.notice_protection();
+        if std::mem::take(&mut self.section_locks.forget_pictures) {
+            ctx.forget_all_images();
+            // The undo steps of the text boxes hold the lines as they were.
+            ctx.data_mut(|d| d.remove_by_type::<egui::text_edit::TextEditState>());
+            // The places a dialog offers have the names of the section's pages.
+            floating::forget_openings(ctx);
+            ctx.request_repaint();
+        }
     }
 
     /// Gives a section a password and locks it.
@@ -414,11 +464,7 @@ impl NoteCraftApp {
     /// Every frame: the sections left unlocked when the program last stopped are looked for once,
     /// the unlocked ones locked after the idle time, and the password window drawn.
     pub(super) fn section_locks_tick(&mut self, ctx: &Context) {
-        if std::mem::take(&mut self.section_locks.forget_pictures) {
-            ctx.forget_all_images();
-            // The undo steps of the text boxes hold the lines as they were.
-            ctx.data_mut(|d| d.remove_by_type::<egui::text_edit::TextEditState>());
-        }
+        self.protection_tick(ctx);
         if !self.section_locks.recovered && !self.secondary_window {
             self.section_locks.recovered = true;
             // The tree has just been read and says which sections have a password: only those are
@@ -760,7 +806,11 @@ mod tests {
             assert!(app.editor.is_none(), "its page is not open any more");
             assert!(!kept(&app).contains(SECRET), "{}", kept(&app));
             app.finish_lookups();
-            assert_eq!(app.hits.iter().map(|hit| hit.path.clone()).collect::<Vec<_>>(), [books.plain.clone()], "the search is made again");
+            assert_eq!(
+                app.hits.iter().map(|hit| hit.path.clone()).collect::<Vec<_>>(),
+                std::slice::from_ref(&books.plain),
+                "the search is made again"
+            );
             for _ in 0..3 {
                 assert!(!kept(&app).contains(SECRET), "{}", kept(&app));
                 frame(&ctx, &mut app);
@@ -794,13 +844,94 @@ mod tests {
         let key = app.section_locks.keys.remove(&books.private).expect("unlocked");
         protect::lock(&books.private, &key).expect("lock");
         app.session.refresh_folders(std::slice::from_ref(&books.private));
-        app.forget_locked_in(std::slice::from_ref(&books.private));
         let _ = tx.send(SearchFound { hits: old, ..Default::default() });
         for _ in 0..3 {
             frame(&ctx, &mut app);
             assert!(!kept(&app).contains(SECRET), "{}", kept(&app));
         }
         drop(books.t);
+    }
+
+    /// The section locked by another window, and the tree here read again.
+    fn locked_elsewhere(app: &mut NoteCraftApp, books: &Books, seen: bool) {
+        let key = app.section_locks.keys.remove(&books.private).expect("unlocked");
+        protect::lock(&books.private, &key).expect("lock");
+        if seen {
+            app.session.refresh_folders(std::slice::from_ref(&books.private));
+        }
+    }
+
+    #[test]
+    fn a_summary_page_has_nothing_of_a_section_locked_since_its_lines_were_found() {
+        for seen in [true, false] {
+            let (books, mut app) = window("lock-summary");
+            let ctx = Context::default();
+            app.protect_section(&books.private, "pass").expect("protect");
+            app.unlock_section(&books.private, "pass").expect("unlock");
+            fill(&ctx, &mut app, &books);
+            app.open_path(&path_str(&books.plain));
+            if let Some(pane) = app.tags_pane.as_mut() {
+                pane.scope = super::super::TagScope::All;
+            }
+            app.refresh_tags();
+            app.finish_lookups();
+            let lines = app.tags_pane.as_ref().map(|pane| pane.found.clone()).expect("pane");
+            assert!(lines.iter().any(|tagged| tagged.text.contains(SECRET)), "they were found");
+            let (tx, rx) = std::sync::mpsc::channel();
+            tx.send(lines).expect("an answer on its way");
+            app.tags_coming = Some(rx);
+            locked_elsewhere(&mut app, &books, seen);
+            app.create_tags_summary_page();
+            let page = app.editor.as_ref().expect("the summary").dir.clone();
+            assert_ne!(page, books.plain, "a page was made of what is left");
+            let text = std::fs::read_to_string(page.join("index.md")).expect("the summary");
+            assert!(text.contains("plain call") && !text.contains(SECRET), "{text}");
+        }
+    }
+
+    #[test]
+    fn nothing_of_a_section_locked_elsewhere_stays_on_screen() {
+        for open in ["pane", "link"] {
+            let (books, mut app) = window("lock-screen");
+            let ctx = Context::default();
+            ctx.enable_accesskit();
+            app.protect_section(&books.private, "pass").expect("protect");
+            app.unlock_section(&books.private, "pass").expect("unlock");
+            fill(&ctx, &mut app, &books);
+            if open == "link" {
+                app.open_path(&path_str(&books.plain));
+                app.dialog = Some(Dialog::Link {
+                    page: books.plain.clone(),
+                    block: None,
+                    cell: None,
+                    range: (0, 0),
+                    text: String::new(),
+                    address: String::new(),
+                    editing: false,
+                    first: true,
+                    find: String::new(),
+                });
+            }
+            let told = |app: &mut NoteCraftApp| {
+                let mut told = String::new();
+                for _ in 0..3 {
+                    let input = egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 800.0))),
+                        ..Default::default()
+                    };
+                    let mut out = ctx.run_ui(input, |ui| app.show(ui));
+                    told = format!("{:?}", out.platform_output.accesskit_update.take());
+                    out.drop_without_applying_deltas();
+                }
+                told
+            };
+            assert!(told(&mut app).contains(SECRET), "{open}: it is shown first");
+            locked_elsewhere(&mut app, &books, true);
+            let left = told(&mut app);
+            let at = left.find(SECRET).map(|at| left[..at].chars().rev().take(300).collect::<Vec<_>>().into_iter().rev().collect::<String>());
+            assert_eq!(at, None, "{open}: what comes before it");
+            assert!(!kept(&app).contains(SECRET), "{open}: {}", kept(&app));
+        }
     }
 
     #[test]

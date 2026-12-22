@@ -191,6 +191,7 @@ impl NoteCraftApp {
                 self.editor = None;
                 self.pad = None;
                 self.page_revision = None;
+                self.forget_spelling();
             }
             return;
         }

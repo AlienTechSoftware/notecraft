@@ -94,6 +94,27 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Answer<PageRead> {
     })
 }
 
+/// Reads the page on the window's own thread.
+fn read_page_here(dir: &Path) -> PageRead {
+    #[cfg(test)]
+    PAGES_READ_HERE.with(|n| n.set(n.get() + 1));
+    notecraft_store::page::open_page(dir)
+}
+
+/// The page as it was `read`, if it is still the one on disk. Another may have come in its place
+/// while the files beside it were read: that one is read then, and never taken for the first.
+fn page_as_on_disk(dir: &Path, read: Option<PageRead>) -> PageRead {
+    let mut page = read.unwrap_or_else(|| read_page_here(dir));
+    for _ in 0..3 {
+        if !page.as_ref().is_ok_and(|opened| opened.revision != crate::windows::Revision::read(dir).ok()) {
+            break;
+        }
+        page = read_page_here(dir);
+    }
+    // With the revision it was read at: one that changes again is found out as any other is.
+    page
+}
+
 /// A page as it was read to be opened.
 type PageRead = Result<notecraft_store::page::OpenedPage, notecraft_store::StoreError>;
 
@@ -2497,6 +2518,8 @@ pub struct NoteCraftApp {
     session_only_storage: bool,
     search: String,
     searched: String,
+    /// The words and the place that `hits` are of, or are to be.
+    hits_of: (String, Option<Option<PathBuf>>),
     hits: Vec<Ranked>,
     /// The groups of commands the person made for the ribbon (issue #568).
     custom_groups: Vec<crate::ribbon_custom::Group>,
@@ -2616,7 +2639,7 @@ pub struct NoteCraftApp {
     /// opened once they are in, unless another page is asked for first.
     opening: Option<PendingOpen>,
     /// The page whose files were just read for it: opened without reading them first again.
-    fetched: Option<PathBuf>,
+    fetched: Option<(PathBuf, Option<PageRead>)>,
     /// While true, a page asked for does not wait on its files (see `open_page_soon`): set only
     /// for pages asked for by hand. Everything else, commands, links, agents, tests, opens the page
     /// at once, its files read in place as before, and finds it open on the next line.
@@ -2780,6 +2803,8 @@ pub struct NoteCraftApp {
     /// The page files as Next Unread last found them, and what it is still looking for.
     page_stamps: pagelists::Stamps,
     unread_coming: Option<Receiver<UnreadCheck>>,
+    /// The page Next Unread was asked for from, `Some(None)` with none open.
+    unread_from: Option<Option<PathBuf>>,
     /// What a search, the Tags Summary, Recent Edits and Find by Author are still looking for.
     search_coming: Option<Receiver<SearchFound>>,
     /// The search to make when that one is done: the newest words typed since.
@@ -2992,6 +3017,7 @@ impl NoteCraftApp {
             page_conflict: false,
             search: String::new(),
             searched: String::new(),
+            hits_of: Default::default(),
             hits: Vec::new(),
             spoken: Default::default(),
             custom_groups: crate::ribbon_custom::load(&session_settings_groups),
@@ -3132,6 +3158,7 @@ impl NoteCraftApp {
             unread: std::collections::HashSet::new(),
             unread_checked: None,
             page_stamps: Default::default(),
+            unread_from: None,
             unread_coming: None,
             search_coming: None,
             search_next: None,
@@ -5332,9 +5359,14 @@ impl NoteCraftApp {
     /// Works out again which pages are unread, from the tree: when another program changed some,
     /// and every half minute, as another window may have read them.
     fn refresh_unread(&mut self, ctx: &Context) {
-        if let Some(coming) = self.unread_coming.take() {
+        if self.unread_coming.is_some() && self.page_is_held() {
+            ctx.request_repaint_after(Duration::from_millis(100));
+        } else if let Some(coming) = self.unread_coming.take() {
             match coming.try_recv() {
-                Ok(found) => self.take_unread(found),
+                Ok(found) => {
+                    self.take_unread(found);
+                    ctx.request_repaint();
+                }
                 Err(TryRecvError::Empty) => {
                     ctx.request_repaint_after(Duration::from_millis(16));
                     self.unread_coming = Some(coming);
@@ -5362,7 +5394,17 @@ impl NoteCraftApp {
         self.page_stamps = found.stamps;
         let pages = found.pages.iter().zip(&found.updated).map(|((dir, id), updated)| (dir.as_path(), id.as_str(), updated.as_deref()));
         self.unread = self.unread_among(pages);
-        self.go_to_next_unread();
+        // Another page asked for since is the one wanted.
+        if self.opening.is_none() && self.unread_from.as_ref() == Some(&self.editor.as_ref().map(|ed| ed.dir.clone())) {
+            self.go_to_next_unread();
+        }
+        self.unread_from = None;
+    }
+
+    /// Whether a dialog is open over the page shown: it is for that page, so no other comes in
+    /// its place meanwhile.
+    fn page_is_held(&self) -> bool {
+        self.dialog.is_some() || self.own_modal_open()
     }
 
     /// The unread pages, from the notebooks folder down, for `ui.inspect`.
@@ -5379,6 +5421,7 @@ impl NoteCraftApp {
         // Each page's file is asked when it was changed, away from the window's thread: the page
         // looked for may have come in a moment ago.
         self.unread_checked = Some(Instant::now());
+        self.unread_from = Some(self.editor.as_ref().map(|ed| ed.dir.clone()));
         let pages: Vec<(PathBuf, String)> = self.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_path_buf(), id.to_string())).collect();
         let mut stamps = std::mem::take(&mut self.page_stamps);
         let check = move || {
@@ -5405,6 +5448,7 @@ impl NoteCraftApp {
     /// Waits for all that is being looked for, so that what a script then asks for or does goes
     /// by the whole answer.
     fn finish_lookups(&mut self) {
+        self.notice_protection();
         self.finish_search();
         self.finish_spelling();
         if let Some(found) = self.tags_coming.take().and_then(|coming| coming.recv().ok()) {
@@ -5416,13 +5460,16 @@ impl NoteCraftApp {
         if let Some(found) = self.authors_coming.take().and_then(|coming| coming.recv().ok()) {
             self.take_authors(found);
         }
-        if let Some(found) = self.unread_coming.take().and_then(|coming| coming.recv().ok()) {
+        if !self.page_is_held()
+            && let Some(found) = self.unread_coming.take().and_then(|coming| coming.recv().ok())
+        {
             self.take_unread(found);
         }
     }
 
     /// Takes what has been found since the last frame.
     fn take_lookups(&mut self, ctx: &Context) {
+        self.protection_tick(ctx);
         let had_search = self.search_coming.is_some();
         match offthread::take(ctx, &mut self.search_coming) {
             Some(found) => self.take_search(found),
@@ -6310,7 +6357,7 @@ impl NoteCraftApp {
         let Some(pending) = &self.opening else { return };
         // A dialog open on the page shown acts on that page: the other waits until it is closed,
         // or Insert Table, say, would put its table into the page that came in meanwhile.
-        if self.dialog.is_some() || self.own_modal_open() {
+        if self.page_is_held() {
             ctx.request_repaint_after(Duration::from_millis(100));
             return;
         }
@@ -6320,15 +6367,20 @@ impl NoteCraftApp {
                 ctx.request_repaint_after(at - now);
                 return;
             }
-        } else if matches!(pending.done.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)) {
-            ctx.request_repaint_after(Duration::from_millis(100));
-            return;
+        } else {
+            match pending.done.try_recv() {
+                Err(TryRecvError::Empty) => {
+                    ctx.request_repaint_after(Duration::from_millis(100));
+                    return;
+                }
+                // One that could not be read is tried again, from what is on this computer now.
+                read => self.fetched = Some((pending.dir.clone(), read.ok().filter(PageRead::is_ok))),
+            }
         }
         // Read, or the reading stopped: opened now, from what is on this computer. Opening
         // clears the request once the page shown is saved; if it could not be, the request is
         // kept and tried again in a moment, so the page asked for still comes.
         let (dir, keep_list, refresh_ocr) = (pending.dir.clone(), pending.keep_list, pending.refresh_ocr);
-        self.fetched = Some(dir.clone());
         self.open_page_inner_with_ocr(&dir, refresh_ocr);
         if let Some(still) = self.opening.as_mut().filter(|o| o.dir == dir) {
             still.retry_at = Some(Instant::now() + Duration::from_secs(1));
@@ -6399,8 +6451,10 @@ impl NoteCraftApp {
         // read on a thread of their own first; on a local disk that is done at once, and the page
         // opens now as it always did. Otherwise the page being shown stays, and this one opens
         // when its files are in (`finish_pending_open`).
-        let mut read = None;
-        if self.open_soon && self.fetched.as_deref() != Some(dir) {
+        let fetched = self.fetched.take().filter(|(page, _)| page == dir);
+        let was_fetched = fetched.is_some();
+        let mut read = fetched.and_then(|(_, read)| read);
+        if self.open_soon && !was_fetched {
             match fetch_page_files(dir, OPEN_WAIT) {
                 Answer::Here(page) => read = Some(page),
                 Answer::Coming(done) => {
@@ -6412,7 +6466,6 @@ impl NoteCraftApp {
             }
         }
         // This page is the one asked for last: one still on its way is not opened after it.
-        self.fetched = None;
         self.opening = None;
         // The page being left was read as it now stands, own edits included (issue #291).
         if let Some(left) = self.editor.as_ref().map(|e| e.dir.clone()).filter(|d| d != dir) {
@@ -6427,7 +6480,7 @@ impl NoteCraftApp {
                 .is_some_and(|pane| pane.scope != TagScope::All && pane.scope.path(self.current_page()) != pane.scope.path(Some(dir)));
         let marked_startup = self.mark_startup_page_load(dir);
         // As `page.load` reads it, with all else the page's file says, from one read.
-        let read = self.session.resolve(&path_str(dir)).and_then(|_| Ok(read.unwrap_or_else(|| notecraft_store::page::open_page(dir))?));
+        let read = self.session.resolve(&path_str(dir)).and_then(|_| Ok(page_as_on_disk(dir, read)?));
         crate::fscache::forget_all();
         if let Err(e) = &read {
             self.fail(e);
@@ -6452,6 +6505,7 @@ impl NoteCraftApp {
                 }
             }
             let blocks = opened.blocks;
+            let old_sheets = blocks.iter().any(|b| matches!(b, notecraft_formats::Block::Image { src, .. } if crate::inkpad::is_old_sheet(src)));
             let audit = notecraft_formats::boxes::span_audit(&page.body, &blocks);
             log::debug!("page read span audit: page={:?} raw_span_tags={} styled_spans={}", dir, audit.raw_tags, audit.styled);
             // What the editor will show and edit: any block whose edit text still carries markup
@@ -6594,7 +6648,7 @@ impl NoteCraftApp {
             self.remember_last_page(dir, another_page);
             self.remember_section_page(dir);
             // Opened, so read (issue #291). An old drawing taken in changed the page's file.
-            self.page_revision = crate::windows::Revision::read(dir).ok();
+            self.page_revision = if old_sheets { crate::windows::Revision::read(dir).ok() } else { opened.revision.clone() };
             if self.page_revision.is_some() && self.page_revision == opened.revision {
                 self.note_read_as(dir, &opened.id, opened.updated.as_deref(), true);
             } else {
@@ -15258,10 +15312,23 @@ impl NoteCraftApp {
         };
         // One search at a time: of the letters typed while it is made, only the newest words are
         // looked for after it.
+        let hits_of = (ask.words.clone(), ask.scope.clone());
+        let others = std::mem::replace(&mut self.hits_of, hits_of.clone()) != hits_of;
         self.search_next = Some(ask);
         if self.search_coming.is_none() {
             self.start_next_search();
         }
+        if others && self.search_coming.is_some() {
+            // Those listed are of other words, or of another place.
+            self.clear_hits();
+        }
+    }
+
+    fn clear_hits(&mut self) {
+        self.hits.clear();
+        self.hit_trails.clear();
+        self.spoken = Default::default();
+        self.search_pick = None;
     }
 
     fn start_next_search(&mut self) {
@@ -16556,8 +16623,16 @@ impl NoteCraftApp {
     /// any new page there is.
     fn create_tags_summary_page(&mut self) {
         use notecraft_formats::{Block, Span};
+        self.notice_protection();
         if let Some(found) = self.tags_coming.take().and_then(|coming| coming.recv().ok()) {
             self.take_tags(found);
+        }
+        // The summary may go into a section with no password: a page that another window or program
+        // has just locked away, or removed, gives it nothing. The tree may not say so yet.
+        if let Some(pane) = self.tags_pane.as_mut() {
+            let mut there = HashMap::new();
+            pane.found.retain(|tagged| *there.entry(tagged.path.clone()).or_insert_with(|| notecraft_store::tree::page_file(&tagged.path).is_some()));
+            pane.groups = None;
         }
         let Some(pane) = self.tags_pane.as_ref().filter(|p| !p.found.is_empty()) else { return };
         let Some(section) = self.current_section(self.session.tree()).map(|n| n.path.clone()) else {
@@ -22013,7 +22088,7 @@ impl NoteCraftApp {
                 crate::fscache::forget_in(&folders);
                 self.session.refresh_folders(&folders);
             }
-            self.forget_locked_in(&folders);
+            self.protection_changed_in(&folders);
             // The tree says when each page last changed.
             self.unread_checked = None;
         }
@@ -22676,6 +22751,7 @@ const SECTION_PAGES_KEPT: usize = 200;
 thread_local! {
     /// How many times every notebook was read again for changes on disk.
     static FULL_RELOADS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static PAGES_READ_HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static ROWS_DRAWN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static QUIET_LINES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
