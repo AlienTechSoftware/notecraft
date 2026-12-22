@@ -107,7 +107,7 @@ impl NoteCraftApp {
             return;
         };
         match self.session.run_with_page("node.title", &params(&[("path", &path_str(&dir)), ("title", &title)]), &dir, &expected) {
-            Ok((_, snapshot)) => {
+            Ok((output, snapshot)) => {
                 if let Some(ed) = &mut self.editor {
                     ed.titled = !title.is_empty();
                     ed.title = if title.is_empty() { notecraft_store::tree::UNTITLED_PAGE.to_string() } else { title };
@@ -129,6 +129,11 @@ impl NoteCraftApp {
                     }
                 }
                 self.page_revision = snapshot.and_then(|s| s.revision);
+                // The folder was renamed with the title (issue #1093); the
+                // editor and everything kept under it follow, unreopened.
+                if let Output::Path(moved) = output {
+                    self.relocate_paths(&dir, &moved);
+                }
             }
             Err(e) => self.fail(&e),
         }
@@ -291,7 +296,7 @@ impl NoteCraftApp {
         let Some(ed) = &mut self.editor else {
             return Err("no page is open".into());
         };
-        let partial = |step: &str, error: &dyn std::fmt::Display| {
+        let partial = |copy: &Path, step: &str, error: &dyn std::fmt::Display| {
             format!("Could not finish the copy at {} ({step}): {error}. Your unsaved edits are still open.", copy.display())
         };
         // The copied source can contain someone else's newer words. Commit this editor's
@@ -299,24 +304,29 @@ impl NoteCraftApp {
         // body write must not mix this drawing with the source's words.
         let body = ed.body_to_save();
         notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&ed.columns), Some(&ed.justified))
-            .map_err(|e| partial("saving page text and layout", &e))?;
+            .map_err(|e| partial(&copy, "saving page text and layout", &e))?;
         let before_title = match ed.format {
             PageFormat::Html => body.trim_matches('\n'),
             PageFormat::Cmgfm => body.trim_start_matches('\n'),
         };
         // Guard the title command against a competing body save. Its receipt includes
         // the intended heading rewrite, unlike this editor's pre-title body.
-        let (_, saved) = self
+        let (output, saved) = self
             .session
             .run_with_page("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())]), &copy, before_title)
-            .map_err(|e| partial("saving page title", &e))?;
-        let saved = saved.ok_or_else(|| partial("checking saved page", &"the title write could not be verified"))?;
+            .map_err(|e| partial(&copy, "saving page title", &e))?;
+        // Naming the copy renamed its folder too (issue #1093).
+        let copy = match output {
+            Output::Path(moved) => moved,
+            _ => copy,
+        };
+        let saved = saved.ok_or_else(|| partial(&copy, "checking saved page", &"the title write could not be verified"))?;
         let stored_body = saved.body.as_str();
-        if notecraft_store::page::load_page(&copy).map_err(|e| partial("checking saved page", &e))?.body != stored_body {
-            return Err(partial("checking saved page", &"the copy's text changed"));
+        if notecraft_store::page::load_page(&copy).map_err(|e| partial(&copy, "checking saved page", &e))?.body != stored_body {
+            return Err(partial(&copy, "checking saved page", &"the copy's text changed"));
         }
         if let Some(ink) = ink {
-            ink.save_to(&copy).map_err(|e| partial("saving drawing", &e))?;
+            ink.save_to(&copy).map_err(|e| partial(&copy, "saving drawing", &e))?;
         }
         // The first drawing is deliberately unnamed in the live body until it reaches disk.
         // Reconcile against the sibling's files without changing the conflicted editor.
@@ -339,7 +349,7 @@ impl NoteCraftApp {
         ed.ink_files = ink_files;
         if let Some(body) = reconciled {
             notecraft_store::page::save_body_with_layout(&copy, &body, Some(stored_body), None, cols.as_ref(), justified.as_ref())
-                .map_err(|e| partial("saving drawing references", &e))?;
+                .map_err(|e| partial(&copy, "saving drawing references", &e))?;
         }
         // The edits are in the copy now. Left marked unsaved here, they kept the copy from opening
         // (a page with unsaved edits is not left), and a later save of the ink would have written

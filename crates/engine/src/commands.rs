@@ -401,8 +401,11 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = s.resolve(req(p, "path")?)?;
-    ops::set_title(&path, req(p, "title")?)?;
-    Ok(Output::None)
+    // The folder is renamed with the title (issue #1093), and where the node
+    // went is the answer: every path the caller kept under it is stale.
+    let moved = ops::rename_node(&path, req(p, "title")?)?;
+    s.note_renamed(&path, &moved);
+    Ok(Output::Path(moved))
 }
 
 /// Validate the target; the host owns native window creation.
@@ -2694,7 +2697,8 @@ mod tests {
 
         // The page stops being untitled the moment it is given a real title, the same way
         // typing a name into the title area would.
-        s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Shopping List")])).expect("rename");
+        let page = path_of(s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Shopping List")])).expect("rename"));
+        assert_eq!(page.file_name().expect("name"), "shopping-list", "the folder is renamed with the title");
         match s.run("page.load", &p(&[("path", page.to_str().expect("utf8"))])).expect("load") {
             Output::Page(pg) => {
                 assert!(pg.has_title, "a title was just given to it");
@@ -2888,8 +2892,10 @@ mod tests {
             Output::Hits(h) => assert_eq!(h.len(), 1),
             other => panic!("{other:?}"),
         }
-        s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Plan v2")])).expect("title");
+        let page = path_of(s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Plan v2")])).expect("title"));
+        assert_eq!(page.file_name().expect("name"), "plan-v2");
         assert_eq!(s.tree()[0].children[0].children[0].info.title, "Plan v2");
+        assert_eq!(s.tree()[0].children[0].children[0].path.file_name().expect("name"), "plan-v2", "the tree follows the folder");
         match s.run("node.delete", &p(&[("path", page.to_str().expect("utf8"))])).expect("delete") {
             Output::Count(n) => assert_eq!(n, 2),
             other => panic!("{other:?}"),

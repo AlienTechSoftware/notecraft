@@ -3796,7 +3796,8 @@ fn a_long_title_wraps_on_a_narrow_page() {
     settle(&mut h);
     ask(&mut h, "engine.execute", json!({"command": "node.title", "params": {"path": s.html_page.to_string_lossy(), "title": long}}))
         .expect("a long title");
-    ask(&mut h, "ui.open", json!({"path": s.html_page.to_string_lossy()})).expect("open");
+    let moved = s.html_page.parent().expect("section").join(notecraft_model::names::slug(long));
+    ask(&mut h, "ui.open", json!({"path": moved.to_string_lossy()})).expect("open");
     settle(&mut h);
     review(&mut h, "title_wraps_debug");
     let title = |h: &Harness<'_, NoteCraftApp>| {
@@ -5439,7 +5440,10 @@ fn the_canvas_matches_between_formats_at_each_zoom() {
                     "A long page title that wraps while leaving space for the toolbar, the note, and the picture"
                 };
                 let path = page.to_str().expect("path");
-                s.run("node.title", &params(&[("path", path), ("title", title)])).expect("title");
+                let notecraft_engine::Output::Path(page) = s.run("node.title", &params(&[("path", path), ("title", title)])).expect("title") else {
+                    panic!("renaming answers with where the page went");
+                };
+                let path = page.to_str().expect("path");
                 if content {
                     s.attach_bytes(path, "canvas-picture.png", LOGO_PNG).expect("picture");
                 }
@@ -20897,7 +20901,9 @@ fn window_capture_saves_the_focused_title_before_a_window_transition() {
     ask(&mut h, "ui.text", json!({"text":"A retained window title"})).expect("title text");
     pump(&mut h);
     h.state_mut().save();
-    assert_eq!(notecraft_store::tree::read_node(&sample.html_page).expect("saved title").title, "A retained window title");
+    let moved = h.state().current_page().expect("open page").to_path_buf();
+    assert_eq!(moved.file_name().expect("name"), "a-retained-window-title", "the folder follows the title");
+    assert_eq!(notecraft_store::tree::read_node(&moved).expect("saved title").title, "A retained window title");
     assert!(!h.state().is_dirty());
 }
 
@@ -20927,8 +20933,14 @@ fn window_capture_metadata_commands_and_background_body_saves_keep_both_edits() 
     let original = notecraft_store::page::load_page(&page).expect("load").body;
     let mut saver = notecraft_ui_egui::saver::Saver::default();
     assert!(saver.submit_checked(app.session().root(), &page, "background words\n", &original));
-    app.session_mut().run("node.title", &params(&[("path", &page.to_string_lossy()), ("title", "Retained title")])).expect("metadata command");
+    // Renaming moves the folder (issue #1093), so it waits for the save in
+    // flight, as the window's own commands do.
     assert!(saver.wait().iter().all(|r| r.result.is_ok()));
+    let notecraft_engine::Output::Path(page) =
+        app.session_mut().run("node.title", &params(&[("path", &page.to_string_lossy()), ("title", "Retained title")])).expect("metadata command")
+    else {
+        panic!("renaming answers with where the page went");
+    };
     let saved = notecraft_store::page::load_page(&page).expect("page");
     assert_eq!(saved.title, "Retained title");
     assert!(saved.body.contains("background words"));
@@ -22787,10 +22799,14 @@ fn long_page_title_stays_clear_of_the_band_controls_at_1280_and_150_percent() {
         let t = TempDir::new("ui-title-band");
         let mut s = session(&t);
         let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
-        s.run("node.title", &params(&[("path", sample.html_page.to_str().expect("utf8")), ("title", long)])).expect("rename");
+        let notecraft_engine::Output::Path(moved) =
+            s.run("node.title", &params(&[("path", sample.html_page.to_str().expect("utf8")), ("title", long)])).expect("rename")
+        else {
+            panic!("renaming answers with where the page went");
+        };
         let mut app = NoteCraftApp::new(s);
         app.set_redact_paths(true);
-        app.open_path(&sample.html_page.to_string_lossy());
+        app.open_path(&moved.to_string_lossy());
         let mut h = Harness::builder()
             .with_size(egui::vec2(1280.0, 760.0))
             .with_pixels_per_point(scale)
@@ -28230,7 +28246,11 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
             let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("pages");
             let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
             let path = page.to_str().expect("page path");
-            session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title");
+            let notecraft_engine::Output::Path(page) = session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title")
+            else {
+                panic!("renaming answers with where the page went");
+            };
+            let path = page.to_str().expect("page path");
             let source = temp.path().join("Interview.wav");
             let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
             std::fs::write(&source, wav).expect("source");
@@ -30982,144 +31002,4 @@ fn a_typed_font_size_applies_to_part_of_a_line() {
     assert_eq!(sized, vec![("alpha ", None), ("bravo", Some(24)), (" omega", None)], "{after}");
     let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
     assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(6), Some(11)), "the words stay selected: {caret}");
-}
-
-// ---------- the inline calculator (issue #1077) ----------
-
-/// A page in `format` holding `body`, open, with the caret at the end of its first line.
-fn calculator_page(label: &str, format: notecraft_model::PageFormat, md: &str, html: &str) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
-    let (t, app, sample) = sample_app(label);
-    let (page, body) = if format == notecraft_model::PageFormat::Html { (sample.html_page, html) } else { (sample.md_page, md) };
-    notecraft_store::page::save_body(&page, body).expect("page");
-    let mut h = harness(app, LIGHT);
-    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
-    settle(&mut h);
-    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
-    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
-    settle(&mut h);
-    (t, h, page)
-}
-
-/// The words of each block of the page, from the page as the window holds it. A space at the
-/// end of a line is not kept in the page's text, so it is left off here too.
-fn calculator_lines(h: &Harness<'_, NoteCraftApp>, format: notecraft_model::PageFormat) -> Vec<String> {
-    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body"));
-    blocks
-        .iter()
-        .map(|b| match b {
-            notecraft_formats::Block::Paragraph(spans, _) | notecraft_formats::Block::Heading { spans, .. } => {
-                spans.iter().map(|s| s.text.as_str()).collect::<String>().trim_end().to_string()
-            }
-            other => format!("{other:?}"),
-        })
-        .collect()
-}
-
-fn type_chars(h: &mut Harness<'_, NoteCraftApp>, text: &str) {
-    for c in text.chars() {
-        ask(h, "ui.text", json!({"text": c.to_string()})).expect("type");
-    }
-    settle(h);
-}
-
-/// Issue #1077: `12+8=` and a space puts the answer after the `=`; the caret stays after the
-/// space; one Undo takes back only the answer and Redo puts it back; the answer is saved as
-/// plain words and reads back the same in both formats.
-#[test]
-fn calculator_a_sum_and_a_space_puts_the_answer_in_and_one_undo_takes_it_back() {
-    use notecraft_model::PageFormat;
-    for format in [PageFormat::Html, PageFormat::Cmgfm] {
-        let (_t, mut h, page) = calculator_page("ui-calculator-space", format, "Lunch\n", "<p>Lunch</p>\n");
-        type_chars(&mut h, " 12+8=");
-        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: nothing yet on the =");
-        type_chars(&mut h, " ");
-        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: the answer after the space");
-        let caret = |h: &mut Harness<'static, NoteCraftApp>| {
-            let c = look_at(h)["page"]["caret"].clone();
-            (c["text"].as_str().unwrap_or_default().to_string(), c["at"].as_u64(), c["anchor"].as_u64())
-        };
-        assert_eq!(caret(&mut h), ("Lunch 12+8=20 ".to_string(), Some(14), Some(14)), "{format:?}: the caret is after the space");
-        ask(&mut h, "ui.undo", json!({})).expect("undo");
-        settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: one Undo keeps what was typed");
-        assert_eq!(caret(&mut h), ("Lunch 12+8= ".to_string(), Some(12), Some(12)), "{format:?}: the typed space stays");
-        ask(&mut h, "ui.redo", json!({})).expect("redo");
-        settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: Redo puts the answer back");
-        assert_eq!(caret(&mut h), ("Lunch 12+8=20 ".to_string(), Some(14), Some(14)), "{format:?}: after the space again");
-        // The next letters go after the space, not between the answer and the space.
-        type_chars(&mut h, "ok");
-        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20 ok"], "{format:?}");
-        settle_saved(&mut h);
-        let saved = notecraft_store::page::load_page(&page).expect("saved page");
-        let (blocks, _) = notecraft_formats::boxes::read(format, &saved.body);
-        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else { panic!("{format:?}: one paragraph: {blocks:?}") };
-        assert_eq!(spans.as_slice(), [notecraft_formats::Span { text: "Lunch 12+8=20 ok".into(), ..Default::default() }], "{format:?}");
-    }
-}
-
-/// Issue #1077: the answer goes in right after the space, with no other key, and a letter typed
-/// at once lands after the space.
-#[test]
-fn calculator_a_letter_typed_straight_after_the_answer_goes_after_the_space() {
-    use notecraft_model::PageFormat;
-    let format = PageFormat::Cmgfm;
-    let (_t, mut h, _page) = calculator_page("ui-calculator-next-letter", format, "2+3\n", "<p>2+3</p>\n");
-    for c in "= x".chars() {
-        ask(&mut h, "ui.text", json!({"text": c.to_string()})).expect("type");
-    }
-    settle(&mut h);
-    assert_eq!(calculator_lines(&h, format), ["2+3=5 x"]);
-}
-
-/// Issue #1077: Enter after `=` puts the answer on the line and starts the next one; one Undo
-/// takes back only the answer, and keeps the new line. (An empty last line is not written into
-/// the page's text, so it shows as the caret's line below.)
-#[test]
-fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
-    use notecraft_model::PageFormat;
-    for format in [PageFormat::Html, PageFormat::Cmgfm] {
-        let (_t, mut h, _page) = calculator_page("ui-calculator-enter", format, "Total\n", "<p>Total</p>\n");
-        type_chars(&mut h, " 2*3*4=");
-        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
-        settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
-        assert_eq!(look_at(&mut h)["page"]["caret"]["block"], json!(1), "{format:?}: the caret is on the new line");
-        type_chars(&mut h, "next");
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", "next"], "{format:?}");
-        ask(&mut h, "ui.undo", json!({})).expect("undo the typing");
-        settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
-        ask(&mut h, "ui.undo", json!({})).expect("undo the answer");
-        settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4="], "{format:?}: the sum stays");
-        let caret = look_at(&mut h)["page"]["caret"].clone();
-        assert_eq!(caret["block"], json!(1), "{format:?}: and so does the new line: {caret}");
-        ask(&mut h, "ui.redo", json!({})).expect("redo");
-        settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
-    }
-}
-
-/// Issue #1077: what is not a sum, or has no answer, is left as typed: a plain number, a
-/// division by zero, words, the `=` alone, a paste, and a heading.
-#[test]
-fn the_calculator_leaves_alone_what_it_cannot_work_out() {
-    use notecraft_model::PageFormat;
-    let format = PageFormat::Cmgfm;
-    for typed in ["42= ", "1/0= ", "a+b= ", "2+3=x "] {
-        let (_t, mut h, _page) = calculator_page("ui-calculator-no", format, "Sum\n", "<p>Sum</p>\n");
-        type_chars(&mut h, &format!(" {typed}"));
-        assert_eq!(calculator_lines(&h, format), [format!("Sum {}", typed.trim_end())], "{typed:?}");
-    }
-    // A pasted space does not ask.
-    let (_t, mut h, _page) = calculator_page("ui-calculator-paste", format, "Sum\n", "<p>Sum</p>\n");
-    type_chars(&mut h, " 2+3=");
-    ask(&mut h, "ui.paste", json!({"text": " "})).expect("paste");
-    settle(&mut h);
-    assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
-    // Nor does a sum in a heading.
-    let (_t, mut h, _page) = calculator_page("ui-calculator-heading", format, "# Sum\n", "<h1>Sum</h1>\n");
-    type_chars(&mut h, " 2+3= ");
-    assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
 }

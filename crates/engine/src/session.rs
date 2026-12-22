@@ -219,6 +219,33 @@ impl Session {
         false
     }
 
+    /// A node was renamed on disk (issue #1093): where the session remembers a
+    /// notebook by its folder, it remembers the new folder. The tree itself is
+    /// refreshed by the command that renamed it.
+    pub(crate) fn note_renamed(&mut self, from: &Path, to: &Path) {
+        if from == to {
+            return;
+        }
+        let remap = |p: &PathBuf| p.strip_prefix(from).map_or_else(|_| p.clone(), |rest| to.join(rest));
+        let mut changed = false;
+        for list in [&mut self.extra, &mut self.closed] {
+            for path in list.iter_mut() {
+                let moved = remap(path);
+                changed |= moved != *path;
+                *path = moved;
+            }
+        }
+        if changed {
+            self.remember();
+            self.remember_closed();
+        }
+        let order = self.notebook_order();
+        if order.iter().any(|p| p.starts_with(from)) {
+            let line = order.iter().map(|p| remap(p).to_string_lossy().into_owned()).collect::<Vec<_>>().join(&SEP.to_string());
+            let _ = self.settings.set(ORDER_KEY, &line);
+        }
+    }
+
     fn remember(&self) {
         let line = self.extra.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>().join(&SEP.to_string());
         let _ = self.settings.set(OPEN_KEY, &line);
@@ -310,7 +337,13 @@ impl Session {
             return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload.").into());
         }
         let output = self.run_locked(id, params)?;
-        Ok((output, notecraft_store::coordination::Snapshot::read(page).ok()))
+        // A command that renamed the page's folder answers with where it went
+        // (issue #1093); the receipt is read there, not at the old place.
+        let at = match &output {
+            Output::Path(moved) => moved.as_path(),
+            _ => page,
+        };
+        Ok((output, notecraft_store::coordination::Snapshot::read(at).ok()))
     }
 
     fn run_locked(&mut self, id: &str, params: &Params) -> Result<Output, EngineError> {
