@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Jobbról balra</title>
+<meta name="notecraft:id" content="9340046917414fc209c0">
+<meta name="notecraft:order" content="80">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Az arab, a héber, a perzsa és az urdu jobbról olvasandó. A NoteCraft így is rajzolja meg őket: a betűk összekapcsolódnak, a soruk a jobb szélről indul, és a két irányt keverő sort a Unicode algoritmusa rendezi el, így egy ár a számát helyes irányban tartja:</p>
+<p>السعر 123 ريال</p>
+<p>Az ezt lehetővé tevő betűtípusok az alkalmazással együtt érkeznek, így a fenti sor ugyanúgy néz ki egy olyan gépen is, amelyre nincs arab betűtípus telepítve. A hébernek és a hindinek is megvannak a saját beépített betűtípusai:</p>
+<p>שלום עולם</p>
+<p>नमस्ते दुनिया</p>
+<h2>Három irány, három vezérlő</h2>
+<table>
+<tr><th>Vezérlő</th><th>Hol</th><th>Mit állít be</th></tr>
+<tr><td><b>Oldal</b></td><td><b>Kezdőlap</b>, majd az <b>Alapszöveg</b> csoport <b>Oldalbeállítás</b> menüje</td><td>Merre olvasandó az egész oldal. A saját betű nélküli sor ezt követi</td></tr>
+<tr><td><b>Bekezdés</b></td><td>Az igazítás menüje vagy az <b>Oldalbeállítás</b> menü az <b>Alapszöveg</b> csoportban</td><td>Merre olvasandó az a bekezdés, amelyben a kurzor áll</td></tr>
+<tr><td><b>Szövegrész</b></td><td><b>Továbbiak...</b> az <b>Alapszöveg</b> csoportban</td><td>Merre olvasandó a kijelölés, vagy amit legközelebb gépelsz</td></tr>
+</table>
+<p>Az oldal iránya a NoteCraft saját beállítása; azokban az alkalmazásokban, ahonnan az emberek érkeznek, nincs ilyen beállítás, egy arabul írt jegyzetfüzetnek pedig szüksége van rá.</p>
+<h2>Hol tárolódik a beállítás</h2>
+<p>Magában a szövegben. Az oldal iránya egy Markdown-oldal elején lévő fejlécben <code>dir: rtl</code>, egy HTML-oldalon pedig egy meta címke. A bekezdés iránya egyetlen láthatatlan karakter az elején, a Unicode jobbról balra vagy balról jobbra jele. Mindkettő túlél bármely más szerkesztőt.</p>
+<p>Ennek a jegyzetfüzetnek az arab, perzsa, urdu és héber csoportja végig jobbról balra íródott. Nyisd meg az egyiket <a href="../../../00-start/welcome/">a kezdőoldalról</a>, és hasonlítsd össze.</p>
+<p><i>Ezt az oldalt egy MI-modell fordította. A javításokat szívesen fogadjuk.</i></p>
+</body>
+</html>
