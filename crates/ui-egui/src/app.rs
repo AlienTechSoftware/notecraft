@@ -5496,6 +5496,45 @@ impl NoteCraftApp {
         }
     }
 
+    /// Tab and Shift+Tab in the page's words belong to the page (issue #1081). egui reads them, before
+    /// any widget is drawn, as going to the next control, so the caret left the line and what was
+    /// typed next was lost. That move is called off here while the caret's own text box has the
+    /// keyboard; the line or the table then acts on the key itself. With lines picked no text box
+    /// has the keyboard, so their list items are moved here. Escape leaves the words, and Tab goes
+    /// between controls again.
+    fn page_tab(&mut self, ctx: &Context) {
+        let plain = |m: &Modifiers| !m.command && !m.ctrl && !m.alt;
+        let Some(back) = ctx.input(|i| {
+            i.events.iter().find_map(|e| match e {
+                egui::Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if plain(modifiers) => Some(modifiers.shift),
+                _ => None,
+            })
+        }) else {
+            return;
+        };
+        if self.show_source || self.dialog.is_some() || self.backstage.is_some() || self.own_modal_open() || self.custom_tags.is_some() {
+            return;
+        }
+        let Some(ed) = self.editor.as_ref().filter(|ed| ed.writable && !ed.locked) else { return };
+        let focused = ctx.memory(|m| m.focused());
+        if ed.across.is_some_and(|a| !a.inside_one_block()) {
+            if focused.is_none() {
+                ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+                self.indent_block(!back);
+            }
+            return;
+        }
+        let Some(caret) = ed.caret.as_ref().filter(|_| focused.is_some() && focused == pageedit::caret_widget(ctx)) else { return };
+        // A list item, code and a table cell have a use for Tab. Any other line has no level to
+        // change (docs/gaps.md), and the status line says so, as Increase Indent does.
+        let used = caret.cell.is_some()
+            || matches!(ed.blocks.get(caret.block), Some(notecraft_formats::Block::Item { .. } | notecraft_formats::Block::Code { .. }));
+        ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+        if !used {
+            self.say(crate::tl_id!("ui.only_a_list_item_can_be_indented"));
+        }
+    }
+
     /// Whether the keyboard is with one of the open page's own text boxes, its title or a block,
     /// rather than with a box outside the page such as search or a rename in the tree.
     /// OneNote's keys for going between sections and pages, for a new section, the page's title,
@@ -21809,6 +21848,7 @@ impl NoteCraftApp {
         self.finish_pending_open(ctx);
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
+        self.page_tab(ctx);
         self.replay_typing(ctx);
         if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
             && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())

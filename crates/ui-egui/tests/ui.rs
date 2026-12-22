@@ -20363,6 +20363,137 @@ fn indent_and_clear_formatting_act_on_a_selection_across_lines() {
     assert!(!body.contains("**") && !body.contains("*two*"), "and every mark on both lines is gone:\n{body}");
 }
 
+/// Issue #1081: Tab in the page's words sent the keyboard to the next control of the window, so
+/// what was typed next was lost. The page keeps it: a list item goes in a level, a plain line
+/// stays as it is and the status line says why, and typing goes on at the caret.
+#[test]
+fn tab_in_the_page_words_keeps_the_caret() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-tab-page-words");
+        let mut h = harness(app, LIGHT);
+        h.run();
+        let (page, body) = if html {
+            (&s.html_page, "<p>plain words</p>\n<ul>\n<li>one item</li>\n<li>two item</li>\n</ul>\n<p>שלום עולם</p>\n")
+        } else {
+            (&s.md_page, "plain words\n\n- one item\n- two item\n\nשלום עולם\n")
+        };
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        // A plain line, a list item, and a line written in by the right-to-left editor.
+        for (block, words) in [(0, "plain words"), (2, "two item"), (3, "שלום עולם")] {
+            for shift in [false, true] {
+                ask(&mut h, "ui.caret", json!({"block": block})).expect("caret");
+                settle(&mut h);
+                assert_eq!(caret_now(&mut h), (Some(block), words.to_string()), "html={html}: the caret starts in the line");
+                let before = h.state().body().unwrap_or_default().to_string();
+                let had = h.ctx.memory(|m| m.focused());
+                assert!(had.is_some(), "html={html} block {block}: the line has the keyboard");
+                ask(&mut h, "ui.key", json!({"key": "Tab", "shift": shift})).expect("tab");
+                settle(&mut h);
+                assert_eq!(h.ctx.memory(|m| m.focused()), had, "html={html} block {block} shift={shift}: the line keeps the keyboard");
+                let after = h.state().body().unwrap_or_default().to_string();
+                if block == 2 {
+                    assert_ne!(after, before, "html={html} shift={shift}: Tab changes the item's level");
+                } else {
+                    assert_eq!(after, before, "html={html} block {block} shift={shift}: a plain line is not changed");
+                    let said = look_at(&mut h)["status"]["text"].as_str().unwrap_or_default().to_string();
+                    assert_eq!(said, "Only a list item can be indented", "html={html} block {block}");
+                }
+                ask(&mut h, "ui.text", json!({"text": "7"})).expect("type");
+                settle(&mut h);
+                assert!(caret_now(&mut h).1.contains('7'), "html={html} block {block} shift={shift}: typing goes on in the line");
+                ask(&mut h, "ui.key", json!({"key": "Backspace"})).expect("take it back");
+                settle(&mut h);
+            }
+        }
+    }
+}
+
+/// Issue #1081: Enter and then Tab at once, before the new item has been drawn with the keyboard
+/// for a frame, indents the new item, and the words typed next go into it.
+#[test]
+fn tab_right_after_enter_indents_the_new_list_item() {
+    let (_t, app, s) = sample_app("ui-tab-after-enter");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    settle(&mut h);
+    // One event a frame, with no frame between them.
+    h.state_mut().take_events();
+    let press = |key, pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    for event in [press(egui::Key::Enter, true), press(egui::Key::Tab, true), egui::Event::Text("new".into())] {
+        h.input_mut().events.push(event);
+        h.step();
+    }
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("- one item\n  - new"), "the new item is in a level and has the words:\n{body}");
+}
+
+/// Issue #1081: with lines picked, no text box has the keyboard, and Tab went to the window's
+/// first control. It moves the picked list items, as Increase Indent does.
+#[test]
+fn tab_indents_the_list_items_of_a_selection_across_lines() {
+    let (_t, app, s) = sample_app("ui-tab-across");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let first = h.query_all_by_value("one item").next().expect("the first item").rect();
+    let second = h.query_all_by_value("two item").next().expect("the second item").rect();
+    ask(&mut h, "ui.press", json!({"x": first.min.x + 2.0, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/across/to/0"), Some(&json!(1)), "the drag spans both items");
+    for (shift, want) in [(false, "  - one item\n  - two item"), (true, "- one item\n- two item")] {
+        ask(&mut h, "ui.key", json!({"key": "Tab", "shift": shift})).expect("tab");
+        settle(&mut h);
+        let body = h.state().body().unwrap_or_default().to_string();
+        assert!(body.trim_end().ends_with(want) && (shift != body.contains("  - ")), "shift={shift}: both items moved:\n{body}");
+        assert_eq!(h.ctx.memory(|m| m.focused()), None, "shift={shift}: no control took the keyboard");
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "shift={shift}: the lines stay picked");
+    }
+}
+
+/// Issue #1081: Tab still goes from control to control outside the page's words, so the window can
+/// be used from the keyboard: out of the search box, and after Escape has left the words.
+#[test]
+fn tab_still_moves_between_controls_outside_the_page_words() {
+    let (_t, app, s) = sample_app("ui-tab-outside");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F", "ctrl": true})).expect("search");
+    settle(&mut h);
+    let search = h.ctx.memory(|m| m.focused());
+    assert!(search.is_some(), "the search box has the keyboard");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_ne!(h.ctx.memory(|m| m.focused()), search, "Tab leaves the search box");
+
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    let words = h.ctx.memory(|m| m.focused());
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    let now = h.ctx.memory(|m| m.focused());
+    assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
 #[test]
 fn window_capture_actions_are_available_in_view() {
