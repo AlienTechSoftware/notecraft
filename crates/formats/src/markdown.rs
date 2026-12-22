@@ -816,6 +816,12 @@ pub fn parse(src: &str) -> Vec<Block> {
             continue;
         }
         if t.is_empty() {
+            // A marker followed by two blank lines is a marked empty paragraph and the
+            // separator before the next block. A single blank line is allowed before
+            // the marked block (HTML conversion uses it).
+            if !pending.is_empty() && out.len() == pending_at && lines.get(i + 1).is_some_and(|next| next.trim().is_empty()) {
+                out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending)));
+            }
             i += 1;
         } else if t.starts_with("```") {
             // The fence is as long as its run of backticks, and only a run at least as long,
@@ -847,7 +853,10 @@ pub fn parse(src: &str) -> Vec<Block> {
         } else if let Some(img_block) = try_parse_img_block(line) {
             out.push(img_block);
             i += 1;
-        } else if t.starts_with('#') && t.trim_start_matches('#').starts_with(' ') && t.chars().take_while(|&c| c == '#').count() <= 6 {
+        } else if t.starts_with('#')
+            && t.chars().take_while(|&c| c == '#').count() <= 6
+            && (line.trim_start().trim_start_matches('#').starts_with(' ') || (!pending.is_empty() && t.chars().all(|c| c == '#')))
+        {
             let level = t.chars().take_while(|&c| c == '#').count();
             let rest = t.trim_start_matches('#').trim();
             out.push(Block::Heading { level: u8::try_from(level).unwrap_or(6), spans: parse_inline(rest), emoji: Vec::new() });
