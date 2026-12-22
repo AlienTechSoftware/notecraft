@@ -476,6 +476,8 @@ mod tests {
         assert_eq!(answer("2^-1=").as_deref(), Some("0.5"));
         assert_eq!(answer("-(2+3)*2=").as_deref(), Some("-10"));
         assert_eq!(answer("2*3*4=").as_deref(), Some("24"));
+        assert_eq!(answer("2*-3*4=").as_deref(), Some("-24"));
+        assert_eq!(answer("pi*2*0=").as_deref(), Some("0"));
     }
 
     #[test]
