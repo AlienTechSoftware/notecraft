@@ -59,9 +59,23 @@ cargo run -p notecraft-cli -- --notebooks ./my-notebooks sample  # sample notebo
 cargo xtask ci     # fmt, clippy -D warnings, every test, layers, assets, links, text style
 ```
 
-Run the full gate, `cargo xtask ci`, before pushing. While working, the
+Run the local gate, `cargo xtask ci`, before pushing. While working, the
 smallest useful check is enough: `cargo fmt`, a focused `cargo clippy`, and
 the focused `cargo test` for the changed behaviour.
+
+CI runs more than the local gate. These checks are CI-only, so a green
+`cargo xtask ci` does not promise a green pull request:
+
+- `cargo deny` dependency policy (advisories, licences, bans, sources);
+  [docs/testing.md](docs/testing.md) gives the pinned local command.
+- `cargo xtask check-branch` and the PII scan of the changed files.
+- The script self-tests: CI retry policy, nightly version selection, macOS
+  notarization handling, and the moderation pattern check.
+- Clippy with the voice feature on Linux, Windows and macOS, and the
+  Android clippy job.
+- The coverage floor and the per-platform build/test jobs.
+
+Run the one that matches your change before pushing when you can.
 
 For a bug fix, add a regression test whenever the behaviour is testable. For
 new user-facing behaviour, write the test for the acceptance criteria first
