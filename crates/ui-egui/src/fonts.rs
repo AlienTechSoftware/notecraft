@@ -404,29 +404,67 @@ fn system_chinese_face() -> Option<Vec<u8>> {
     None
 }
 
+/// The Windows Japanese candidates, in order: file name and the face inside the collection.
+/// BIZ UDPGothic is the second face of `BIZ-UDGothicR.ttc`, after BIZ UDGothic.
+#[cfg(any(windows, all(test, target_os = "linux")))]
+const WINDOWS_JAPANESE_CANDIDATES: [(&str, u32); 4] = [("BIZ-UDGothicR.ttc", 1), ("YuGothM.ttc", 0), ("YuGothR.ttc", 0), ("meiryo.ttc", 0)];
+
+/// Where Linux distributions keep the Japanese candidates. Debian and Ubuntu put the Noto CJK
+/// collection under `opentype/noto`; Arch puts it under `noto-cjk`.
+#[cfg(any(target_os = "linux", all(test, windows)))]
+const LINUX_JAPANESE_DIRS: [&str; 6] = [
+    "/usr/share/fonts/opentype/noto",
+    "/usr/share/fonts/noto-cjk",
+    "/usr/share/fonts",
+    "/usr/local/share/fonts",
+    "/usr/share/fonts/opentype",
+    "/usr/share/fonts/truetype",
+];
+
+/// The Linux Japanese candidates, in order: file name and the face inside the collection.
+/// The Japanese face is the first face of `NotoSansCJK-Regular.ttc`.
+#[cfg(any(target_os = "linux", all(test, windows)))]
+const LINUX_JAPANESE_CANDIDATES: [(&str, u32); 6] = [
+    ("BIZUDPGothic-Regular.ttf", 0),
+    ("NotoSansCJKjp-Regular.otf", 0),
+    ("NotoSansCJK-JP.ttc", 0),
+    ("NotoSansJP-Regular.otf", 0),
+    ("NotoSansJP-Regular.ttf", 0),
+    ("NotoSansCJK-Regular.ttc", 0),
+];
+
+/// The face at `index` in `bytes`, when it parses and can draw kana. A readable but unusable
+/// host file is rejected here, so the loader tries the next candidate and the bundled CJK
+/// face stays the fallback instead of the renderer failing on the bad file.
+#[cfg(any(windows, target_os = "linux"))]
+fn usable_japanese_face(bytes: Vec<u8>, index: u32) -> Option<egui::FontData> {
+    let face = ttf_parser::Face::parse(&bytes, index).ok()?;
+    face.glyph_index('あ')?;
+    let mut data = egui::FontData::from_owned(bytes);
+    data.index = index;
+    Some(data)
+}
+
 /// A Japanese face the system ships, read at run time and never bundled (issue #1072).
 /// Without it Japanese text falls through to the bundled Noto Sans CJK SC, whose kanji
 /// use Simplified Chinese glyph forms. BIZ UDPGothic is the face the reporter asked for
 /// and Windows ships it; Yu Gothic and Meiryo are the older Windows fallbacks. Linux
 /// distributions ship Noto Sans CJK JP or Noto Sans JP under the usual font folders.
-fn system_japanese_face() -> Option<Vec<u8>> {
+fn system_japanese_face() -> Option<egui::FontData> {
     #[cfg(windows)]
     {
         let dir = std::env::var_os("SystemRoot").map(std::path::PathBuf::from).unwrap_or_else(|| "C:\\Windows".into());
-        ["biz-udpgothic.ttc", "YuGothM.ttc", "YuGothR.ttc", "meiryo.ttc"].iter().find_map(|name| std::fs::read(dir.join("Fonts").join(name)).ok())
+        WINDOWS_JAPANESE_CANDIDATES
+            .iter()
+            .find_map(|(name, index)| usable_japanese_face(std::fs::read(dir.join("Fonts").join(name)).ok()?, *index))
     }
     #[cfg(target_os = "linux")]
     {
-        const DIRS: [&str; 4] = ["/usr/share/fonts", "/usr/local/share/fonts", "/usr/share/fonts/opentype", "/usr/share/fonts/truetype"];
-        const NAMES: [&str; 6] = [
-            "BIZUDPGothic-Regular.ttf",
-            "NotoSansCJKjp-Regular.otf",
-            "NotoSansCJK-JP.ttc",
-            "NotoSansJP-Regular.otf",
-            "NotoSansJP-Regular.ttf",
-            "NotoSansCJK-Regular.ttc",
-        ];
-        DIRS.iter().flat_map(|dir| NAMES.iter().map(move |name| std::path::Path::new(dir).join(name))).find_map(|path| std::fs::read(path).ok())
+        LINUX_JAPANESE_CANDIDATES.iter().find_map(|(name, index)| {
+            LINUX_JAPANESE_DIRS
+                .iter()
+                .find_map(|dir| usable_japanese_face(std::fs::read(std::path::Path::new(dir).join(name)).ok()?, *index))
+        })
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -439,7 +477,7 @@ fn system_japanese_face() -> Option<Vec<u8>> {
 /// with the interface in Japanese, a system Japanese face does the same (issue #1072).
 pub fn definitions() -> egui::FontDefinitions {
     if chinese_interface() {
-        definitions_with_named(system_chinese_face(), CHINESE_UI_NAME)
+        definitions_with_named(system_chinese_face().map(egui::FontData::from_owned), CHINESE_UI_NAME)
     } else if japanese_interface() {
         definitions_with_named(system_japanese_face(), JAPANESE_UI_NAME)
     } else {
@@ -448,13 +486,13 @@ pub fn definitions() -> egui::FontDefinitions {
 }
 
 fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
-    definitions_with_named(chinese, CHINESE_UI_NAME)
+    definitions_with_named(chinese.map(egui::FontData::from_owned), CHINESE_UI_NAME)
 }
 
 /// The definitions, with `face` as the system CJK interface face when there is one. It goes
 /// just before the bundled CJK face, so Latin text, emoji and the other scripts are unchanged and
 /// a character it lacks still falls through to the bundled face.
-fn definitions_with_named(face: Option<Vec<u8>>, face_name: &str) -> egui::FontDefinitions {
+fn definitions_with_named(face: Option<egui::FontData>, face_name: &str) -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
     // Ubuntu Regular in front of egui's Ubuntu Light (issue #841), placed and sized as egui
     // places and sizes the Light face, so only the strokes change.
@@ -480,8 +518,8 @@ fn definitions_with_named(face: Option<Vec<u8>>, face_name: &str) -> egui::FontD
         fonts.families.entry(family.clone()).or_default().push("twemoji-mozilla".to_owned());
         fonts.families.entry(family).or_default().push("noto-emoji-mono".to_owned());
     }
-    if let Some(bytes) = face {
-        fonts.font_data.insert(face_name.to_owned(), Arc::new(egui::FontData::from_owned(bytes)));
+    if let Some(data) = face {
+        fonts.font_data.insert(face_name.to_owned(), Arc::new(data));
     }
     for (name, bytes) in BUNDLED {
         if name == "noto-sans-cjk-sc" && fonts.font_data.contains_key(face_name) {
@@ -518,11 +556,38 @@ fn definitions_with_named(face: Option<Vec<u8>>, face_name: &str) -> egui::FontD
     fonts
 }
 
+/// Carries the page fonts a context already loaded into a fresh set of definitions. A
+/// language switch reinstalls the interface faces; without this the page families would be
+/// dropped while `ensure_page_fonts` still counts them as loaded, so page text would fall
+/// back to its default style until the window is recreated. Each preserved family keeps its
+/// face and takes the new proportional chain as its fallbacks.
+fn preserve_page_fonts(previous: &egui::FontDefinitions, fonts: &mut egui::FontDefinitions) {
+    let proportional = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
+    for (family, chain) in &previous.families {
+        let egui::FontFamily::Name(name) = family else {
+            continue;
+        };
+        if !name.starts_with("notecraft-system-font:") {
+            continue;
+        }
+        let (Some(face), Some(data)) = (chain.first(), chain.first().and_then(|face| previous.font_data.get(face))) else {
+            continue;
+        };
+        fonts.font_data.insert(face.clone(), data.clone());
+        let mut chain = vec![face.clone()];
+        chain.extend(proportional.iter().cloned());
+        fonts.families.insert(family.clone(), chain);
+    }
+}
+
 /// Installs them in a context. Rebuilding the atlas is not cheap, so the window does this
 /// once; `installed` says whether it has been done for this context.
 pub fn install(ctx: &egui::Context) {
     let cjk = cjk_interface();
-    ctx.set_fonts(definitions());
+    let previous = ctx.fonts(|fonts| fonts.definitions().clone());
+    let mut fonts = definitions();
+    preserve_page_fonts(&previous, &mut fonts);
+    ctx.set_fonts(fonts);
     ctx.data_mut(|d| d.insert_temp(installed_id(), cjk));
 }
 
@@ -769,7 +834,7 @@ mod tests {
     #[test]
     fn a_japanese_interface_face_goes_just_before_the_bundled_cjk_face() {
         // Issue #1072. Real font bytes stand in for BIZ UDPGothic, which only some systems ship.
-        let fonts = definitions_with_named(Some(notecraft_text::fonts::CJK.to_vec()), JAPANESE_UI_NAME);
+        let fonts = definitions_with_named(Some(egui::FontData::from_owned(notecraft_text::fonts::CJK.to_vec())), JAPANESE_UI_NAME);
         assert!(fonts.font_data.contains_key(JAPANESE_UI_NAME));
         assert!(!fonts.font_data.contains_key(CHINESE_UI_NAME));
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
@@ -777,6 +842,43 @@ mod tests {
             let ours = list.iter().position(|n| n == JAPANESE_UI_NAME).expect("the Japanese face is in the list");
             assert_eq!(list.get(ours + 1).map(String::as_str), Some("noto-sans-cjk-sc"), "{family:?}: it falls through to the bundled CJK face");
         }
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn the_japanese_candidates_name_the_shipped_files_and_faces() {
+        // Issue #1072 review: Windows ships BIZ UDPGothic as the second face of
+        // BIZ-UDGothicR.ttc, and Debian/Ubuntu keep NotoSansCJK-Regular.ttc under
+        // opentype/noto. A readable but unusable candidate is rejected, so the next
+        // candidate or the bundled face is used instead.
+        assert_eq!(WINDOWS_JAPANESE_CANDIDATES[0], ("BIZ-UDGothicR.ttc", 1));
+        assert!(LINUX_JAPANESE_DIRS.contains(&"/usr/share/fonts/opentype/noto"));
+        assert!(LINUX_JAPANESE_CANDIDATES.contains(&("NotoSansCJK-Regular.ttc", 0)));
+        assert!(usable_japanese_face(b"not a font".to_vec(), 0).is_none());
+        assert!(usable_japanese_face(notecraft_text::fonts::CJK.to_vec(), 9).is_none(), "a face the file does not hold is rejected");
+        let face = usable_japanese_face(notecraft_text::fonts::CJK.to_vec(), 0).expect("the bundled CJK face parses and draws kana");
+        assert_eq!(face.index, 0);
+    }
+
+    #[test]
+    fn reinstalling_the_interface_faces_keeps_loaded_page_fonts() {
+        // Issue #1072 review: switching the interface language reinstalls the faces, and a
+        // page font loaded before the switch must stay registered with the new fallbacks.
+        let ctx = egui::Context::default();
+        let name = "notecraft-system-font:Test Page Face".to_owned();
+        let mut before = definitions_with(None);
+        before.font_data.insert(name.clone(), Arc::new(egui::FontData::from_static(notecraft_text::fonts::CJK)));
+        before.families.insert(named_family("Test Page Face"), vec![name.clone()]);
+        ctx.set_fonts(before);
+        install(&ctx);
+        let fonts = ctx.fonts(|fonts| fonts.definitions().clone());
+        let chain = fonts.families.get(&named_family("Test Page Face")).expect("the page family survives the reinstall");
+        assert_eq!(chain.first(), Some(&name));
+        assert!(fonts.font_data.contains_key(&name), "the page face bytes survive");
+        let proportional = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
+        assert_eq!(&chain[1..], proportional.as_slice(), "the page family takes the new fallback chain");
+        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+        out.textures_delta.clear();
     }
 
     #[test]
