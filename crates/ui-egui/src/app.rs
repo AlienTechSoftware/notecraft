@@ -91,6 +91,8 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/calculator.rs"]
+mod calculator;
 #[path = "app/customize_ribbon.rs"]
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
@@ -3362,7 +3364,7 @@ impl NoteCraftApp {
             // Pictures may take a while to arrive from a synced folder, and the page is only as
             // tall as what has arrived: it is tried for a few seconds. Opening the page asked for
             // its top; that is not where it was left, so it is not asked for any more.
-            self.scroll_to = None;
+            calculator = None;
             self.restore_scroll = Some((y, 300));
         }
     }
