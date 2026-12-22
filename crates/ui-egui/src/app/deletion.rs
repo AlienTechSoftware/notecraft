@@ -170,7 +170,10 @@ impl NoteCraftApp {
             match notecraft_store::ops::remove_tree(path) {
                 Ok(()) => {
                     self.forget_removed_picks(path);
-                    self.remove_recent_notebook(path);
+                    // The delete result is what this reports. A recent-list save that
+                    // fails here does not turn a deleted notebook into an error; the
+                    // stale entry is filtered out of the list because its folder is gone.
+                    let _ = self.forget_recent_notebook(path);
                     if self.editor.as_ref().is_some_and(|editor| editor.dir.starts_with(path)) {
                         self.editor = None;
                         self.pad = None;
