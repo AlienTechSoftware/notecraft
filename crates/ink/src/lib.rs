@@ -570,10 +570,10 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<CutPiece> {
     };
     let mut travel = 0.0;
     let mut start = 0.0;
-    if let Some(&first) = stroke.dabs.first() {
-        if !inside(first) {
-            run.push(first);
-        }
+    if let Some(&first) = stroke.dabs.first()
+        && !inside(first)
+    {
+        run.push(first);
     }
     for pair in stroke.dabs.windows(2) {
         let (a, b) = (pair[0], pair[1]);
