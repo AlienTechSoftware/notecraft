@@ -2806,6 +2806,8 @@ pub struct NoteCraftApp {
     /// The pages that are unread now, and when that was last worked out.
     unread: std::collections::HashSet<PathBuf>,
     unread_checked: Option<Instant>,
+    /// The notebooks were read again since the check on its way began.
+    unread_overtaken: bool,
     /// The page files as Next Unread last found them, and what it is still looking for.
     page_stamps: pagelists::Stamps,
     unread_coming: Option<Receiver<UnreadCheck>>,
@@ -3163,6 +3165,7 @@ impl NoteCraftApp {
             portable: crate::portable::Choice::default(),
             unread: std::collections::HashSet::new(),
             unread_checked: None,
+            unread_overtaken: false,
             page_stamps: Default::default(),
             unread_from: None,
             unread_coming: None,
@@ -5379,8 +5382,8 @@ impl NoteCraftApp {
         out
     }
 
-    /// Works out again which pages are unread, from the tree: when another program changed some,
-    /// and every half minute, as another window may have read them.
+    /// Works out again which pages are unread, from the tree: every half minute, as another
+    /// program may have changed some and another window may have read them.
     fn refresh_unread(&mut self, ctx: &Context) {
         if self.unread_coming.is_some() && self.page_is_held() {
             ctx.request_repaint_after(Duration::from_millis(100));
@@ -5415,13 +5418,13 @@ impl NoteCraftApp {
 
     fn unread_changed(&mut self, folders: &[PathBuf]) {
         self.page_stamps.changed(folders, self.unread_coming.is_some());
-        self.unread_checked = None;
+        self.unread_overtaken = true;
     }
 
     fn take_unread(&mut self, found: UnreadCheck) {
         self.page_stamps.take_from(found.stamps);
-        if self.unread_checked.is_none() {
-            // A refresh overtook the check. The tree now has the newer dates and page ids.
+        if self.unread_overtaken {
+            // The tree now has the newer dates and page ids.
             self.unread = self.unread_among(self.pages_with_stamps().into_iter());
             self.unread_checked = Some(Instant::now());
         } else {
@@ -5455,6 +5458,7 @@ impl NoteCraftApp {
         // Each page's file is asked when it was changed, away from the window's thread: the page
         // looked for may have come in a moment ago.
         self.unread_checked = Some(Instant::now());
+        self.unread_overtaken = false;
         self.unread_from = Some(self.editor.as_ref().map(|ed| ed.dir.clone()));
         let pages: Vec<(PathBuf, String)> = self.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_path_buf(), id.to_string())).collect();
         let mut stamps = std::mem::take(&mut self.page_stamps);

@@ -17545,8 +17545,16 @@ fn the_language_chip_works_while_writing_code() {
 fn copy_says_copied_with_a_tick() {
     let (_t, mut h, _file) = page_with_code("ui-code-copied", "json", "{}", None);
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
-    settle(&mut h);
-    assert_eq!(h.query_all_by_label("\u{2713} Copied").count(), 1, "the button says it copied");
+    // Looked for at each frame: every one is a quarter of a second to the button, which says it
+    // for two.
+    let copied = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("\u{2713} Copied").count();
+    for _ in 0..8 {
+        pump(&mut h);
+        if copied(&h) > 0 {
+            break;
+        }
+    }
+    assert_eq!(copied(&h), 1, "the button says it copied");
 }
 
 /// Issue #898: the header follows the page's direction: chip then Copy from the left on a

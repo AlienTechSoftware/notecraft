@@ -248,9 +248,10 @@ fn pages_changed_by_another_program_show_as_unread_after_the_next_check() {
     let file = large.page(7).join("index.md");
     let text = std::fs::read_to_string(&file).expect("read").replace("2026-01-01", "2099-01-01");
     std::fs::write(&file, text).expect("write");
-    w.app.unread_checked = Instant::now().checked_sub(Duration::from_secs(31));
     let end = Instant::now() + Duration::from_secs(20);
     while w.app.unread.is_empty() && Instant::now() < end {
+        // Half a minute has gone by at each frame: the check goes by what the watcher told.
+        w.app.unread_checked = Instant::now().checked_sub(Duration::from_secs(31));
         w.frame(Vec::new());
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -692,6 +693,9 @@ fn next_unread_follows_a_folder_refresh_even_when_sync_keeps_the_file_time() {
     restore_time();
     w.app.watcher = Default::default();
     w.app.tree_changes.note(std::slice::from_ref(&large.section));
+    w.frame(Vec::new());
+    assert!(w.app.unread.is_empty(), "rows are not named anew before the half-minute check");
+    w.app.unread_checked = Instant::now().checked_sub(Duration::from_secs(31));
     w.frame(Vec::new());
     assert!(w.app.unread.contains(&page));
     w.app.next_unread();
