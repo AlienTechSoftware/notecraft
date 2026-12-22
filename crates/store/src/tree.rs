@@ -196,7 +196,7 @@ fn listed(dir: &Path) -> Vec<(PathBuf, Option<NodeInfo>)> {
 /// and its neighbour was gone until the next refresh. A listing that names something twice is
 /// therefore read again, a few times; should every read be torn, or a read again fail, the last torn
 /// one is used with each entry once.
-fn whole_listing(mut read: impl FnMut() -> std::io::Result<Vec<PathBuf>>) -> std::io::Result<Vec<PathBuf>> {
+pub(crate) fn whole_listing(mut read: impl FnMut() -> std::io::Result<Vec<PathBuf>>) -> std::io::Result<Vec<PathBuf>> {
     const TRIES: usize = 5;
     let mut last = Vec::new();
     for tried in 0..TRIES {
@@ -350,7 +350,9 @@ mod tests {
     #[test]
     fn a_page_with_no_head_is_untitled() {
         let t = TempDir::new("tree-headless");
-        for (file, text) in [("index.md", "# Only words\n\n---\ntitle: not a head\n---\n"), ("index.md", "---\ntitle: never closed\n"), ("index.md", "")] {
+        for (file, text) in
+            [("index.md", "# Only words\n\n---\ntitle: not a head\n---\n"), ("index.md", "---\ntitle: never closed\n"), ("index.md", "")]
+        {
             fs::write(t.path().join(file), text).expect("write");
             let info = read_node(t.path()).expect("node");
             assert_eq!((info.title.as_str(), info.id.as_str(), info.order), (UNTITLED_PAGE, "", 0), "{text:?}");
