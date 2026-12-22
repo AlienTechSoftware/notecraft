@@ -385,7 +385,7 @@ impl Settings {
             use std::io::ErrorKind::{CrossesDevices, PermissionDenied, ReadOnlyFilesystem, ResourceBusy};
             let refused = matches!(&e, StoreError::Io { source, .. }
                 if matches!(source.kind(), PermissionDenied | ReadOnlyFilesystem | ResourceBusy | CrossesDevices));
-            if allow_in_place && refused && path.is_file() { std::fs::write(path, kv::render(&map)).map_err(|_| e) } else { Err(e) }
+            if allow_in_place && refused { std::fs::write(path, kv::render(&map)).map_err(|_| e) } else { Err(e) }
         };
         let mut file = match options.open(&staging) {
             Ok(file) => file,

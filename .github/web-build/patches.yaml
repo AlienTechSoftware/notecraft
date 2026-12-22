@@ -131,9 +131,6 @@
 - file: crates/store/src/tree.rs
   find: '\|\(_,\s*p\)\|\s*p\.is_file\(\)'
   replace: '|(_, p)| fs::metadata(p).is_ok_and(|m| m.is_file())'
-- file: crates/store/src/tree.rs
-  find: '\.filter\(\|\(_,\s*p\)\|\s*p\.is_dir\(\)\)'
-  replace: '.filter(|(_, p)| fs::metadata(p).is_ok_and(|m| m.is_dir()))'
 # A partial refresh checks the parent and each new child too.
 - file: crates/store/src/tree.rs
   find: 'real\.is_dir\(\)'
@@ -175,9 +172,6 @@
 - file: crates/store/src/settings.rs
   find: 'self\.path\.canonicalize\(\)'
   replace: 'std::fs::canonicalize(&self.path)'
-- file: crates/store/src/settings.rs
-  find: 'allow_in_place && path\.is_file\(\)'
-  replace: 'allow_in_place && std::fs::metadata(path).is_ok_and(|m| m.is_file())'
 # Applying a saved template checks its destination before copying.
 - file: crates/store/src/page_templates.rs
   find: 'parent\.canonicalize\(\)'

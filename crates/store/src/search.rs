@@ -807,7 +807,7 @@ pub fn forget_under(dir: &Path) {
     crate::fingerprint::forget_under(dir);
     crate::fingerprint::forget_under(&real);
     // What is not there any more may have been moved into the section since it was last looked at.
-    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real) || !path.exists();
+    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real) || fs::metadata(path).is_err();
     cache.pages.retain(|path, p| !under(path, &p.real));
     cache.names.retain(|path, n| !under(path, &n.real));
     cache.built.retain(|b| !b.pages.iter().any(|p| under(&p.path, &p.real)));

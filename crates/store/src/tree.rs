@@ -194,7 +194,7 @@ fn listed(dir: &Path, seen: &Seen) -> Vec<(PathBuf, Option<NodeInfo>)> {
     let named = paths.into_iter().map(|p| (folder_name(&p), p)).filter(|(n, _)| is_node_name(n));
     let named: Vec<(String, PathBuf)> = named.collect();
     let read = |(n, p): (String, PathBuf)| {
-        p.is_dir().then(|| {
+        fs::metadata(&p).is_ok_and(|m| m.is_dir()).then(|| {
             let info = read_node(&p);
             (info.as_ref().map_or(0, |i| i.order), n, p, info)
         })
