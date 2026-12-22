@@ -290,7 +290,7 @@ fn typed_line(typed: &str) -> Block {
 /// turned the 3 italic and the stars were gone, so the calculator read `234=`.
 #[test]
 fn stars_typed_in_a_sum_stay_stars_and_round_trip_in_both_formats() {
-    for typed in ["2*3*4=", "(1+2)*3*4=", "Total 10%*2*3", "2*pi*3", "(1+2)*pi*2=", "2*.5*4="] {
+    for typed in ["2*3*4=", "(1+2)*3*4=", "Total 10%*2*3", "2*pi*3", "(1+2)*pi*2=", "2*.5*4=", "2*-3*4=", "2*+3*4=", "pi*2*3=", "e*2*3="] {
         let block = typed_line(typed);
         assert_eq!(block, literal(typed), "{typed:?}");
         for format in PageFormat::ALL {
@@ -313,6 +313,8 @@ fn stars_typed_for_italics_still_make_italics() {
         ("2*word*", "word"),
         ("(note)*word*", "word"),
         ("2*every*", "every"),
+        ("2*-every*", "-every"),
+        ("the*word*", "word"),
     ] {
         let Block::Paragraph(spans, _) = typed_line(typed) else { panic!("paragraph") };
         assert!(spans.iter().any(|s| s.text == words && (s.italic || s.bold)), "{typed:?}: {spans:?}");

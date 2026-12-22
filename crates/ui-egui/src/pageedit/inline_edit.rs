@@ -56,22 +56,32 @@ fn tag_head(text: &str) -> String {
 }
 
 /// Whether the `*` at `at` is a multiplication sign in a sum being typed (issue #1077): it
-/// comes straight after a digit, a closing bracket or a percent sign, straight before a digit,
-/// a point, an opening bracket or a name the calculator knows (`pi`, `sqrt`), in a run of
-/// characters that does not itself start with a star. So the stars in `2*3*4` and
-/// `(1+2)*pi*2` stay stars, while `*10*`, `**bold 5**` and `2*word*` typed for emphasis are
-/// still emphasis. A star with nothing after it yet waits, as every unpaired mark does.
+/// comes straight after a digit, a closing bracket, a percent sign or a name the calculator
+/// knows (`pi`), and straight before a digit, a point, an opening bracket or a known name,
+/// with any signs in between (`2*-3`), in a run of characters that does not itself start with
+/// a star. So the stars in `2*3*4`, `(1+2)*pi*2` and `2*-3*4` stay stars, while `*10*`,
+/// `**bold 5**` and `2*word*` typed for emphasis are still emphasis. A star with nothing after
+/// it yet waits, as every unpaired mark does.
 fn is_times_star(chars: &[char], at: usize) -> bool {
     if chars.get(at) != Some(&'*') || at == 0 {
         return false;
     }
-    if !chars.get(at - 1).is_some_and(|c| c.is_ascii_digit() || matches!(c, ')' | '%')) {
+    let left = chars.get(at - 1).is_some_and(|c| c.is_ascii_digit() || matches!(c, ')' | '%')) || {
+        let from = chars[..at].iter().rposition(|c| !c.is_ascii_lowercase()).map_or(0, |i| i + 1);
+        let word: String = chars[from..at].iter().collect();
+        notecraft_math::calc::is_name(&word)
+    };
+    if !left {
         return false;
     }
-    let operand = match chars.get(at + 1) {
+    let mut after = at + 1;
+    while matches!(chars.get(after), Some('-' | '+' | '\u{2212}')) {
+        after += 1;
+    }
+    let operand = match chars.get(after) {
         Some(c) if c.is_ascii_digit() || matches!(c, '.' | '(') => true,
         Some(c) if c.is_ascii_lowercase() => {
-            let word: String = chars[at + 1..].iter().take_while(|c| c.is_ascii_lowercase()).collect();
+            let word: String = chars[after..].iter().take_while(|c| c.is_ascii_lowercase()).collect();
             notecraft_math::calc::is_name(&word)
         }
         _ => false,
