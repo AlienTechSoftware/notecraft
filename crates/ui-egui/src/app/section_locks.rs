@@ -47,6 +47,13 @@ pub(super) struct Asking {
     focus: bool,
 }
 
+impl SectionLocks {
+    /// Whether the section password window is open.
+    pub(super) fn window_open(&self) -> bool {
+        self.asking.is_some()
+    }
+}
+
 impl Drop for Asking {
     fn drop(&mut self) {
         self.password.zeroize();

@@ -1105,6 +1105,7 @@ fn held_bar(ui: &Ui, held_box: egui::Rect, body: egui::Rect, held: (Rgb, f32), t
         let (colour_now, width_now) = held;
         let at = if below { shown.response.rect.left_bottom() + vec2(0.0, 2.0) } else { shown.response.rect.left_top() - vec2(0.0, 2.0) };
         let pivot = if below { egui::Align2::LEFT_TOP } else { egui::Align2::LEFT_BOTTOM };
+        crate::floating::note_list_open(ui.ctx());
         let menu =
             egui::Area::new(egui::Id::new("ink-held-properties")).order(egui::Order::Foreground).pivot(pivot).fixed_pos(at).constrain(true).show(
                 ui.ctx(),
