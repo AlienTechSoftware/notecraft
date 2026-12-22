@@ -2214,6 +2214,9 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         let drawn = ask(&mut h, "ui.inspect", json!({})).expect("inspect outside-page stroke");
         assert_eq!(drawn.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "open canvas accepts ink for {label}: {drawn}");
+        // The stroke is visible immediately, but ink is persisted by the background saver.
+        // Wait for that save, not just for the canvas to finish repainting.
+        settle_saved(&mut h);
         let ink_file = path.join("ink.svg");
         let svg = std::fs::read_to_string(&ink_file).unwrap_or_else(|error| panic!("saved canvas ink: {error}; state={drawn}"));
         let ink_image = support::gui::render(&mut h).expect("render outside-page stroke");
@@ -2421,6 +2424,7 @@ fn imported_ink_loads_into_the_editable_page_layer() {
 
     let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect edited imported ink");
     assert_eq!(after["ink"]["strokes"], json!(15), "the layer keeps all imported strokes and accepts new ink");
+    settle_saved(&mut h);
     let (drawing, lost) =
         notecraft_ink::svg::read(&std::fs::read_to_string(page.join("ink.svg")).expect("saved layer")).expect("read the edited layer");
     assert_eq!((drawing.strokes.len(), lost), (15, 0), "the edited layer remains fully readable");
@@ -5327,6 +5331,7 @@ fn the_pen_draws_on_open_canvas_away_from_any_text() {
             let ink = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
             assert_eq!(ink["strokes"].as_u64(), Some(n as u64 + 1), "html={html}: stroke {n} at ({x},{y}) was laid down: {ink}");
         }
+        settle_saved(&mut h);
         assert!(page.join("ink.svg").exists(), "html={html}: and written beside the page");
     }
 }
@@ -5555,6 +5560,7 @@ fn ink_comes_back_when_the_page_is_opened_again() {
     }
     ask(&mut h, "ui.release", json!({"x": body.min.x + 130.0, "y": y + 16.0})).expect("up");
     settle(&mut h);
+    settle_saved(&mut h);
     assert!(s.html_page.join("ink.svg").exists(), "the ink is beside the HTML page too");
 
     // Away to another page and back: the strokes are strokes again, not a picture.
@@ -6489,6 +6495,7 @@ fn black_ink_reads_on_a_dark_page_and_is_saved_black() {
         } else {
             assert!(darkest < 60, "on the light page it stays black: {brightest:?}");
         }
+        settle_saved(&mut h);
         let saved = std::fs::read_to_string(s.html_page.join("ink.svg")).expect("the drawing is saved");
         assert!(saved.contains("fill=\"#202020\""), "saved in the black pen's own colour either way:\n{saved}");
     }
