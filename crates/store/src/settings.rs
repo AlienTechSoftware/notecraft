@@ -338,6 +338,10 @@ impl Settings {
                 let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
                 let mut text = String::new();
                 std::io::Read::read_to_string(&mut file, &mut text).map_err(|e| StoreError::io("read", path, e))?;
+                let saved = kv::parse(&text);
+                if entries.iter().all(|(key, value)| saved.get(*key) == Some(value)) {
+                    return Ok(());
+                }
                 #[cfg(unix)]
                 if std::os::unix::fs::MetadataExt::nlink(&file.metadata().map_err(|e| StoreError::io("inspect", path, e))?) > 1 {
                     use std::io::{Seek, Write};
@@ -345,7 +349,7 @@ impl Settings {
                         return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
                     }
                     // Renaming would leave the other links pointing at old preferences.
-                    let mut map = kv::parse(&text);
+                    let mut map = saved;
                     map.extend(entries.map(|(key, value)| (key.to_string(), value)));
                     let text = kv::render(&map);
                     return file
@@ -360,7 +364,7 @@ impl Settings {
                 let permissions = Some(metadata.permissions());
                 #[cfg(target_arch = "wasm32")]
                 let permissions: Option<()> = None;
-                (kv::parse(&text), permissions)
+                (saved, permissions)
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Default::default(), None),
             Err(e) => return Err(StoreError::io("inspect", path, e)),
@@ -463,6 +467,21 @@ mod tests {
             assert_eq!(saved.get("book").as_deref(), Some("notes"));
             assert_eq!(saved.get("other").as_deref(), Some("kept"));
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_setting_saved_as_it_was_leaves_the_file_alone() {
+        use std::os::unix::fs::MetadataExt as _;
+        let t = TempDir::new("settings-same");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let file = || std::fs::metadata(t.path().join("settings.toml")).unwrap().ino();
+        settings.set("theme", "dark").unwrap();
+        let before = file();
+        settings.set("theme", "dark").unwrap();
+        assert_eq!(file(), before);
+        settings.set("theme", "blue").unwrap();
+        assert_ne!(file(), before, "a new value is a new file");
     }
 
     #[cfg(unix)]
