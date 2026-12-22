@@ -1265,13 +1265,25 @@ fn update_body(format: PageFormat, text: &str, body: &str, now: &str, restore: b
 /// not be opened again, and the page on disk is kept as it was. The limit is on the whole
 /// file, head and all, because that is what [`load_page`] measures (issue #113).
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
+    write_page_file(path, text, true)
+}
+
+/// [`write_atomic`] for a change that is not to what a page says, such as its place among its
+/// siblings: no version of the page is kept.
+pub(crate) fn write_unversioned(path: &Path, text: &str) -> Result<()> {
+    write_page_file(path, text, false)
+}
+
+fn write_page_file(path: &Path, text: &str, keep_version: bool) -> Result<()> {
     if let Some(parent) = path.parent()
         && crate::tree::page_file(parent).is_some_and(|(_, page)| page == path)
     {
         if text.len() > MAX_PAGE_BYTES {
             return Err(StoreError::invalid("this page is too large to save"));
         }
-        snapshot_current(parent, path, false)?;
+        if keep_version {
+            snapshot_current(parent, path, false)?;
+        }
     }
     write_atomic_file(path, text)
 }
