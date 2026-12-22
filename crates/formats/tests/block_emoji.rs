@@ -1,6 +1,7 @@
 //! The emoji a block header holds are part of the block, so both page formats must keep them.
 
-use notecraft_formats::{html, markdown, render};
+use notecraft_formats::{Block, boxes, html, markdown, render};
+use notecraft_model::{Container, PageFormat};
 
 fn emoji(list: &[&str]) -> Vec<String> {
     list.iter().map(|e| e.to_string()).collect()
@@ -55,4 +56,39 @@ fn emoji_on_a_paragraph_and_a_list_item_survive_another_block_being_written() {
     assert_eq!(back[3], blocks[3], "the last line reads back unchanged");
     assert_eq!(back[1].emoji(), emoji(&["\u{1F642}"]).as_slice(), "paragraph emoji kept: {written}");
     assert_eq!(back[2].emoji(), emoji(&["\u{1F3AF}"]).as_slice(), "list item emoji kept: {written}");
+}
+
+#[test]
+fn emoji_on_an_empty_paragraph_survive_a_box_round_trip() {
+    // A box whose only block is an empty paragraph with emoji in its header: the emoji are the
+    // whole of the block, so writing the box and reading it back keeps both, in either format.
+    let blocks = vec![Block::Paragraph(Vec::new(), emoji(&["\u{1F600}"]))];
+    let layout = vec![Container::new(40.0, 20.0, 320.0, 1)];
+    for format in [PageFormat::Cmgfm, PageFormat::Html] {
+        let written = boxes::write(format, &blocks, Some(&layout));
+        let (back, boxes_back) = boxes::read(format, &written);
+        assert_eq!(back, blocks, "{format:?} written as: {written}");
+        assert_eq!(boxes_back.map(|b| b.len()), Some(1), "{format:?} keeps the box: {written}");
+    }
+    // The same block with no box around it, last on the page.
+    let written = render::blocks_to_markdown(&blocks);
+    assert_eq!(markdown::parse(&written), blocks, "written as: {written}");
+}
+
+#[test]
+fn consecutive_marker_only_paragraphs_survive_a_box_round_trip() {
+    // Two empty paragraphs in a row, each holding only its emoji: written as one marker
+    // line after another, so the reader must take the first marker as a whole block and
+    // not as the header of the second.
+    let blocks = vec![Block::Paragraph(Vec::new(), emoji(&["\u{1F600}"])), Block::Paragraph(Vec::new(), emoji(&["\u{1F389}"]))];
+    let layout = vec![Container::new(40.0, 20.0, 320.0, 2)];
+    for format in [PageFormat::Cmgfm, PageFormat::Html] {
+        let written = boxes::write(format, &blocks, Some(&layout));
+        let (back, boxes_back) = boxes::read(format, &written);
+        assert_eq!(back, blocks, "{format:?} written as: {written}");
+        assert_eq!(boxes_back.map(|b| b.len()), Some(1), "{format:?} keeps the box: {written}");
+    }
+    // The same two blocks with no box around them.
+    let written = render::blocks_to_markdown(&blocks);
+    assert_eq!(markdown::parse(&written), blocks, "written as: {written}");
 }

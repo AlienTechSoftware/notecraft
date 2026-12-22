@@ -805,6 +805,11 @@ pub fn parse(src: &str) -> Vec<Block> {
         let line = lines.get(i).copied().unwrap_or("");
         let t = line.trim();
         if let Some(list) = emoji_marker(t) {
+            // A marker straight after a marker: the first one held for an empty paragraph,
+            // which is written as its marker and a blank line.
+            if !pending.is_empty() && out.len() == pending_at {
+                out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending)));
+            }
             pending = list;
             pending_at = out.len();
             i += 1;
@@ -922,10 +927,13 @@ pub fn parse(src: &str) -> Vec<Block> {
             out.push(Block::Paragraph(spans, Vec::new()));
         }
     }
-    if !pending.is_empty()
-        && let Some(block) = out.get_mut(pending_at)
-    {
-        block.set_emoji(std::mem::take(&mut pending));
+    if !pending.is_empty() {
+        match out.get_mut(pending_at) {
+            Some(block) => block.set_emoji(std::mem::take(&mut pending)),
+            // No block followed the marker: it held for an empty paragraph, written as its
+            // marker and a blank line, and the emoji are the whole of that block.
+            None => out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending))),
+        }
     }
     out
 }
