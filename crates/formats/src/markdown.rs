@@ -644,10 +644,29 @@ fn unescape_alt(alt: &str) -> String {
     let mut out = String::with_capacity(alt.len());
     let mut chars = alt.chars().peekable();
     while let Some(c) = chars.next() {
-        if c == '\\' && matches!(chars.peek(), Some('[' | ']' | '\\')) {
-            out.push(chars.next().unwrap_or('\\'));
-        } else {
+        if c != '\\' {
             out.push(c);
+            continue;
+        }
+        let mut count = 1_usize;
+        while chars.peek() == Some(&'\\') {
+            chars.next();
+            count += 1;
+        }
+        if matches!(chars.peek(), Some('[' | ']')) {
+            // New writers use an odd run before a quoted bracket. An even run ahead of
+            // a balanced bracket can only be a pre-quoting label; preserve it as written.
+            let decoded = if count.is_multiple_of(2) { count } else { count / 2 };
+            out.extend(std::iter::repeat_n('\\', decoded));
+            if let Some(bracket) = chars.next() {
+                out.push(bracket);
+            }
+        } else if chars.peek().is_none() {
+            out.extend(std::iter::repeat_n('\\', count.div_ceil(2)));
+        } else {
+            // Old labels could contain runs of literal backslashes, for example a UNC path.
+            // Do not interpret them as quotes when they cannot protect a bracket.
+            out.extend(std::iter::repeat_n('\\', count));
         }
     }
     out
@@ -660,7 +679,6 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>]) -> Option<
     if chars.get(close + 1) != Some(&'(') {
         return None;
     }
-    let label: String = slice(chars, start + 1, close).iter().collect();
     // Read first with `\(` and `\)` as quoted parentheses. A link written before quoting
     // existed may end in a Windows folder, `C:\Notes\)`, whose last backslash is part of the
     // path: when the quoted reading finds no end, or one that takes in words after the link,
@@ -672,6 +690,8 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>]) -> Option<
             continue;
         }
         let url = if quoted { url.replace("\\(", "(").replace("\\)", ")") } else { url };
+        // Invalid destinations must not allocate a potentially long nested label.
+        let label: String = slice(chars, start + 1, close).iter().collect();
         return Some((label, url, end + 1));
     }
     None
@@ -1129,6 +1149,11 @@ mod tests {
         let spans = parse_inline("![Figure [1]](assets/x.png)");
         let picture = spans.iter().find(|s| s.image.is_some()).expect("the balanced picture");
         assert_eq!(picture.text, "Figure [1]", "a balanced label keeps its meaning");
+        for alt in [r"\\server\share", r"a\\\b"] {
+            let spans = parse_inline(&format!("![{alt}](assets/x.png)"));
+            assert_eq!(spans.iter().find(|s| s.image.is_some()).expect("old picture").text, alt);
+            assert_eq!(crate::render::escape_alt(alt), alt, "ordinary runs are not quoted");
+        }
         let spans = parse_inline("![x \\ y](assets/x.png)");
         let picture = spans.iter().find(|s| s.image.is_some()).expect("the backslash picture");
         assert_eq!(picture.text, "x \\ y", "an ordinary backslash is kept as it stands");
@@ -1143,6 +1168,8 @@ mod tests {
         let spans = parse_inline(&"![".repeat(100_000));
         assert_eq!(text_of(&spans).len(), 200_000);
         let _ = parse_inline(&"[](".repeat(50_000));
+        let malformed = format!("{}{}", "[".repeat(50_000), "](".repeat(50_000));
+        assert_eq!(text_of(&parse_inline(&malformed)), malformed, "invalid nested labels remain literal");
         assert!(started.elapsed() < std::time::Duration::from_secs(2), "took {:?}", started.elapsed());
     }
 
