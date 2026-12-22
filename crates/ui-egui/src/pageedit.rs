@@ -412,7 +412,9 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     }
     let selected = |span: &Span, start: usize| {
         let len = if span.image.is_some() { 1 } else { span.text.chars().count() };
-        (start < range.end && start.saturating_add(len) > range.start && span.image.is_none() && !span.math && !span.text.is_empty(), len)
+        // Maths is atomic for marks, but a font size applies to the whole formula (#1070).
+        let formattable = span.image.is_none() && !span.text.is_empty() && (!span.math || matches!(format, InlineFormat::Size(_)));
+        (start < range.end && start.saturating_add(len) > range.start && formattable, len)
     };
     let active = |span: &Span| match &format {
         InlineFormat::Bold => span.bold,
@@ -452,7 +454,14 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     at = 0;
     for span in std::mem::take(spans) {
         let (hit, len) = selected(&span, at);
-        if hit {
+        if hit && span.math {
+            // Never split a formula: the size goes on the whole span (#1070).
+            let mut piece = span;
+            if let InlineFormat::Size(size) = &format {
+                piece.font_size = Some(*size);
+            }
+            output.push(piece);
+        } else if hit {
             let a = range.start.saturating_sub(at).min(len);
             let b = range.end.saturating_sub(at).min(len);
             let first = span.text.char_indices().nth(a).map_or(span.text.len(), |(i, _)| i);
@@ -593,10 +602,9 @@ impl FontSelection {
             if span.text.is_empty() || span.image.is_some() {
                 continue;
             }
-            if span.code || span.math {
+            if span.code {
                 return Self::default();
             }
-            marks = Some(marks.map_or_else(|| Marks::of(span), |m| m.and(Marks::of(span))));
             fn add<T: PartialEq>(current: &mut FontValue<T>, value: Option<T>) {
                 match current {
                     FontValue::Unavailable => *current = FontValue::Value(value),
@@ -604,6 +612,12 @@ impl FontSelection {
                     _ => {}
                 }
             }
+            if span.math {
+                // A formula carries a font size (#1070); its marks and family are not the words'.
+                add(&mut result.size, span.font_size);
+                continue;
+            }
+            marks = Some(marks.map_or_else(|| Marks::of(span), |m| m.and(Marks::of(span))));
             add(&mut result.family, span.font_family.clone());
             add(&mut result.size, span.font_size);
             add(&mut result.colour, span.colour.clone());
@@ -6218,6 +6232,23 @@ mod tests {
         assert_eq!(spans.iter().find(|s| s.image.is_some()).and_then(|s| s.font_size), None);
         assert!(spans.iter().filter(|s| s.text == "a" || s.text == "b").all(|s| s.link.as_deref() == Some("target")));
         assert!(!format_span_range(&mut spans, 2..3, InlineFormat::Underline));
+    }
+
+    #[test]
+    fn sizing_a_formula_sizes_the_whole_span_and_round_trips() {
+        let mut spans = parse_inline("a $x^2$ z");
+        // A selection touching only part of the formula still sizes all of it (#1070).
+        assert!(format_span_range(&mut spans, 2..3, InlineFormat::Size(28)));
+        let maths: Vec<&Span> = spans.iter().filter(|s| s.math).collect();
+        assert_eq!(maths.len(), 1);
+        assert_eq!((maths[0].text.as_str(), maths[0].font_size), ("x^2", Some(28)));
+        assert!(spans.iter().filter(|s| !s.math).all(|s| s.font_size.is_none()));
+        assert_eq!(FontSelection::from_spans(maths.iter().copied()).size, FontValue::Value(Some(28)));
+        let original = vec![Block::Paragraph(spans, Vec::new())];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let body = to_body(format, &original);
+            assert_eq!(preview::blocks_for(format, &body), original, "{format:?}: {body}");
+        }
     }
 
     #[test]
