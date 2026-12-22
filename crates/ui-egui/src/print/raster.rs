@@ -366,7 +366,7 @@ mod tests {
         let mut tex = Textures::default();
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(40.0, 90.0))), ..Default::default() };
         let mut out = ctx.run_ui(input, |ui| {
-            for shape in shapes {
+            for shape in shapes.clone() {
                 ui.painter().add(shape);
             }
         });
