@@ -792,3 +792,47 @@ fn locking_a_section_puts_its_page_in_the_reader_away() {
         assert_eq!(app.reader.is_some(), stays);
     }
 }
+
+#[test]
+fn the_page_open_renamed_by_a_command_is_not_taken_for_changed_elsewhere() {
+    let (large, mut app) = large("large-renamed");
+    let page = large.page(0);
+    app.open_path(&page.to_string_lossy());
+    app.run("node.title", &params(&[("path", &path_str(&page)), ("title", "Another name")])).expect("renamed");
+    assert!(app.editor.as_ref().is_some_and(|ed| ed.title == "Another name" && ed.title_buf == "Another name"));
+    app.page_touched = true;
+    app.check_page_changes();
+    assert!(!app.page_conflict && app.editor.as_ref().is_some_and(|ed| ed.dir == page));
+}
+
+#[test]
+fn a_page_put_in_place_of_one_that_differs_only_by_its_id_is_noticed() {
+    let (large, mut app) = large("large-other-id");
+    let page = large.page(0);
+    let file = page.join("index.md");
+    app.open_path(&page.to_string_lossy());
+    let id = app.editor.as_ref().and_then(|ed| ed.page_id.clone()).expect("an id");
+    let other: String = id.chars().rev().collect();
+    let time = std::fs::metadata(&file).and_then(|m| m.modified()).expect("time");
+    let text = std::fs::read_to_string(&file).expect("read").replace(&id, &other);
+    std::fs::write(&file, text).expect("write");
+    std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(time)).expect("time");
+    app.editor.as_mut().expect("page").title_buf = "Being typed".into();
+    assert!(app.is_dirty());
+    app.page_touched = true;
+    app.check_page_changes();
+    assert!(app.page_conflict, "what was typed cannot be saved here, so it is asked about");
+}
+
+#[test]
+fn locking_a_section_puts_away_what_is_printed_and_read_from_its_pages() {
+    let (large, mut app) = large("large-dialogs-lock");
+    for (page, stays) in [(large.page(0), false), (large.other.join("few-0"), true)] {
+        app.open_path(&page.to_string_lossy());
+        app.print = Some(crate::print::Dialog::new(&page, None, None));
+        app.picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Picture, vec![page.join("assets/a.png")], None));
+        app.forget_words(&large.section);
+        assert_eq!((app.print.is_some(), app.picture_text.is_some()), (stays, stays));
+        (app.print, app.picture_text) = (None, None);
+    }
+}

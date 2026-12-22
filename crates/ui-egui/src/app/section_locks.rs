@@ -103,11 +103,11 @@ fn locked_in(nodes: &[Node]) -> HashSet<PathBuf> {
     fn walk(nodes: &[Node], out: &mut HashSet<PathBuf>) {
         for node in nodes {
             match node.info.kind {
-                NodeKind::Page => {}
+                NodeKind::Notebook | NodeKind::SectionGroup => walk(&node.children, out),
                 NodeKind::Section if node.info.protected == Some(State::Locked) => {
                     out.insert(node.path.clone());
                 }
-                _ => walk(&node.children, out),
+                NodeKind::Section | NodeKind::Page => {}
             }
         }
     }
@@ -166,6 +166,8 @@ impl NoteCraftApp {
         }
         self.section_changed(section);
         self.forget_words(section);
+        // Of what was moved into it, only where it was is known: every page is looked for.
+        offthread::ask("notecraft-forget", Duration::ZERO, notecraft_store::search::forget_missing);
         self.section_locks.locked.insert(section.to_path_buf());
     }
 
@@ -190,6 +192,12 @@ impl NoteCraftApp {
         self.page_find.take_if(|find| !outside(&find.page));
         self.reader.take_if(|reader| reader.page.as_ref().is_some_and(|page| !outside(page)));
         self.thesaurus.take_if(|pane| !outside(&pane.page));
+        self.print.take_if(|dialog| !outside(dialog.page()));
+        // What is read from ink is of the page open, and is not in its folder.
+        let ink = self.ink_text.is_some() && self.editor.as_ref().is_none_or(|ed| !outside(&ed.dir));
+        if ink || self.picture_text.as_ref().is_some_and(|dialog| dialog.pictures().iter().any(|picture| !outside(picture))) {
+            (self.picture_text, self.ink_text) = (None, None);
+        }
         if self.code.dir.as_ref().is_some_and(|dir| !outside(dir)) {
             self.code = Default::default();
         }
@@ -204,6 +212,9 @@ impl NoteCraftApp {
             Some(Dialog::RecentEdits { items, .. }) => items.retain(|item| outside(&item.page)),
             Some(Dialog::FindByAuthor { found: Some(found), .. }) => found.leave_out(section),
             Some(Dialog::PageVersions { page, .. } | Dialog::Link { page, .. }) => close = !outside(page),
+            Some(Dialog::Translate(dialog)) => close = !outside(dialog.page()),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Some(Dialog::Transcribe(dialog)) => close = !outside(dialog.page()),
             _ => {}
         }
         if close {
@@ -233,7 +244,10 @@ impl NoteCraftApp {
             self.forget_words(section);
             // A search under way holds what it goes by: that is not waited for here.
             let section = section.clone();
-            offthread::ask("notecraft-forget", Duration::ZERO, move || notecraft_store::search::forget_under(&section));
+            offthread::ask("notecraft-forget", Duration::ZERO, move || {
+                notecraft_store::search::forget_under(&section);
+                notecraft_store::search::forget_missing();
+            });
         }
     }
 

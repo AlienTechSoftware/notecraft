@@ -70,6 +70,10 @@ pub(super) struct Translate {
 }
 
 impl Translate {
+    pub(super) fn page(&self) -> &std::path::Path {
+        &self.source.dir
+    }
+
     /// Points the dialog at a service and a language, as typing them in would.
     #[cfg(test)]
     pub(super) fn set_for_test(&mut self, service: &str, target: &str) {

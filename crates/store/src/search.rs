@@ -619,7 +619,8 @@ pub(crate) fn with_pages<T>(scopes: &[PathBuf], only_page: bool, unique: bool, u
 // released. Overlapping scopes are charged separately, even for shared pages.
 const MAX_BYTES: usize = 512 * 1024 * 1024;
 const MAX_PAGES: usize = 120_000;
-const KEPT_INDEXES: usize = 4;
+/// The tests share the cache, and would push each other's out.
+const KEPT_INDEXES: usize = if cfg!(test) { 1_000 } else { 4 };
 
 #[cfg(test)]
 thread_local!(static ROOM: std::cell::Cell<usize> = const { std::cell::Cell::new(MAX_BYTES) });
@@ -707,6 +708,10 @@ impl Cache {
         {
             self.bytes -= old.bytes();
         }
+    }
+
+    fn count_bytes(&mut self) {
+        self.bytes = self.pages.values().map(|p| p.bytes()).sum::<usize>() + self.names.iter().map(|(path, n)| n.bytes(path)).sum::<usize>();
     }
 
     fn trim(&mut self) {
@@ -835,7 +840,8 @@ pub(crate) fn page_authors<'a>(dirs: impl Iterator<Item = &'a Path>) -> Vec<auth
     out
 }
 
-/// Drop every copy, including an index built through a notebook link.
+/// Drop every copy, including an index built through a notebook link. Pages moved into `dir` since
+/// they were last read are known by where they were: [`forget_missing`] lets go of those.
 pub fn forget_under(dir: &Path) {
     let real = resolved(dir);
     let mut cache = cache();
@@ -847,12 +853,30 @@ pub fn forget_under(dir: &Path) {
     });
     crate::fingerprint::forget_under(dir);
     crate::fingerprint::forget_under(&real);
-    // What is not there any more may have been moved into the section since it was last looked at.
-    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real) || fs::metadata(path).is_err();
+    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real);
     cache.pages.retain(|path, p| !under(path, &p.real));
     cache.names.retain(|path, n| !under(path, &n.real));
     cache.built.retain(|b| !b.pages.iter().any(|p| under(&p.path, &p.real)));
-    cache.bytes = cache.pages.values().map(|p| p.bytes()).sum::<usize>() + cache.names.iter().map(|(path, n)| n.bytes(path)).sum::<usize>();
+    cache.count_bytes();
+}
+
+/// Drop every copy of what is not on disk any more: it may have been moved into a section locked
+/// since. Every page kept is looked at on disk, so not for the window's thread.
+pub fn forget_missing() {
+    let known: HashSet<PathBuf> = {
+        let cache = cache();
+        let built = cache.built.iter().flat_map(|b| &b.pages).map(|p| &p.path);
+        cache.pages.keys().chain(cache.names.keys()).chain(built).cloned().collect()
+    };
+    let missing: HashSet<PathBuf> = known.into_iter().filter(|path| fs::metadata(path).is_err()).collect();
+    if missing.is_empty() {
+        return;
+    }
+    let mut cache = cache();
+    cache.pages.retain(|path, _| !missing.contains(path));
+    cache.names.retain(|path, _| !missing.contains(path));
+    cache.built.retain(|b| !b.pages.iter().any(|p| missing.contains(&p.path)));
+    cache.count_bytes();
 }
 
 #[derive(PartialEq, Eq)]
@@ -1196,6 +1220,7 @@ mod tests {
         assert_eq!(feed.ranked(t.path(), &[], "budget", 10, &[]).len(), 1);
         fs::rename(&was, &now).unwrap();
         forget_under(&now);
+        forget_missing();
         let cache = cache();
         assert!(!cache.pages.contains_key(&was.join("page")));
         assert!(!cache.built.iter().any(|b| b.pages.iter().any(|p| p.path.starts_with(&was))));

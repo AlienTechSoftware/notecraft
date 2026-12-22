@@ -4993,6 +4993,16 @@ impl NoteCraftApp {
                     if let Some(snapshot) = snapshot {
                         if let Some(ed) = &mut self.editor {
                             ed.saved_body = snapshot.body;
+                            // Its title is what it now is on disk, unless another is being typed.
+                            if id == "node.title"
+                                && let Some(node) = notecraft_store::tree::read_node(&page)
+                                && node.title != ed.title
+                            {
+                                if ed.title_buf == ed.title {
+                                    ed.title_buf.clone_from(&node.title);
+                                }
+                                ed.title = node.title;
+                            }
                         }
                         self.page_revision = snapshot.revision;
                     } else {

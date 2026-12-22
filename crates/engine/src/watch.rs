@@ -280,8 +280,9 @@ mod imp {
         nodes: BTreeMap<OsString, Option<Folder>>,
         cursor: Option<OsString>,
         pending: BTreeMap<PathBuf, Instant>,
-        // When a folder was last reported. New ones in it were read with it.
-        named: BTreeMap<PathBuf, SystemTime>,
+        // When a folder was last reported, by the clock here, and when it last changed, by the
+        // disk's own. New ones in it were read with it.
+        named: BTreeMap<PathBuf, (SystemTime, SystemTime)>,
         walk_began: Option<SystemTime>,
         locked: BTreeSet<PathBuf>,
         nearby: BTreeSet<PathBuf>,
@@ -385,11 +386,15 @@ mod imp {
                     (Some(before), _) => before != stamp,
                     (None, Some(started)) => since(started),
                     // Not there on the first walk. It is read with the folder it is in, unless that
-                    // was read before this one had its page.
+                    // was read before this one had its page. The clock of a server can be well
+                    // behind the one here, so only times of the disk itself are compared: at worst
+                    // a page copied in is read twice.
                     (None, None) => {
                         let mut above = dir.ancestors().skip(1);
                         above
-                            .find_map(|dir| if self.pending.contains_key(dir) { Some(false) } else { self.named.get(dir).map(|at| since(*at)) })
+                            .find_map(|dir| {
+                                if self.pending.contains_key(dir) { Some(false) } else { self.named.get(dir).map(|(_, changed)| since(*changed)) }
+                            })
                             .unwrap_or(true)
                     }
                 };
@@ -424,7 +429,7 @@ mod imp {
                 self.last_walk = now.duration_since(started);
                 // The new folders in one reported before this walk have been looked at by now.
                 let began = self.walk_began.replace(SystemTime::now());
-                self.named.retain(|_, at| began.is_none_or(|began| *at >= began));
+                self.named.retain(|_, (at, _)| began.is_none_or(|began| *at >= began));
                 self.walk_start = None;
                 self.cursor = None;
                 self.started = None;
@@ -504,7 +509,11 @@ mod imp {
                 }
             }
             let at = SystemTime::now();
-            self.named.extend(folders.iter().map(|dir| (dir.clone(), at)));
+            for dir in &folders {
+                let known = self.nodes.get(dir.as_os_str()).and_then(Option::as_ref);
+                let changed = known.and_then(|folder| folder.stamp?.modified).map_or(at, |changed| changed.min(at));
+                self.named.insert(dir.clone(), (at, changed));
+            }
             // A blocked mount or a descheduled thread can use a whole poll
             // without using the CPU. Bound the debt so the walk still advances.
             self.debt = (self.debt + start.elapsed()).saturating_sub(BUDGET).min(BUDGET * 4);
@@ -864,6 +873,39 @@ mod imp {
             let folder = Folder::read(dir.path(), Stamp::read(dir.path()), Instant::now(), &AtomicBool::new(false)).unwrap();
             let page = notecraft_store::tree::page_file(dir.path());
             assert_eq!(folder.file.map(|(name, _)| name), page.map(|(format, _)| format.file_name()));
+        }
+
+        /// The clock of a server can be behind: what comes after a folder was reported can then seem
+        /// to have been there before.
+        #[test]
+        fn a_page_whose_file_comes_late_is_reported_when_the_disks_clock_is_behind() {
+            let dir = notecraft_store::testing::TempDir::new("watch-slow-clock");
+            let (section, page) = (dir.path().join("section"), dir.path().join("section/page"));
+            std::fs::create_dir(&section).unwrap();
+            let (stop, roots) = (AtomicBool::new(false), [dir.path().to_path_buf()]);
+            let mut tree = Tree { nodes: [(dir.path().as_os_str().to_owned(), None)].into(), ..Tree::default() };
+            let reported = |tree: &mut Tree, folder: &Path| {
+                let end = Instant::now() + Duration::from_secs(10);
+                while Instant::now() < end {
+                    if tree.poll(&roots, None, &stop, Instant::now()).1.contains(folder) {
+                        return true;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                false
+            };
+            assert!(reported(&mut tree, dir.path()));
+            std::fs::create_dir(&page).unwrap();
+            assert!(reported(&mut tree, &section));
+            // As it is with the clock here five minutes ahead of the disk's, and with so many other
+            // folders that the page's own has not been looked at yet.
+            for (at, _) in tree.named.values_mut() {
+                *at += Duration::from_secs(300);
+            }
+            tree.nodes.insert(page.clone().into_os_string(), None);
+            std::thread::sleep(Duration::from_millis(20));
+            std::fs::write(page.join("index.md"), "# Late").unwrap();
+            assert!(reported(&mut tree, &page));
         }
 
         #[test]
