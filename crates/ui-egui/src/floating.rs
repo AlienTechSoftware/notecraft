@@ -72,6 +72,17 @@ pub fn row_menu<R>(resp: &Response, add: impl FnOnce(&mut Ui) -> R) -> Option<eg
     shown
 }
 
+/// What `read` gave as the menu or dialog asking for it opened, kept for as long as it is asked
+/// for in every frame: a menu's rows must not read the disk each time they are drawn.
+pub fn on_opening<T: Clone + Send + Sync + 'static>(ctx: &egui::Context, id: Id, read: impl FnOnce() -> T) -> T {
+    let id = id.with(ctx.viewport_id());
+    let pass = ctx.cumulative_pass_nr();
+    let kept = ctx.data(|d| d.get_temp::<(u64, T)>(id)).filter(|(last, _)| pass.saturating_sub(*last) <= 1);
+    let value = kept.map_or_else(read, |(_, value)| value);
+    ctx.data_mut(|d| d.insert_temp(id, (pass, value.clone())));
+    value
+}
+
 /// A round button, `size` points across, with one glyph in it: an opener such as a picture's (>). The
 /// corner radius is more than half the size, so it is a true circle at any size. `enabled` greys it.
 pub fn round_button(ui: &mut Ui, glyph: &str, size: f32, enabled: bool) -> Response {

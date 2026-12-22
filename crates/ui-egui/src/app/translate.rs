@@ -456,7 +456,6 @@ impl NoteCraftApp {
             ),
         };
         let _ = self.run("node.title", &params(&[("path", &path_str(&copy)), ("title", &new_title)]));
-        self.session.refresh();
         self.open_page(&copy);
         self.say(crate::i18n::format_message_id("ui.translate_page_made", &[("title", &new_title)]));
         Ok(())

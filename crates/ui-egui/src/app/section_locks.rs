@@ -93,6 +93,18 @@ pub(super) struct SectionLocks {
     idle_minutes: Option<u32>,
 }
 
+/// The sections with a password, locked or not, at any depth.
+fn protected_in(nodes: &[notecraft_store::Node]) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for node in nodes {
+        if node.info.protected.is_some() {
+            out.push(node.path.clone());
+        }
+        out.extend(protected_in(&node.children));
+    }
+    out
+}
+
 impl NoteCraftApp {
     /// The section the open page is in, or the one selected in the navigator.
     pub(super) fn section_of_open_page(&self) -> Option<PathBuf> {
@@ -103,6 +115,8 @@ impl NoteCraftApp {
     /// Whether the open page is in `section`; it is saved first, and `false` with an error when it
     /// cannot be, so nothing unsaved is sealed away or lost.
     fn leave_section(&mut self, section: &Path) -> Result<(), String> {
+        // A search still being made reads this section's pages: it is done before they go.
+        self.finish_lookups();
         if self.editor.as_ref().is_none_or(|ed| !ed.dir.starts_with(section)) {
             return Ok(());
         }
@@ -133,6 +147,11 @@ impl NoteCraftApp {
             self.selected = Some(section.to_path_buf());
         }
         self.session.refresh();
+        // Neither do its words, in the results of a search or the tagged notes listed.
+        if !self.search.trim().is_empty() {
+            self.refresh_search();
+        }
+        self.refresh_tags();
     }
 
     /// Gives a section a password and locks it.
@@ -227,6 +246,7 @@ impl NoteCraftApp {
     fn lock_saved_section(&mut self, pending: &LockSaved) -> Result<(), String> {
         // Finish already-started writes; do not attempt to write the rejected live ink
         // again. Keep the editor alive until the normal section lock actually succeeds.
+        self.finish_lookups();
         self.take_saves(true);
         self.take_ink_save(true);
         self.check_page_changes();
@@ -329,11 +349,15 @@ impl NoteCraftApp {
         }
         if !self.section_locks.recovered && !self.secondary_window {
             self.section_locks.recovered = true;
-            let notebooks: Vec<PathBuf> = self.session.tree().iter().map(|n| n.path.clone()).collect();
-            for notebook in notebooks {
-                self.section_locks.left_open.extend(protect::recover(&notebook));
+            // The tree has just been read and says which sections have a password: only those are
+            // looked at, and with none, as in most notebooks, nothing is read again.
+            let protected = protected_in(self.session.tree());
+            for section in &protected {
+                self.section_locks.left_open.extend(protect::recover(section));
             }
-            self.session.refresh();
+            if !protected.is_empty() {
+                self.session.refresh();
+            }
         }
         if self.section_locks.asking.is_none()
             && let Some(section) = self.section_locks.left_open.pop()
@@ -511,7 +535,8 @@ impl NoteCraftApp {
     /// The section's own rows in its menu in the navigator.
     pub(super) fn section_menu_rows(&self, ui: &mut Ui, section: &Path, acts: &mut Vec<super::Act>) {
         let t = &self.tokens;
-        let state = protect::state(section);
+        // Asked of the disk once, as the menu opens.
+        let state = floating::on_opening(ui.ctx(), egui::Id::new(("section-lock", section)), || protect::state(section));
         let mut row = |ui: &mut Ui, icon: Icon, label: &str, act: super::Act| {
             if floating::menu_row(ui, Some(Glyph::Icon(icon)), label, t).clicked() {
                 acts.push(act);

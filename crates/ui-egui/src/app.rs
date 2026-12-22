@@ -14,19 +14,25 @@ use crate::control::{ControlRequest, ControlServer, base64};
 use crate::filepicker as rfd;
 use crate::floating;
 use crate::icons::{self, Icon};
+use crate::intree::{first_section, node_at, pages_beside, search_trail, section_in_tree, section_places, way_to};
+use crate::longlist::{self, AccessKitOn as _};
 use crate::navhistory::NavHistory;
+use crate::navrows::{self, Line, ROW_HEIGHT};
+use crate::offthread::{self, Answer, MOMENT};
 use crate::pageedit;
+use crate::pagelists;
 use crate::preview;
 use crate::printout;
 use crate::quickaccess;
 use crate::ribbon;
+use crate::searching::{SearchAsk, SearchFound};
 use crate::snippets;
 use crate::theme::{Accent, Mode, ModePref, Theme, Tokens};
 use egui::{Align2, Color32, Context, Id, Key, Modifiers, Sense, Ui, vec2};
 use notecraft_engine::{EngineError, Output, Params, Session};
 use notecraft_model::{NodeColor, NodeKind, PageFormat};
 use notecraft_store::search::Ranked;
-use notecraft_store::tree::Node;
+use notecraft_store::tree::{Node, NodeInfo};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -95,6 +101,9 @@ const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
 mod deletion;
+#[cfg(test)]
+#[path = "app/large_notebook_tests.rs"]
+mod large_notebook_tests;
 #[path = "app/linked_notes.rs"]
 mod linked_notes;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -233,8 +242,6 @@ fn default_telemetry_level(debug_build: bool) -> &'static str {
     if debug_build { "debug" } else { "none" }
 }
 
-const ROW_HEIGHT: f32 = 24.0;
-
 /// Space between the end of a page name and its format label in the page list.
 const ROW_LABEL_GAP: f32 = 6.0;
 
@@ -343,24 +350,68 @@ const WELCOME_NOTEBOOK_VERSION_KEY: &str = "welcome_notebook_version";
 const WELCOME_NOTEBOOK_MANIFEST_KEY: &str = "welcome_notebook_manifest";
 const WELCOME_NOTEBOOK_PROMPTED_VERSION_KEY: &str = "welcome_notebook_prompted_version";
 
+/// What a screen reader hears of a result that is not in view: its title and where it is.
+fn result_heard(title: &str, notebook: &str, section: &[String]) -> (egui::WidgetInfo, Option<String>) {
+    let title = if title.is_empty() { crate::tl_id!("ui.untitled_page") } else { title };
+    let place: Vec<&str> = std::iter::once(notebook).chain(section.iter().map(String::as_str)).collect();
+    let place = place.join(&format!(" {} ", crate::tl_id!("ui.place_separator")));
+    (egui::WidgetInfo::labeled(egui::WidgetType::Link, true, title), Some(place))
+}
+
+/// The rows of Move or Copy and of Merge: each place under what it is in, `here` marked as where
+/// the page is now, and the one chosen put in `dest`.
+fn destination_rows(ui: &mut Ui, places: &[Destination], here: Option<&Path>, dest: &mut Option<PathBuf>, t: &Tokens) {
+    let shown = |(place, name, _, _): &Destination| if here == Some(place.as_path()) { format!("{name} \u{2022}") } else { name.clone() };
+    let was = dest.clone();
+    let picked = |place: &Path| was.as_deref() == Some(place);
+    let heard = |at: usize| {
+        let (place, name, _, fits) = &places[at];
+        let info = if *fits {
+            egui::WidgetInfo::selected(egui::WidgetType::Button, true, picked(place), shown(&places[at]))
+        } else {
+            egui::WidgetInfo::labeled(egui::WidgetType::Label, true, name)
+        };
+        (info, None)
+    };
+    let read_out = longlist::show(ui, places.len(), heard, |ui, at| {
+        let (place, name, depth, fits) = &places[at];
+        ui.horizontal(|ui| {
+            ui.add_space(*depth as f32 * 16.0);
+            if !fits {
+                ui.label(egui::RichText::new(name).color(t.muted));
+                return None;
+            }
+            let row = ui.selectable_label(picked(place), shown(&places[at]));
+            if row.clicked() {
+                *dest = Some(place.clone());
+            }
+            Some(row)
+        })
+        .inner
+    });
+    if let Some(at) = read_out {
+        *dest = Some(places[at].0.clone());
+    }
+}
+
 /// One result of a History search (Recent Edits, Find by Author; issue #382): the page's title as
 /// the link that opens it, and under it where it is and when it was last changed, so two pages
-/// of one name are told apart by their place and time. Returns true when it was chosen.
-fn result_row(ui: &mut Ui, t: &Tokens, title: &str, notebook: &str, section: &[String], when: Option<&str>, note: Option<&str>) -> bool {
+/// of one name are told apart by their place and time. Returns the link.
+fn result_row(ui: &mut Ui, t: &Tokens, title: &str, notebook: &str, section: &[String], when: Option<&str>, note: Option<&str>) -> egui::Response {
     let title = if title.is_empty() { crate::tl_id!("ui.untitled_page").to_string() } else { title.to_string() };
     let mut place = vec![notebook.to_string()];
     place.extend(section.iter().cloned());
     let place = place.join(&format!(" {} ", crate::tl_id!("ui.place_separator")));
     let detail = when.map_or_else(|| place.clone(), |when| format!("{place} \u{b7} {when}"));
-    let mut clicked = false;
-    ui.vertical(|ui| {
+    let row = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 1.0;
         let tip = note.map_or_else(|| detail.clone(), |note| format!("{detail}\n{note}"));
-        clicked = ui.link(title).on_hover_text(tip).clicked();
+        let title = ui.link(title).on_hover_text(tip);
         ui.label(egui::RichText::new(detail).small().color(t.muted));
+        title
     });
     ui.add_space(4.0);
-    clicked
+    row.inner
 }
 
 /// When the page was last saved, as an ISO time, for Page Versions' "Current page": the stamp the
@@ -944,10 +995,20 @@ impl TagScope {
     }
 }
 
+/// The pages a check for unread ones looked at, each with its id, and when each says it was
+/// last changed.
+struct UnreadCheck {
+    stamps: pagelists::Stamps,
+    pages: Vec<(PathBuf, String)>,
+    updated: Vec<Option<String>>,
+}
+
 /// The Tags Summary pane, OneNote's Find Tags: the tagged notes in a scope, grouped by tag,
 /// each one a way back to its line. It lists what the pages said when it last looked; Refresh
 /// looks again, as OneNote's does.
 struct TagsPane {
+    /// `found` put together by `group`, until either changes.
+    groups: Option<(TagGroup, Vec<(TagHead, Vec<usize>)>)>,
     scope: TagScope,
     /// Only the To Do items not yet ticked.
     unchecked: bool,
@@ -1024,7 +1085,8 @@ fn tag_groups(found: &[notecraft_store::tags::Tagged], by: TagGroup, tree: &[Nod
             })
             .collect(),
         TagGroup::Section | TagGroup::Page => {
-            let mut groups: Vec<(PathBuf, TagHead, Vec<usize>)> = Vec::new();
+            let mut groups: Vec<(TagHead, Vec<usize>)> = Vec::new();
+            let mut places: HashMap<PathBuf, usize> = HashMap::new();
             for (i, line) in found.iter().enumerate() {
                 let (key, title) = if by == TagGroup::Page {
                     (line.path.clone(), line.page.clone())
@@ -1034,8 +1096,8 @@ fn tag_groups(found: &[notecraft_store::tags::Tagged], by: TagGroup, tree: &[Nod
                         None => (line.path.clone(), line.page.clone()),
                     }
                 };
-                match groups.iter_mut().find(|(k, _, _)| *k == key) {
-                    Some((_, _, lines)) => lines.push(i),
+                match places.get(&key).and_then(|at| groups.get_mut(*at)) {
+                    Some((_, lines)) => lines.push(i),
                     None => {
                         // Where it is, without its own name: a section's notebook and groups, or
                         // a page's notebook, groups and section.
@@ -1045,11 +1107,12 @@ fn tag_groups(found: &[notecraft_store::tags::Tagged], by: TagGroup, tree: &[Nod
                         } else {
                             trail
                         };
-                        groups.push((key, TagHead::Place { title, trail }, vec![i]));
+                        places.insert(key, groups.len());
+                        groups.push((TagHead::Place { title, trail }, vec![i]));
                     }
                 }
             }
-            groups.into_iter().map(|(_, head, lines)| (head, lines)).collect()
+            groups
         }
     }
 }
@@ -1060,10 +1123,27 @@ const CARD_H: f32 = 104.0;
 const THUMB_W: f32 = 56.0;
 const THUMB_H: f32 = 70.0;
 
+/// What the thumbnail of the template saved at `dir` is drawn from.
+fn saved_template_preview(dir: &Path) -> (String, Option<String>, Option<egui::Color32>) {
+    let Ok(page) = notecraft_store::page::load_page(dir) else { return Default::default() };
+    let (paper, colour) = notecraft_store::page::appearance(dir).unwrap_or((None, None));
+    let html = page.format == notecraft_model::PageFormat::Html;
+    let page_colour = colour.as_deref().and_then(crate::textcolour::parse).or_else(|| {
+        colour.as_deref().and_then(notecraft_model::NodeColor::parse).map(|c| {
+            let (r, g, b) = c.rgb(false);
+            egui::Color32::from_rgb(r, g, b)
+        })
+    });
+    (crate::template_thumb::plain_words(&page.body, html), paper, page_colour)
+}
+
 /// The Page Templates pane (issue #173): every template, by category, each one a new page in
 /// the section; and a way to keep the open page as a template of its own.
 struct TemplatesPane {
     templates: Vec<notecraft_store::page_templates::Template>,
+    /// What each saved template's thumbnail is drawn from, by the template's id, read with the
+    /// list and not in every frame: its words, its paper and its colour.
+    previews: HashMap<String, (String, Option<String>, Option<egui::Color32>)>,
     /// What the open page will be called as a template.
     name: String,
 }
@@ -1264,29 +1344,6 @@ fn container_reading_order(boxes: &[notecraft_model::container::Container], rtl:
         row.sort_by(|&a, &b| if rtl { boxes[b].x.total_cmp(&boxes[a].x) } else { boxes[a].x.total_cmp(&boxes[b].x) });
     }
     rows.into_iter().flatten().collect()
-}
-
-fn search_trail(tree: &[Node], page: &Path) -> String {
-    fn walk(nodes: &[Node], page: &Path, names: &mut Vec<String>) -> bool {
-        for n in nodes {
-            if n.path == page {
-                return true;
-            }
-            if page.starts_with(&n.path) {
-                let mark = names.len();
-                if n.info.kind != NodeKind::Page {
-                    names.push(n.info.title.clone());
-                }
-                if walk(&n.children, page, names) {
-                    return true;
-                }
-                names.truncate(mark);
-            }
-        }
-        false
-    }
-    let mut names = Vec::new();
-    if walk(tree, page, &mut names) { names.join(" > ") } else { String::new() }
 }
 
 /// Where a recycled item came from, as the titles of the groups and section that held it,
@@ -2046,7 +2103,8 @@ enum Dialog {
     /// History > Find by Author (issue #292): everyone named in the open notebooks, and the
     /// pages of the one chosen. `Some(None)` is the pages nobody is named on.
     FindByAuthor {
-        pages: Vec<notecraft_store::authors::Page>,
+        /// `None` until every page has been read.
+        found: Option<pagelists::ByAuthor>,
         chosen: Option<Option<String>>,
     },
     RecentEdits {
@@ -2701,6 +2759,19 @@ pub struct NoteCraftApp {
     /// The pages that are unread now, and when that was last worked out.
     unread: std::collections::HashSet<PathBuf>,
     unread_checked: Option<Instant>,
+    /// The page files as the last check found them, and a check still being made, with whether
+    /// it is the one Next Unread waits for.
+    page_stamps: pagelists::Stamps,
+    unread_coming: Option<(Receiver<UnreadCheck>, bool)>,
+    /// Next Unread was asked for: it goes there when a check made since is in.
+    unread_go: bool,
+    /// What a search, the Tags Summary, Recent Edits and Find by Author are still looking for.
+    search_coming: Option<Receiver<SearchFound>>,
+    /// The search to make when that one is done: the newest words typed since.
+    search_next: Option<SearchAsk>,
+    tags_coming: Option<Receiver<Vec<notecraft_store::tags::Tagged>>>,
+    recent_coming: Option<Receiver<Vec<notecraft_store::recent::Edited>>>,
+    authors_coming: Option<Receiver<pagelists::ByAuthor>>,
     /// The page fills the window: the notebooks are hidden until it is turned off.
     full_page: bool,
     /// The window is phone-width, so it shows the notebooks or the page, not both
@@ -3040,6 +3111,14 @@ impl NoteCraftApp {
             portable: crate::portable::Choice::default(),
             unread: std::collections::HashSet::new(),
             unread_checked: None,
+            page_stamps: Default::default(),
+            unread_coming: None,
+            unread_go: false,
+            search_coming: None,
+            search_next: None,
+            tags_coming: None,
+            recent_coming: None,
+            authors_coming: None,
             full_page: false,
             compact: false,
             compact_full_page: false,
@@ -3735,10 +3814,28 @@ impl NoteCraftApp {
         self.restored = true;
         // A notebook or section opens on its first page, and a notebook kept elsewhere is
         // opened first: the engine decides, so the command line and agents get the same page.
-        if let Some(Output::Path(dir)) = self.run("open.page", &params(&[("path", path)])) {
+        // The engine reads every notebook again after it: a place the tree has is not asked about.
+        let dir = self.page_listed_at(path).or_else(|| match self.run("open.page", &params(&[("path", path)])) {
+            Some(Output::Path(dir)) => Some(dir),
+            _ => None,
+        });
+        if let Some(dir) = dir {
             self.expand_to(&dir);
             self.open_page(&dir);
         }
+    }
+
+    /// The page to show for `path`, itself or the first in it, when the tree in memory has it and
+    /// it is still as the tree says. `None` for one another program has changed since, so that
+    /// the navigator shows that too, and for one reached through a link: the engine knows its real
+    /// place.
+    fn page_listed_at(&self, path: &str) -> Option<PathBuf> {
+        let tree = self.session.tree();
+        let page = first_page_under(tree, &self.session.root().join(path))?;
+        let (now, listed) = (notecraft_store::tree::read_node(&page)?, &node_at(tree, &page)?.info);
+        // When it was last changed is not shown there, and each save changes it.
+        let same = NodeInfo { updated: listed.updated.clone(), ..now } == *listed;
+        (same && std::fs::canonicalize(&page).is_ok_and(|real| real == page)).then_some(page)
     }
 
     /// Keeps `page` as the one to open when its section is chosen again (issue #557).
@@ -3833,6 +3930,11 @@ impl NoteCraftApp {
     }
 
     fn configured_quick_notes_section(&self, chosen: &str) -> Option<PathBuf> {
+        // Asked in every frame Options is open: the tree in memory answers for a section it has.
+        let listed = self.session.root().join(chosen.trim());
+        if self.kind_in_tree(&listed) == Some(NodeKind::Section) {
+            return Some(listed);
+        }
         let path = self.session.resolve(chosen.trim()).ok()?;
         notecraft_store::tree::read_node(&path).is_some_and(|node| node.kind == NodeKind::Section).then_some(path)
     }
@@ -3840,25 +3942,13 @@ impl NoteCraftApp {
     /// What File > Options shows about Quick Notes (issue #567).
     fn quick_notes_choice(&self) -> backstage::QuickNotes {
         let tree = self.session.tree();
-        let place = |section: &Path| {
-            let title = node_at(tree, section).map(|n| n.info.title.clone()).unwrap_or_default();
-            match search_trail(tree, section) {
-                trail if trail.is_empty() => title,
-                trail => format!("{trail} > {title}"),
-            }
-        };
-        let mut sections = Vec::new();
-        for notebook in tree {
-            for section in sections_under(tree, &notebook.path) {
-                let shown = place(&section);
-                sections.push((section, shown));
-            }
-        }
+        let sections = section_places(tree);
         let chosen = self.session.settings.get(QUICK_NOTES_KEY).filter(|p| !p.trim().is_empty());
         let configured = chosen.as_deref().and_then(|path| self.configured_quick_notes_section(path));
         let broken = chosen.is_some() && configured.is_none();
         let chosen = configured;
-        backstage::QuickNotes { chosen_place: chosen.as_deref().map(place).unwrap_or_default(), chosen, broken, sections }
+        let chosen_place = chosen.as_ref().and_then(|path| sections.iter().find(|(section, _)| section == path)).map(|(_, place)| place.clone());
+        backstage::QuickNotes { chosen_place: chosen_place.unwrap_or_default(), chosen, broken, sections }
     }
 
     /// Options > Quick Notes (issue #567): the section new Quick Notes go into, checked to be
@@ -3926,11 +4016,12 @@ impl NoteCraftApp {
     /// The navigator's Quick Notes row (issue #566), under the notebooks in either layout.
     fn quick_notes_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let here = self.quick_notes_waiting
-            || self
-                .quick_notes_section()
-                .ok()
-                .flatten()
-                .is_some_and(|section| self.current_section(self.session.tree()).is_some_and(|c| c.path == section));
+            || self.current_section(self.session.tree()).is_some_and(|section| {
+                // Drawn every frame, so the folders are asked only when the names say it may be.
+                let chosen = self.session.settings.get(QUICK_NOTES_KEY).filter(|p| !p.trim().is_empty());
+                let place = self.session.root().join(chosen.as_deref().map_or("quick-notes/quick-notes", str::trim));
+                section.path == place || section.path.file_name() == place.file_name() && self.quick_notes_section() == Ok(Some(section.path.clone()))
+            });
         ui.add_space(4.0);
         let label = crate::bidi::ui_label_atom(ui, crate::tl_id!("ui.quick_notes"), egui::TextStyle::Button, None);
         let row = ui
@@ -4045,7 +4136,9 @@ impl NoteCraftApp {
     /// the interface language when the notebook has it and in English otherwise. Only opens a
     /// page; the note that was open is not changed.
     fn open_ink_help(&mut self) {
-        let notebooks: Vec<PathBuf> = self.open_notebooks().into_iter().map(|n| n.path).collect();
+        // One put away is looked in too, as it is still in the notebooks folder.
+        let here = notecraft_store::tree::children(self.session.root()).into_iter().filter(|(_, info)| info.kind == NodeKind::Notebook);
+        let notebooks: Vec<PathBuf> = here.map(|(path, _)| path).chain(self.session.opened_elsewhere().iter().cloned()).collect();
         match drawing_help_page(&notebooks, &crate::i18n::current_code()) {
             Some(page) => {
                 self.expand_to(&page);
@@ -4948,11 +5041,11 @@ impl NoteCraftApp {
         ));
     }
 
-    /// The places a node of `kind` can be moved or copied to, as (path, title, depth), in tree
-    /// order: sections for a page, notebooks and section groups for a section or group. Never
+    /// The places a node of `kind` can be moved or copied to, as (path, title, depth, whether it
+    /// can go there or is only the heading of what is inside), in tree order: sections for a page, notebooks and section groups for a section or group. Never
     /// the node itself or anything inside it.
-    fn move_destinations(&self, path: &Path, kind: NodeKind) -> Vec<(PathBuf, String, usize)> {
-        fn walk(nodes: &[Node], path: &Path, kind: NodeKind, depth: usize, out: &mut Vec<(PathBuf, String, usize)>) {
+    fn move_destinations(&self, path: &Path, kind: NodeKind) -> Vec<Destination> {
+        fn walk(nodes: &[Node], path: &Path, kind: NodeKind, depth: usize, out: &mut Vec<Destination>) {
             for n in nodes.iter().filter(|n| n.info.kind != NodeKind::Page) {
                 if n.path.starts_with(path) {
                     continue;
@@ -4963,9 +5056,8 @@ impl NoteCraftApp {
                 };
                 // A notebook or group is listed even where it does not fit, as the heading of
                 // what is inside it.
-                out.push((n.path.clone(), n.info.title.clone(), depth));
-                if !fits && n.info.kind == NodeKind::Section {
-                    out.pop();
+                if fits || n.info.kind != NodeKind::Section {
+                    out.push((n.path.clone(), n.info.title.clone(), depth, fits));
                 }
                 walk(&n.children, path, kind, depth + 1, out);
             }
@@ -5174,8 +5266,8 @@ impl NoteCraftApp {
     /// it, which also clears a mark they put on it by hand; leaving or saving a page keeps
     /// that mark.
     fn note_read(&mut self, dir: &Path, opened: bool) {
-        let Some(id) = notecraft_store::tree::read_node(dir).filter(|n| n.kind == NodeKind::Page).map(|n| n.id) else { return };
-        let stamp = notecraft_store::read_state::page_stamp(dir);
+        // The page's file says both who it is and when it was last changed.
+        let Some((id, stamp)) = notecraft_store::tree::read_node(dir).filter(|n| n.kind == NodeKind::Page).map(|n| (n.id, n.updated)) else { return };
         let mut state = self.read_state();
         if !opened && state.is_marked_unread(&id) {
             return;
@@ -5187,43 +5279,90 @@ impl NoteCraftApp {
         self.unread.remove(dir);
     }
 
-    /// Every page in the open notebooks, in the order the page list shows them.
-    fn pages_in_order(&self) -> Vec<(PathBuf, String)> {
-        fn walk(node: &Node, out: &mut Vec<(PathBuf, String)>) {
-            if node.info.kind == NodeKind::Page {
-                out.push((node.path.clone(), node.info.id.clone()));
-            }
-            for child in &node.children {
-                walk(child, out);
+    /// Every page in the open notebooks, in the order the page list shows them, each with its id
+    /// and when it says it was last changed.
+    fn pages_with_stamps(&self) -> Vec<(&Path, &str, Option<&str>)> {
+        fn walk<'a>(nodes: &'a [Node], out: &mut Vec<(&'a Path, &'a str, Option<&'a str>)>) {
+            for node in nodes {
+                if node.info.kind == NodeKind::Page {
+                    out.push((&node.path, &node.info.id, node.info.updated.as_deref()));
+                }
+                walk(&node.children, out);
             }
         }
         let mut out = Vec::new();
-        for notebook in self.session.tree() {
-            walk(notebook, &mut out);
-        }
+        walk(self.session.tree(), &mut out);
         out
     }
 
-    /// Works out again which pages are unread: at most every half minute unless `now`.
-    fn refresh_unread(&mut self, now: bool) {
-        if !now && self.unread_checked.is_some_and(|at| at.elapsed() < Duration::from_secs(30)) {
+    /// Works out again which pages are unread, every half minute. At first from the tree, which
+    /// has just been read; after that from the files, since another program may have changed
+    /// them, which are looked at away from the window's thread.
+    fn refresh_unread(&mut self, ctx: &Context) {
+        if let Some((coming, for_go)) = self.unread_coming.take() {
+            match coming.try_recv() {
+                Ok(found) => self.take_unread(found, for_go),
+                Err(TryRecvError::Empty) => {
+                    if self.unread_go {
+                        ctx.request_repaint_after(Duration::from_millis(16));
+                    }
+                    self.unread_coming = Some((coming, for_go));
+                }
+                Err(TryRecvError::Disconnected) => self.unread_go = false,
+            }
             return;
         }
-        self.unread_checked = Some(Instant::now());
-        let here = self.editor.as_ref().map(|e| e.dir.clone());
-        let pages = self.pages_in_order();
-        let state = self.read_state();
-        let mut unread = std::collections::HashSet::new();
-        for (dir, id) in pages {
-            // The page in front of the user is being read.
-            if here.as_deref() == Some(dir.as_path()) && !state.is_marked_unread(&id) {
-                continue;
-            }
-            if state.is_unread(&id, notecraft_store::read_state::page_stamp(&dir).as_deref()) {
-                unread.insert(dir);
-            }
+        if self.unread_checked.is_some_and(|at| at.elapsed() < Duration::from_secs(30)) {
+            return;
         }
-        self.unread = unread;
+        if self.unread_checked.is_none() || cfg!(target_arch = "wasm32") {
+            self.unread_checked = Some(Instant::now());
+            self.unread = self.unread_among(self.pages_with_stamps().into_iter());
+            return;
+        }
+        self.check_unread(false);
+    }
+
+    /// Which of `pages`, each with its id and when it was last changed, are unread.
+    fn unread_among<'a>(&self, pages: impl Iterator<Item = (&'a Path, &'a str, Option<&'a str>)>) -> HashSet<PathBuf> {
+        let here = self.editor.as_ref().map(|e| e.dir.as_path());
+        let state = self.read_state();
+        // The page in front of the user is being read.
+        pages
+            .filter(|(dir, id, updated)| state.is_unread(id, *updated) && (here != Some(*dir) || state.is_marked_unread(id)))
+            .map(|(dir, _, _)| dir.to_path_buf())
+            .collect()
+    }
+
+    /// Asks each page's file when it was changed. `go` is for Next Unread, which waits for it.
+    fn check_unread(&mut self, go: bool) {
+        self.unread_checked = Some(Instant::now());
+        let pages: Vec<(PathBuf, String)> = self.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_path_buf(), id.to_string())).collect();
+        let mut stamps = std::mem::take(&mut self.page_stamps);
+        let check = move || {
+            let updated = stamps.of(&pages);
+            UnreadCheck { stamps, pages, updated }
+        };
+        match offthread::ask("notecraft-unread", if go { MOMENT } else { Duration::ZERO }, check) {
+            Answer::Here(found) => self.take_unread(found, go),
+            Answer::Coming(coming) => self.unread_coming = Some((coming, go)),
+        }
+    }
+
+    fn take_unread(&mut self, found: UnreadCheck, for_go: bool) {
+        self.page_stamps = found.stamps;
+        let pages = found.pages.iter().zip(&found.updated).map(|((dir, id), updated)| (dir.as_path(), id.as_str(), updated.as_deref()));
+        self.unread = self.unread_among(pages);
+        if !self.unread_go {
+            return;
+        }
+        if for_go {
+            self.unread_go = false;
+            self.go_to_next_unread();
+        } else {
+            // Begun before Next Unread was asked for: a page may have changed since.
+            self.check_unread(true);
+        }
     }
 
     /// The unread pages, from the notebooks folder down, for `ui.inspect`.
@@ -5237,14 +5376,75 @@ impl NoteCraftApp {
     /// History > Next Unread: the next unread page after the open one, in page-list order,
     /// round to the start (issue #291).
     fn next_unread(&mut self) {
-        self.refresh_unread(true);
-        let pages = self.pages_in_order();
-        let here = self.editor.as_ref().map(|e| e.dir.clone());
-        let start = here.as_ref().and_then(|h| pages.iter().position(|(p, _)| p == h)).map_or(0, |i| i + 1);
-        let next = pages.iter().cycle().skip(start).take(pages.len()).find(|(p, _)| self.unread.contains(p) && Some(p) != here.as_ref());
-        match next.map(|(p, _)| p.clone()) {
-            Some(page) => self.open_path(&path_str(&page)),
+        self.unread_go = true;
+        if self.unread_coming.is_none() {
+            self.check_unread(true);
+        }
+    }
+
+    fn go_to_next_unread(&mut self) {
+        let pages = self.pages_with_stamps();
+        let here = self.editor.as_ref().map(|e| e.dir.as_path());
+        let start = here.and_then(|h| pages.iter().position(|(p, _, _)| *p == h)).map_or(0, |i| i + 1);
+        let next = pages.iter().cycle().skip(start).take(pages.len()).find(|(p, _, _)| Some(*p) != here && self.unread.contains(*p));
+        match next.map(|(p, _, _)| path_str(p)) {
+            Some(page) => self.open_path(&page),
             None => self.say(crate::tl_id!("ui.there_are_no_unread_pages")),
+        }
+    }
+
+    /// Waits for all that is being looked for, so that what a script then asks for or does goes
+    /// by the whole answer.
+    fn finish_lookups(&mut self) {
+        self.finish_search();
+        if let Some(found) = self.tags_coming.take().and_then(|coming| coming.recv().ok()) {
+            self.take_tags(found);
+        }
+        if let Some(items) = self.recent_coming.take().and_then(|coming| coming.recv().ok()) {
+            self.take_recent_edits(items);
+        }
+        if let Some(found) = self.authors_coming.take().and_then(|coming| coming.recv().ok()) {
+            self.take_authors(found);
+        }
+        while self.unread_go
+            && let Some((coming, for_go)) = self.unread_coming.take()
+        {
+            match coming.recv() {
+                Ok(found) => self.take_unread(found, for_go),
+                Err(_) => self.unread_go = false,
+            }
+        }
+    }
+
+    /// Takes what has been found since the last frame.
+    fn take_lookups(&mut self, ctx: &Context) {
+        let had_search = self.search_coming.is_some();
+        match offthread::take(ctx, &mut self.search_coming) {
+            Some(found) => self.take_search(found),
+            // The search came to nothing: the newest words are still looked for.
+            None if had_search && self.search_coming.is_none() => self.start_next_search(),
+            None => {}
+        }
+        if let Some(found) = offthread::take(ctx, &mut self.tags_coming) {
+            self.take_tags(found);
+        }
+        if let Some(items) = offthread::take(ctx, &mut self.recent_coming) {
+            self.take_recent_edits(items);
+        }
+        if let Some(found) = offthread::take(ctx, &mut self.authors_coming) {
+            self.take_authors(found);
+        }
+    }
+
+    fn take_recent_edits(&mut self, found: Vec<notecraft_store::recent::Edited>) {
+        if let Some(Dialog::RecentEdits { items, .. }) = self.dialog.as_mut() {
+            *items = found;
+        }
+    }
+
+    fn take_authors(&mut self, by_author: pagelists::ByAuthor) {
+        if let Some(Dialog::FindByAuthor { found, .. }) = self.dialog.as_mut() {
+            *found = Some(by_author);
         }
     }
 
@@ -5268,20 +5468,6 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.marked_as_unread"));
         }
     }
-    /// Every notebook that is open: those in the notebooks folder and those opened from
-    /// elsewhere.
-    fn open_notebooks(&self) -> Vec<notecraft_store::tree::Node> {
-        let mut notebooks = notecraft_store::tree::load_notebooks(self.session.root());
-        for dir in self.session.opened_elsewhere() {
-            if let Some(nb) = notecraft_store::tree::load_tree(dir)
-                && !notebooks.iter().any(|n| n.path == nb.path)
-            {
-                notebooks.push(nb);
-            }
-        }
-        notebooks
-    }
-
     /// View > Dock to Desktop (issue #267): the window becomes a narrow column down the right
     /// side of the screen, kept above other windows, with the page and nothing else, for notes
     /// taken beside something else. Again puts the window, its panes, the ribbon and its level
@@ -5382,20 +5568,52 @@ impl NoteCraftApp {
         self.author_name.as_deref()
     }
 
-    /// The pages changed in `range`, in every open notebook or the open page's own.
-    fn recent_edits(&self, range: RecentRange, this_notebook: bool) -> Vec<notecraft_store::recent::Edited> {
-        let mut notebooks = self.open_notebooks();
-        if this_notebook && let Some(here) = self.editor.as_ref().and_then(|e| notebook_for(&e.dir)) {
-            notebooks.retain(|n| n.path == here);
+    /// The pages changed in `range`, in every open notebook or the open page's own: at once as
+    /// the tree has them, and as the files have them as soon as those have been read.
+    fn recent_edits(&mut self, range: RecentRange, this_notebook: bool) -> Vec<notecraft_store::recent::Edited> {
+        let since = range.since(notecraft_model::time::now_secs(), notecraft_model::time::local_offset());
+        let only = if this_notebook { self.editor.as_ref().and_then(|e| notebook_for(&e.dir)) } else { None };
+        let (root, elsewhere) = (self.session.root().to_path_buf(), self.session.opened_elsewhere().to_vec());
+        let one = only.clone();
+        let read = move || {
+            let mut notebooks = pagelists::read_notebooks(&root, &elsewhere);
+            notebooks.retain(|n| one.as_ref().is_none_or(|only| n.path == *only));
+            pagelists::edited(&notebooks, since, true)
+        };
+        match offthread::ask("notecraft-recent-edits", MOMENT, read) {
+            Answer::Here(items) => {
+                self.recent_coming = None;
+                items
+            }
+            Answer::Coming(coming) => {
+                self.recent_coming = Some(coming);
+                let tree = self.session.tree();
+                match only {
+                    Some(only) => {
+                        tree.iter().find(|n| n.path == only).map(|n| pagelists::edited(std::slice::from_ref(n), since, false)).unwrap_or_default()
+                    }
+                    None => pagelists::edited(tree, since, false),
+                }
+            }
         }
-        notecraft_store::recent::edited(&notebooks, range.since(notecraft_model::time::now_secs(), notecraft_model::time::local_offset()))
     }
 
     fn show_find_by_author(&mut self) {
         // What is on screen is what is searched: the open page's last words are saved first.
         self.save_now();
-        let pages = notecraft_store::authors::pages(&self.open_notebooks());
-        self.dialog = Some(Dialog::FindByAuthor { pages, chosen: None });
+        let (root, elsewhere) = (self.session.root().to_path_buf(), self.session.opened_elsewhere().to_vec());
+        let read = move || pagelists::ByAuthor::read(&pagelists::read_notebooks(&root, &elsewhere));
+        let found = match offthread::ask("notecraft-authors", MOMENT, read) {
+            Answer::Here(found) => {
+                self.authors_coming = None;
+                Some(found)
+            }
+            Answer::Coming(coming) => {
+                self.authors_coming = Some(coming);
+                None
+            }
+        };
+        self.dialog = Some(Dialog::FindByAuthor { found, chosen: None });
     }
 
     fn show_recent_edits(&mut self, range: RecentRange, this_notebook: bool) {
@@ -5421,32 +5639,14 @@ impl NoteCraftApp {
         }
     }
 
-    fn can_move_page(path: &Path, up: bool) -> bool {
-        let Some(parent) = path.parent() else { return false };
-        let siblings: Vec<_> =
-            notecraft_store::tree::child_dirs(parent).into_iter().filter(|sibling| notecraft_store::tree::read_node(sibling).is_some()).collect();
-        let Some(index) = siblings.iter().position(|sibling| sibling == path) else { return false };
-        let adjacent = if up { index.checked_sub(1) } else { index.checked_add(1).filter(|next| *next < siblings.len()) };
-        adjacent
-            .and_then(|adjacent| siblings.get(adjacent))
-            .and_then(|sibling| notecraft_store::tree::read_node(sibling))
-            .is_some_and(|info| info.kind == NodeKind::Page)
+    /// Whether the page at `path` can be made a subpage of the page before it. From the tree in
+    /// memory: every page beside it was read from disk, several times in each frame of its menu.
+    fn can_make_subpage(&self, path: &Path) -> bool {
+        pages_beside(self.session.tree(), path).0
     }
 
-    fn can_make_subpage(path: &Path) -> bool {
-        let Some(parent) = path.parent() else { return false };
-        let siblings: Vec<_> =
-            notecraft_store::tree::child_dirs(parent).into_iter().filter(|sibling| notecraft_store::tree::read_node(sibling).is_some()).collect();
-        let Some(index) = siblings.iter().position(|sibling| sibling == path) else { return false };
-        index
-            .checked_sub(1)
-            .and_then(|previous| siblings.get(previous))
-            .and_then(|previous| notecraft_store::tree::read_node(previous))
-            .is_some_and(|info| info.kind == NodeKind::Page)
-    }
-
-    fn can_promote_subpage(path: &Path) -> bool {
-        path.parent().and_then(notecraft_store::tree::read_node).is_some_and(|info| info.kind == NodeKind::Page)
+    fn can_promote_subpage(&self, path: &Path) -> bool {
+        path.parent().is_some_and(|parent| self.kind_in_tree(parent) == Some(NodeKind::Page))
     }
 
     fn hierarchy_keys(&mut self, ctx: &Context) {
@@ -5492,9 +5692,9 @@ impl NoteCraftApp {
                     .any(|e| matches!(e, egui::Event::Key { key: k, pressed: true, modifiers, .. } if *k == key && modifiers.matches_logically(mods)))
             })
         };
-        if down(Key::CloseBracket) && Self::can_make_subpage(&page) && ctx.input_mut(|input| input.consume_key(mods, Key::CloseBracket)) {
+        if down(Key::CloseBracket) && self.can_make_subpage(&page) && ctx.input_mut(|input| input.consume_key(mods, Key::CloseBracket)) {
             self.reparent_page(&page, "node.demote");
-        } else if down(Key::OpenBracket) && Self::can_promote_subpage(&page) && ctx.input_mut(|input| input.consume_key(mods, Key::OpenBracket)) {
+        } else if down(Key::OpenBracket) && self.can_promote_subpage(&page) && ctx.input_mut(|input| input.consume_key(mods, Key::OpenBracket)) {
             self.reparent_page(&page, "node.promote");
         }
     }
@@ -6161,18 +6361,12 @@ impl NoteCraftApp {
 
     /// The title the open notebooks give the page or section at `dir`, from the tree in memory.
     fn title_in_tree(&self, dir: &Path) -> Option<String> {
-        fn find(nodes: &[Node], dir: &Path) -> Option<String> {
-            nodes.iter().find_map(|n| if n.path == dir { Some(n.info.title.clone()) } else { find(&n.children, dir) })
-        }
-        find(self.session.tree(), dir)
+        node_at(self.session.tree(), dir).map(|n| n.info.title.clone())
     }
 
     /// The kind the open notebooks give the node at `dir`, from the tree in memory.
     fn kind_in_tree(&self, dir: &Path) -> Option<NodeKind> {
-        fn find(nodes: &[Node], dir: &Path) -> Option<NodeKind> {
-            nodes.iter().find_map(|n| if n.path == dir { Some(n.info.kind) } else { find(&n.children, dir) })
-        }
-        find(self.session.tree(), dir)
+        node_at(self.session.tree(), dir).map(|n| n.info.kind)
     }
 
     /// Opens a page without counting it as a visit: what Back and Forward do.
@@ -6276,9 +6470,9 @@ impl NoteCraftApp {
             // this far and no further.
             let first = (page.body.clone(), blocks.clone(), boxes.clone());
             // The paper this page is drawn on and the colour behind it are the page's own.
-            let appearance = notecraft_store::page::appearance(dir)
-                .map(|(p, c)| (p.and_then(|p| ribbon::RuleLines::parse(&p)), c.and_then(|c| notecraft_model::NodeColor::parse(&c))))
-                .unwrap_or((None, None));
+            let (paper, custom_colour) = notecraft_store::page::appearance(dir).unwrap_or_default();
+            let appearance = (paper.and_then(|p| ribbon::RuleLines::parse(&p)), custom_colour.as_deref().and_then(notecraft_model::NodeColor::parse));
+            let background = notecraft_store::page::background(dir).ok().flatten();
             let attachments = notecraft_store::assets::list(dir);
             let page_body = page.body.clone();
             // A page locked read only (issue #441) opens read only, whatever its markup allows.
@@ -6336,19 +6530,14 @@ impl NoteCraftApp {
                 ink_files: notecraft_store::page::ink_files(dir),
                 paper: appearance.0,
                 colour: appearance.1,
-                custom_colour: notecraft_store::page::appearance(dir)
-                    .ok()
-                    .and_then(|(_, c)| c)
-                    .filter(|c| c.starts_with('#'))
-                    .and_then(|c| crate::textcolour::parse(&c)),
+                custom_colour: custom_colour.filter(|c| c.starts_with('#')).and_then(|c| crate::textcolour::parse(&c)),
                 rule_colour: notecraft_store::page::rule_colour(dir).ok().flatten().and_then(|c| notecraft_model::NodeColor::parse(&c)),
-                background: notecraft_store::page::background(dir).ok().flatten(),
-                background_image: notecraft_store::page::background(dir)
-                    .ok()
-                    .flatten()
+                background_image: background
+                    .as_deref()
                     .filter(|name| name.starts_with("assets/"))
-                    .and_then(|name| crate::imagemenu::validate_and_read_image(dir, &name).ok())
+                    .and_then(|name| crate::imagemenu::validate_and_read_image(dir, name).ok())
                     .map(|(_, _, bytes)| egui::load::Bytes::from(bytes)),
+                background,
                 paper_size: notecraft_store::page::paper_size(dir).ok().flatten(),
                 history: crate::history::History::new(crate::history::Step::new(first.0, first.1, first.2, None, crate::history::Kind::Edit)),
                 origin: egui::Pos2::ZERO,
@@ -7182,7 +7371,6 @@ impl NoteCraftApp {
             if let Some(name) = made.link.strip_prefix("assets/") {
                 let _ = app.session.run("page.detach", &params(&[("path", &path_str(&job.dir)), ("name", name)]));
             }
-            app.session.refresh();
             app.complain(&crate::i18n::format_message_id("ui.printout_pages_failed_error", &[("name", &job.name), ("error", error)]));
         };
         if let Some(error) = failed {
@@ -7211,7 +7399,6 @@ impl NoteCraftApp {
             undo(self, &error);
             return;
         }
-        self.session.refresh();
         self.say(crate::i18n::format_message_id("ui.printout_pages_made", &[("name", &job.name), ("count", &count.to_string())]));
     }
 
@@ -7300,7 +7487,6 @@ impl NoteCraftApp {
     fn print_to_new_page(&mut self, section: &Path, print: crate::send_to::Arrived) {
         match self.session.run("node.create", &params(&[("parent", &path_str(section)), ("kind", "page"), ("title", &print.title)])) {
             Ok(Output::Path(page)) => {
-                self.session.refresh();
                 self.print_onto(&page, print, true);
             }
             other => {
@@ -7347,7 +7533,6 @@ impl NoteCraftApp {
         {
             if new_page {
                 let _ = self.session.run("node.delete", &params(&[("path", &path_str(&job.dir))]));
-                self.session.refresh();
             }
             if let Err(e) = crate::send_to::retry(file) {
                 self.print_not_sent(file, title, &e.to_string());
@@ -7359,7 +7544,6 @@ impl NoteCraftApp {
             Err(error) => {
                 if new_page {
                     let _ = self.session.run("node.delete", &params(&[("path", &path_str(&job.dir))]));
-                    self.session.refresh();
                 }
                 self.print_not_sent(file, title, &error);
                 return;
@@ -7377,7 +7561,6 @@ impl NoteCraftApp {
         if let Some(name) = made.link.strip_prefix("assets/") {
             let _ = self.session.run("page.detach", &params(&[("path", &path_str(&job.dir)), ("name", name)]));
         }
-        self.session.refresh();
         if here {
             self.check_page_changes();
         } else {
@@ -7399,7 +7582,7 @@ impl NoteCraftApp {
     /// navigator nests them, or those whose titles hold the words searched for. Sections and pages
     /// can be picked; a double click picks and sends. Returns (send, cancel).
     fn send_to_dialog(&mut self, ctx: &Context, print: &crate::send_to::Arrived, query: &mut String, dest: &mut Option<PathBuf>) -> (bool, bool) {
-        let places = link_places(self.session.tree());
+        let places = floating::on_opening(ctx, Id::new("send-to-places"), || std::sync::Arc::new(link_places(self.session.tree())));
         let (mut go, mut cancel) = (false, false);
         let tokens = self.tokens;
         egui::Window::new(crate::tl_id!("ui.select_location_in_notecraft"))
@@ -7420,30 +7603,39 @@ impl NoteCraftApp {
                 let words = query.trim().to_lowercase();
                 egui::ScrollArea::vertical().max_height(320.0).min_scrolled_height(180.0).show(ui, |ui| {
                     ui.set_min_width(380.0);
-                    for (path, title, trail, kind) in &places {
-                        let pickable = matches!(kind, NodeKind::Section | NodeKind::Page);
-                        if !words.is_empty() && (!pickable || !title.to_lowercase().contains(&words)) {
-                            continue;
+                    // Under a search, the sections and pages of that title; else everything.
+                    let pickable = |kind: &NodeKind| matches!(kind, NodeKind::Section | NodeKind::Page);
+                    let rows: Vec<_> = places
+                        .iter()
+                        .filter(|(_, title, _, kind)| words.is_empty() || pickable(kind) && title.to_lowercase().contains(&words))
+                        .collect();
+                    let was = dest.clone();
+                    // Read out with where it is: two sections can share a name.
+                    let heard = |at: usize| {
+                        let (path, title, trail, kind) = rows[at];
+                        if !pickable(kind) {
+                            return (egui::WidgetInfo::labeled(egui::WidgetType::Label, true, title), None);
                         }
+                        let spoken = if trail.is_empty() {
+                            title.clone()
+                        } else {
+                            crate::i18n::format_message_id("ui.location_title_in_place", &[("title", title), ("place", trail)])
+                        };
+                        (egui::WidgetInfo::selected(egui::WidgetType::Button, true, was.as_deref() == Some(path.as_path()), spoken), None)
+                    };
+                    let read_out = longlist::show(ui, rows.len(), heard, |ui, at| {
+                        let (path, title, trail, kind) = rows[at];
                         let depth = if trail.is_empty() { 0 } else { trail.matches(" > ").count() + 1 };
                         ui.horizontal(|ui| {
                             if words.is_empty() {
                                 ui.add_space(depth as f32 * 16.0);
                             }
-                            if !pickable {
+                            if !pickable(kind) {
                                 ui.label(egui::RichText::new(title).color(tokens.muted));
-                                return;
+                                return None;
                             }
-                            // Read out with where it is: two sections can share a name.
-                            let spoken = if trail.is_empty() {
-                                title.clone()
-                            } else {
-                                crate::i18n::format_message_id("ui.location_title_in_place", &[("title", title), ("place", trail)])
-                            };
-                            let row = ui.selectable_label(dest.as_deref() == Some(path.as_path()), title);
-                            row.widget_info(|| {
-                                egui::WidgetInfo::selected(egui::WidgetType::Button, true, dest.as_deref() == Some(path.as_path()), &spoken)
-                            });
+                            let row = ui.selectable_label(was.as_deref() == Some(path.as_path()), title);
+                            row.widget_info(|| heard(at).0);
                             if row.clicked() {
                                 *dest = Some(path.clone());
                             }
@@ -7454,7 +7646,12 @@ impl NoteCraftApp {
                             if !words.is_empty() && !trail.is_empty() {
                                 ui.label(egui::RichText::new(trail).small().color(tokens.muted));
                             }
-                        });
+                            Some(row)
+                        })
+                        .inner
+                    });
+                    if let Some(at) = read_out {
+                        *dest = Some(rows[at].0.clone());
                     }
                 });
                 ui.add_space(6.0);
@@ -7654,14 +7851,12 @@ impl NoteCraftApp {
             Act::PromoteSubpage(path) => self.reparent_page(&path, "node.promote"),
             Act::MovePageUp(path) => {
                 if let Some(Output::Path(path)) = self.run("node.move_up", &params(&[("path", &path_str(&path))])) {
-                    self.selected = Some(path.clone());
-                    self.session.refresh();
+                    self.selected = Some(path);
                 }
             }
             Act::MovePageDown(path) => {
                 if let Some(Output::Path(path)) = self.run("node.move_down", &params(&[("path", &path_str(&path))])) {
-                    self.selected = Some(path.clone());
-                    self.session.refresh();
+                    self.selected = Some(path);
                 }
             }
             Act::Place(path, drop) => {
@@ -7810,7 +8005,6 @@ impl NoteCraftApp {
         let pairs: Vec<(&str, &str)> = p.iter().map(|(k, v)| (*k, v.as_str())).collect();
         let editor_path = self.editor.as_ref().map(|editor| editor.dir.clone());
         let Some(Output::Path(new_path)) = self.run("node.place", &params(&pairs)) else { return false };
-        self.session.refresh();
         if matches!(drop, Drop::Into(_)) {
             self.open.insert(to);
         }
@@ -7861,7 +8055,6 @@ impl NoteCraftApp {
         } else {
             let to = if into_section { target.to_path_buf() } else { target.parent().map(Path::to_path_buf).unwrap_or_default() };
             let Some(Output::Path(copy)) = self.run("node.copy", &params(&[("path", &path_str(&source)), ("to", &path_str(&to))])) else { return };
-            self.session.refresh();
             self.open.insert(to);
             if !into_section && !self.place_dropped(&copy, &drop) {
                 // The copy is made, last in the section, but could not go after the page.
@@ -7872,10 +8065,6 @@ impl NoteCraftApp {
         self.say(crate::tl_id!("ui.pasted"));
     }
 
-    fn draw_node(&self, ui: &mut Ui, node: &Node, depth: usize, acts: &mut Vec<Act>) {
-        self.draw_row(ui, node, depth, acts, true);
-    }
-
     /// One row of the tree. With `pages` false the pages are left out, which is what the
     /// organisers column shows: notebooks, section groups and sections only.
     /// The menu of a notebook, section group, section or page: from its row in the navigation
@@ -7884,8 +8073,11 @@ impl NoteCraftApp {
     fn node_menu_items(&self, ui: &mut Ui, node: &Node, open: bool, has_kids: bool, acts: &mut Vec<Act>) {
         let t = &self.tokens;
         // A locked page keeps its menu, with the changes to it greyed out (issue #441). Read
-        // from the page's head only while this menu is open.
-        let edits_off = node.info.kind == NodeKind::Page && notecraft_store::page::read_only(&node.path).unwrap_or(false);
+        // from the page's head once, as this menu opens, so no row pays for it.
+        let edits_off = node.info.kind == NodeKind::Page
+            && floating::on_opening(ui.ctx(), Id::new(("page-read-only", &node.path)), || {
+                notecraft_store::page::read_only(&node.path).unwrap_or(false)
+            });
         // Issue #380: the shortcut sits in its own right-hand column, not in the words.
         let shortcut = if cfg!(target_os = "macos") { "Cmd+N" } else { "Ctrl+N" };
         if node.info.kind == NodeKind::Page
@@ -7942,14 +8134,12 @@ impl NoteCraftApp {
             }
             floating::menu_separator(ui, t);
         }
-        if node.info.kind == NodeKind::Page
-            && (Self::can_make_subpage(&node.path)
-                || Self::can_promote_subpage(&node.path)
-                || Self::can_move_page(&node.path, true)
-                || Self::can_move_page(&node.path, false))
-        {
+        // A page goes up past the page before it, and can be that page's subpage.
+        let (page_before, page_after) = if node.info.kind == NodeKind::Page { pages_beside(self.session.tree(), &node.path) } else { (false, false) };
+        let subpage = node.info.kind == NodeKind::Page && self.can_promote_subpage(&node.path);
+        if page_before || page_after || subpage {
             floating::menu_separator(ui, t);
-            if Self::can_make_subpage(&node.path)
+            if page_before
                 && floating::menu_row_if(
                     ui,
                     !edits_off,
@@ -7962,7 +8152,7 @@ impl NoteCraftApp {
                 acts.push(Act::MakeSubpage(node.path.clone()));
                 ui.close();
             }
-            if Self::can_promote_subpage(&node.path)
+            if subpage
                 && floating::menu_row_if(
                     ui,
                     !edits_off,
@@ -7975,13 +8165,13 @@ impl NoteCraftApp {
                 acts.push(Act::PromoteSubpage(node.path.clone()));
                 ui.close();
             }
-            if Self::can_move_page(&node.path, true)
+            if page_before
                 && floating::menu_row_if(ui, !edits_off, Some(floating::Glyph::Icon(Icon::MoveUp)), crate::tl_id!("ui.move_up"), t).clicked()
             {
                 acts.push(Act::MovePageUp(node.path.clone()));
                 ui.close();
             }
-            if Self::can_move_page(&node.path, false)
+            if page_after
                 && floating::menu_row_if(ui, !edits_off, Some(floating::Glyph::Icon(Icon::MoveDown)), crate::tl_id!("ui.move_down"), t).clicked()
             {
                 acts.push(Act::MovePageDown(node.path.clone()));
@@ -7990,12 +8180,10 @@ impl NoteCraftApp {
         }
         floating::menu_separator(ui, t);
         if node.info.kind == NodeKind::Page {
-            // Read from the page's head only while this menu is open, so no row pays for it.
-            let locked = notecraft_store::page::read_only(&node.path).unwrap_or(false);
             let (label, icon) =
-                if locked { (crate::tl_id!("ui.unlock_read_only"), Icon::Unlock) } else { (crate::tl_id!("ui.lock_read_only"), Icon::Lock) };
+                if edits_off { (crate::tl_id!("ui.unlock_read_only"), Icon::Unlock) } else { (crate::tl_id!("ui.lock_read_only"), Icon::Lock) };
             if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
-                acts.push(Act::SetReadOnly(node.path.clone(), !locked));
+                acts.push(Act::SetReadOnly(node.path.clone(), !edits_off));
                 ui.close();
             }
         }
@@ -8112,22 +8300,159 @@ impl NoteCraftApp {
         }
     }
 
-    fn draw_row(&self, ui: &mut Ui, node: &Node, depth: usize, acts: &mut Vec<Act>, pages: bool) {
-        let has_kids = if pages { !node.children.is_empty() } else { node.children.iter().any(|c| c.info.kind != NodeKind::Page) };
-        let open = self.open.contains(&node.path);
+    /// The lines of a navigation list, `pages` as [`Self::draw_row`] has it. Only those in view
+    /// are drawn, and the ones the keyboard, a drag or an open menu is on; the others take their
+    /// room, so the bar, the scrolling and where a click lands are the same.
+    fn draw_lines(&self, ui: &mut Ui, lines: &[Line<'_>], acts: &mut Vec<Act>, pages: bool) {
+        use navrows::Kept;
+        let ctx = ui.ctx().clone();
+        let spacing = ui.spacing().item_spacing.y;
+        let starts = navrows::starts(lines, spacing);
+        let (top, view) = (ui.cursor().min.y, ui.clip_rect().y_range());
+        // What was drawn last frame, with the egui ids that can hold the keyboard, and the lines
+        // the pointer or a menu had.
+        type Drawn = (Vec<(Id, Kept)>, Vec<Kept>);
+        let drawn_id = ui.id().with(("drawn-lines", ctx.viewport_id()));
+        let (ids, mut keep) = ctx.data(|d| d.get_temp::<std::sync::Arc<Drawn>>(drawn_id)).map(|d| (*d).clone()).unwrap_or_default();
+        let focused = ctx.memory(|m| m.focused());
+        keep.extend(ids.into_iter().filter(|(id, _)| Some(*id) == focused).map(|(_, line)| line));
+        keep.extend(self.nav_focus.clone().map(Kept::Row));
+        // A row newly chosen is scrolled to as it is drawn, so it is drawn wherever it is.
+        if let Some(chosen) = self.selected.as_deref() {
+            let tree = self.session.tree();
+            let row = if pages { Some(chosen.to_path_buf()) } else { section_in_tree(tree, chosen).or_else(|| Some(chosen.to_path_buf())) };
+            let last = ctx.data(|d| d.get_temp::<PathBuf>(revealed_row_id(ui)));
+            keep.extend(row.filter(|row| last.as_ref() != Some(row)).map(Kept::Row));
+        }
+        let keep: Vec<usize> = keep.iter().filter_map(|line| line.place(lines)).collect();
+        // A screen reader is told of every line, and may act on one that is not in view.
+        let read_out = ctx.accesskit_on();
+        let asked = read_out && ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::AccessKitActionRequest(_))));
+        let all = 0..lines.len();
+        let runs = if asked && !lines.is_empty() { vec![all] } else { navrows::to_draw(&starts, view.min - top, view.max - top, &keep) };
+        let mut drawn: Drawn = Default::default();
+        let mut next = 0;
+        for run in runs.into_iter().chain(std::iter::once(lines.len()..lines.len())) {
+            if read_out {
+                for line in lines.get(next..run.start).unwrap_or_default() {
+                    self.quiet_line(ui, line);
+                }
+            } else if run.start > next {
+                let room = starts[run.start] - starts[next] - spacing;
+                ui.allocate_space(vec2(ui.available_width(), room));
+                // Each line counts one in egui's own numbering, which names the gaps.
+                ui.skip_ahead_auto_ids(run.start - next - 1);
+            }
+            for at in run.clone() {
+                let line = &lines[at];
+                let resp = match *line {
+                    Line::Row { node, depth, has_kids, open } => self.draw_row(ui, node, depth, (has_kids, open), acts, pages),
+                    Line::Gap { into, before, after } => self.page_gap(ui, into, before, after, acts),
+                };
+                let kept = Kept::of(line, at);
+                let held =
+                    resp.is_pointer_button_down_on() || resp.dragged() || egui::Popup::is_id_open(&ctx, egui::Popup::default_response_id(&resp));
+                if held {
+                    drawn.1.push(kept.clone());
+                }
+                if matches!(line, Line::Row { .. }) {
+                    drawn.0.push((resp.id.with("disclosure"), kept.clone()));
+                    drawn.0.push((resp.id.with("add"), kept.clone()));
+                }
+                drawn.0.push((resp.id, kept));
+            }
+            next = run.end;
+        }
+        ctx.data_mut(|d| d.insert_temp(drawn_id, std::sync::Arc::new(drawn)));
+    }
+
+    /// A line out of view, for a screen reader: the same controls with the same words, which can
+    /// be gone to with Tab, and nothing measured or painted.
+    fn quiet_line(&self, ui: &mut Ui, line: &Line<'_>) {
+        #[cfg(test)]
+        QUIET_LINES.with(|n| n.set(n.get() + 1));
+        let (id, rect) = ui.allocate_space(vec2(ui.available_width(), line.height()));
+        let enabled = ui.is_enabled();
+        let button = |ui: &Ui, rect: egui::Rect, id: Id, words: &str, about: &str| {
+            ui.interact(rect, id, Sense::click()).widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, words));
+            ui.ctx().accesskit_node_builder(id, |n| n.set_description(about));
+        };
+        let Line::Row { node, depth, has_kids, open } = *line else {
+            button(ui, rect, id, crate::tl_id!("ui.add_a_page_here"), crate::tl_id!("ui.a_page_here"));
+            return;
+        };
+        let (row, plus_rect) = row_parts(rect);
+        let resp = ui.interact(row, row_id(ui, &node.path), Sense::click_and_drag());
+        if has_kids {
+            let label = disclosure_label(node, open);
+            let at = egui::Rect::from_min_size(egui::pos2(row_indent(rect, depth), rect.min.y), vec2(19.0, ROW_HEIGHT));
+            let disclosure = ui.interact(at, resp.id.with("disclosure"), Sense::click());
+            disclosure.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, open, &label));
+            ui.ctx().accesskit_node_builder(disclosure.id, |n| n.set_description(label));
+        }
+        if node.info.read_only {
+            let tip = crate::tl_id!("ui.page_is_read_only");
+            let lock = ui.interact(rect, ui.id().with(("read-only", &node.path)), Sense::hover());
+            lock.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, tip));
+        }
+        let label = add_label(node);
+        button(ui, plus_rect, resp.id.with("add"), &label, &label);
+        let unread = node.info.kind == NodeKind::Page && self.unread.contains(&node.path);
+        self.say_row(ui, &resp, node, depth, (has_kids, open), self.row_is_active(node), unread);
+    }
+
+    /// Whether the row of `node` shows as chosen: it is selected, holds what is, or is a page
+    /// picked with others (issue #533).
+    fn row_is_active(&self, node: &Node) -> bool {
+        self.selected.as_ref().is_some_and(|p| *p == node.path || node.info.kind == NodeKind::Section && p.starts_with(&node.path))
+            || node.info.kind == NodeKind::Page && self.picked_pages.contains(&node.path)
+    }
+
+    /// What a screen reader is told about a row. Returns its name as it is said.
+    #[allow(clippy::too_many_arguments)]
+    fn say_row(
+        &self,
+        ui: &Ui,
+        resp: &egui::Response,
+        node: &Node,
+        depth: usize,
+        (has_kids, open): (bool, bool),
+        active: bool,
+        unread: bool,
+    ) -> String {
+        let spoken = if unread { crate::i18n::format_message_id("ui.title_unread", &[("title", &node.info.title)]) } else { node.info.title.clone() };
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, &spoken));
+        ui.ctx().accesskit_node_builder(resp.id, |n| {
+            n.set_level(depth + 1);
+            if has_kids {
+                n.set_expanded(open);
+            }
+            n.set_description(format!("{}: {}", crate::tl!(node.info.kind.label()), self.shown(&node.path)));
+        });
+        spoken
+    }
+
+    /// The row of `node`, `has_kids` and `open` saying whether it holds rows and shows them.
+    fn draw_row(&self, ui: &mut Ui, node: &Node, depth: usize, (has_kids, open): (bool, bool), acts: &mut Vec<Act>, pages: bool) -> egui::Response {
+        #[cfg(test)]
+        ROWS_DRAWN.with(|n| n.set(n.get() + 1));
         let page = node.info.kind == NodeKind::Page;
         let selected = self.selected.as_deref() == Some(node.path.as_path());
         let active_section = node.info.kind == NodeKind::Section && self.selected.as_ref().is_some_and(|p| p.starts_with(&node.path));
-        // A page picked with others shows as chosen too (issue #533).
-        let picked = page && self.picked_pages.contains(&node.path);
-        let active = selected || active_section || picked;
+        let active = self.row_is_active(node);
         let width = ui.available_width();
         // A row can be taken hold of and dragged elsewhere in the pane (see `navdrag`); a press
         // that hardly moves is still a click.
         let (_, rect) = ui.allocate_space(vec2(width, ROW_HEIGHT));
-        let plus_rect = egui::Rect::from_min_max(egui::pos2(rect.right() - 24.0, rect.top()), rect.max);
-        let row = egui::Rect::from_min_max(rect.min, egui::pos2(plus_rect.left(), rect.bottom()));
-        let resp = ui.interact(row, ui.make_persistent_id(("navigation-row", &node.path)), Sense::click_and_drag());
+        let (row, plus_rect) = row_parts(rect);
+        let resp = ui.interact(row, row_id(ui, &node.path), Sense::click_and_drag());
+        #[cfg(test)]
+        let pass = ui.ctx().cumulative_pass_nr();
+        #[cfg(test)]
+        ui.data_mut(|d| {
+            d.insert_temp(Id::new(("drawn-row", node.path.as_path())), (pass, rect));
+            d.insert_temp(Id::new(("drawn-row-id", node.path.clone())), resp.id);
+        });
         // Asked for from the keyboard (Ctrl+Alt+G, Ctrl+Shift+G, issue #514).
         if self.nav_focus.as_deref() == Some(node.path.as_path()) {
             resp.request_focus();
@@ -8142,17 +8467,12 @@ impl NoteCraftApp {
         } else if resp.hovered() {
             painter.rect_filled(rect, 4.0, t.row_hover);
         }
-        let x0 = rect.min.x + (depth as f32 * INDENT).min(rect.width() * 0.42) + 3.0;
+        let x0 = row_indent(rect, depth);
         let cy = rect.center().y;
         let chevron_rect = egui::Rect::from_min_size(egui::pos2(x0, rect.min.y), vec2(19.0, ROW_HEIGHT));
         if has_kids {
             let disclosure = ui.interact(chevron_rect, resp.id.with("disclosure"), Sense::click());
-            let title = &[("title", node.info.title.as_str())];
-            let label = if open {
-                crate::i18n::format_message_id("ui.collapse_navigation_node", title)
-            } else {
-                crate::i18n::format_message_id("ui.expand_navigation_node", title)
-            };
+            let label = disclosure_label(node, open);
             disclosure.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), open, &label));
             if disclosure.hovered() {
                 painter.rect_filled(chevron_rect, 3.0, t.row_hover);
@@ -8237,12 +8557,7 @@ impl NoteCraftApp {
             painter.text(egui::pos2(rect.max.x - trailing, cy), Align2::RIGHT_CENTER, l, egui::FontId::proportional(10.5), t.muted);
         }
         let add = ui.interact(plus_rect, resp.id.with("add"), Sense::click());
-        let label = if page {
-            crate::tl_id!("ui.add_a_sub_page").to_owned()
-        } else {
-            crate::i18n::format_message_id("ui.add_inside_this_kind", &[("kind", &crate::tl!(node.info.kind.label()).to_lowercase())])
-        };
-        let label = format!("{label}: {}", node.info.title);
+        let label = add_label(node);
         let enabled = ui.is_enabled();
         add.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
         if add.hovered() {
@@ -8255,17 +8570,9 @@ impl NoteCraftApp {
         if add.on_hover_text(label).clicked() {
             acts.push(Act::Add(node.path.clone(), node.info.kind));
         }
-        let spoken = if unread { crate::i18n::format_message_id("ui.title_unread", &[("title", &node.info.title)]) } else { node.info.title.clone() };
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, active, &spoken));
-        ui.ctx().accesskit_node_builder(resp.id, |n| {
-            n.set_level(depth + 1);
-            if has_kids {
-                n.set_expanded(open);
-            }
-            n.set_description(format!("{}: {}", crate::tl!(node.info.kind.label()), self.shown(&node.path)));
-        });
+        let spoken = self.say_row(ui, &resp, node, depth, (has_kids, open), active, unread);
         if selected || (!pages && active_section) {
-            let last = ui.id().with("revealed-navigation-row");
+            let last = revealed_row_id(ui);
             if ui.data(|data| data.get_temp::<PathBuf>(last)).as_ref() != Some(&node.path) {
                 ui.data_mut(|data| data.insert_temp(last, node.path.clone()));
                 resp.scroll_to_me(None);
@@ -8315,59 +8622,15 @@ impl NoteCraftApp {
             }
         }
         floating::row_menu(&resp, |ui| self.node_menu_items(ui, node, open, has_kids, acts));
-        if has_kids && open {
-            let kids: Vec<&Node> = node.children.iter().filter(|c| pages || c.info.kind != NodeKind::Page).collect();
-            if pages {
-                // Sub-pages get the same gaps as top-level pages: one before each, one after the
-                // last. A gap that is dropped here becomes a child of this page.
-                let mut last: Option<u32> = None;
-                for c in kids {
-                    self.page_gap(ui, &node.path, last, Some(c.info.order), acts);
-                    self.draw_row(ui, c, depth + 1, acts, pages);
-                    last = Some(c.info.order);
-                }
-                self.page_gap(ui, &node.path, last, None, acts);
-            } else {
-                for c in kids {
-                    self.draw_row(ui, c, depth + 1, acts, pages);
-                }
-            }
-        }
-    }
-
-    /// The first section anywhere in the tree, for a window that has nothing selected.
-    fn first_section_of(nodes: &[Node]) -> Option<&Node> {
-        for n in nodes {
-            if n.info.kind == NodeKind::Section {
-                return Some(n);
-            }
-            if let Some(found) = Self::first_section_of(&n.children) {
-                return Some(found);
-            }
-        }
-        None
+        resp
     }
 
     /// The section whose pages the pages column shows: the selected node if it is one, else
     /// the section the selected page sits in, else the first section there is.
     fn current_section<'a>(&self, tree: &'a [Node]) -> Option<&'a Node> {
-        let selected = self.selected.clone();
-        fn walk<'a>(nodes: &'a [Node], want: &Option<PathBuf>, best: &mut Option<&'a Node>, inside: Option<&'a Node>) {
-            for n in nodes {
-                let section = if n.info.kind == NodeKind::Section { Some(n) } else { inside };
-                if Some(&n.path) == want.as_ref() {
-                    *best = match n.info.kind {
-                        NodeKind::Section => Some(n),
-                        NodeKind::Page => section,
-                        _ => *best,
-                    };
-                }
-                walk(&n.children, want, best, section);
-            }
-        }
-        let mut best = None;
-        walk(tree, &selected, &mut best, None);
-        best.or_else(|| Self::first_section_of(tree))
+        let way = self.selected.as_ref().map(|at| way_to(tree, at)).unwrap_or_default();
+        let chosen = way.last().is_some_and(|n| matches!(n.info.kind, NodeKind::Section | NodeKind::Page));
+        way.into_iter().rfind(|n| chosen && n.info.kind == NodeKind::Section).or_else(|| first_section(tree))
     }
 
     // ---------- panels ----------
@@ -8543,11 +8806,11 @@ impl NoteCraftApp {
         // The query box keeps Enter for navigation rather than leaving the user with a
         // mouse-only result list. Enter opens the result chosen with the arrow keys, or the
         // first one when none was chosen (issue #370).
-        if self.dialog.is_none()
-            && resp.lost_focus()
-            && right.input(|input| input.key_pressed(Key::Enter))
-            && let Some(path) = self.hits.get(self.search_pick.unwrap_or(0)).or(self.hits.first()).map(|hit| hit.path.clone())
-        {
+        let entered = self.dialog.is_none() && resp.lost_focus() && right.input(|input| input.key_pressed(Key::Enter));
+        if entered {
+            self.finish_search();
+        }
+        if entered && let Some(path) = self.hits.get(self.search_pick.unwrap_or(0)).or(self.hits.first()).map(|hit| hit.path.clone()) {
             self.open_search_result(ui.ctx(), &path);
         }
         if resp.has_focus() && !self.hits.is_empty() {
@@ -9216,11 +9479,15 @@ impl NoteCraftApp {
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let mut recent =
             self.session.settings.get("recent_notebooks").and_then(|saved| serde_json::from_str::<Vec<String>>(&saved).ok()).unwrap_or_default();
+        let was = recent.clone();
         let path_text = path.to_string_lossy().into_owned();
         recent.retain(|saved| std::fs::canonicalize(saved).unwrap_or_else(|_| PathBuf::from(saved)) != path);
         recent.insert(0, path_text);
         recent.truncate(12);
-        if let Ok(serialized) = serde_json::to_string(&recent) {
+        // Most pages opened are in the notebook the last one was in: nothing to write then.
+        if recent != was
+            && let Ok(serialized) = serde_json::to_string(&recent)
+        {
             let _ = self.session.settings.set("recent_notebooks", &serialized);
         }
     }
@@ -10544,7 +10811,7 @@ impl NoteCraftApp {
             ribbon::Act::PageTemplates => {
                 let name = self.templates_pane.as_ref().map(|p| p.name.clone()).unwrap_or_default();
                 self.prefer_navigation = false;
-                self.templates_pane = Some(TemplatesPane { templates: Vec::new(), name });
+                self.templates_pane = Some(TemplatesPane { templates: Vec::new(), previews: HashMap::new(), name });
                 self.refresh_templates();
             }
             ribbon::Act::InsertSpaceTool => {
@@ -10568,7 +10835,7 @@ impl NoteCraftApp {
                     .as_ref()
                     .map_or_else(|| self.session.settings.get(TAGS_GROUP_KEY).map(|g| TagGroup::parse(&g)).unwrap_or_default(), |p| p.group);
                 self.prefer_navigation = false;
-                self.tags_pane = Some(TagsPane { scope, unchecked, group, found: Vec::new() });
+                self.tags_pane = Some(TagsPane { scope, unchecked, group, found: Vec::new(), groups: None });
                 self.refresh_tags();
             }
             ribbon::Act::CustomizeTags => {
@@ -14911,6 +15178,9 @@ impl NoteCraftApp {
         self.hit_trails.clear();
         self.search_pick = None;
         self.search_scope = SearchScope::All;
+        // What is still looked for is not wanted any more.
+        self.search_coming = None;
+        self.search_next = None;
     }
 
     fn refresh_search(&mut self) {
@@ -14918,8 +15188,7 @@ impl NoteCraftApp {
         // The best matches are the first twenty the search ranks. Another order is of every match
         // there is, as far as the search goes, so its first rows are the first by that order
         // (issue #573).
-        let limit = if self.search_sort == SearchSort::Best { "20" } else { "500" };
-        let mut query = params(&[("q", &self.search), ("limit", limit)]);
+        let limit = if self.search_sort == SearchSort::Best { 20 } else { 500 };
         // A section group chosen as the scope, and the section open now in none: the section
         // is searched, rather than every notebook (issue #528).
         if self.search_scope == SearchScope::Group && self.current_group().is_none() {
@@ -14935,26 +15204,54 @@ impl NoteCraftApp {
             SearchScope::Section => self.current_section(self.session.tree()).map(|n| &n.path),
             SearchScope::Page => self.editor.as_ref().map(|editor| &editor.dir),
         };
-        if let Some(scope) = scope {
-            query.insert("scope".into(), path_str(scope));
+        let ask = SearchAsk {
+            words: self.search.clone(),
+            limit,
+            scope: scope.map(|scope| self.session.resolve(&path_str(scope)).ok()),
+            root: self.session.root().to_path_buf(),
+            elsewhere: self.session.opened_elsewhere().to_vec(),
+            // Spoken words, only while audio search is on (issue #550): the same words, scope and
+            // number asked of the recordings' approved transcripts.
+            spoken: self.audio_search_on(),
+            newest_first: self.search_sort == SearchSort::Changed,
+        };
+        // One search at a time: of the letters typed while it is made, only the newest words are
+        // looked for after it.
+        self.search_next = Some(ask);
+        if self.search_coming.is_none() {
+            self.start_next_search();
         }
-        self.hits = match self.session.run("search.query", &query) {
-            Ok(Output::Hits(hits)) => hits,
-            _ => Vec::new(),
-        };
-        // Spoken words, only while audio search is on (issue #550): the same words, scope and
-        // number asked of the recordings' approved transcripts.
-        self.spoken = if self.audio_search_on() {
-            match self.session.run("search.spoken", &query) {
-                Ok(Output::Spoken(found)) => found,
-                _ => Default::default(),
-            }
-        } else {
-            Default::default()
-        };
+    }
+
+    fn start_next_search(&mut self) {
+        let Some(ask) = self.search_next.take() else { return };
+        match offthread::ask("notecraft-search", MOMENT, move || ask.find()) {
+            Answer::Here(found) => self.take_search(found),
+            Answer::Coming(coming) => self.search_coming = Some(coming),
+        }
+    }
+
+    /// The results of the search made last, unless newer words are waiting to be looked for.
+    fn take_search(&mut self, found: SearchFound) {
+        if self.search_next.is_some() {
+            self.start_next_search();
+            return;
+        }
+        self.hits = found.hits;
+        self.spoken = found.spoken;
         self.hit_trails = self.hits.iter().map(|hit| search_trail(self.session.tree(), &hit.path)).collect();
         self.sort_hits();
         self.search_pick = None;
+    }
+
+    /// Waits for the newest search: Enter and Pin results go by its results, not older ones.
+    fn finish_search(&mut self) {
+        while let Some(coming) = self.search_coming.take() {
+            match coming.recv() {
+                Ok(found) => self.take_search(found),
+                Err(_) => self.start_next_search(),
+            }
+        }
     }
 
     /// The section group the open section is in, nearest first, with its title (issue #528).
@@ -14972,25 +15269,15 @@ impl NoteCraftApp {
         None
     }
 
-    /// Puts the results in the chosen order (issue #573). The best matches first is the order
-    /// the search gives; by title, a title that two pages share is told apart by where they are;
-    /// most recently changed reads when each page was last saved.
+    /// Puts the results in the chosen order (issue #573). The best matches first, and the most
+    /// recently changed first, are the order they come in; by title, a title that two pages share
+    /// is told apart by where they are.
     fn sort_hits(&mut self) {
-        if self.search_sort == SearchSort::Best {
+        if self.search_sort != SearchSort::Title {
             return;
         }
-        let mut rows: Vec<(notecraft_store::search::Ranked, String)> = self.hits.drain(..).zip(self.hit_trails.drain(..)).collect();
-        match self.search_sort {
-            SearchSort::Best => {}
-            SearchSort::Title => rows.sort_by(|(a, at), (b, bt)| {
-                a.title.to_lowercase().cmp(&b.title.to_lowercase()).then_with(|| at.to_lowercase().cmp(&bt.to_lowercase()))
-            }),
-            // When each was changed, as Recent Edits reads it: the stamp the page keeps, which a
-            // sync tool copying the folder does not move, else its file's time.
-            SearchSort::Changed => {
-                rows.sort_by_cached_key(|(hit, _)| std::cmp::Reverse(notecraft_store::recent::changed_at(&hit.path).unwrap_or(i64::MIN)))
-            }
-        }
+        let mut rows: Vec<(Ranked, String)> = self.hits.drain(..).zip(self.hit_trails.drain(..)).collect();
+        rows.sort_by_cached_key(|(hit, trail)| (hit.title.to_lowercase(), trail.to_lowercase()));
         (self.hits, self.hit_trails) = rows.into_iter().unzip();
     }
 
@@ -15094,6 +15381,7 @@ impl NoteCraftApp {
     /// Search > Pin results (issue #527): the results as they are listed, kept beside the page
     /// while their pages are opened and edited, with the query and scope they came from.
     fn pin_search(&mut self) {
+        self.finish_search();
         let scope = match self.search_scope {
             SearchScope::All => crate::tl_id!("ui.tags_scope_all_notebooks").to_string(),
             SearchScope::Notebook => crate::tl_id!("ui.this_notebook").to_string(),
@@ -15680,6 +15968,10 @@ impl NoteCraftApp {
                     }
                     ui.add_space(2.0);
                 }
+                if self.hits.is_empty() && self.search_coming.is_some() {
+                    crate::bidi::ui_weak(ui, crate::tl_id!("ui.finding_notes"));
+                    return;
+                }
                 if self.hits.is_empty() {
                     crate::bidi::ui_weak(ui, crate::tl_id!("ui.no_pages_match"));
                     if scope != SearchScope::All {
@@ -15754,29 +16046,48 @@ impl NoteCraftApp {
     fn refresh_tags(&mut self) {
         let Some(pane) = self.tags_pane.as_ref() else { return };
         let scope = pane.scope.path(self.current_page());
-        let mut p: Vec<(&str, String)> = Vec::new();
-        if let Some(scope) = scope {
-            p.push(("scope", path_str(&scope)));
-        } else if pane.scope != TagScope::All {
+        if scope.is_none() && pane.scope != TagScope::All {
             // Nothing open to look round: there is nothing in this page or section to list.
-            if let Some(pane) = self.tags_pane.as_mut() {
-                pane.found.clear();
-            }
+            self.tags_coming = None;
+            self.take_tags(Vec::new());
             return;
         }
-        if pane.scope == TagScope::Page {
-            p.push(("page", "true".into()));
-        }
-        if pane.unchecked {
-            p.push(("unchecked", "true".into()));
-        }
-        let pairs: Vec<(&str, &str)> = p.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        let found = match self.run("tags.find", &params(&pairs)) {
-            Some(Output::Tagged(found)) => found,
-            _ => Vec::new(),
+        let (only_page, unchecked) = (pane.scope == TagScope::Page, pane.unchecked);
+        let scopes = match scope.map(|scope| self.session.resolve(&path_str(&scope))) {
+            Some(Ok(scope)) => vec![scope],
+            Some(Err(error)) => {
+                self.tags_coming = None;
+                self.take_tags(Vec::new());
+                self.complain(&error.to_string());
+                return;
+            }
+            // Every open notebook: the ones opened from another folder too.
+            None => Vec::new(),
         };
+        // The pages are read as they were last saved.
+        self.take_saves(true);
+        let (root, elsewhere) = (self.session.root().to_path_buf(), self.session.opened_elsewhere().to_vec());
+        // As `tags.find` does, away from the window's thread: every page in the scope is read.
+        let find = move || {
+            let scopes = if scopes.is_empty() { notecraft_store::tree::child_dirs(&root).into_iter().chain(elsewhere).collect() } else { scopes };
+            let mut found = notecraft_store::tags::find(&scopes, only_page, notecraft_store::tags::MAX);
+            found.retain(|tagged| !unchecked || tagged.done == Some(false));
+            found.truncate(500);
+            found
+        };
+        match offthread::ask("notecraft-tags", MOMENT, find) {
+            Answer::Here(found) => {
+                self.tags_coming = None;
+                self.take_tags(found);
+            }
+            Answer::Coming(coming) => self.tags_coming = Some(coming),
+        }
+    }
+
+    fn take_tags(&mut self, found: Vec<notecraft_store::tags::Tagged>) {
         if let Some(pane) = self.tags_pane.as_mut() {
             pane.found = found;
+            pane.groups = None;
         }
     }
 
@@ -15793,6 +16104,13 @@ impl NoteCraftApp {
     fn refresh_templates(&mut self) {
         let found = notecraft_store::page_templates::list(self.session.root());
         if let Some(pane) = self.templates_pane.as_mut() {
+            pane.previews = found
+                .iter()
+                .filter_map(|template| match &template.source {
+                    notecraft_store::page_templates::Source::Saved(dir) => Some((template.id.clone(), saved_template_preview(dir))),
+                    notecraft_store::page_templates::Source::BuiltIn(_) => None,
+                })
+                .collect();
             pane.templates = found;
         }
     }
@@ -15827,6 +16145,9 @@ impl NoteCraftApp {
     }
 
     fn templates_panel(&mut self, ui: &mut Ui) {
+        if self.templates_pane.is_none() {
+            return;
+        }
         let section = self.current_section(self.session.tree()).map(|n| n.path.clone());
         let mut section_choice: Option<Option<notecraft_store::page_templates::Template>> = None;
         let Some(pane) = self.templates_pane.as_mut() else { return };
@@ -15898,26 +16219,15 @@ impl NoteCraftApp {
                             }
                             // The thumbnail is the page the template makes: its own words and paper.
                             // A saved template's thumbnail is its own page: its words, paper and colour.
-                            let (body, paper_name, picture, page_colour): (String, Option<String>, Option<&str>, Option<egui::Color32>) =
-                                match &template.source {
-                                    notecraft_store::page_templates::Source::BuiltIn(b) => {
-                                        (b.body.to_string(), b.paper.map(str::to_string), b.background, b.colour.and_then(crate::textcolour::parse))
-                                    }
-                                    notecraft_store::page_templates::Source::Saved(dir) => match notecraft_store::page::load_page(dir) {
-                                        Ok(page) => {
-                                            let (paper, colour) = notecraft_store::page::appearance(dir).unwrap_or((None, None));
-                                            let html = page.format == notecraft_model::PageFormat::Html;
-                                            let page_colour = colour.as_deref().and_then(crate::textcolour::parse).or_else(|| {
-                                                colour.as_deref().and_then(notecraft_model::NodeColor::parse).map(|c| {
-                                                    let (r, g, b) = c.rgb(false);
-                                                    egui::Color32::from_rgb(r, g, b)
-                                                })
-                                            });
-                                            (crate::template_thumb::plain_words(&page.body, html), paper, None, page_colour)
-                                        }
-                                        Err(_) => (String::new(), None, None, None),
-                                    },
-                                };
+                            let (body, paper_name, picture, page_colour) = match &template.source {
+                                notecraft_store::page_templates::Source::BuiltIn(b) => {
+                                    (b.body, b.paper, b.background, b.colour.and_then(crate::textcolour::parse))
+                                }
+                                notecraft_store::page_templates::Source::Saved(_) => match pane.previews.get(&template.id) {
+                                    Some((body, paper, colour)) => (body.as_str(), paper.as_deref(), None, *colour),
+                                    None => ("", None, None, None),
+                                },
+                            };
                             let rtl = ui.layout().prefer_right_to_left();
                             let colours = crate::template_thumb::Colours {
                                 page: page_colour.unwrap_or(tokens.editor),
@@ -15928,15 +16238,7 @@ impl NoteCraftApp {
                             };
                             let thumb =
                                 egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 6.0 + THUMB_H / 2.0), vec2(THUMB_W, THUMB_H));
-                            crate::template_thumb::paint(
-                                ui,
-                                thumb,
-                                &body,
-                                crate::template_thumb::paper_for(paper_name.as_deref()),
-                                colours,
-                                rtl,
-                                picture,
-                            );
+                            crate::template_thumb::paint(ui, thumb, body, crate::template_thumb::paper_for(paper_name), colours, rtl, picture);
                             // The name under the thumbnail, wrapped to the card's width.
                             // Drawn by the bidi painter, so a name that mixes directions reads in order.
                             let at = egui::pos2(rect.center().x, thumb.bottom() + 9.0);
@@ -16011,6 +16313,7 @@ impl NoteCraftApp {
     }
 
     fn tags_panel(&mut self, ui: &mut Ui) {
+        let looking = self.tags_coming.is_some();
         let tree = self.session.tree();
         let Some(pane) = self.tags_pane.as_mut() else { return };
         let tokens = self.tokens;
@@ -16084,72 +16387,106 @@ impl NoteCraftApp {
             ui.separator();
             egui::ScrollArea::vertical().id_salt("tags-summary-list").auto_shrink([false, false]).show(ui, |ui| {
                 if pane.found.is_empty() {
-                    ui.weak(crate::tl_id!("ui.no_tagged_notes_here"));
+                    ui.weak(if looking { crate::tl_id!("ui.finding_notes") } else { crate::tl_id!("ui.no_tagged_notes_here") });
                 }
-                for (head, lines) in tag_groups(&pane.found, pane.group, tree) {
-                    ui.add_space(4.0);
-                    let count = lines.len().to_string();
-                    match &head {
-                        TagHead::Tag(tag) => {
-                            ui.horizontal(|ui| {
-                                let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
-                                ribbon::paint_tag(ui.painter(), rect, *tag, tokens.text, tokens.accent);
-                                ui.strong(crate::i18n::format_message_id(
-                                    "ui.tags_group_count",
-                                    &[("name", crate::tl!(tag.label())), ("count", &count)],
-                                ));
-                            });
-                        }
-                        TagHead::Place { title, trail } => {
-                            ui.strong(crate::i18n::format_message_id("ui.tags_group_count", &[("name", title), ("count", &count)]));
-                            if !trail.is_empty() {
-                                ui.label(egui::RichText::new(trail).small().color(tokens.accent));
+                if pane.groups.as_ref().is_none_or(|(by, _)| *by != pane.group) {
+                    pane.groups = Some((pane.group, tag_groups(&pane.found, pane.group, tree)));
+                }
+                let groups = pane.groups.as_ref().map(|(_, groups)| groups.as_slice()).unwrap_or_default();
+                // Each group's head, then its lines.
+                let rows: Vec<(&TagHead, &[usize], Option<&notecraft_store::tags::Tagged>)> = groups
+                    .iter()
+                    .flat_map(|(head, lines)| {
+                        let lines_of = lines.iter().filter_map(|at| pane.found.get(*at)).map(move |line| (head, lines.as_slice(), Some(line)));
+                        std::iter::once((head, lines.as_slice(), None)).chain(lines_of)
+                    })
+                    .collect();
+                let words_of = |line: &notecraft_store::tags::Tagged| {
+                    if line.text.is_empty() { crate::tl_id!("ui.tags_empty_line").to_string() } else { line.text.clone() }
+                };
+                let heard_line = |line: &notecraft_store::tags::Tagged| match line.done {
+                    Some(done) => egui::WidgetInfo::selected(egui::WidgetType::CheckBox, true, done, words_of(line)),
+                    None => egui::WidgetInfo::labeled(egui::WidgetType::Button, true, words_of(line)),
+                };
+                let heading = |head: &TagHead, lines: &[usize]| {
+                    let name = match head {
+                        TagHead::Tag(tag) => crate::tl!(tag.label()).to_string(),
+                        TagHead::Place { title, .. } => title.clone(),
+                    };
+                    crate::i18n::format_message_id("ui.tags_group_count", &[("name", &name), ("count", &lines.len().to_string())])
+                };
+                let heard = |at: usize| match rows[at] {
+                    (_, _, Some(line)) => (heard_line(line), None),
+                    (head, lines, None) => {
+                        let trail = if let TagHead::Place { trail, .. } = head { Some(trail.clone()).filter(|t| !t.is_empty()) } else { None };
+                        (egui::WidgetInfo::labeled(egui::WidgetType::Label, true, heading(head, lines)), trail)
+                    }
+                };
+                let read_out = longlist::show(ui, rows.len(), heard, |ui, at| {
+                    let (head, lines, line) = rows[at];
+                    let Some(line) = line else {
+                        ui.add_space(4.0);
+                        match head {
+                            TagHead::Tag(tag) => {
+                                ui.horizontal(|ui| {
+                                    let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                                    ribbon::paint_tag(ui.painter(), rect, *tag, tokens.text, tokens.accent);
+                                    ui.strong(heading(head, lines));
+                                });
+                            }
+                            TagHead::Place { trail, .. } => {
+                                ui.vertical(|ui| {
+                                    ui.strong(heading(head, lines));
+                                    if !trail.is_empty() {
+                                        ui.label(egui::RichText::new(trail).small().color(tokens.accent));
+                                    }
+                                });
                             }
                         }
+                        return None;
+                    };
+                    let words = words_of(line);
+                    // Under each line, what the group's head does not already say.
+                    let place = match pane.group {
+                        TagGroup::Tag if line.section.is_empty() => line.page.clone(),
+                        TagGroup::Tag => format!("{} > {}", line.section, line.page),
+                        TagGroup::Section => format!("{} · {}", crate::tl!(line.tag.label()), line.page),
+                        TagGroup::Page => crate::tl!(line.tag.label()).to_string(),
+                    };
+                    // Painted rather than laid out as labels, so the row is one target that
+                    // a screen reader names once, with a To Do's box ticked or not.
+                    let width = ui.available_width().max(60.0);
+                    let indent = 22.0;
+                    let text = ui.painter().layout(words.clone(), egui::FontId::proportional(13.5), tokens.text, width - indent);
+                    let under = ui.painter().layout(place, egui::FontId::proportional(11.5), tokens.muted, width - indent);
+                    let (rect, row) = ui.allocate_exact_size(vec2(width, text.size().y + under.size().y + 8.0), Sense::click());
+                    row.widget_info(|| heard_line(line));
+                    let painter = ui.painter();
+                    if row.hovered() {
+                        painter.rect_filled(rect, 3.0, tokens.row_hover);
                     }
-                    for line in lines.into_iter().filter_map(|i| pane.found.get(i)) {
-                        let words = if line.text.is_empty() { crate::tl_id!("ui.tags_empty_line").to_string() } else { line.text.clone() };
-                        // Under each line, what the group's head does not already say.
-                        let place = match pane.group {
-                            TagGroup::Tag if line.section.is_empty() => line.page.clone(),
-                            TagGroup::Tag => format!("{} > {}", line.section, line.page),
-                            TagGroup::Section => format!("{} · {}", crate::tl!(line.tag.label()), line.page),
-                            TagGroup::Page => crate::tl!(line.tag.label()).to_string(),
-                        };
-                        // Painted rather than laid out as labels, so the row is one target that
-                        // a screen reader names once, with a To Do's box ticked or not.
-                        let width = ui.available_width().max(60.0);
-                        let indent = 22.0;
-                        let text = ui.painter().layout(words.clone(), egui::FontId::proportional(13.5), tokens.text, width - indent);
-                        let under = ui.painter().layout(place, egui::FontId::proportional(11.5), tokens.muted, width - indent);
-                        let (rect, row) = ui.allocate_exact_size(vec2(width, text.size().y + under.size().y + 8.0), Sense::click());
-                        row.widget_info(|| match line.done {
-                            Some(done) => egui::WidgetInfo::selected(egui::WidgetType::CheckBox, true, done, words.clone()),
-                            None => egui::WidgetInfo::labeled(egui::WidgetType::Button, true, words.clone()),
-                        });
-                        let painter = ui.painter();
-                        if row.hovered() {
-                            painter.rect_filled(rect, 3.0, tokens.row_hover);
+                    if let Some(done) = line.done {
+                        let tick = egui::Rect::from_min_size(rect.min + vec2(4.0, 4.0), vec2(12.0, 12.0));
+                        painter.rect_stroke(tick, 2.0, egui::Stroke::new(1.2, tokens.muted), egui::StrokeKind::Inside);
+                        if done {
+                            let at = |x: f32, y: f32| tick.min + vec2(x, y);
+                            painter.line(vec![at(2.5, 6.5), at(5.0, 9.0), at(9.5, 3.0)], egui::Stroke::new(1.6, tokens.accent));
                         }
-                        if let Some(done) = line.done {
-                            let tick = egui::Rect::from_min_size(rect.min + vec2(4.0, 4.0), vec2(12.0, 12.0));
-                            painter.rect_stroke(tick, 2.0, egui::Stroke::new(1.2, tokens.muted), egui::StrokeKind::Inside);
-                            if done {
-                                let at = |x: f32, y: f32| tick.min + vec2(x, y);
-                                painter.line(vec![at(2.5, 6.5), at(5.0, 9.0), at(9.5, 3.0)], egui::Stroke::new(1.6, tokens.accent));
-                            }
-                        } else if pane.group != TagGroup::Tag {
-                            // Grouped by place, each line shows its own tag where a To Do has its box.
-                            let mark = egui::Rect::from_min_size(rect.min + vec2(3.0, 3.0), vec2(14.0, 14.0));
-                            ribbon::paint_tag(painter, mark, line.tag, tokens.text, tokens.accent);
-                        }
-                        let below = text.size().y + 3.0;
-                        painter.galley(rect.min + vec2(indent, 2.0), text, tokens.text);
-                        painter.galley(rect.min + vec2(indent, 2.0 + below), under, tokens.muted);
-                        if row.clicked() {
-                            chosen = Some((line.path.clone(), line.block));
-                        }
+                    } else if pane.group != TagGroup::Tag {
+                        // Grouped by place, each line shows its own tag where a To Do has its box.
+                        let mark = egui::Rect::from_min_size(rect.min + vec2(3.0, 3.0), vec2(14.0, 14.0));
+                        ribbon::paint_tag(painter, mark, line.tag, tokens.text, tokens.accent);
                     }
+                    let below = text.size().y + 3.0;
+                    painter.galley(rect.min + vec2(indent, 2.0), text, tokens.text);
+                    painter.galley(rect.min + vec2(indent, 2.0 + below), under, tokens.muted);
+                    if row.clicked() {
+                        chosen = Some((line.path.clone(), line.block));
+                    }
+                    Some(row)
+                });
+                if let Some((_, _, Some(line))) = read_out.map(|at| rows[at]) {
+                    chosen = Some((line.path.clone(), line.block));
                 }
             });
         });
@@ -16178,6 +16515,9 @@ impl NoteCraftApp {
     /// any new page there is.
     fn create_tags_summary_page(&mut self) {
         use notecraft_formats::{Block, Span};
+        if let Some(found) = self.tags_coming.take().and_then(|coming| coming.recv().ok()) {
+            self.take_tags(found);
+        }
         let Some(pane) = self.tags_pane.as_ref().filter(|p| !p.found.is_empty()) else { return };
         let Some(section) = self.current_section(self.session.tree()).map(|n| n.path.clone()) else {
             self.say(crate::tl_id!("ui.open_a_section_for_the_summary_page"));
@@ -16219,7 +16559,6 @@ impl NoteCraftApp {
         else {
             return;
         };
-        self.session.refresh();
         self.open_page(&page);
         self.prepare_new_page_font();
         let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page && ed.writable) else { return };
@@ -16342,9 +16681,11 @@ impl NoteCraftApp {
                 if self.session.tree().is_empty() {
                     ui.weak(crate::tl_id!("ui.no_notebooks_yet_use_new_notebook"));
                 }
+                let mut lines = Vec::new();
                 for n in self.session.tree() {
-                    self.draw_node(ui, n, 0, &mut acts);
+                    navrows::add_node(n, 0, true, &self.open, &mut lines);
                 }
+                self.draw_lines(ui, &lines, &mut acts, true);
                 self.quick_notes_row(ui, &mut acts);
                 self.empty_space_menu(ui, None, &mut acts);
             });
@@ -16436,11 +16777,11 @@ impl NoteCraftApp {
     ///
     /// `before` and `after` are the orders of the pages on either side; the new page takes
     /// the number in between, which is why siblings are numbered ten apart.
-    fn page_gap(&self, ui: &mut Ui, section: &Path, before: Option<u32>, after: Option<u32>, acts: &mut Vec<Act>) {
+    fn page_gap(&self, ui: &mut Ui, section: &Path, before: Option<u32>, after: Option<u32>, acts: &mut Vec<Act>) -> egui::Response {
         /// How big the round "+" is. The gap itself is shorter than this on purpose: it is
         /// a thin strip between two pages, and the button stands out of it.
         const PLUS: f32 = 8.0;
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 10.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), navrows::GAP_HEIGHT), Sense::click());
         let hot = resp.hovered() || resp.has_focus();
         if hot {
             // The gap is 7 points tall and the circle is 13 across, so the circle has to
@@ -16479,6 +16820,7 @@ impl NoteCraftApp {
                 (None, None) => acts.push(Act::AddPageAt(section.to_path_buf(), 10)),
             }
         }
+        resp
     }
 
     /// Where a new section goes: the notebook or section group the chosen section or page is in,
@@ -16593,7 +16935,7 @@ impl NoteCraftApp {
 
     fn resolved_styles_with_source(&self) -> (notecraft_model::StyleSet, bool) {
         if let Some(nb) = self.active_notebook_node()
-            && let Some((_, styles)) = notecraft_store::ops::notebook_styles(&nb.path)
+            && let Some(styles) = crate::ownstyles::of_notebook(&nb.path)
         {
             return (styles, true);
         }
@@ -16671,16 +17013,18 @@ impl NoteCraftApp {
                     if self.session.tree().is_empty() {
                         ui.weak(crate::tl_id!("ui.no_notebooks_yet_use_new_notebook"));
                     }
+                    let mut lines = Vec::new();
                     for n in self.session.tree() {
-                        self.draw_row(ui, n, 0, acts, false);
+                        navrows::add_node(n, 0, false, &self.open, &mut lines);
                     }
+                    self.draw_lines(ui, &lines, acts, false);
                     self.quick_notes_row(ui, acts);
                     self.empty_space_menu(ui, None, acts);
                 });
             });
             self.list_rects.push(shown.response.rect);
         }
-        let section = self.current_section(self.session.tree()).map(|n| (n.path.clone(), n.info.title.clone(), n.children.clone(), n.info.color));
+        let section = self.current_section(self.session.tree()).map(|n| (&n.path, &n.info.title, &n.children, n.info.color));
         // A locked section has no pages to list or add to (issue #523).
         let locked = self.current_section(self.session.tree()).is_some_and(|n| n.info.protected == Some(notecraft_store::protect::State::Locked));
         // In the tabs layout the pages can be on the right of the page instead (issue #534): a
@@ -16695,7 +17039,7 @@ impl NoteCraftApp {
         };
         let shown = panel.show(ui, |ui| {
             ui.add_space(4.0);
-            match &section {
+            match section {
                 Some((path, title, pages, colour)) => {
                     ui.horizontal(|ui| {
                         // With the notebooks hidden the button lives here instead, so it is
@@ -16730,8 +17074,7 @@ impl NoteCraftApp {
                     }
                     ui.add_space(4.0);
                     egui::ScrollArea::vertical().id_salt("pages").auto_shrink([false, false]).scroll_source(scroll()).show(ui, |ui| {
-                        let list: Vec<&Node> = pages.iter().filter(|p| p.info.kind == NodeKind::Page).collect();
-                        if list.is_empty() {
+                        if !pages.iter().any(|p| p.info.kind == NodeKind::Page) {
                             ui.add_space(6.0);
                             crate::bidi::ui_label(
                                 ui,
@@ -16744,13 +17087,9 @@ impl NoteCraftApp {
                         // A line between every pair, and above the first and below the
                         // last: hovering one offers a page in that place.
                         ui.add_space(4.0);
-                        let mut last: Option<u32> = None;
-                        for p in &list {
-                            self.page_gap(ui, path, last, Some(p.info.order), acts);
-                            self.draw_row(ui, p, 0, acts, true);
-                            last = Some(p.info.order);
-                        }
-                        self.page_gap(ui, path, last, None, acts);
+                        let mut lines = Vec::new();
+                        navrows::add_between(path, pages.iter().filter(|p| p.info.kind == NodeKind::Page), 0, &self.open, &mut lines);
+                        self.draw_lines(ui, &lines, acts, true);
                         ui.add_space(4.0);
                         self.empty_space_menu(ui, Some(path), acts);
                     });
@@ -16784,7 +17123,8 @@ impl NoteCraftApp {
         // every frame, it asked a synced folder's mount for every section and page each time.
         let notebooks = self.session.tree();
         let Some(notebook) = notebooks.iter().find(|n| dir.starts_with(&n.path)) else { return };
-        let here = if self.editor.is_some() { section_for(&dir) } else { section_in_tree(notebooks, &dir).or_else(|| Some(dir.clone())) };
+        let not_listed = || if self.editor.is_some() { section_for(&dir) } else { Some(dir.clone()) };
+        let here = section_in_tree(notebooks, &dir).or_else(not_listed);
         // The level shown: the one chosen while that section is open, else the group the open
         // section is in, else the notebook.
         let level = match &self.tabs_view {
@@ -16908,7 +17248,7 @@ impl NoteCraftApp {
             // A locked section shows a box for its password where its pages would be (issue #523).
             if self.editor.is_none()
                 && let Some((section, title)) = &empty_section
-                && notecraft_store::protect::state(section) == Some(notecraft_store::protect::State::Locked)
+                && node_at(self.session.tree(), section).and_then(|n| n.info.protected) == Some(notecraft_store::protect::State::Locked)
             {
                 let (section, title) = (section.clone(), title.clone());
                 self.locked_section_panel(ui, &section, &title);
@@ -18225,17 +18565,18 @@ impl NoteCraftApp {
                     // Issue #371: counts, the folder and where the default comes from sit behind
                     // one Details control, so the footer keeps its save state and format in view.
                     if !compact {
-                        let nodes: usize = self.session.tree().iter().map(|n| n.count()).sum();
-                        let notebooks = crate::i18n::format_count_id("ui.n_notebook_n_notebooks", self.session.tree().len() as u64);
-                        let items = crate::i18n::format_count_id("ui.n_item_n_items", nodes as u64);
-                        let folder = self.shown(self.session.root());
-                        let summary = crate::i18n::format_message_id(
-                            "ui.notebooks_items_folder",
-                            &[("notebooks", &notebooks), ("items", &items), ("folder", &folder)],
-                        );
-                        let inherited = format!("({})", crate::tl!(source.label()));
                         let details = ui.button(crate::tl_id!("ui.notebook_details"));
                         egui::Popup::menu(&details).show(|ui| {
+                            // Counted while it is open only: every page is counted.
+                            let nodes: usize = self.session.tree().iter().map(|n| n.count()).sum();
+                            let notebooks = crate::i18n::format_count_id("ui.n_notebook_n_notebooks", self.session.tree().len() as u64);
+                            let items = crate::i18n::format_count_id("ui.n_item_n_items", nodes as u64);
+                            let folder = self.shown(self.session.root());
+                            let summary = crate::i18n::format_message_id(
+                                "ui.notebooks_items_folder",
+                                &[("notebooks", &notebooks), ("items", &items), ("folder", &folder)],
+                            );
+                            let inherited = format!("({})", crate::tl!(source.label()));
                             ui.label(egui::RichText::new(summary).small().color(self.tokens.muted));
                             ui.label(egui::RichText::new(inherited).small().color(self.tokens.muted));
                         });
@@ -18348,6 +18689,8 @@ impl NoteCraftApp {
                     }
                 }
             }
+            // The notebook's own styles may be about to change: its file is asked about again.
+            crate::fscache::forget_all();
             let persist = if failed {
                 None
             } else if let Some((preset_id, styles)) = out.apply_global {
@@ -19362,7 +19705,9 @@ impl NoteCraftApp {
                 }
             }
             Dialog::MergeSection { path, title, dest } => {
-                let places = self.move_destinations(path, NodeKind::Page);
+                let places = floating::on_opening(ctx, Id::new(("merge-places", &*path)), || {
+                    std::sync::Arc::new(self.move_destinations(path, NodeKind::Page))
+                });
                 let mut go = false;
                 egui::Window::new(crate::tl_id!("ui.merge_section"))
                     .collapsible(false)
@@ -19377,19 +19722,7 @@ impl NoteCraftApp {
                         );
                         egui::ScrollArea::vertical().max_height(300.0).min_scrolled_height(160.0).show(ui, |ui| {
                             ui.set_min_width(320.0);
-                            for (place, name, depth) in &places {
-                                ui.horizontal(|ui| {
-                                    ui.add_space(*depth as f32 * 16.0);
-                                    let section = notecraft_store::tree::read_node(place).is_some_and(|n| n.kind == NodeKind::Section);
-                                    if section {
-                                        if ui.selectable_label(dest.as_deref() == Some(place.as_path()), name).clicked() {
-                                            *dest = Some(place.clone());
-                                        }
-                                    } else {
-                                        ui.label(egui::RichText::new(name).color(self.tokens.muted));
-                                    }
-                                });
-                            }
+                            destination_rows(ui, &places, None, dest, &self.tokens);
                         });
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
@@ -19409,11 +19742,13 @@ impl NoteCraftApp {
                 }
             }
             Dialog::MoveOrCopy { path, title, kind, dest, with } => {
-                let places = self.move_destinations(path, *kind);
-                // Several pages: none of them is a place to go to.
-                let places: Vec<(PathBuf, String, usize)> = places.into_iter().filter(|(p, _, _)| !with.iter().any(|w| p.starts_with(w))).collect();
+                let places = floating::on_opening(ctx, Id::new(("move-places", &*path)), || {
+                    let mut places = self.move_destinations(path, *kind);
+                    // Several pages: none of them is a place to go to.
+                    places.retain(|(p, _, _, _)| !with.iter().any(|w| p.starts_with(w)));
+                    std::sync::Arc::new(places)
+                });
                 let here = path.parent().map(Path::to_path_buf);
-                let fits = |p: &Path| notecraft_store::tree::read_node(p).is_some_and(|n| n.kind.may_contain().contains(kind));
                 let mut chosen: Option<bool> = None;
                 egui::Window::new(crate::tl_id!("ui.move_or_copy"))
                     .collapsible(false)
@@ -19427,9 +19762,9 @@ impl NoteCraftApp {
                         }
                         let now = places
                             .iter()
-                            .find(|(p, _, _)| here.as_deref() == Some(p.as_path()))
-                            .map(|(_, name, _)| name.clone())
-                            .or_else(|| here.as_deref().and_then(notecraft_store::tree::read_node).map(|n| n.title))
+                            .find(|(p, _, _, _)| here.as_deref() == Some(p.as_path()))
+                            .map(|(_, name, _, _)| name.clone())
+                            .or_else(|| here.as_deref().and_then(|here| self.title_in_tree(here)))
                             .unwrap_or_default();
                         ui.label(
                             egui::RichText::new(crate::i18n::format_message_id("ui.it_is_in_place_now", &[("place", now.as_str())]))
@@ -19438,20 +19773,7 @@ impl NoteCraftApp {
                         );
                         egui::ScrollArea::vertical().max_height(300.0).min_scrolled_height(160.0).show(ui, |ui| {
                             ui.set_min_width(320.0);
-                            for (place, name, depth) in &places {
-                                ui.horizontal(|ui| {
-                                    ui.add_space(*depth as f32 * 16.0);
-                                    if fits(place) {
-                                        let picked = dest.as_deref() == Some(place.as_path());
-                                        let shown = if here.as_deref() == Some(place.as_path()) { format!("{name} \u{2022}") } else { name.clone() };
-                                        if ui.selectable_label(picked, shown).clicked() {
-                                            *dest = Some(place.clone());
-                                        }
-                                    } else {
-                                        ui.label(egui::RichText::new(name).color(self.tokens.muted));
-                                    }
-                                });
-                            }
+                            destination_rows(ui, &places, here.as_deref(), dest, &self.tokens);
                         });
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
@@ -19508,7 +19830,7 @@ impl NoteCraftApp {
                 // it is, with the link it would make (issue #539).
                 let mut roots = vec![self.session.root().to_path_buf()];
                 roots.extend(self.session.opened_elsewhere().iter().cloned());
-                let places = link_places(self.session.tree());
+                let places = floating::on_opening(ctx, Id::new("link-places-known"), || std::sync::Arc::new(link_places(self.session.tree())));
                 let mut picked: Option<(String, String)> = None;
                 let usable = pageedit::linkable_address(address);
                 let backdrop = modal_backdrop(ctx, "insert-link-backdrop");
@@ -20167,7 +20489,7 @@ impl NoteCraftApp {
                     None => {}
                 }
             }
-            Dialog::FindByAuthor { pages, chosen } => {
+            Dialog::FindByAuthor { found, chosen } => {
                 let mut go: Option<PathBuf> = None;
                 let t = self.tokens;
                 egui::Window::new(crate::tl_id!("ui.find_by_author_title"))
@@ -20177,7 +20499,15 @@ impl NoteCraftApp {
                     .show(ctx, |ui| {
                         let room = (ctx.content_rect().width() - WIZARD_SCREEN_MARGIN).max(1.0);
                         ui.set_width(ui.available_width().max(520.0).min(room));
-                        let (named, unknown) = notecraft_store::authors::names(pages);
+                        let Some(found) = found.as_ref() else {
+                            ui.label(egui::RichText::new(crate::tl_id!("ui.finding_notes")).color(t.muted));
+                            ui.add_space(8.0);
+                            if modal_button(ui, &t, crate::tl_id!("ui.close"), false).clicked() {
+                                keep = false;
+                            }
+                            return;
+                        };
+                        let (named, unknown) = (&found.names, found.unknown);
                         match chosen.clone() {
                             None => {
                                 ui.label(egui::RichText::new(crate::tl_id!("ui.find_by_author_hint")).color(t.text));
@@ -20186,7 +20516,7 @@ impl NoteCraftApp {
                                     ui.label(egui::RichText::new(crate::tl_id!("ui.no_page_keeps_a_name_yet")).color(t.muted));
                                 }
                                 egui::ScrollArea::vertical().max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
-                                    for (name, n) in &named {
+                                    for (name, n) in named {
                                         let label = crate::i18n::format_message_id("ui.name_n_pages", &[("name", name), ("n", &n.to_string())]);
                                         if ui.link(label).clicked() {
                                             *chosen = Some(Some(name.clone()));
@@ -20208,12 +20538,25 @@ impl NoteCraftApp {
                                 ui.label(egui::RichText::new(heading).strong().color(t.strong));
                                 ui.separator();
                                 egui::ScrollArea::vertical().max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
-                                    for p in notecraft_store::authors::by(pages, who.as_deref()) {
-                                        let when = notecraft_store::recent::stamp(&p.page)
+                                    let rows = found.by(who.as_deref());
+                                    let heard = |at: usize| {
+                                        let p = &found.pages[rows[at]];
+                                        result_heard(&p.title, &p.notebook, &p.section)
+                                    };
+                                    let read_out = longlist::show(ui, rows.len(), heard, |ui, at| {
+                                        let p = &found.pages[rows[at]];
+                                        let when = found.when[rows[at]]
+                                            .as_deref()
+                                            .and_then(notecraft_model::time::secs_from_iso)
                                             .and_then(|at| notecraft_model::time::long_from_iso(&notecraft_model::time::iso_from_secs(at)));
-                                        if result_row(ui, &t, &p.title, &p.notebook, &p.section, when.as_deref(), None) {
+                                        let row = result_row(ui, &t, &p.title, &p.notebook, &p.section, when.as_deref(), None);
+                                        if row.clicked() {
                                             go = Some(p.page.clone());
                                         }
+                                        Some(row)
+                                    });
+                                    if let Some(at) = read_out {
+                                        go = Some(found.pages[rows[at]].page.clone());
                                     }
                                 });
                                 ui.add_space(6.0);
@@ -20288,13 +20631,20 @@ impl NoteCraftApp {
                             ui.label(egui::RichText::new(crate::tl_id!("ui.no_pages_were_changed_in_this_time")).color(t.muted));
                         }
                         egui::ScrollArea::vertical().max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
-                            for e in shown {
+                            let heard = |at: usize| result_heard(&shown[at].title, &shown[at].notebook, &shown[at].section);
+                            let read_out = longlist::show(ui, shown.len(), heard, |ui, at| {
+                                let e = shown[at];
                                 let when = notecraft_model::time::long_from_iso(&notecraft_model::time::iso_from_secs(e.at)).unwrap_or_default();
                                 let note = (!e.stamped)
                                     .then_some(crate::tl_id!("ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed"));
-                                if result_row(ui, &t, &e.title, &e.notebook, &e.section, Some(&when), note) {
+                                let row = result_row(ui, &t, &e.title, &e.notebook, &e.section, Some(&when), note);
+                                if row.clicked() {
                                     go = Some(e.page.clone());
                                 }
+                                Some(row)
+                            });
+                            if let Some(at) = read_out {
+                                go = Some(shown[at].page.clone());
                             }
                         });
                         ui.add_space(8.0);
@@ -21072,7 +21422,10 @@ impl NoteCraftApp {
                 }
                 Ok(notecraft_engine::output_json(&out))
             }
-            "ui.inspect" => Ok(self.inspect(ctx)),
+            "ui.inspect" => {
+                self.finish_lookups();
+                Ok(self.inspect(ctx))
+            }
             "ui.window.reload" => Ok(json!({"reloaded": self.reload_conflicted_page()})),
             // Closes the open dialog the way its own close button or Cancel does, so a script or an
             // agent is not stuck behind one: the Welcome wizard shown on a first start, say. Closing
@@ -22020,10 +22373,11 @@ impl NoteCraftApp {
             self.central(ui);
         }
         self.paint_formatting(ctx);
-        self.refresh_unread(false);
+        self.refresh_unread(ctx);
         self.laser_keys(ctx);
         self.eyedropper(ctx);
         self.leave_picked_lines(ctx, picked_lines_escape);
+        self.take_lookups(ctx);
         self.search_popup(ctx);
         self.dialogs(ctx);
         self.import_progress(ctx);
@@ -22250,27 +22604,52 @@ const SECTION_PAGES_KEY: &str = "section_last_pages";
 /// How many sections' last pages are kept; the oldest are let go beyond this.
 const SECTION_PAGES_KEPT: usize = 200;
 
-/// The node at `at`, wherever in the tree it is.
-fn node_at<'a>(tree: &'a [Node], at: &Path) -> Option<&'a Node> {
-    fn find<'a>(n: &'a Node, at: &Path) -> Option<&'a Node> {
-        if n.path == at {
-            return Some(n);
-        }
-        n.children.iter().find_map(|c| find(c, at))
-    }
-    tree.iter().find_map(|n| find(n, at))
+#[cfg(test)]
+thread_local! {
+    static ROWS_DRAWN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static QUIET_LINES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// The section a page is in, from the tree in memory: the nearest section above it.
-fn section_in_tree(tree: &[Node], page: &Path) -> Option<PathBuf> {
-    fn walk(nodes: &[Node], page: &Path, section: Option<&Path>) -> Option<PathBuf> {
-        nodes.iter().find_map(|n| {
-            let here = if n.info.kind == NodeKind::Section { Some(n.path.as_path()) } else { section };
-            if n.path == page { here.map(Path::to_path_buf) } else { walk(&n.children, page, here) }
-        })
-    }
-    walk(tree, page, None)
+/// The two parts of a navigation row at `rect`: the row itself, and the plus at its end.
+fn row_parts(rect: egui::Rect) -> (egui::Rect, egui::Rect) {
+    let plus = egui::Rect::from_min_max(egui::pos2(rect.right() - 24.0, rect.top()), rect.max);
+    (egui::Rect::from_min_max(rect.min, egui::pos2(plus.left(), rect.bottom())), plus)
 }
+
+/// Where the chevron of a row `depth` levels in starts.
+fn row_indent(rect: egui::Rect, depth: usize) -> f32 {
+    rect.min.x + (depth as f32 * INDENT).min(rect.width() * 0.42) + 3.0
+}
+
+fn row_id(ui: &Ui, path: &Path) -> Id {
+    ui.make_persistent_id(("navigation-row", path))
+}
+
+/// Where the list `ui` draws keeps the row it last scrolled to for being chosen.
+fn revealed_row_id(ui: &Ui) -> Id {
+    ui.id().with("revealed-navigation-row")
+}
+
+fn disclosure_label(node: &Node, open: bool) -> String {
+    let title = &[("title", node.info.title.as_str())];
+    if open {
+        crate::i18n::format_message_id("ui.collapse_navigation_node", title)
+    } else {
+        crate::i18n::format_message_id("ui.expand_navigation_node", title)
+    }
+}
+
+fn add_label(node: &Node) -> String {
+    let label = if node.info.kind == NodeKind::Page {
+        crate::tl_id!("ui.add_a_sub_page").to_owned()
+    } else {
+        crate::i18n::format_message_id("ui.add_inside_this_kind", &[("kind", &crate::tl!(node.info.kind.label()).to_lowercase())])
+    };
+    format!("{label}: {}", node.info.title)
+}
+
+/// A place in Move or Copy and in Merge: its folder, title, depth, and whether it can be chosen.
+type Destination = (PathBuf, String, usize, bool);
 
 /// Every node in the notebooks, in the order they are shown, for Insert > Link (issue #539): its
 /// folder, title, where it is (the notebook, groups and section above it) and what it is.

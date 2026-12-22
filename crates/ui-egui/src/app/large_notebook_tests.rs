@@ -1,0 +1,295 @@
+//! The window over a section of many pages: what a frame looks at, draws and reads, counted. None
+//! of it may grow with the pages out of view.
+
+use super::*;
+use notecraft_store::ops;
+use notecraft_store::testing::TempDir;
+
+const PAGES: usize = 400;
+
+struct Large {
+    t: TempDir,
+    section: PathBuf,
+    other: PathBuf,
+}
+
+impl Large {
+    fn page(&self, n: usize) -> PathBuf {
+        self.section.join(format!("page-{n:04}"))
+    }
+}
+
+fn write_page(dir: &Path, n: usize) {
+    std::fs::create_dir_all(dir).expect("page folder");
+    let front = format!("id: page{n:04}\ntitle: \"Page {n}\"\norder: {}\nupdated: 2026-01-01T00:00:00Z", n * 10 + 10);
+    std::fs::write(dir.join("index.md"), format!("---\n{front}\n---\n\nWords of page {n}.\n")).expect("page file");
+}
+
+/// A notebook with a section of four hundred pages and one of two.
+fn large(name: &str) -> (Large, NoteCraftApp) {
+    let t = TempDir::new(name);
+    let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+    settings.set("privacy_welcome_seen", "true").expect("settings");
+    let root = t.path().join("notebooks");
+    let notebook = ops::create_notebook(&root, "Large", None, &settings).expect("notebook");
+    let section = ops::create_node(&notebook, "Many", NodeKind::Section, None, &settings).expect("section");
+    let other = ops::create_node(&notebook, "Few", NodeKind::Section, None, &settings).expect("section");
+    for n in 0..PAGES {
+        write_page(&section.join(format!("page-{n:04}")), n);
+    }
+    for n in 0..2 {
+        write_page(&other.join(format!("few-{n}")), 9000 + n);
+    }
+    // Written a while ago, as settings mostly were.
+    let old = std::time::SystemTime::now() - Duration::from_secs(60);
+    for file in [settings.path(), &notebook.join("_node.toml")] {
+        std::fs::File::options().write(true).open(file).and_then(|f| f.set_modified(old)).expect("time");
+    }
+    let session = Session::new(&root, settings).expect("session");
+    let root = session.root().to_path_buf();
+    let within = |p: &Path| root.join(p.strip_prefix(t.path().join("notebooks")).expect("inside"));
+    let (section, other) = (within(&section), within(&other));
+    (Large { t, section, other }, NoteCraftApp::new(session))
+}
+
+/// The window drawn without a screen reader, as it mostly is.
+struct Bare {
+    ctx: Context,
+    app: NoteCraftApp,
+    time: f64,
+}
+
+impl Bare {
+    fn new(app: NoteCraftApp) -> Bare {
+        let mut bare = Bare { ctx: Context::default(), app, time: 0.0 };
+        for _ in 0..6 {
+            bare.frame(Vec::new());
+        }
+        bare
+    }
+
+    fn frame(&mut self, events: Vec<egui::Event>) {
+        self.time += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 800.0))),
+            time: Some(self.time),
+            events,
+            ..Default::default()
+        };
+        let app = &mut self.app;
+        self.ctx.run_ui(input, |ui| app.show(ui)).drop_without_applying_deltas();
+    }
+
+    fn key(&mut self, key: Key) {
+        let event = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE };
+        self.frame(vec![event(true)]);
+        self.frame(vec![event(false)]);
+    }
+
+    /// Where the row of `page` was drawn in the last frame, if it was.
+    fn row(&self, page: &Path) -> Option<egui::Rect> {
+        let id = Id::new(("drawn-row", page));
+        let (pass, rect) = self.ctx.data(|d| d.get_temp::<(u64, egui::Rect)>(id))?;
+        (pass + 1 >= self.ctx.cumulative_pass_nr()).then_some(rect)
+    }
+
+    fn rows_drawn(&mut self) -> usize {
+        let before = ROWS_DRAWN.with(std::cell::Cell::get);
+        self.frame(Vec::new());
+        ROWS_DRAWN.with(std::cell::Cell::get) - before
+    }
+}
+
+#[test]
+fn a_frame_draws_the_rows_in_view_and_not_the_others() {
+    let (large, mut app) = large("large-rows");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let drawn = w.rows_drawn();
+    assert!(w.row(&large.page(0)).is_some() && w.row(&large.page(10)).is_some(), "the first pages are in view");
+    assert!(w.row(&large.page(200)).is_none(), "one far below is not");
+    assert!(drawn < 60, "{drawn} rows were drawn of {PAGES} pages");
+}
+
+#[test]
+fn a_page_opened_far_down_the_list_is_scrolled_to() {
+    let (large, mut app) = large("large-reveal");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    w.app.open_path(&large.page(300).to_string_lossy());
+    for _ in 0..60 {
+        w.frame(Vec::new());
+    }
+    let row = w.row(&large.page(300)).expect("its row is drawn");
+    assert!(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 800.0)).contains_rect(row), "and in view: {row:?}");
+    assert!(w.row(&large.page(0)).is_none() && w.row(&large.page(150)).is_none(), "those above are not drawn");
+}
+
+#[test]
+fn rows_are_where_they_were_when_every_one_was_drawn() {
+    let (large, mut app) = large("large-places");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    // A row the keyboard is sent to is drawn wherever it is.
+    w.app.focus_nav_row(&large.page(PAGES - 1));
+    w.frame(Vec::new());
+    let (first, last) = (w.row(&large.page(0)).expect("first"), w.row(&large.page(PAGES - 1)).expect("last"));
+    let step = w.row(&large.page(1)).expect("second").min.y - first.min.y;
+    assert_eq!(last.min.y - first.min.y, step * (PAGES - 1) as f32);
+}
+
+#[test]
+fn the_keyboard_goes_down_the_list_past_the_rows_in_view() {
+    let (large, mut app) = large("large-keys");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    w.app.focus_nav_row(&large.page(20));
+    for _ in 0..4 {
+        w.frame(Vec::new());
+    }
+    let focused_page = |w: &Bare| {
+        let focused = w.ctx.memory(|m| m.focused());
+        (0..PAGES).find(|n| w.ctx.data(|d| d.get_temp::<Id>(Id::new(("drawn-row-id", large.page(*n))))) == focused && focused.is_some())
+    };
+    assert_eq!(focused_page(&w), Some(20));
+    // A page row, its plus and the gap under it: three stops to the next page's row.
+    for _ in 0..(3 * 60) {
+        w.key(Key::Tab);
+    }
+    assert_eq!(focused_page(&w), Some(80), "Tab went on through rows that were out of view");
+    // Out of view, the row still has the keyboard.
+    for _ in 0..5 {
+        w.frame(Vec::new());
+    }
+    assert_eq!(focused_page(&w), Some(80));
+}
+
+#[test]
+fn a_frame_with_nothing_happening_reads_no_styles_and_looks_at_few_nodes() {
+    let (large, mut app) = large("large-idle");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let (styles, nodes) = (crate::ownstyles::reads(), crate::intree::looked_at());
+    for _ in 0..10 {
+        w.frame(Vec::new());
+    }
+    assert_eq!(crate::ownstyles::reads() - styles, 0, "the notebook's own styles are kept");
+    let looked = (crate::intree::looked_at() - nodes) / 10;
+    assert!(looked < 400, "{looked} nodes were looked at in a frame, to find a page that comes first");
+}
+
+#[test]
+fn a_screen_reader_is_told_of_every_page_and_can_open_one_out_of_view() {
+    use egui_kittest::kittest::{NodeT as _, Queryable as _};
+    let (large, mut app) = large("large-heard");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut h = egui_kittest::Harness::builder()
+        .with_size(vec2(1400.0, 800.0))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+    for _ in 0..5 {
+        h.step();
+    }
+    let before = (ROWS_DRAWN.with(std::cell::Cell::get), QUIET_LINES.with(std::cell::Cell::get));
+    h.step();
+    assert!(ROWS_DRAWN.with(std::cell::Cell::get) - before.0 < 60, "still only the rows in view are painted");
+    assert!(QUIET_LINES.with(std::cell::Cell::get) - before.1 > PAGES);
+    let near = h.get_by_role_and_label(egui::accesskit::Role::Button, "Page 3");
+    let far = h.get_by_role_and_label(egui::accesskit::Role::Button, "Page 250");
+    let about = |node: &egui_kittest::Node<'_>| {
+        let node = node.accesskit_node();
+        (node.data().level(), node.data().description().map(|d| d.replace("page-0250", "page-0003")), node.data().is_disabled())
+    };
+    assert_eq!(about(&near), about(&far), "a page out of view is described as one in view is");
+    assert!(h.query_by_label("Add a sub-page: Page 250").is_some(), "with what can be done with it");
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Page 250").click_accesskit();
+    for _ in 0..30 {
+        h.step();
+    }
+    assert_eq!(h.state().current_page(), Some(large.page(250).as_path()));
+}
+
+#[test]
+fn a_page_menu_reads_the_page_once_for_as_long_as_it_is_open() {
+    let ctx = Context::default();
+    let reads = std::cell::Cell::new(0);
+    let frame = |open: bool| {
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            if open {
+                floating::on_opening(ui.ctx(), Id::new("menu"), || reads.set(reads.get() + 1));
+            }
+        })
+        .drop_without_applying_deltas();
+    };
+    for open in [true, true, true, false, false, true, true] {
+        frame(open);
+    }
+    assert_eq!(reads.get(), 2, "once each time it opens");
+}
+
+#[test]
+fn pages_changed_by_another_program_show_as_unread_after_the_next_check() {
+    let (large, mut app) = large("large-unread");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    assert!(w.app.unread.is_empty());
+    let file = large.page(7).join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read").replace("2026-01-01", "2099-01-01");
+    std::fs::write(&file, text).expect("write");
+    w.app.unread_checked = Instant::now().checked_sub(Duration::from_secs(31));
+    let end = Instant::now() + Duration::from_secs(20);
+    while w.app.unread.is_empty() && Instant::now() < end {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(w.app.unread, HashSet::from([large.page(7)]));
+}
+
+#[test]
+fn only_the_newest_words_typed_are_shown() {
+    let (large, mut app) = large("large-search");
+    app.open_path(&large.other.join("few-0").to_string_lossy());
+    let mut w = Bare::new(app);
+    for words in ["w", "wo", "words of page 3", "words of page 399"] {
+        w.app.search = words.into();
+        w.app.refresh_search();
+    }
+    let end = Instant::now() + Duration::from_secs(60);
+    while (w.app.search_coming.is_some() || w.app.search_next.is_some()) && Instant::now() < end {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(w.app.searched, "words of page 399");
+    assert_eq!(w.app.hits.first().map(|hit| hit.title.as_str()), Some("Page 399"));
+    assert_eq!(w.app.hits.len(), w.app.hit_trails.len());
+}
+
+#[test]
+fn enter_waits_for_the_results_of_the_words_typed() {
+    let (large, mut app) = large("large-enter");
+    app.open_path(&large.other.join("few-0").to_string_lossy());
+    // As if a search for older words were still being made.
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.search_coming = Some(rx);
+    app.search = "words of page 123".into();
+    app.refresh_search();
+    assert!(app.search_next.is_some(), "one search at a time");
+    tx.send(SearchFound::default()).expect("the older answer");
+    app.finish_search();
+    assert_eq!(app.hits.first().map(|hit| hit.title.as_str()), Some("Page 123"));
+}
+
+#[test]
+fn a_search_dismissed_while_it_is_made_shows_nothing_later() {
+    let (large, app) = large("large-dismiss");
+    let mut w = Bare::new(app);
+    w.app.search = "words".into();
+    w.app.refresh_search();
+    w.app.dismiss_search();
+    for _ in 0..20 {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(w.app.hits.is_empty() && w.app.search_coming.is_none());
+    drop(large.t);
+}
