@@ -214,7 +214,7 @@ fn file_stamp(_: &fs::Metadata) -> Option<FileStamp> {
     None
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Clone)]
 struct Stamp {
     format: PageFormat,
     main: FileStamp,
@@ -236,6 +236,8 @@ pub(crate) struct Facts {
     pub title: String,
     plain: Option<String>,
     pieces: Vec<Piece>,
+    /// The words were let go of: only an index knows them.
+    indexed_only: bool,
     pub tags: Vec<(usize, String, Option<bool>)>,
     pub clips: Vec<(spoken::Clip, Vec<String>)>,
     pub unindexed: Vec<spoken::Unindexed>,
@@ -248,6 +250,25 @@ fn next_id() -> usize {
 }
 
 impl Facts {
+    /// The same page without its words, for an index that would not fit in memory with them.
+    fn without_words(&self) -> Self {
+        Self {
+            id: self.id,
+            path: self.path.clone(),
+            real: self.real.clone(),
+            stamp: self.stamp.clone(),
+            order: self.order,
+            title: self.title.clone(),
+            plain: None,
+            pieces: Vec::new(),
+            indexed_only: true,
+            tags: Vec::new(),
+            clips: Vec::new(),
+            unindexed: Vec::new(),
+            authors: authors::Authors::default(),
+        }
+    }
+
     fn read(path: &Path, real: PathBuf, format: PageFormat, file: &Path, stamp: Option<Stamp>, assets: &[PathBuf]) -> Self {
         let mut page = Self {
             id: next_id(),
@@ -258,6 +279,7 @@ impl Facts {
             title: String::new(),
             plain: None,
             pieces: Vec::new(),
+            indexed_only: false,
             tags: Vec::new(),
             clips: Vec::new(),
             unindexed: Vec::new(),
@@ -409,6 +431,7 @@ enum Scope {
     OnlyPage,
 }
 
+#[derive(Default)]
 struct Snapshot {
     generation: usize,
     pages: HashMap<PathBuf, Arc<Facts>>,
@@ -598,6 +621,17 @@ const MAX_BYTES: usize = 512 * 1024 * 1024;
 const MAX_PAGES: usize = 120_000;
 const KEPT_INDEXES: usize = 4;
 
+#[cfg(test)]
+thread_local!(static ROOM: std::cell::Cell<usize> = const { std::cell::Cell::new(MAX_BYTES) });
+
+/// How much an index and the words of its pages may take together.
+fn room() -> usize {
+    #[cfg(test)]
+    return ROOM.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    MAX_BYTES
+}
+
 struct Names {
     real: PathBuf,
     format: PageFormat,
@@ -659,7 +693,7 @@ impl Cache {
             if let Some(old) = self.pages.remove(&page.path) {
                 self.bytes -= old.bytes();
             }
-            if page.stamp.is_some() {
+            if page.stamp.is_some() && !page.indexed_only {
                 self.bytes += page.bytes();
                 self.pages.insert(page.path.clone(), Arc::clone(page));
             }
@@ -676,14 +710,21 @@ impl Cache {
     }
 
     fn trim(&mut self) {
-        if self.pages.len() + self.names.len() > MAX_PAGES || self.bytes > MAX_BYTES {
+        let of_pages = self.bytes;
+        let of_indexes = |cache: &Self| cache.built.iter().map(|b| b.bytes).sum::<usize>();
+        // An index somebody searches again and again is worth more than the pages: it takes far
+        // longer to make.
+        while self.built.len() > KEPT_INDEXES || of_pages + of_indexes(self) > MAX_BYTES {
+            let Some(index) = self.built.iter().rposition(|b| b.key.feed == 0) else { break };
+            self.built.remove(index);
+        }
+        if self.pages.len() + self.names.len() > MAX_PAGES || of_pages + of_indexes(self) > MAX_BYTES {
             self.pages = HashMap::new();
             self.names = HashMap::new();
             self.bytes = 0;
         }
-        while self.built.len() > KEPT_INDEXES || self.bytes + self.built.iter().map(|b| b.bytes).sum::<usize>() > MAX_BYTES {
-            let Some(index) = self.built.iter().rposition(|b| b.key.feed == 0).or_else(|| self.built.len().checked_sub(1)) else { break };
-            self.built.remove(index);
+        while self.built.len() > KEPT_INDEXES || of_indexes(self) > MAX_BYTES {
+            self.built.pop_back();
         }
     }
 }
@@ -943,16 +984,41 @@ impl Built {
         (checked, indexed)
     }
 
+    /// Lets go of the words of every page. The index still knows where each is.
+    fn drop_words(&mut self) {
+        fn visit(node: &mut Branch, of: &HashMap<usize, Arc<Facts>>) {
+            if let Some(page) = &mut node.page {
+                *page = of.get(&page.id).map_or_else(|| Arc::new(page.without_words()), Arc::clone);
+            }
+            node.children.iter_mut().for_each(|child| visit(child, of));
+        }
+        for page in self.pages.iter_mut().filter(|page| !page.indexed_only) {
+            *page = Arc::new(page.without_words());
+        }
+        let of: HashMap<_, _> = self.pages.iter().map(|page| (page.id, Arc::clone(page))).collect();
+        self.forest.iter_mut().for_each(|node| visit(node, &of));
+        self.bytes = self.index.estimated_bytes() + self.forest.iter().map(Branch::bytes).sum::<usize>();
+    }
+
     fn ranked_pages(&self, wanted: &[String], limit: usize) -> Vec<Ranked> {
         self.index
             .best(wanted, limit, |id| self.order[&id])
             .into_iter()
-            .map(|(id, i, score)| {
-                let page = &self.pages[self.order[&id]];
-                let piece = &page.pieces[i];
+            .filter_map(|(id, i, score)| {
+                let mut page = Arc::clone(&self.pages[self.order[&id]]);
+                let mut i = i;
+                if page.indexed_only {
+                    let now = Scan::new(&Snapshot::default()).branch(&page.path, Scope::OnlyPage).page?;
+                    if now.stamp.is_none() || now.stamp != page.stamp {
+                        // Changed since, and nobody has said so yet.
+                        i = now.pieces.iter().position(|piece| notecraft_search::match_ranges(&piece.text, wanted).next().is_some())?;
+                    }
+                    page = now;
+                }
+                let piece = page.pieces.get(i)?;
                 let boxes =
                     piece.lines.iter().filter(|(words, _)| notecraft_search::match_ranges(words, wanted).next().is_some()).map(|(_, q)| *q).collect();
-                Ranked {
+                Some(Ranked {
                     path: page.path.clone(),
                     title: page.title.clone(),
                     source: piece.source,
@@ -961,7 +1027,7 @@ impl Built {
                     picture: piece.picture.clone(),
                     boxes,
                     ink_fingerprint: piece.ink_fingerprint.clone(),
-                }
+                })
             })
             .collect()
     }
@@ -1024,6 +1090,12 @@ impl Changes {
         let mut removed = Vec::new();
         (self.checked, self.indexed) = built.update(&snapshot, changed, &mut removed);
         let hits = built.ranked_pages(&wanted, limit);
+        // With the words of very many pages there is no room for an index beside them, and each
+        // search would make it again. The few pages found are read again instead.
+        let words: usize = built.pages.iter().map(|p| p.bytes()).sum();
+        if self.id != 0 && built.bytes + words > room() {
+            built.drop_words();
+        }
         if let Some(mut cache) = for_publication(snapshot.generation, built.pages.iter().map(|p| &p.real)) {
             for old in removed {
                 cache.let_go(&old.path, old.id);
@@ -1158,6 +1230,41 @@ mod tests {
         fs::write(assets.join("receipt.png.ocr.json"), words("Croissant")).unwrap();
         assert_eq!(feed.ranked(t.path(), &[], "Croissant", 10, &[]).len(), 1, "read again");
         assert!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).is_empty());
+    }
+
+    #[test]
+    fn an_index_too_large_to_keep_with_its_words_finds_the_same() {
+        let t = TempDir::new("feed-no-words");
+        let root = fixture(&t);
+        for n in 0..12 {
+            let page = root.join(format!("extra-{n}"));
+            fs::create_dir_all(&page).unwrap();
+            fs::write(page.join("index.md"), format!("# Extra {n}\n\nThe budget of {n} and butter.\n\nMore budget.")).unwrap();
+        }
+        age(&root, 60);
+        let found = |feed: &mut Changes, words: &str, changed: &[PathBuf]| format!("{:?}", feed.ranked(&root, &[], words, 20, changed));
+        let (mut whole, mut small) = (Changes::default(), Changes::default());
+        for words in ["budget", "butter", "budget 7", "missing"] {
+            let expected = found(&mut whole, words, &[]);
+            ROOM.with(|room| room.set(0));
+            assert_eq!(found(&mut small, words, &[]), expected, "{words}");
+            ROOM.with(|room| room.set(MAX_BYTES));
+        }
+        ROOM.with(|room| room.set(0));
+        assert!(cache().built.iter().any(|b| b.key.feed == small.id && b.pages.iter().all(|p| p.indexed_only && p.pieces.is_empty())));
+        found(&mut small, "budget", &[]);
+        assert_eq!((small.checked, small.indexed), (0, 0), "the index was kept");
+        // One page changes: it alone is indexed again. Before anybody says so, what it says now is shown.
+        let page = root.join("extra-3");
+        fs::write(page.join("index.md"), "# Extra 3\n\nA new paragraph.\n\nThe budget moved.").unwrap();
+        age(&page, 30);
+        let hits = small.ranked(&root, &[], "budget", 20, &[]);
+        assert!(hits.iter().find(|h| h.path == page).is_none_or(|h| h.snippet.contains("moved")), "{hits:?}");
+        let hits = small.ranked(&root, &[], "paragraph", 20, std::slice::from_ref(&page));
+        assert_eq!((hits.len(), small.indexed), (1, 1));
+        // The other lists still have the words.
+        assert!(!search(&root, "budget", 20).is_empty());
+        ROOM.with(|room| room.set(MAX_BYTES));
     }
 
     #[test]
