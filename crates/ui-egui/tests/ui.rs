@@ -11158,6 +11158,26 @@ fn view_page_colour_uses_the_existing_palette_and_persists_only_on_its_page() {
     }
 }
 
+/// Issue #1106: giving a page only a colour leaves its paper unset; `none` is written only when
+/// None is chosen, so a colour change is not taken for a choice of paper.
+#[test]
+fn a_colour_alone_does_not_give_a_page_a_paper() {
+    let (_t, app, s) = sample_app("ui-colour-only");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Yellow").click();
+    settle(&mut h);
+    let text = std::fs::read_to_string(s.md_page.join("index.md")).expect("read");
+    assert!(text.contains("page-color: yellow"), "the colour is written:\n{text}");
+    assert!(!text.contains("paper:"), "and no paper is:\n{text}");
+}
+
 /// Issue #1106: a page given no lines keeps none. Picking None in Format Background writes
 /// `none` into the page's file in both formats, rather than taking the line out, and the page is
 /// still plain when the window is opened again, although another page was given College ruled

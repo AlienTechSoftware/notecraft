@@ -12078,11 +12078,12 @@ impl NoteCraftApp {
         let kept_custom = if named { None } else { ed.custom_colour };
         let dir = ed.dir.clone();
         let (path, paper, colour) = (path_str(&ed.dir), paper.or(ed.paper), colour.unwrap_or(ed.colour));
-        let pairs: Vec<(&str, &str)> = vec![
-            ("path", path.as_str()),
-            ("paper", paper.map(ribbon::RuleLines::id).unwrap_or("none")),
-            ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none")),
-        ];
+        let mut pairs: Vec<(&str, &str)> = vec![("path", path.as_str()), ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none"))];
+        // A page with no paper of its own is left without one: `none` is written only when it
+        // is chosen (#1106), not when only the colour changes.
+        if let Some(paper) = paper {
+            pairs.push(("paper", paper.id()));
+        }
         if self.run("page.paper", &params(&pairs)).is_some() {
             if let Some(c) = kept_custom {
                 // The command above wrote the named colour, which removed the custom one from the
