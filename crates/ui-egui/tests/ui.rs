@@ -11158,6 +11158,51 @@ fn view_page_colour_uses_the_existing_palette_and_persists_only_on_its_page() {
     }
 }
 
+/// Issue #1106: a page given no lines keeps none. Picking None in Format Background writes
+/// `none` into the page's file in both formats, rather than taking the line out, and the page is
+/// still plain when the window is opened again, although another page was given College ruled
+/// paper in between.
+#[test]
+fn a_page_given_no_lines_keeps_none_after_reopening() {
+    let (t, app, s) = sample_app("ui-paper-none");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
+    h.run();
+    let pick = |h: &mut Harness<'_, NoteCraftApp>, page: &std::path::Path, paper: &str| {
+        ask(h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(h);
+        h.get_by_label("Draw").click();
+        settle(h);
+        h.get_by_label("Format Background").click();
+        settle(h);
+        h.get_by_label(paper).click();
+        settle(h);
+    };
+    for page in [&s.md_page, &s.html_page] {
+        pick(&mut h, page, "College ruled");
+        pick(&mut h, page, "None");
+        let now = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+        assert_eq!(now["paper"], json!("none"), "{}: None takes the lines away: {now}", page.display());
+    }
+    let md = std::fs::read_to_string(s.md_page.join("index.md")).expect("read");
+    assert!(md.contains("paper: none"), "the Markdown page says it has no lines:\n{md}");
+    let html = std::fs::read_to_string(s.html_page.join("index.html")).expect("read");
+    assert!(html.contains("name=\"notecraft:paper\" content=\"none\""), "so does the HTML page:\n{html}");
+
+    // College on a third page, then the window opened again from the same folder.
+    pick(&mut h, &s.deep_page, "College ruled");
+    drop(h);
+    let mut again = NoteCraftApp::new(session(&t));
+    again.set_redact_paths(true);
+    let mut h = sized_harness(again, LIGHT, egui::vec2(1400.0, 760.0));
+    h.run();
+    for page in [&s.md_page, &s.html_page] {
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        let reopened = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+        assert_eq!(reopened["paper"], json!("none"), "{}: still plain after reopening: {reopened}", page.display());
+    }
+}
+
 /// The paper a page is drawn on and the colour behind it are the page's own: chosen in
 /// Format Background, written into the page's file, and there again when it is reopened.
 #[test]
@@ -11206,6 +11251,7 @@ fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
     settle(&mut h);
     let other = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(other["pageColour"], json!(null), "another page is not coloured by it: {other}");
+    assert_eq!(other["paper"], json!("none"), "nor ruled by it: a page with no paper of its own is plain (#1106): {other}");
 
     ask(&mut h, "ui.open", json!({"path": page})).expect("back");
     settle(&mut h);
@@ -18221,13 +18267,14 @@ fn a_picture_in_each_of_two_stacked_boxes_can_be_selected_and_resized() {
     }
 }
 
-/// A sample app whose settings give the paper `rules` and say whether boxes snap to its grid.
+/// A sample app whose Markdown page is on the paper `rules`, with settings that say whether
+/// boxes snap to its grid. The paper is the page's own (#1106), so it is written into the page.
 fn snapping_app(label: &str, rules: &str, snap: bool) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
-    s.settings.set("rule_lines", rules).expect("paper setting");
     s.settings.set("snap_to_grid", if snap { "true" } else { "false" }).expect("snap setting");
     let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    notecraft_store::page::set_appearance(&sample.md_page, Some(rules), None).expect("the page's paper");
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
