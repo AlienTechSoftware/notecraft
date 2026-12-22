@@ -433,6 +433,9 @@ impl Catalog {
             return Ok(false);
         }
         let Some((_, source)) = self.source(tag) else { return Ok(false) };
+        if let Source::Hunspell { aff, dic } = source {
+            return self.files.preload(aff, dic);
+        }
         let Some(loaded) = self.dictionary(source) else { return Ok(false) };
         loaded.map(|(_, parsed)| parsed)
     }

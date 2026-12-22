@@ -554,4 +554,185 @@ fn a_result_taken_in_is_drawn_in_the_next_frame() {
     tx.send(Vec::new()).expect("tags");
     w.app.tags_coming = Some(rx);
     assert_eq!(wait(&mut w), Duration::ZERO);
+
+#[test]
+fn opening_a_section_before_the_watcher_catches_up_finds_its_new_first_page() {
+    let (large, mut app) = large("large-first");
+    let first = large.section.join("new-first");
+    write_page(&first, 500);
+    let file = first.join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read").replace("order: 5010", "order: 1");
+    std::fs::write(file, text).expect("write");
+
+    app.open_path(&large.section.to_string_lossy());
+    assert_eq!(app.current_page(), Some(first.as_path()));
+}
+
+// Linux counts the bytes read by this thread, including reads served from memory.
+#[cfg(target_os = "linux")]
+fn bytes_read() -> u64 {
+    let counts = std::fs::read_to_string("/proc/thread-self/io").expect("thread counters");
+    counts.lines().find_map(|line| line.strip_prefix("rchar: ")).expect("bytes read").parse().expect("count")
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_idle_frame_with_keyboard_focus_on_a_page_row_does_not_read_the_page() {
+    let (large, mut app) = large("large-focus");
+    let page = large.page(3);
+    let file = page.join("index.md");
+    let mut text = std::fs::read_to_string(&file).expect("read");
+    text.push_str(&"a".repeat(256 * 1024));
+    std::fs::write(&file, &text).expect("write");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    w.app.focus_nav_row(&page);
+    for _ in 0..4 {
+        w.frame(Vec::new());
+    }
+    let id = w.ctx.data(|d| d.get_temp::<Id>(Id::new(("drawn-row-id", &page)))).expect("row");
+    assert!(w.ctx.memory(|m| m.has_focus(id)));
+    let before = bytes_read();
+    w.frame(Vec::new());
+    let read = bytes_read() - before;
+    eprintln!("Focused idle frame read {read} bytes");
+    assert!(read < text.len() as u64, "read {read} bytes with the row focused");
+}
+
+#[test]
+fn tab_in_move_or_copy_reaches_the_next_section_across_group_headings() {
+    let places: Vec<Destination> =
+        (0..=100).map(|i| (PathBuf::from(format!("place-{i}")), format!("Place {i}"), 0, matches!(i, 0 | 60 | 100))).collect();
+    let ctx = Context::default();
+    let mut chosen = None;
+    let mut frame = |key: Option<Key>| {
+        let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(300.0, 400.0))), ..Default::default() };
+        if let Some(key) = key {
+            for pressed in [true, false] {
+                input.events.push(egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE });
+            }
+        }
+        ctx.run_ui(input, |ui| {
+            egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+                destination_rows(ui, &places, None, &mut chosen, &Theme::DEFAULT.tokens());
+            });
+        })
+        .drop_without_applying_deltas();
+    };
+    for key in [None, None, Some(Key::Tab), None, Some(Key::Tab), None, Some(Key::Enter)] {
+        frame(key);
+    }
+    assert_eq!(chosen.as_deref(), Some(Path::new("place-60")));
+}
+
+#[test]
+fn offscreen_history_links_describe_the_time_as_well_as_the_place() {
+    use egui_kittest::kittest::{NodeT as _, Queryable as _};
+    for authors in [false, true] {
+        let (_large, mut app) = large("history-heard");
+        app.dialog = Some(if authors {
+            Dialog::FindByAuthor { found: Some(pagelists::ByAuthor::read(app.session.tree())), chosen: Some(None) }
+        } else {
+            Dialog::RecentEdits {
+                items: pagelists::edited(app.session.tree(), None, false),
+                range: RecentRange::All,
+                this_notebook: false,
+                filter: String::new(),
+            }
+        });
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(vec2(1400.0, 800.0))
+            .with_accessibility_check(false)
+            .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+        for _ in 0..5 {
+            h.step();
+        }
+        let link = h.get_by_role_and_label(egui::accesskit::Role::Link, "Page 250");
+        let description = link.accesskit_node().data().description().expect("history details").to_string();
+        let when = notecraft_model::time::long_from_iso("2026-01-01T00:00:00Z").expect("page date");
+        assert!(description.contains("Many") && description.contains(&when), "authors={authors}: {description}");
+    }
+}
+
+#[test]
+fn next_unread_follows_a_folder_refresh_even_when_sync_keeps_the_file_time() {
+    let (large, mut app) = large("large-synced-unread");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let page = large.page(7);
+    let file = page.join("index.md");
+    let old = std::time::SystemTime::now() - Duration::from_secs(60);
+    let restore_time = || std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(old)).expect("time");
+    restore_time();
+    w.app.next_unread();
+    w.app.finish_lookups();
+    assert!(w.app.unread.is_empty());
+
+    let text = std::fs::read_to_string(&file).expect("read").replace("2026-01-01", "2099-01-01");
+    std::fs::write(&file, text).expect("write");
+    restore_time();
+    w.app.watcher = Default::default();
+    w.app.tree_changes.note(std::slice::from_ref(&large.section));
+    w.frame(Vec::new());
+    assert!(w.app.unread.contains(&page));
+    w.app.next_unread();
+    w.app.finish_lookups();
+    assert_eq!(w.app.current_page(), Some(page.as_path()));
+}
+
+#[test]
+fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
+    let (large, mut app) = large("large-late-unread");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let page = large.page(7);
+    let pages: Vec<_> = w.app.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_owned(), id.to_owned())).collect();
+    let mut stamps = pagelists::Stamps::default();
+    let updated = stamps.of(&pages);
+    let (tx, rx) = std::sync::mpsc::channel();
+    w.app.unread_coming = Some(rx);
+    tx.send(UnreadCheck { pages, stamps, updated }).expect("old check");
+
+    let file = page.join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read").replace("2026-01-01", "2099-01-01");
+    std::fs::write(&file, text).expect("write");
+    w.app.watcher = Default::default();
+    w.app.tree_changes.note(std::slice::from_ref(&page));
+    w.frame(Vec::new());
+    assert!(w.app.unread.contains(&page) || w.app.current_page() == Some(page.as_path()), "still unread unless opened");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn opening_the_prepared_checker_does_not_reread_its_dictionary() {
+    let t = TempDir::new("dictionary-read");
+    std::fs::write(t.path().join("en_US.aff"), "SET UTF-8\n").expect("affixes");
+    let dic = t.path().join("en_US.dic");
+    let words = format!("1\ncat\n{}", "\n".repeat(128 * 1024));
+    std::fs::write(&dic, &words).expect("dictionary");
+    let mut proofing = crate::spelling::Proofing::new(&t.path().join("settings.toml"), "en-US".into()).with_folders(vec![t.path().to_owned()], None);
+    while !proofing.prepare(Duration::from_secs(1)) {}
+    let before = bytes_read();
+    assert!(proofing.proofer().is_correct("cat"));
+    assert!(!proofing.proofer().is_correct("dog"));
+    let read = bytes_read() - before;
+    eprintln!("Opening the checker read {read} bytes");
+    assert!(read < words.len() as u64, "read {read} bytes after preparing the dictionary");
+}
+
+#[test]
+fn a_dictionary_replaced_after_preparation_is_checked_again() {
+    let t = TempDir::new("dictionary-replaced");
+    std::fs::write(t.path().join("en_US.aff"), "SET UTF-8\n").expect("affixes");
+    let dic = t.path().join("en_US.dic");
+    std::fs::write(&dic, "1\ncat\n").expect("dictionary");
+    let time = dic.metadata().expect("file").modified().expect("time");
+    let mut proofing = crate::spelling::Proofing::new(&t.path().join("settings.toml"), "en-US".into()).with_folders(vec![t.path().to_owned()], None);
+    while !proofing.prepare(Duration::from_secs(1)) {}
+    let replacement = t.path().join("replacement");
+    std::fs::write(&replacement, "1\ndog\n").expect("replacement");
+    std::fs::File::options().write(true).open(&replacement).and_then(|f| f.set_modified(time)).expect("time");
+    std::fs::rename(replacement, dic).expect("replace");
+    assert!(proofing.proofer().is_correct("dog"));
+    assert!(!proofing.proofer().is_correct("cat"));
 }

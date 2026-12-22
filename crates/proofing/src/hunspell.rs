@@ -62,9 +62,43 @@ impl Hunspell {
     }
 }
 
+/// The file and its change time. A sync can restore the modification time.
+#[derive(PartialEq, Eq)]
+struct Identity {
+    file: (u64, u64),
+    changed: (i64, i64),
+    modified: std::time::SystemTime,
+    len: u64,
+}
+
+#[cfg(unix)]
+fn identity(path: &Path) -> Option<Identity> {
+    use std::os::unix::fs::MetadataExt;
+    let m = path.metadata().ok()?;
+    // Whole seconds alone cannot tell two writes close together apart.
+    if m.ctime_nsec() == 0 {
+        return None;
+    }
+    Some(Identity { file: (m.dev(), m.ino()), changed: (m.ctime(), m.ctime_nsec()), modified: m.modified().ok()?, len: m.len() })
+}
+
+#[cfg(not(unix))]
+fn identity(_: &Path) -> Option<Identity> {
+    None
+}
+
+fn files(aff: &Path, dic: &Path) -> Option<[Identity; 2]> {
+    Some([identity(aff)?, identity(dic)?])
+}
+
+struct Kept {
+    dictionary: Hunspell,
+    prepared: Option<[Identity; 2]>,
+}
+
 /// Hold just the selected file dictionary across opens and catalog clones.
 #[derive(Clone, Default)]
-pub(super) struct FileCache(Arc<Mutex<Option<Hunspell>>>);
+pub(super) struct FileCache(Arc<Mutex<Option<Kept>>>);
 
 impl std::fmt::Debug for FileCache {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -73,9 +107,30 @@ impl std::fmt::Debug for FileCache {
 }
 
 impl FileCache {
-    pub(super) fn load(&self, aff: &Path, dic: &Path) -> Result<(Hunspell, bool), String> {
+    pub(super) fn preload(&self, aff: &Path, dic: &Path) -> Result<bool, String> {
+        // Capture both files before reading. A replacement during the read also invalidates it.
+        let prepared = files(aff, dic);
         let (dictionary, parsed) = Hunspell::load(aff, dic)?;
-        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(dictionary.clone());
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(Kept { dictionary, prepared });
+        Ok(parsed)
+    }
+
+    pub(super) fn load(&self, aff: &Path, dic: &Path) -> Result<(Hunspell, bool), String> {
+        // Only the first open can take the worker's result. Later opens and files without
+        // a reliable identity still go through the content check.
+        let prepared = self
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_mut()
+            .and_then(|kept| kept.prepared.take().map(|pair| (pair, kept.dictionary.clone())));
+        if let Some((pair, dictionary)) = prepared
+            && files(aff, dic) == Some(pair)
+        {
+            return Ok((dictionary, false));
+        }
+        let (dictionary, parsed) = Hunspell::load(aff, dic)?;
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(Kept { dictionary: dictionary.clone(), prepared: None });
         Ok((dictionary, parsed))
     }
 }

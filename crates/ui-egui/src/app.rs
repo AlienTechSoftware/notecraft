@@ -374,12 +374,19 @@ const WELCOME_NOTEBOOK_VERSION_KEY: &str = "welcome_notebook_version";
 const WELCOME_NOTEBOOK_MANIFEST_KEY: &str = "welcome_notebook_manifest";
 const WELCOME_NOTEBOOK_PROMPTED_VERSION_KEY: &str = "welcome_notebook_prompted_version";
 
-/// What a screen reader hears of a result that is not in view: its title and where it is.
-fn result_heard(title: &str, notebook: &str, section: &[String]) -> (egui::WidgetInfo, Option<String>) {
-    let title = if title.is_empty() { crate::tl_id!("ui.untitled_page") } else { title };
+/// The same place and local time for visible and offscreen history results.
+fn result_detail(notebook: &str, section: &[String], at: Option<i64>) -> String {
     let place: Vec<&str> = std::iter::once(notebook).chain(section.iter().map(String::as_str)).collect();
     let place = place.join(&format!(" {} ", crate::tl_id!("ui.place_separator")));
-    (egui::WidgetInfo::labeled(egui::WidgetType::Link, true, title), Some(place))
+    match at.and_then(|at| notecraft_model::time::long_from_iso(&notecraft_model::time::iso_from_secs(at))) {
+        Some(when) => format!("{place} \u{b7} {when}"),
+        None => place,
+    }
+}
+
+fn result_heard(title: &str, detail: String) -> (egui::WidgetInfo, Option<String>) {
+    let title = if title.is_empty() { crate::tl_id!("ui.untitled_page") } else { title };
+    (egui::WidgetInfo::labeled(egui::WidgetType::Link, true, title), Some(detail))
 }
 
 /// The rows of Move or Copy and of Merge: each place under what it is in, `here` marked as where
@@ -397,7 +404,8 @@ fn destination_rows(ui: &mut Ui, places: &[Destination], here: Option<&Path>, de
         };
         (info, None)
     };
-    let read_out = longlist::show(ui, places.len(), heard, |ui, at| {
+    let focusable = |at: usize| places[at].3;
+    let read_out = longlist::show(ui, places.len(), focusable, heard, |ui, at| {
         let (place, name, depth, fits) = &places[at];
         ui.horizontal(|ui| {
             ui.add_space(*depth as f32 * 16.0);
@@ -421,12 +429,8 @@ fn destination_rows(ui: &mut Ui, places: &[Destination], here: Option<&Path>, de
 /// One result of a History search (Recent Edits, Find by Author; issue #382): the page's title as
 /// the link that opens it, and under it where it is and when it was last changed, so two pages
 /// of one name are told apart by their place and time. Returns the link.
-fn result_row(ui: &mut Ui, t: &Tokens, title: &str, notebook: &str, section: &[String], when: Option<&str>, note: Option<&str>) -> egui::Response {
+fn result_row(ui: &mut Ui, t: &Tokens, title: &str, detail: String, note: Option<&str>) -> egui::Response {
     let title = if title.is_empty() { crate::tl_id!("ui.untitled_page").to_string() } else { title.to_string() };
-    let mut place = vec![notebook.to_string()];
-    place.extend(section.iter().cloned());
-    let place = place.join(&format!(" {} ", crate::tl_id!("ui.place_separator")));
-    let detail = when.map_or_else(|| place.clone(), |when| format!("{place} \u{b7} {when}"));
     let row = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 1.0;
         let tip = note.map_or_else(|| detail.clone(), |note| format!("{detail}\n{note}"));
@@ -3865,6 +3869,7 @@ impl NoteCraftApp {
             Some(Output::Path(dir)) => {
                 // Changed by another program since the tree was read: the navigator shows it as it is.
                 self.session.refresh_folders(std::slice::from_ref(&dir));
+                self.page_stamps.changed(std::slice::from_ref(&dir), self.unread_coming.is_some());
                 Some(dir)
             }
             _ => None,
@@ -3875,14 +3880,15 @@ impl NoteCraftApp {
         }
     }
 
-    /// The page to show for `path`, itself or the first in it, when the tree in memory has it and
-    /// it is still as the tree says. `None` for one another program has changed since, so that
-    /// the navigator shows that too, and for one reached through a link: the engine knows its real
-    /// place.
+    /// Only an explicit page can be checked on its own. A folder may have a new first page
+    /// before the watcher sees it. Let the engine resolve folders and links.
     fn page_listed_at(&self, path: &str) -> Option<PathBuf> {
-        let tree = self.session.tree();
-        let page = first_page_under(tree, &self.session.root().join(path))?;
-        let (now, listed) = (notecraft_store::tree::read_node(&page)?, &node_at(tree, &page)?.info);
+        let page = self.session.root().join(path);
+        let listed = &node_at(self.session.tree(), &page)?.info;
+        if listed.kind != NodeKind::Page {
+            return None;
+        }
+        let now = notecraft_store::tree::read_node(&page)?;
         // When it was last changed is not shown there, and each save changes it.
         let same = NodeInfo { updated: listed.updated.clone(), ..now } == *listed;
         (same && std::fs::canonicalize(&page).is_ok_and(|real| real == page)).then_some(page)
@@ -4968,6 +4974,10 @@ impl NoteCraftApp {
     fn run_recording(&mut self, id: &str, p: &Params) -> Result<Output, EngineError> {
         // It may write, move or remove any page.
         self.search_feed.note(&[]);
+        if id == "tree.refresh" {
+            self.unread_changed(&[]);
+            crate::fscache::forget_all();
+        }
         let observed = self
             .editor
             .as_ref()
@@ -4997,7 +5007,7 @@ impl NoteCraftApp {
         self.after_template_command(id);
         // A command may have written, replaced or removed a picture or an attachment: what the
         // window kept about files is let go, so the page shows the change at once.
-        crate::fscache::forget_all();
+        crate::fscache::forget_page_files();
         match result {
             Ok(output) => Some(output),
             Err(e) => {
@@ -5390,10 +5400,21 @@ impl NoteCraftApp {
             .collect()
     }
 
+    fn unread_changed(&mut self, folders: &[PathBuf]) {
+        self.page_stamps.changed(folders, self.unread_coming.is_some());
+        self.unread_checked = None;
+    }
+
     fn take_unread(&mut self, found: UnreadCheck) {
-        self.page_stamps = found.stamps;
-        let pages = found.pages.iter().zip(&found.updated).map(|((dir, id), updated)| (dir.as_path(), id.as_str(), updated.as_deref()));
-        self.unread = self.unread_among(pages);
+        self.page_stamps.take_from(found.stamps);
+        if self.unread_checked.is_none() {
+            // A refresh overtook the check. The tree now has the newer dates and page ids.
+            self.unread = self.unread_among(self.pages_with_stamps().into_iter());
+            self.unread_checked = Some(Instant::now());
+        } else {
+            let pages = found.pages.iter().zip(&found.updated).map(|((dir, id), updated)| (dir.as_path(), id.as_str(), updated.as_deref()));
+            self.unread = self.unread_among(pages);
+        }
         // Another page asked for since is the one wanted.
         if self.opening.is_none() && self.unread_from.as_ref() == Some(&self.editor.as_ref().map(|ed| ed.dir.clone())) {
             self.go_to_next_unread();
@@ -6435,7 +6456,7 @@ impl NoteCraftApp {
 
     fn open_page_inner_with_ocr(&mut self, dir: &Path, refresh_ocr: bool) {
         // A page opened is looked at afresh, not through what was kept about the last one's files.
-        crate::fscache::forget_all();
+        crate::fscache::forget_page_files();
         self.dismiss_search();
         self.page_opened = true;
         #[cfg(feature = "voice")]
@@ -6481,7 +6502,7 @@ impl NoteCraftApp {
         let marked_startup = self.mark_startup_page_load(dir);
         // As `page.load` reads it, with all else the page's file says, from one read.
         let read = self.session.resolve(&path_str(dir)).and_then(|_| Ok(page_as_on_disk(dir, read)?));
-        crate::fscache::forget_all();
+        crate::fscache::forget_page_files();
         if let Err(e) = &read {
             self.fail(e);
             self.check_page_changes();
@@ -6927,6 +6948,7 @@ impl NoteCraftApp {
         if !written.is_empty() {
             // The tree says when a page last changed, and search goes by its words.
             self.session.refresh_folders(&written);
+            self.page_stamps.changed(&written, self.unread_coming.is_some());
             self.search_feed.note(&written);
         }
     }
@@ -7711,7 +7733,8 @@ impl NoteCraftApp {
                         };
                         (egui::WidgetInfo::selected(egui::WidgetType::Button, true, was.as_deref() == Some(path.as_path()), spoken), None)
                     };
-                    let read_out = longlist::show(ui, rows.len(), heard, |ui, at| {
+                    let focusable = |at: usize| pickable(&rows[at].3);
+                    let read_out = longlist::show(ui, rows.len(), focusable, heard, |ui, at| {
                         let (path, title, trail, kind) = rows[at];
                         let depth = if trail.is_empty() { 0 } else { trail.matches(" > ").count() + 1 };
                         ui.horizontal(|ui| {
@@ -8695,6 +8718,7 @@ impl NoteCraftApp {
         // recycle bin (issue #889). Only while the row has the keyboard: never while typing.
         if page
             && resp.has_focus()
+            && ui.input(|i| i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
             && !notecraft_store::page::read_only(&node.path).unwrap_or(false)
             && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Delete) || i.consume_key(Modifiers::NONE, Key::Backspace))
         {
@@ -16530,7 +16554,8 @@ impl NoteCraftApp {
                         (egui::WidgetInfo::labeled(egui::WidgetType::Label, true, heading(head, lines)), trail)
                     }
                 };
-                let read_out = longlist::show(ui, rows.len(), heard, |ui, at| {
+                let focusable = |at: usize| rows[at].2.is_some();
+                let read_out = longlist::show(ui, rows.len(), focusable, heard, |ui, at| {
                     let (head, lines, line) = rows[at];
                     let Some(line) = line else {
                         ui.add_space(4.0);
@@ -18805,8 +18830,11 @@ impl NoteCraftApp {
                     }
                 }
             }
-            // The notebook's own styles may be about to change: its file is asked about again.
-            crate::fscache::forget_all();
+            if (out.apply_notebook.is_some() || out.clear_notebook)
+                && let Some(nb) = self.active_notebook_node()
+            {
+                crate::fscache::forget(&nb.path.join("_node.toml"));
+            }
             let persist = if failed {
                 None
             } else if let Some((preset_id, styles)) = out.apply_global {
@@ -20655,17 +20683,16 @@ impl NoteCraftApp {
                                 ui.separator();
                                 egui::ScrollArea::vertical().max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
                                     let rows = found.by(who.as_deref());
-                                    let heard = |at: usize| {
+                                    let detail = |at: usize| {
                                         let p = &found.pages[rows[at]];
-                                        result_heard(&p.title, &p.notebook, &p.section)
+                                        let when = found.when[rows[at]].as_deref().and_then(notecraft_model::time::secs_from_iso);
+                                        result_detail(&p.notebook, &p.section, when)
                                     };
-                                    let read_out = longlist::show(ui, rows.len(), heard, |ui, at| {
+                                    let heard = |at: usize| result_heard(&found.pages[rows[at]].title, detail(at));
+                                    let focusable = |_| true;
+                                    let read_out = longlist::show(ui, rows.len(), focusable, heard, |ui, at| {
                                         let p = &found.pages[rows[at]];
-                                        let when = found.when[rows[at]]
-                                            .as_deref()
-                                            .and_then(notecraft_model::time::secs_from_iso)
-                                            .and_then(|at| notecraft_model::time::long_from_iso(&notecraft_model::time::iso_from_secs(at)));
-                                        let row = result_row(ui, &t, &p.title, &p.notebook, &p.section, when.as_deref(), None);
+                                        let row = result_row(ui, &t, &p.title, detail(at), None);
                                         if row.clicked() {
                                             go = Some(p.page.clone());
                                         }
@@ -20747,13 +20774,14 @@ impl NoteCraftApp {
                             ui.label(egui::RichText::new(crate::tl_id!("ui.no_pages_were_changed_in_this_time")).color(t.muted));
                         }
                         egui::ScrollArea::vertical().max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
-                            let heard = |at: usize| result_heard(&shown[at].title, &shown[at].notebook, &shown[at].section);
-                            let read_out = longlist::show(ui, shown.len(), heard, |ui, at| {
+                            let detail = |at: usize| result_detail(&shown[at].notebook, &shown[at].section, Some(shown[at].at));
+                            let heard = |at: usize| result_heard(&shown[at].title, detail(at));
+                            let focusable = |_| true;
+                            let read_out = longlist::show(ui, shown.len(), focusable, heard, |ui, at| {
                                 let e = shown[at];
-                                let when = notecraft_model::time::long_from_iso(&notecraft_model::time::iso_from_secs(e.at)).unwrap_or_default();
                                 let note = (!e.stamped)
                                     .then_some(crate::tl_id!("ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed"));
-                                let row = result_row(ui, &t, &e.title, &e.notebook, &e.section, Some(&when), note);
+                                let row = result_row(ui, &t, &e.title, detail(at), note);
                                 if row.clicked() {
                                     go = Some(e.page.clone());
                                 }
@@ -22088,13 +22116,12 @@ impl NoteCraftApp {
                 crate::fscache::forget_in(&folders);
                 self.session.refresh_folders(&folders);
             }
+            self.unread_changed(&folders);
             self.protection_changed_in(&folders);
-            // The tree says when each page last changed.
-            self.unread_checked = None;
         }
         if watched.page {
             self.page_touched = true;
-            crate::fscache::forget_all();
+            crate::fscache::forget_page_files();
             if let Some(ed) = self.editor.as_mut() {
                 ed.attachments = notecraft_store::assets::list(&ed.dir);
                 let page = std::slice::from_ref(&ed.dir);

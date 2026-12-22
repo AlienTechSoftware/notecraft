@@ -24,6 +24,14 @@ pub(crate) fn reads() -> usize {
     READS.with(std::cell::Cell::get)
 }
 
+/// A sync can replace notebook metadata without changing its length or time.
+/// No folders named means the whole tree was refreshed.
+pub(crate) fn forget_in(folders: &[PathBuf]) {
+    STYLES.with(|s| {
+        s.borrow_mut().retain(|book, _| !folders.is_empty() && !folders.iter().any(|dir| book.starts_with(dir)));
+    });
+}
+
 /// The styles the notebook at `notebook` has of its own, if any. Its file can be in a synced
 /// folder, so it is asked about as `fscache` asks, not every frame.
 pub fn of_notebook(notebook: &Path) -> Option<StyleSet> {
@@ -51,6 +59,36 @@ mod tests {
     use notecraft_store::testing::TempDir;
     use notecraft_store::{Settings, ops};
     use std::time::SystemTime;
+
+    #[test]
+    fn a_sync_that_preserves_the_file_time_refreshes_only_the_changed_notebooks_styles() {
+        let t = TempDir::new("synced-styles");
+        let s = Settings::at(t.path().join("s.toml"));
+        let root = t.path().join("nb");
+        let book = ops::create_notebook(&root, "Work", None, &s).expect("notebook");
+        let other = ops::create_notebook(&root, "Home", None, &s).expect("notebook");
+        let old = SystemTime::now() - Duration::from_secs(60);
+        let write = |dir: &Path, size| {
+            let mut styles = StyleSet::onenote();
+            styles.heading1.size = size;
+            ops::set_notebook_styles(dir, Some("onenote"), Some(&styles)).expect("write styles");
+            let file = std::fs::File::options().write(true).open(dir.join("_node.toml")).expect("file");
+            file.set_modified(old).expect("time");
+            file.metadata().expect("metadata").len()
+        };
+        let size = |dir: &Path| of_notebook(dir).expect("styles").heading1.size;
+        let len = write(&book, 21.0);
+        write(&other, 22.0);
+        assert_eq!((size(&book), size(&other)), (21.0, 22.0));
+        assert_eq!(write(&book, 25.0), len);
+        let before = reads();
+        crate::fscache::forget_in(std::slice::from_ref(&book));
+        assert_eq!((size(&book), size(&other)), (25.0, 22.0));
+        assert_eq!(reads() - before, 1);
+        assert_eq!(write(&book, 23.0), len);
+        crate::fscache::forget_all();
+        assert_eq!(size(&book), 23.0);
+    }
 
     #[test]
     fn styles_are_read_once_until_the_notebook_changes() {

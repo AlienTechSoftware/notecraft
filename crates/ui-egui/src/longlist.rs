@@ -21,6 +21,7 @@ struct Known {
 pub fn show(
     ui: &mut Ui,
     count: usize,
+    focusable: impl Fn(usize) -> bool,
     heard: impl Fn(usize) -> (WidgetInfo, Option<String>),
     mut draw: impl FnMut(&mut Ui, usize) -> Option<Response>,
 ) -> Option<usize> {
@@ -40,8 +41,19 @@ pub fn show(
         starts.push(at);
     }
     let focused = ctx.memory(|m| m.focused());
-    let quiet = focused.and_then(|focused| (0..count).find(|row| quiet_id(*row) == focused)).filter(|_| ctx.accesskit_on());
-    let keep: Vec<usize> = known.drawn.iter().filter(|(id, _)| Some(*id) == focused).map(|(_, row)| *row).chain(quiet).collect();
+    let quiet = focused.filter(|_| ctx.accesskit_on()).and_then(|focused| (0..count).find(|row| quiet_id(*row) == focused));
+    let current = known.drawn.iter().find(|(id, _)| Some(*id) == focused).map(|(_, row)| *row).or(quiet);
+    // Tab and Shift+Tab skip headings. Keep the stops on both sides and at both ends,
+    // however many headings lie between them.
+    let stop = |row: &usize| focusable(*row);
+    let mut keep = Vec::new();
+    keep.extend((0..count).find(stop));
+    keep.extend((0..count).rfind(stop));
+    if let Some(row) = current.filter(|row| *row < count) {
+        keep.push(row);
+        keep.extend((0..row).rfind(stop));
+        keep.extend((row + 1..count).find(stop));
+    }
     let (top, view) = (ui.cursor().min.y, ui.clip_rect().y_range());
     let read_out = ctx.accesskit_on();
     let (mut next, mut chosen, mut drawn) = (0, None, Vec::new());
@@ -114,7 +126,8 @@ mod tests {
             drawn.borrow_mut().clear();
             egui::ScrollArea::vertical().max_height(VIEW).show(ui, |ui| {
                 let heard = |row: usize| (WidgetInfo::labeled(WidgetType::Button, true, format!("Row {row}")), None);
-                let chosen = show(ui, 1000, heard, |ui, row| {
+                let focusable = |_| true;
+                let chosen = show(ui, 1000, focusable, heard, |ui, row| {
                     drawn.borrow_mut().push(row);
                     let height = if tall && row % 2 == 0 { 40.0 } else { 20.0 };
                     Some(ui.add_sized(vec2(100.0, height), egui::Button::new(format!("Row {row}"))))

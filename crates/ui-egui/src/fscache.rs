@@ -86,16 +86,28 @@ pub fn is_file(path: &Path) -> bool {
 
 /// Forgets what is known about `path`, after the window wrote or removed it itself.
 pub fn forget(path: &Path) {
+    if path.ends_with("_node.toml")
+        && let Some(book) = path.parent()
+    {
+        crate::ownstyles::forget_in(&[book.to_path_buf()]);
+    }
     SEEN.with(|s| s.borrow_mut().remove(path));
 }
 
 /// Forgets what is known about everything in `folders`, which another program changed.
 pub fn forget_in(folders: &[PathBuf]) {
+    crate::ownstyles::forget_in(folders);
     SEEN.with(|s| s.borrow_mut().retain(|path, _| !folders.iter().any(|folder| path.starts_with(folder))));
 }
 
-/// Forgets everything known, after a command that may have changed any file of the page.
+/// A full refresh includes every notebook's metadata.
 pub fn forget_all() {
+    crate::ownstyles::forget_in(&[]);
+    forget_page_files();
+}
+
+/// Opening or changing a page leaves the notebook's own styles alone.
+pub fn forget_page_files() {
     SEEN.with(|s| s.borrow_mut().clear());
 }
 

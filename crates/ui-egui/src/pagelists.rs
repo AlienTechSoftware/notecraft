@@ -106,16 +106,35 @@ impl ByAuthor {
 /// The page file last seen in each page's folder, with its length and time, and when the page
 /// says it was changed: a file that is as it was is not opened again.
 #[derive(Default)]
-pub struct Stamps(HashMap<PathBuf, (u64, SystemTime, Option<String>)>);
+pub struct Stamps(HashMap<PathBuf, (u64, SystemTime, Option<String>)>, crate::changed::Changed);
 
 impl Stamps {
+    /// A sync can preserve both file length and time. Remember just the changed folders
+    /// until the worker next looks at the pages.
+    pub fn changed(&mut self, folders: &[PathBuf], checking: bool) {
+        if checking || !self.0.is_empty() {
+            self.1.note(folders);
+        }
+    }
+
+    /// Keep changes reported while the worker had the stamps.
+    pub fn take_from(&mut self, worker: Stamps) {
+        self.0 = worker.0;
+    }
+
     /// When each of `pages` says it was last changed, from disk.
     pub fn of(&mut self, pages: &[(PathBuf, String)]) -> Vec<Option<String>> {
-        let known = std::mem::take(&mut self.0);
+        let mut known = std::mem::take(&mut self.0);
+        let changed = self.1.take().map(|folders| folders.into_iter().collect::<std::collections::HashSet<_>>());
+        if changed.as_ref().is_some_and(|folders| folders.is_empty()) {
+            known.clear();
+        }
         let mut out = Vec::with_capacity(pages.len());
         for (dir, _) in pages {
             let now = file_stamp(dir);
-            let same = known.get(dir).filter(|(len, at, _)| now == Some((*len, *at)));
+            let same = known.get(dir).filter(|(len, at, _)| {
+                now == Some((*len, *at)) && !changed.as_ref().is_some_and(|folders| dir.ancestors().any(|p| folders.contains(p)))
+            });
             let updated = same.map_or_else(|| read_node(dir).and_then(|n| n.updated), |(_, _, updated)| updated.clone());
             // A file changed this lately can change again with the same time: some disks keep
             // times to two seconds.
