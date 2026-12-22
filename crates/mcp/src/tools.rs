@@ -414,8 +414,8 @@ mod tests {
         assert_eq!(optional(&args, "blank"), None);
         assert_eq!(optional(&args, "missing"), None);
         // An expected body is kept exactly: empty is a body, not an absence.
-        assert_eq!(optional_exact(&json!({"expected": ""}), "expected").as_deref(), Ok(Some("")));
-        assert_eq!(optional_exact(&json!({}), "expected").as_deref(), Ok(None));
+        assert_eq!(optional_exact(&json!({"expected": ""}), "expected"), Ok(Some(String::new())));
+        assert_eq!(optional_exact(&json!({}), "expected"), Ok(None));
         assert!(optional_exact(&json!({"expected": 5}), "expected").is_err());
     }
 
