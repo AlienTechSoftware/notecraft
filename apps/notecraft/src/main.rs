@@ -332,7 +332,9 @@ fn installed_copy() -> Option<PathBuf> {
 fn home_relative(path: &Path, home: Option<&Path>) -> String {
     match home.and_then(|home| path.strip_prefix(home).ok()) {
         Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
-        Some(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display()),
+        // Rebuild the rest from its components so every separator is the platform one: the input
+        // path may use `/` on Windows, and `display()` would keep it.
+        Some(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.components().collect::<std::path::PathBuf>().display()),
         None => path.display().to_string(),
     }
 }
