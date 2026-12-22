@@ -36,6 +36,7 @@ The notebook has one section group per language. Each group holds a section call
 - [Polski](../../24-pl/), Polish
 - [Português (Brasil)](../../25-pt/), Portuguese
 - [Українська](../../26-uk/), Ukrainian
+- [Magyar](../../27-hu/), Hungarian
 
 The pages for a language are written in that language. The ones for Arabic, Persian, Urdu and Hebrew are also written **right to left**, so they show the direction controls on real text.
 

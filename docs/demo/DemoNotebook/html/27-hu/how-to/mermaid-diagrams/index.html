@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mermaid-diagramok</title>
+<meta name="notecraft:id" content="8edcf9f53edc59a8b66c">
+<meta name="notecraft:order" content="82">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Írj egy diagramot Mermaid-szövegként egy kerített blokkba. A NoteCraft az aktuális témában rajzolja meg a blokkot az oldalon; a szöveg szerkesztéséhez nyisd meg az oldal forrását a <b>&lt; &gt;</b> gombbal.</p>
+<h2>Folyamatábra</h2>
+<pre class="diagram">flowchart TD
+  Start[Írj egy jegyzetet] --&gt; Save{Mentve?}
+  Save --&gt;|igen| Ready[Folytasd]
+  Save --&gt;|még nem| Wait[Várj egy kicsit]
+  Wait --&gt; Save</pre>
+<h2>Szekvencia</h2>
+<pre class="diagram">sequenceDiagram
+  Író-&gt;&gt;Oldal: Gépelj be egy sort
+  Oldal-&gt;&gt;Fájlok: Az oldal mentése
+  Fájlok--&gt;&gt;Oldal: Mentve
+  Oldal--&gt;&gt;Író: Írj tovább</pre>
+<h2>Gondolattérkép</h2>
+<pre class="diagram">mindmap
+  root((Egy jegyzetfüzet))
+    Oldalak
+      Szavak
+      Egyenletek
+    Rajzok
+      Alakzatok
+      Tinta
+    Fájlok
+      Képek
+      Mellékletek</pre>
+<h2>Állapotdiagram</h2>
+<pre class="diagram">stateDiagram-v2
+  [*] --&gt; Kész
+  Kész --&gt; Szerkesztés: gépelés
+  Szerkesztés --&gt; Mentve: szünet
+  Mentve --&gt; Szerkesztés: újabb gépelés
+  Mentve --&gt; [*]</pre>
+<h2>Kördiagram</h2>
+<pre class="diagram">pie title Oldalak ebben a bemutatóban
+  &quot;Írás&quot; : 4
+  &quot;Rajzolás&quot; : 2
+  &quot;Fájlok&quot; : 2</pre>
+<p>Minden blokk önálló diagram. A szöveg az oldalfájlban marad, így képszerkesztő nélkül is módosítható vagy másolható.</p>
+<p>Következő: <a href="../charts-vega-d3/">Diagramok, Vega és D3</a>.</p>
+<p><i>Ezt az oldalt egy MI-modell fordította. A javításokat szívesen fogadjuk.</i></p>
+</body>
+</html>
