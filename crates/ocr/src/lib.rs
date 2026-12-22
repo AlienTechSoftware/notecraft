@@ -132,13 +132,17 @@ impl OcrsReader {
     pub fn read_image(&self, path: &Path) -> Result<Vec<Line>, OcrError> {
         // The bytes come through std::fs (the browser build's files on the web), then are decoded in memory.
         let bytes = std::fs::read(path).map_err(|e| OcrError::Io(format!("{}: {e}", path.display())))?;
-        let decoded = image::load_from_memory(&bytes).map_err(|e| OcrError::Decode(format!("{}: {e}", path.display())))?;
-        self.read_pixels(decoded.into_rgb8())
+        let rgb = decode_picture(&bytes).map_err(|e| match e {
+            OcrError::Decode(why) => OcrError::Decode(format!("{}: {why}", path.display())),
+            other => other,
+        })?;
+        self.read_pixels(rgb)
     }
 
     /// Reads an in-memory picture without writing private content to a scratch file.
     pub fn read_pixels(&self, rgb: image::RgbImage) -> Result<Vec<Line>, OcrError> {
         let (width, height) = rgb.dimensions();
+        check_picture_size(width, height)?;
         let source = ocrs::ImageSource::from_bytes(rgb.as_raw(), (width, height)).map_err(|e| OcrError::Decode(e.to_string()))?;
         let engine = |e: ocrs::OcrError| OcrError::Engine(e.to_string());
         let input = self.ocr.prepare_input(source).map_err(engine)?;
@@ -172,6 +176,46 @@ impl OcrsReader {
         }
         Ok(out)
     }
+}
+
+/// The most pixels OCR will read in one picture: 8000 by 8000. A picture past this is refused
+/// before it is decoded, so a small file that declares a huge picture cannot make opening its
+/// page allocate gigabytes or run detection over hundreds of millions of pixels. The picture
+/// itself is untouched; only its text is not read. A phone photo or a page scan is well under
+/// this.
+const MOST_PIXELS: u64 = 64_000_000;
+
+/// Refuses a picture of `width` by `height` past [`MOST_PIXELS`].
+fn check_picture_size(width: u32, height: u32) -> Result<(), OcrError> {
+    if u64::from(width) * u64::from(height) > MOST_PIXELS {
+        return Err(OcrError::Decode(format!("the picture is {width} by {height} pixels, over the {MOST_PIXELS} pixel limit for reading text")));
+    }
+    Ok(())
+}
+
+/// Decodes a picture's bytes to RGB, refusing a picture past [`MOST_PIXELS`] from its header,
+/// before the pixels are decoded.
+fn decode_picture(bytes: &[u8]) -> Result<image::RgbImage, OcrError> {
+    let header = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(|e| OcrError::Decode(e.to_string()))?;
+    // A format whose header gives no size is decoded under the allocation cap alone, as before,
+    // and checked once decoded; it is not refused for that alone.
+    let declared = header.into_dimensions().ok();
+    if let Some((width, height)) = declared {
+        check_picture_size(width, height)?;
+    }
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(|e| OcrError::Decode(e.to_string()))?;
+    // A second guard, in case a format decodes to more than its header declares: at most six
+    // bytes a pixel at the limit, so a 16-bit picture at the limit still decodes.
+    let mut limits = image::Limits::default();
+    if let Some((width, height)) = declared {
+        limits.max_image_width = Some(width);
+        limits.max_image_height = Some(height);
+    }
+    limits.max_alloc = Some(MOST_PIXELS * 6);
+    reader.limits(limits);
+    let decoded = reader.decode().map_err(|e| OcrError::Decode(e.to_string()))?;
+    check_picture_size(decoded.width(), decoded.height())?;
+    Ok(decoded.into_rgb8())
 }
 
 /// What the companion job did for one picture (criteria A4 and A5).
@@ -691,5 +735,52 @@ c", quad, None,
         refresh_companion(&CountingReader { calls: Cell::new(0) }, &picture).expect("read");
         std::fs::write(dir.join("receipt.png.ocr.json"), [0xff, 0xfe, 0x00]).expect("not UTF-8");
         assert_eq!(current_text(&picture).expect("readable"), None, "a saved file that cannot be read is not trusted");
+    }
+
+    /// A PNG header declaring `width` by `height`, with no picture data behind it.
+    fn png_declaring(width: u32, height: u32) -> Vec<u8> {
+        fn chunk(out: &mut Vec<u8>, name: &[u8; 4], data: &[u8]) {
+            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            out.extend_from_slice(name);
+            out.extend_from_slice(data);
+            let mut crc = 0xFFFF_FFFFu32;
+            for byte in name.iter().chain(data) {
+                crc ^= u32::from(*byte);
+                for _ in 0..8 {
+                    crc = if crc & 1 == 1 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+                }
+            }
+            out.extend_from_slice(&(!crc).to_be_bytes());
+        }
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        let mut ihdr = Vec::new();
+        ihdr.extend_from_slice(&width.to_be_bytes());
+        ihdr.extend_from_slice(&height.to_be_bytes());
+        ihdr.extend_from_slice(&[8, 2, 0, 0, 0]); // 8 bits a channel, RGB, no interlace.
+        chunk(&mut png, b"IHDR", &ihdr);
+        chunk(&mut png, b"IEND", &[]);
+        png
+    }
+
+    #[test]
+    fn a_picture_declaring_a_huge_size_is_refused_from_its_header() {
+        // A few dozen bytes declaring 30000 by 30000: refused as too large, not decoded first
+        // (there is no picture data to decode) and not reported as corrupt.
+        match decode_picture(&png_declaring(30_000, 30_000)) {
+            Err(OcrError::Decode(why)) => assert!(why.contains("30000 by 30000"), "{why}"),
+            other => panic!("expected a decode refusal, got {other:?}"),
+        }
+        assert!(check_picture_size(8_000, 8_000).is_ok(), "the limit itself is read");
+        assert!(check_picture_size(8_001, 8_000).is_err(), "past the limit is refused");
+        assert!(check_picture_size(64_000_001, 1).is_err(), "a long strip counts by pixels too");
+    }
+
+    #[test]
+    fn an_ordinary_picture_still_decodes_for_reading() {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(3, 2, image::Rgb([255, 255, 255])).write_to(&mut bytes, image::ImageFormat::Png).expect("encode");
+        let rgb = decode_picture(bytes.get_ref()).expect("a small picture decodes");
+        assert_eq!(rgb.dimensions(), (3, 2));
+        assert!(matches!(decode_picture(b"not a picture"), Err(OcrError::Decode(_))), "junk is still a decode error");
     }
 }
