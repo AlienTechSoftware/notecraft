@@ -355,9 +355,29 @@ fn system_emoji_face() -> Option<Vec<u8>> {
 
 /// Whether the interface is drawn in Chinese on this thread.
 fn chinese_interface() -> bool {
-    // The browser adds its CJK font after first paint. A language change has no
-    // system face to swap there, and replacing the atlas would discard the download.
-    !cfg!(target_arch = "wasm32") && crate::i18n::current_code().starts_with("zh")
+    cjk_interface() == Some("zh")
+}
+
+/// Whether the interface is drawn in Japanese on this thread.
+fn japanese_interface() -> bool {
+    cjk_interface() == Some("ja")
+}
+
+/// The CJK interface language with its own system face, if any: Chinese or Japanese.
+/// The browser adds its CJK font after first paint. A language change has no
+/// system face to swap there, and replacing the atlas would discard the download.
+fn cjk_interface() -> Option<&'static str> {
+    if cfg!(target_arch = "wasm32") {
+        return None;
+    }
+    let code = crate::i18n::current_code();
+    if code.starts_with("zh") {
+        Some("zh")
+    } else if code.starts_with("ja") {
+        Some("ja")
+    } else {
+        None
+    }
 }
 
 /// The name Ubuntu Regular, the interface's Latin, Greek and Cyrillic face, goes by inside egui.
@@ -365,6 +385,9 @@ pub const INTERFACE_NAME: &str = "ubuntu-regular";
 
 /// The name the Windows Chinese interface face goes by inside egui.
 pub const CHINESE_UI_NAME: &str = "system-chinese-ui";
+
+/// The name the system Japanese interface face goes by inside egui.
+pub const JAPANESE_UI_NAME: &str = "system-japanese-ui";
 
 /// Microsoft YaHei, the face Windows draws its own Chinese interface with, read at run time and
 /// never bundled (issue #788). It is hinted for the screen, where the bundled Noto Sans CJK SC
@@ -381,16 +404,57 @@ fn system_chinese_face() -> Option<Vec<u8>> {
     None
 }
 
-/// egui's own definitions plus the faces NoteCraft adds. With the interface in Chinese on
-/// Windows, Microsoft YaHei draws the Chinese characters ahead of the bundled CJK face.
-pub fn definitions() -> egui::FontDefinitions {
-    definitions_with(if chinese_interface() { system_chinese_face() } else { None })
+/// A Japanese face the system ships, read at run time and never bundled (issue #1072).
+/// Without it Japanese text falls through to the bundled Noto Sans CJK SC, whose kanji
+/// use Simplified Chinese glyph forms. BIZ UDPGothic is the face the reporter asked for
+/// and Windows ships it; Yu Gothic and Meiryo are the older Windows fallbacks. Linux
+/// distributions ship Noto Sans CJK JP or Noto Sans JP under the usual font folders.
+fn system_japanese_face() -> Option<Vec<u8>> {
+    #[cfg(windows)]
+    {
+        let dir = std::env::var_os("SystemRoot").map(std::path::PathBuf::from).unwrap_or_else(|| "C:\\Windows".into());
+        ["biz-udpgothic.ttc", "YuGothM.ttc", "YuGothR.ttc", "meiryo.ttc"].iter().find_map(|name| std::fs::read(dir.join("Fonts").join(name)).ok())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        const DIRS: [&str; 4] = ["/usr/share/fonts", "/usr/local/share/fonts", "/usr/share/fonts/opentype", "/usr/share/fonts/truetype"];
+        const NAMES: [&str; 6] = [
+            "BIZUDPGothic-Regular.ttf",
+            "NotoSansCJKjp-Regular.otf",
+            "NotoSansCJK-JP.ttc",
+            "NotoSansJP-Regular.otf",
+            "NotoSansJP-Regular.ttf",
+            "NotoSansCJK-Regular.ttc",
+        ];
+        DIRS.iter().flat_map(|dir| NAMES.iter().map(move |name| std::path::Path::new(dir).join(name))).find_map(|path| std::fs::read(path).ok())
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        None
+    }
 }
 
-/// The definitions, with `chinese` as the face for Chinese characters when there is one. It goes
+/// egui's own definitions plus the faces NoteCraft adds. With the interface in Chinese on
+/// Windows, Microsoft YaHei draws the Chinese characters ahead of the bundled CJK face;
+/// with the interface in Japanese, a system Japanese face does the same (issue #1072).
+pub fn definitions() -> egui::FontDefinitions {
+    if chinese_interface() {
+        definitions_with_named(system_chinese_face(), CHINESE_UI_NAME)
+    } else if japanese_interface() {
+        definitions_with_named(system_japanese_face(), JAPANESE_UI_NAME)
+    } else {
+        definitions_with(None)
+    }
+}
+
+fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
+    definitions_with_named(chinese, CHINESE_UI_NAME)
+}
+
+/// The definitions, with `face` as the system CJK interface face when there is one. It goes
 /// just before the bundled CJK face, so Latin text, emoji and the other scripts are unchanged and
 /// a character it lacks still falls through to the bundled face.
-fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
+fn definitions_with_named(face: Option<Vec<u8>>, face_name: &str) -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
     // Ubuntu Regular in front of egui's Ubuntu Light (issue #841), placed and sized as egui
     // places and sizes the Light face, so only the strokes change.
@@ -416,13 +480,13 @@ fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
         fonts.families.entry(family.clone()).or_default().push("twemoji-mozilla".to_owned());
         fonts.families.entry(family).or_default().push("noto-emoji-mono".to_owned());
     }
-    if let Some(bytes) = chinese {
-        fonts.font_data.insert(CHINESE_UI_NAME.to_owned(), Arc::new(egui::FontData::from_owned(bytes)));
+    if let Some(bytes) = face {
+        fonts.font_data.insert(face_name.to_owned(), Arc::new(egui::FontData::from_owned(bytes)));
     }
     for (name, bytes) in BUNDLED {
-        if name == "noto-sans-cjk-sc" && fonts.font_data.contains_key(CHINESE_UI_NAME) {
+        if name == "noto-sans-cjk-sc" && fonts.font_data.contains_key(face_name) {
             for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-                fonts.families.entry(family).or_default().push(CHINESE_UI_NAME.to_owned());
+                fonts.families.entry(family).or_default().push(face_name.to_owned());
             }
         }
         let mut face = egui::FontData::from_static(bytes);
@@ -457,18 +521,18 @@ fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
 /// Installs them in a context. Rebuilding the atlas is not cheap, so the window does this
 /// once; `installed` says whether it has been done for this context.
 pub fn install(ctx: &egui::Context) {
-    let chinese = chinese_interface();
+    let cjk = cjk_interface();
     ctx.set_fonts(definitions());
-    ctx.data_mut(|d| d.insert_temp(installed_id(), chinese));
+    ctx.data_mut(|d| d.insert_temp(installed_id(), cjk));
 }
 
 pub fn installed(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(installed_id()).is_some())
+    ctx.data(|d| d.get_temp::<Option<&'static str>>(installed_id()).is_some())
 }
 
-/// Whether the context's faces were installed for a Chinese interface.
-fn installed_for_chinese(ctx: &egui::Context) -> Option<bool> {
-    ctx.data(|d| d.get_temp::<bool>(installed_id()))
+/// The CJK interface language the context's faces were installed for, if any.
+fn installed_for_cjk(ctx: &egui::Context) -> Option<Option<&'static str>> {
+    ctx.data(|d| d.get_temp::<Option<&'static str>>(installed_id()))
 }
 
 fn installed_id() -> egui::Id {
@@ -476,9 +540,10 @@ fn installed_id() -> egui::Id {
 }
 
 /// Installs them unless this context already has them for the current interface language.
-/// Switching the interface to or from Chinese installs them again, so the Chinese face follows.
+/// Switching the interface to or from Chinese or Japanese installs them again, so the
+/// system CJK face follows.
 pub fn install_once(ctx: &egui::Context) {
-    if installed_for_chinese(ctx) != Some(chinese_interface()) {
+    if installed_for_cjk(ctx) != Some(cjk_interface()) {
         install(ctx);
     }
 }
@@ -702,17 +767,38 @@ mod tests {
     }
 
     #[test]
+    fn a_japanese_interface_face_goes_just_before_the_bundled_cjk_face() {
+        // Issue #1072. Real font bytes stand in for BIZ UDPGothic, which only some systems ship.
+        let fonts = definitions_with_named(Some(notecraft_text::fonts::CJK.to_vec()), JAPANESE_UI_NAME);
+        assert!(fonts.font_data.contains_key(JAPANESE_UI_NAME));
+        assert!(!fonts.font_data.contains_key(CHINESE_UI_NAME));
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            let list = fonts.families.get(&family).cloned().unwrap_or_default();
+            let ours = list.iter().position(|n| n == JAPANESE_UI_NAME).expect("the Japanese face is in the list");
+            assert_eq!(list.get(ours + 1).map(String::as_str), Some("noto-sans-cjk-sc"), "{family:?}: it falls through to the bundled CJK face");
+        }
+    }
+
+    #[test]
     fn switching_the_interface_to_chinese_installs_the_faces_again() {
         let ctx = egui::Context::default();
         crate::i18n::set_current("en");
         install_once(&ctx);
-        assert_eq!(installed_for_chinese(&ctx), Some(false));
+        assert_eq!(installed_for_cjk(&ctx), Some(None));
         crate::i18n::set_current("zh");
         install_once(&ctx);
-        assert_eq!(installed_for_chinese(&ctx), Some(!cfg!(target_arch = "wasm32")), "only native installations follow the interface language");
+        assert_eq!(
+            installed_for_cjk(&ctx),
+            Some(if cfg!(target_arch = "wasm32") { None } else { Some("zh") }),
+            "only native installations follow the interface language"
+        );
+        // Issue #1072: Japanese gets its own system face, not the Chinese one.
+        crate::i18n::set_current("ja");
+        install_once(&ctx);
+        assert_eq!(installed_for_cjk(&ctx), Some(if cfg!(target_arch = "wasm32") { None } else { Some("ja") }));
         crate::i18n::set_current("en");
         install_once(&ctx);
-        assert_eq!(installed_for_chinese(&ctx), Some(false));
+        assert_eq!(installed_for_cjk(&ctx), Some(None));
         let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
         out.textures_delta.clear();
     }
