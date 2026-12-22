@@ -9264,7 +9264,19 @@ impl NoteCraftApp {
             }
         }
         if let Some(scan) = &self.cloud_scan {
-            match scan.recv_timeout(wait) {
+            // On wasm the look above already ran inline, so the answer is waiting.
+            // recv_timeout would panic there: std's mpsc deadline uses its own
+            // Instant, which wasm32-unknown-unknown does not implement (#1062).
+            #[cfg(target_arch = "wasm32")]
+            let received = scan.try_recv().map_err(|error| match error {
+                std::sync::mpsc::TryRecvError::Empty => std::sync::mpsc::RecvTimeoutError::Timeout,
+                std::sync::mpsc::TryRecvError::Disconnected => std::sync::mpsc::RecvTimeoutError::Disconnected,
+            });
+            #[cfg(not(target_arch = "wasm32"))]
+            let received = scan.recv_timeout(wait);
+            #[cfg(target_arch = "wasm32")]
+            let _ = wait;
+            match received {
                 Ok(found) => {
                     self.cloud_cache = Some((Instant::now(), found));
                     self.cloud_scan = None;
