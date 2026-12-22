@@ -64,10 +64,10 @@ impl Saver {
     /// A saver that writes with `write`; the window's own uses the page store.
     pub fn with_writer(write: impl Fn(&Path, &str) -> Result<String, String> + Send + 'static) -> Self {
         Self::with_job_writer(move |dir, body, expected| {
-            if let Some(expected) = expected {
-                if !expected.is(dir).map_err(|e| e.to_string())? {
-                    return Err("The page changed before this save.".into());
-                }
+            if let Some(expected) = expected
+                && !expected.is(dir).map_err(|e| e.to_string())?
+            {
+                return Err("The page changed before this save.".into());
             }
             write(dir, body)
         })
