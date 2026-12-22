@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Diagramok, Vega és D3</title>
+<meta name="notecraft:id" content="249c650ac1046281cb51">
+<meta name="notecraft:order" content="84">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>A NoteCraft a Mermaid-diagramblokkokat közvetlenül az oldalon rajzolja meg. Az alábbi példák megjelenített diagramok. A Vega-specifikációk és a D3-programok szintén hasznos módjai a diagramok leírásának, de a NoteCraft ezeket jelenleg kódként tárolja; nem futtatja és nem jeleníti meg őket diagramként.</p>
+<h2>Megjelenített diagramok</h2>
+<h3>Oszlopok és egy vonal</h3>
+<pre class="diagram">xychart-beta
+    title &quot;Havonta írt oldalak&quot;
+    x-axis [Jan, Febr, Márc, Ápr, Máj]
+    y-axis &quot;Oldalak&quot; 0 --&gt; 100
+    bar [20, 38, 55, 72, 90]
+    line [12, 29, 48, 68, 86]</pre>
+<h3>Kördiagram</h3>
+<pre class="diagram">pie title Mire használjuk a jegyzeteket
+  &quot;Írás&quot; : 45
+  &quot;Tervezés&quot; : 30
+  &quot;Referencia&quot; : 25</pre>
+<h3>Negyedes diagram</h3>
+<pre class="diagram">quadrantChart
+    title Kipróbálandó ötletek
+    x-axis Kis ráfordítás --&gt; Nagy ráfordítás
+    y-axis Kis érték --&gt; Nagy érték
+    quadrant-1 Következő lépés
+    quadrant-2 Tervezd meg
+    quadrant-3 Hagyd ki
+    quadrant-4 Talán
+    Oldalhivatkozások: [0.75, 0.82]
+    Tintaeszközök: [0.58, 0.72]
+    Témák: [0.25, 0.3]</pre>
+<h3>Ütemterv</h3>
+<pre class="diagram">gantt
+  title Egy kis jegyzetfüzet-projekt
+  dateFormat YYYY-MM-DD
+  section Készítés
+  Vázlat :done, a1, 2026-10-01, 2d
+  Írás :active, a2, after a1, 3d
+  section Áttekintés
+  Megosztás :a3, after a2, 1d</pre>
+<h2>Vega-forrás: oszlopdiagram</h2>
+<p>Ez a specifikáció JSON-forrásként látszik, a NoteCraft még nem rajzolja meg.</p>
+<pre class="json">{
+  &quot;$schema&quot;: &quot;https://vega.github.io/schema/vega-lite/v5.json&quot;,
+  &quot;data&quot;: {
+    &quot;values&quot;: [
+      {&quot;month&quot;: &quot;Jan&quot;, &quot;pages&quot;: 20},
+      {&quot;month&quot;: &quot;Febr&quot;, &quot;pages&quot;: 38},
+      {&quot;month&quot;: &quot;Márc&quot;, &quot;pages&quot;: 55}
+    ]
+  },
+  &quot;mark&quot;: &quot;bar&quot;,
+  &quot;encoding&quot;: {
+    &quot;x&quot;: {&quot;field&quot;: &quot;month&quot;, &quot;type&quot;: &quot;ordinal&quot;},
+    &quot;y&quot;: {&quot;field&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;quantitative&quot;}
+  }
+}</pre>
+<h2>Vega-forrás: vonaldiagram</h2>
+<pre class="json">{
+  &quot;$schema&quot;: &quot;https://vega.github.io/schema/vega-lite/v5.json&quot;,
+  &quot;data&quot;: {
+    &quot;values&quot;: [
+      {&quot;month&quot;: &quot;Jan&quot;, &quot;pages&quot;: 12},
+      {&quot;month&quot;: &quot;Febr&quot;, &quot;pages&quot;: 29},
+      {&quot;month&quot;: &quot;Márc&quot;, &quot;pages&quot;: 48}
+    ]
+  },
+  &quot;mark&quot;: &quot;line&quot;,
+  &quot;encoding&quot;: {
+    &quot;x&quot;: {&quot;field&quot;: &quot;month&quot;, &quot;type&quot;: &quot;ordinal&quot;},
+    &quot;y&quot;: {&quot;field&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;quantitative&quot;}
+  }
+}</pre>
+<h2>D3-forrás: oszlopdiagram</h2>
+<p>Ez a JavaScript egy D3-diagram forráskódja. A NoteCraft megjeleníti a kódot, de nem futtatja.</p>
+<pre class="javascript">const data = [
+  { month: &quot;Jan&quot;, pages: 20 },
+  { month: &quot;Febr&quot;, pages: 38 },
+  { month: &quot;Márc&quot;, pages: 55 }
+];
+
+const svg = d3.select(&quot;svg&quot;)
+  .attr(&quot;width&quot;, 400)
+  .attr(&quot;height&quot;, 260);
+const x = d3.scaleBand()
+  .domain(data.map(d =&gt; d.month))
+  .range([0, 360])
+  .padding(0.15);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(data, d =&gt; d.pages)])
+  .range([220, 0]);
+
+svg.selectAll(&quot;rect&quot;)
+  .data(data)
+  .join(&quot;rect&quot;)
+  .attr(&quot;x&quot;, d =&gt; x(d.month))
+  .attr(&quot;y&quot;, d =&gt; y(d.pages))
+  .attr(&quot;width&quot;, x.bandwidth())
+  .attr(&quot;height&quot;, d =&gt; 220 - y(d.pages));</pre>
+<h2>D3-forrás: vonaldiagram</h2>
+<pre class="javascript">const data = [
+  { month: &quot;Jan&quot;, pages: 12 },
+  { month: &quot;Febr&quot;, pages: 29 },
+  { month: &quot;Márc&quot;, pages: 48 }
+];
+
+const svg = d3.select(&quot;svg&quot;)
+  .attr(&quot;width&quot;, 400)
+  .attr(&quot;height&quot;, 260);
+const x = d3.scalePoint()
+  .domain(data.map(d =&gt; d.month))
+  .range([20, 360]);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(data, d =&gt; d.pages)])
+  .range([220, 0]);
+const line = d3.line()
+  .x(d =&gt; x(d.month))
+  .y(d =&gt; y(d.pages));
+
+svg.append(&quot;path&quot;)
+  .datum(data)
+  .attr(&quot;fill&quot;, &quot;none&quot;)
+  .attr(&quot;stroke&quot;, &quot;currentColor&quot;)
+  .attr(&quot;d&quot;, line);</pre>
+<p>A diagramokat a megjelenített Mermaid-blokkokban láthatod az oldalon. A Vega- és D3-példákat tartsd meg kódként, amíg a NoteCraft nem támogatja ezeket a formátumokat.</p>
+<p>Következő: <a href="../right-to-left/">Jobbról balra</a>.</p>
+<p><i>Ezt az oldalt egy MI-modell fordította. A javításokat szívesen fogadjuk.</i></p>
+</body>
+</html>

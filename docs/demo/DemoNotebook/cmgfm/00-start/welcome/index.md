@@ -1,6 +1,6 @@
 ---
 id: e9dcc4d20c93f404aa30
-title: "Welcome to NoteCraft (Ver 0.0.41)"
+title: "Welcome to NoteCraft (Ver 0.0.42)"
 order: 10
 created: 2026-10-18T00:00:00Z
 updated: 2026-10-18T00:00:00Z
@@ -13,7 +13,7 @@ tags: []
 
 This notebook is NoteCraft showing itself. Every page in it is an ordinary page: open it, change it, delete it.
 
-**Demo build:** NoteCraft 0.0.41. This notebook is the release demonstration and regression reference for both HTML and CMGFM page formats.
+**Demo build:** NoteCraft 0.0.42. This notebook is the release demonstration and regression reference for both HTML and CMGFM page formats.
 
 ## How it is organised
 
@@ -36,6 +36,7 @@ The notebook has one section group per language. Each group holds a section call
 - [Polski](../../24-pl/), Polish
 - [Português (Brasil)](../../25-pt/), Portuguese
 - [Українська](../../26-uk/), Ukrainian
+- [Magyar](../../27-hu/), Hungarian
 
 The pages for a language are written in that language. The ones for Arabic, Persian, Urdu and Hebrew are also written **right to left**, so they show the direction controls on real text.
 
