@@ -385,6 +385,35 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
             add(name, find(&mut h, words)?.0);
         }
     }
+
+    // The search box itself: words put into it, until pages with them are listed under it.
+    let listed = |h: &mut Harness<'_, NoteCraftApp>, words: &str| -> Result<(f64, f64), Fail> {
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::E);
+        frame(h);
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        frame(h);
+        let (start, mut longest) = (Instant::now(), 0.0_f64);
+        h.event(egui::Event::Text(words.into()));
+        while start.elapsed() < Duration::from_secs(120) {
+            longest = longest.max(timed(|| frame(h)).0);
+            let took = start.elapsed().as_secs_f64() * 1000.0;
+            let shown = ask(h, "ui.inspect", json!({}))?;
+            if shown["search"]["query"] == words && shown["search"]["hits"].as_array().is_some_and(|hits| !hits.is_empty()) {
+                return Ok((took, longest));
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        Err(format!("nothing was listed for {words}").into())
+    };
+    let (took, longest) = listed(&mut h, "coffee")?;
+    add("search box: the first words", took);
+    add("search box: longest frame of the first words", longest);
+    for round in 0..rounds * 2 {
+        let (took, longest) = listed(&mut h, ["river", "coffee"][round % 2])?;
+        add("search box: other words", took);
+        add("search box: longest frame of other words", longest);
+    }
+
     let peak = used().1;
     drop(h);
 

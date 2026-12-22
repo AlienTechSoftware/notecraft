@@ -171,7 +171,7 @@ impl NoteCraftApp {
 
     /// Lets go of every word of the pages in `section` that the window kept, and of what is still
     /// being found: it may have been read before the section was locked.
-    fn forget_words(&mut self, section: &Path) {
+    pub(super) fn forget_words(&mut self, section: &Path) {
         let outside = |page: &Path| !page.starts_with(section);
         let reading = self.recent_coming.is_some() || self.authors_coming.is_some();
         self.forget_spelling();
@@ -188,6 +188,7 @@ impl NoteCraftApp {
         self.unread.retain(|page| outside(page));
         self.page_stamps = Default::default();
         self.page_find.take_if(|find| !outside(&find.page));
+        self.reader.take_if(|reader| reader.page.as_ref().is_some_and(|page| !outside(page)));
         self.thesaurus.take_if(|pane| !outside(&pane.page));
         if self.code.dir.as_ref().is_some_and(|dir| !outside(dir)) {
             self.code = Default::default();

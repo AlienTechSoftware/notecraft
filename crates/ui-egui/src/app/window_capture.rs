@@ -110,7 +110,7 @@ impl NoteCraftApp {
             "node.title",
             &params(&[("path", &path_str(&dir)), ("title", &title)]),
             &dir,
-            Expected { body: &body, id: id.as_deref() },
+            Expected { body: &body, id: Some(id.as_deref().unwrap_or_default()) },
         ) {
             Ok((_, snapshot)) => {
                 if let Some(ed) = &mut self.editor {
@@ -244,12 +244,15 @@ impl NoteCraftApp {
         found
     }
 
-    fn reload_clean_view(&mut self, dir: &Path) {
+    pub(super) fn reload_clean_view(&mut self, dir: &Path) {
         let zoom = self.zoom_percent;
         let pan = self.canvas_pan;
         let caret = self.editor.as_ref().and_then(|e| e.caret.clone());
         self.page_revision = None;
+        // Another page asked for meanwhile is still the one wanted.
+        let coming = self.opening.take();
         self.open_page_inner(dir);
+        self.opening = self.opening.take().or(coming);
         self.zoom_percent = zoom;
         self.canvas_pan = pan;
         if let Some(ed) = &mut self.editor {

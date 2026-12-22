@@ -1523,7 +1523,7 @@ struct Editor {
 impl Editor {
     /// The page a save is to go into: the one that was read, with the words it had.
     fn expected(&self) -> Expected<'_> {
-        Expected { body: &self.saved_body, id: self.page_id.as_deref() }
+        Expected { body: &self.saved_body, id: Some(self.page_id.as_deref().unwrap_or_default()) }
     }
 
     fn sortable_lines(&self) -> Option<std::ops::Range<usize>> {
@@ -4986,8 +4986,10 @@ impl NoteCraftApp {
             .filter(|ed| self.page_revision.is_some() && ed.dir.exists())
             .map(|ed| (ed.dir.clone(), ed.saved_body.clone(), ed.page_id.clone()));
         match observed {
-            Some((page, body, page_id)) => {
-                self.session.run_with_page(id, p, &page, Expected { body: &body, id: page_id.as_deref() }).map(|(output, snapshot)| {
+            Some((page, body, page_id)) => self
+                .session
+                .run_with_page(id, p, &page, Expected { body: &body, id: Some(page_id.as_deref().unwrap_or_default()) })
+                .map(|(output, snapshot)| {
                     if let Some(snapshot) = snapshot {
                         if let Some(ed) = &mut self.editor {
                             ed.saved_body = snapshot.body;
@@ -4997,8 +4999,7 @@ impl NoteCraftApp {
                         self.page_revision = None;
                     }
                     output
-                })
-            }
+                }),
             None => self.session.run(id, p),
         }
     }
@@ -10968,7 +10969,11 @@ impl NoteCraftApp {
                 self.say(crate::tl_id!("ui.captions_desktop_required"));
             }
             ribbon::Act::ImmersiveReader => match self.editor.as_ref() {
-                Some(ed) => self.reader = Some(crate::reader::Reader::new(&ed.title_buf, &ed.blocks, !ed.ink_files.is_empty())),
+                Some(ed) => {
+                    let mut reader = crate::reader::Reader::new(&ed.title_buf, &ed.blocks, !ed.ink_files.is_empty());
+                    reader.page = Some(ed.dir.clone());
+                    self.reader = Some(reader);
+                }
                 None => self.say(crate::tl_id!("ui.reader_open_a_page")),
             },
             ribbon::Act::ToggleTabsLayout => {

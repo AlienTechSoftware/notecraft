@@ -80,6 +80,16 @@ impl Bare {
         self.ctx.run_ui(input, |ui| app.show(ui)).drop_without_applying_deltas();
     }
 
+    /// A page is read away from the window, and on a busy computer is not in by the next frame.
+    fn until_opened(&mut self) {
+        let end = Instant::now() + Duration::from_secs(20);
+        self.frame(Vec::new());
+        while self.app.opening.is_some() && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(5));
+            self.frame(Vec::new());
+        }
+    }
+
     fn key(&mut self, key: Key) {
         let event = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE };
         self.frame(vec![event(true)]);
@@ -173,7 +183,9 @@ fn a_frame_with_nothing_happening_reads_no_styles_and_looks_at_few_nodes() {
     for _ in 0..10 {
         w.frame(Vec::new());
     }
-    assert_eq!(crate::ownstyles::reads() - styles, 0, "the notebook's own styles are kept");
+    // The watcher may only now tell of the folder just made, and what was kept is then read again.
+    let read = crate::ownstyles::reads() - styles;
+    assert!(read <= 2, "the notebook's own styles are kept: read {read} times in 10 frames");
     let looked = (crate::intree::looked_at() - nodes) / 10;
     assert!(looked < 400, "{looked} nodes were looked at in a frame, to find a page that comes first");
 }
@@ -448,6 +460,11 @@ fn unread_found(w: &mut Bare, page: &Path) {
 #[test]
 fn next_unread_waits_for_an_open_dialog_and_gives_way_to_a_page_opened_since() {
     let (large, mut app) = large("large-next-unread");
+    // Unread on disk as well: the answer is made again from there if the watcher speaks first.
+    let file = large.page(5).join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read").replace("2026-01-01", "2099-01-01");
+    std::fs::write(&file, text).expect("write");
+    app.session.refresh();
     app.open_path(&large.page(0).to_string_lossy());
     let mut w = Bare::new(app);
     unread_found(&mut w, &large.page(5));
@@ -459,13 +476,13 @@ fn next_unread_waits_for_an_open_dialog_and_gives_way_to_a_page_opened_since() {
     w.app.finish_lookups();
     assert_eq!(shown(&w), Some(large.page(0)));
     w.app.dialog = None;
-    w.frame(Vec::new());
+    w.until_opened();
     assert_eq!(shown(&w), Some(large.page(5)), "it goes on once the dialog is closed");
 
     w.app.open_path(&large.page(0).to_string_lossy());
     unread_found(&mut w, &large.page(5));
     w.app.open_path(&large.page(9).to_string_lossy());
-    w.frame(Vec::new());
+    w.until_opened();
     assert_eq!(shown(&w), Some(large.page(9)), "the page opened since stays");
 }
 
@@ -737,4 +754,41 @@ fn a_dictionary_replaced_after_preparation_is_checked_again() {
     std::fs::rename(replacement, dic).expect("replace");
     assert!(proofing.proofer().is_correct("dog"));
     assert!(!proofing.proofer().is_correct("cat"));
+}
+
+#[test]
+fn a_page_without_an_id_does_not_save_into_one_put_in_its_place() {
+    let (large, mut app) = large("large-no-id");
+    let page = large.page(0);
+    let file = page.join("index.md");
+    std::fs::write(&file, "---\ntitle: \"Page 0\"\n---\n").expect("write");
+    app.open_path(&page.to_string_lossy());
+    assert!(app.editor.as_ref().is_some_and(|ed| ed.page_id.is_none()));
+    let as_opened = app.editor.as_ref().expect("page").expected().is(&page).expect("read");
+    std::fs::write(&file, "---\nid: another\ntitle: \"Page 0\"\n---\n").expect("write");
+    let as_replaced = app.editor.as_ref().expect("page").expected().is(&page).expect("read");
+    assert_eq!((as_opened, as_replaced), (true, false));
+}
+
+#[test]
+fn the_page_shown_read_again_does_not_stop_another_from_opening() {
+    let (large, mut app) = large("large-reload-coming");
+    let page = large.page(0);
+    app.open_path(&page.to_string_lossy());
+    let (_tx, done) = std::sync::mpsc::channel();
+    app.opening = Some(PendingOpen { dir: large.page(5), done, keep_list: false, retry_at: None, refresh_ocr: false });
+    app.reload_clean_view(&page);
+    assert_eq!(app.opening.as_ref().map(|coming| coming.dir.clone()), Some(large.page(5)));
+}
+
+#[test]
+fn locking_a_section_puts_its_page_in_the_reader_away() {
+    let (large, mut app) = large("large-reader-lock");
+    for (page, stays) in [(large.page(0), false), (large.other.join("few-0"), true)] {
+        app.open_path(&page.to_string_lossy());
+        app.ribbon_act(ribbon::Act::ImmersiveReader);
+        assert!(app.reader.is_some());
+        app.forget_words(&large.section);
+        assert_eq!(app.reader.is_some(), stays);
+    }
 }
