@@ -91,8 +91,6 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
-#[path = "app/calculator.rs"]
-mod calculator;
 #[path = "app/customize_ribbon.rs"]
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
@@ -2555,8 +2553,11 @@ pub struct NoteCraftApp {
     /// How far down each page was scrolled when it was left this run, by page folder, so
     /// coming back to a page puts it where it was (issue #1101).
     page_scrolls: HashMap<PathBuf, f32>,
-    /// The page `page_offset_y` belongs to.
+    /// The page `page_offset_y` belongs to, and whether its live scroll area has drawn
+    /// since it was opened. A page left before it was drawn (Source view) keeps the
+    /// scroll place it already had instead of saving another page's offset.
     scroll_page: Option<PathBuf>,
+    scroll_seen: bool,
     /// How far down the page could be scrolled, as last drawn.
     page_offset_max: f32,
     scroll_to: Option<f32>,
@@ -2978,6 +2979,7 @@ impl NoteCraftApp {
             page_offset_y: 0.0,
             page_scrolls: HashMap::new(),
             scroll_page: None,
+            scroll_seen: false,
             page_offset_max: 0.0,
             scroll_to: None,
             zoom_anchor: None,
@@ -6248,8 +6250,17 @@ impl NoteCraftApp {
                 // The page being left keeps its scroll place for when it is opened again,
                 // and a page opened again goes back to its own (issue #1101). A page never
                 // scrolled this run, or left at its top, opens at its top.
-                if let Some(left) = self.scroll_page.take() {
+                if let Some(left) = self.scroll_page.take()
+                    && self.scroll_seen
+                {
                     self.page_scrolls.insert(left, self.page_offset_y.max(0.0));
+                }
+                self.scroll_seen = false;
+                // A restoration still pending for the page being left does not follow to
+                // this one. The first page opened has no page being left, so the startup
+                // restoration for it stands.
+                if self.editor.is_some() {
+                    self.restore_scroll = None;
                 }
                 if self.restore_scroll.is_none() {
                     match self.page_scrolls.get(dir).copied().filter(|y| *y > 0.0) {
@@ -17860,6 +17871,7 @@ impl NoteCraftApp {
                 }
                 scroll_now = Some(shown.state.offset().y);
                 self.page_offset_y = shown.state.offset().y;
+                self.scroll_seen = true;
                 self.page_offset_max = (shown.content_size.y - shown.inner_rect.height()).max(0.0);
                 // Zoomed with the pointer on the page: the spot that was under it is moved back
                 // under it, down by scrolling and sideways by the canvas when the page is wider
@@ -21926,8 +21938,6 @@ impl NoteCraftApp {
         // read from the end of the last frame.
         let picked_lines_escape = ctx.input(|i| i.key_pressed(Key::Escape)) && !self.control_had_keyboard && self.picked_lines_have_keys(ctx);
         self.replay_typing(ctx);
-        // After the typing put back, so a space or Enter in it can ask for an answer too.
-        self.calculator_keys(ctx);
         if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
             && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
             // Only a collapsed caret is handed back, as Bold does: a selection stays where it is.
