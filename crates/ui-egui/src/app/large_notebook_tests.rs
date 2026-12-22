@@ -803,6 +803,12 @@ fn the_page_open_renamed_by_a_command_is_not_taken_for_changed_elsewhere() {
     app.page_touched = true;
     app.check_page_changes();
     assert!(!app.page_conflict && app.editor.as_ref().is_some_and(|ed| ed.dir == page));
+    // Without a title its box is empty, and shows the next one it is given.
+    for title in ["", "Named again"] {
+        app.run("node.title", &params(&[("path", &path_str(&page)), ("title", title)])).expect("renamed");
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.title_buf == title && ed.titled != title.is_empty()));
+        assert!(!app.is_dirty());
+    }
 }
 
 #[test]
@@ -835,4 +841,24 @@ fn locking_a_section_puts_away_what_is_printed_and_read_from_its_pages() {
         assert_eq!((app.print.is_some(), app.picture_text.is_some()), (stays, stays));
         (app.print, app.picture_text) = (None, None);
     }
+}
+
+#[test]
+fn a_search_made_as_a_section_is_locked_does_not_show_a_page_just_moved_into_it() {
+    let (large, mut app) = large("large-moved-locked");
+    let (was, now) = (large.other.join("few-0"), large.section.join("moved"));
+    let file = was.join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read") + "\n\nxylophone\n";
+    std::fs::write(&file, text).expect("write");
+    let found = |app: &mut NoteCraftApp| {
+        app.search = "xylophone".into();
+        app.refresh_search();
+        app.finish_search();
+        app.hits.len()
+    };
+    assert_eq!(found(&mut app), 1);
+    std::fs::rename(&was, &now).expect("moved by another program");
+    app.protect_section(&large.section, "a password").expect("locked");
+    app.finish_search();
+    assert!(app.hits.is_empty(), "{:?}", app.hits);
 }

@@ -165,6 +165,8 @@ impl NoteCraftApp {
             self.selected = Some(section.to_path_buf());
         }
         self.section_changed(section);
+        // A page moved into it may still be known by where it was: the next search looks at all.
+        self.search_feed.note(&[]);
         self.forget_words(section);
         // Of what was moved into it, only where it was is known: every page is looked for.
         offthread::ask("notecraft-forget", Duration::ZERO, notecraft_store::search::forget_missing);
@@ -240,7 +242,8 @@ impl NoteCraftApp {
                 // Its file is gone: the page is closed, or asked about if it has unsaved edits.
                 self.check_page_changes();
             }
-            self.search_feed.note(std::slice::from_ref(section));
+            // A page moved into it may still be known by where it was: the next search looks at all.
+            self.search_feed.note(&[]);
             self.forget_words(section);
             // A search under way holds what it goes by: that is not waited for here.
             let section = section.clone();

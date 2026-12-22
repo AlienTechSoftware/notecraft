@@ -4995,13 +4995,13 @@ impl NoteCraftApp {
                             ed.saved_body = snapshot.body;
                             // Its title is what it now is on disk, unless another is being typed.
                             if id == "node.title"
-                                && let Some(node) = notecraft_store::tree::read_node(&page)
-                                && node.title != ed.title
+                                && let Ok(now) = notecraft_store::page::load_page(&page)
+                                && (now.title != ed.title || now.has_title != ed.titled)
                             {
-                                if ed.title_buf == ed.title {
-                                    ed.title_buf.clone_from(&node.title);
+                                if ed.title_buf == if ed.titled { ed.title.as_str() } else { "" } {
+                                    ed.title_buf = if now.has_title { now.title.clone() } else { String::new() };
                                 }
-                                ed.title = node.title;
+                                (ed.title, ed.titled) = (now.title, now.has_title);
                             }
                         }
                         self.page_revision = snapshot.revision;
