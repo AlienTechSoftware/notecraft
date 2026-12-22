@@ -498,10 +498,13 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     true
 }
 
-fn span_characters(spans: &[Span]) -> Option<Vec<(char, Span)>> {
+/// Every character with the style of its span. Maths is refused unless the caller only
+/// reads styles: a formula's characters map to its size (#1070), but formatting and
+/// painting must never rewrite inside one, so those paths keep refusing it.
+fn span_characters(spans: &[Span], include_math: bool) -> Option<Vec<(char, Span)>> {
     let mut result = Vec::new();
     for span in spans {
-        if span.image.is_some() || span.math {
+        if span.image.is_some() || (span.math && !include_math) {
             return None;
         }
         let style = Span { text: String::new(), ..span.clone() };
@@ -510,9 +513,9 @@ fn span_characters(spans: &[Span]) -> Option<Vec<(char, Span)>> {
     Some(result)
 }
 
-fn source_offset(text: &str, offset: usize, marker: char, original: &[(char, Span)]) -> Option<usize> {
+fn source_offset(text: &str, offset: usize, marker: char, original: &[(char, Span)], include_math: bool) -> Option<usize> {
     let (probe, _) = insert_at_caret(text, (offset, offset), &marker.to_string());
-    let mut characters = span_characters(&parse_inline(&probe))?;
+    let mut characters = span_characters(&parse_inline(&probe), include_math)?;
     let at = characters.iter().position(|(character, _)| *character == marker)?;
     characters.remove(at);
     (characters == original).then_some(at)
@@ -634,17 +637,19 @@ pub fn selection_fonts(text: &str, selection: (usize, usize)) -> Option<FontSele
         return None;
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
-    let original = span_characters(&parse_inline(text))?;
+    // Maths counts here: a cross-block selection passes each block's whole text, and a
+    // formula in it must report its size instead of refusing the block (#1070).
+    let original = span_characters(&parse_inline(text), true)?;
     let lo = selection.0.min(selection.1);
     let hi = selection.0.max(selection.1);
-    let start = source_offset(text, lo, marker, &original)?;
+    let start = source_offset(text, lo, marker, &original, true)?;
     if lo == hi {
         let (probe, _) = insert_at_caret(text, (lo, lo), &marker.to_string());
         let spans = parse_inline(&probe);
         let span = spans.iter().find(|span| span.text.contains(marker))?;
         return Some(FontSelection::from_spans([span]));
     }
-    let end = source_offset(text, hi, marker, &original)?;
+    let end = source_offset(text, hi, marker, &original, true)?;
     if start >= end {
         return None;
     }
@@ -674,13 +679,16 @@ pub fn style_at(text: &str, selection: (usize, usize)) -> Option<Span> {
         return None;
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
-    let original = span_characters(&parse_inline(text))?;
+    let original = span_characters(&parse_inline(text), false)?;
     let lo = selection.0.min(selection.1);
     // A caret in the middle of markup (between the stars of `***Big***`) is at no character of
     // its own: the nearest place that is one, after it first, is.
     let len = text.chars().count();
     let at = (0..=len).find_map(|d| {
-        [lo.checked_add(d).filter(|p| *p <= len), lo.checked_sub(d)].into_iter().flatten().find_map(|p| source_offset(text, p, marker, &original))
+        [lo.checked_add(d).filter(|p| *p <= len), lo.checked_sub(d)]
+            .into_iter()
+            .flatten()
+            .find_map(|p| source_offset(text, p, marker, &original, false))
     })?;
     let from = if lo == selection.0.max(selection.1) && at > 0 { at - 1 } else { at };
     let (_, span) = original.get(from).or_else(|| original.last())?;
@@ -742,22 +750,22 @@ pub fn paint_source_selection(text: &str, selection: (usize, usize), style: &Spa
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
     let mut spans = parse_inline(text);
-    let original = span_characters(&spans)?;
-    let a = source_offset(text, selection.0.min(selection.1), marker, &original)?;
-    let b = source_offset(text, selection.0.max(selection.1), marker, &original)?;
+    let original = span_characters(&spans, false)?;
+    let a = source_offset(text, selection.0.min(selection.1), marker, &original, false)?;
+    let b = source_offset(text, selection.0.max(selection.1), marker, &original, false)?;
     if a >= b {
         return None;
     }
     if !paint_span_range(&mut spans, a..b, style) {
         return Some((text.to_string(), selection));
     }
-    let wanted = span_characters(&spans)?;
+    let wanted = span_characters(&spans, false)?;
     // The caret goes after the painted words, wherever the new markup puts them.
     insert_span_marker(&mut spans, b, marker, false)?;
     let marked = spans_to_editor(&spans);
     let end = marked[..marked.find(marker)?].chars().count();
     let result = marked.replace(marker, "");
-    if span_characters(&parse_inline(&result))? != wanted {
+    if span_characters(&parse_inline(&result), false)? != wanted {
         return None;
     }
     Some((result, (end, end)))
@@ -771,16 +779,16 @@ pub fn format_source_selection(text: &str, selection: (usize, usize), format: In
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
     let mut spans = parse_inline(text);
-    let original = span_characters(&spans)?;
-    let a = source_offset(text, selection.0.min(selection.1), marker, &original)?;
-    let b = source_offset(text, selection.0.max(selection.1), marker, &original)?;
+    let original = span_characters(&spans, false)?;
+    let a = source_offset(text, selection.0.min(selection.1), marker, &original, false)?;
+    let b = source_offset(text, selection.0.max(selection.1), marker, &original, false)?;
     if a >= b {
         return None;
     }
     if !format_span_range(&mut spans, a..b, format) {
         return Some((text.to_string(), selection));
     }
-    let wanted = span_characters(&spans)?;
+    let wanted = span_characters(&spans, false)?;
     let end_marker = ('\u{e000}'..='\u{f8ff}').find(|c| *c != marker && !text.contains(*c))?;
     insert_span_marker(&mut spans, b, end_marker, false)?;
     insert_span_marker(&mut spans, a, marker, true)?;
@@ -793,7 +801,7 @@ pub fn format_source_selection(text: &str, selection: (usize, usize), format: In
     let start = serialized[..start_byte].chars().count();
     let end = serialized[..end_byte].chars().count().saturating_sub(1);
     let result = serialized.replace([marker, end_marker], "");
-    if span_characters(&parse_inline(&result))? != wanted {
+    if span_characters(&parse_inline(&result), false)? != wanted {
         return None;
     }
     Some((result, if selection.0 <= selection.1 { (start, end) } else { (end, start) }))
@@ -6159,6 +6167,20 @@ mod tests {
         assert_eq!(mixed.family, FontValue::Mixed);
         assert_eq!(mixed.size, FontValue::Mixed);
         assert!(selection_fonts("**abc**", (1, 4)).is_none());
+    }
+
+    #[test]
+    fn selection_fonts_report_a_formula_size_for_a_whole_block() {
+        // A cross-block selection reads each block's whole text (#1070): a sized formula
+        // beside plain words is Mixed, and an unsized one still reports, not Unavailable.
+        let mut spans = parse_inline("a $x^2$ z");
+        assert!(format_span_range(&mut spans, 2..3, InlineFormat::Size(28)));
+        let text = spans_to_editor(&spans);
+        let whole = selection_fonts(&text, (0, text.chars().count())).expect("whole block");
+        assert_eq!(whole.size, FontValue::Mixed);
+        let plain = "a $x^2$ z";
+        let whole = selection_fonts(plain, (0, plain.chars().count())).expect("whole block");
+        assert_eq!(whole.size, FontValue::Value(None));
     }
 
     #[test]
