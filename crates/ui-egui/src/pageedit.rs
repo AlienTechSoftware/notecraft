@@ -6252,6 +6252,27 @@ mod tests {
     }
 
     #[test]
+    fn sizing_adjacent_formulae_keeps_their_boundaries() {
+        // Two formulae side by side, then two ordinary runs: sizing all of them must not
+        // concatenate the formulae into one, while the words still merge into one run.
+        let spans = vec![
+            Span { text: "x".into(), math: true, ..Span::default() },
+            Span { text: "y".into(), math: true, ..Span::default() },
+            Span { text: "a".into(), ..Span::default() },
+            Span { text: "a".into(), ..Span::default() },
+        ];
+        let mut edit = InlineEdit::from_spans(&spans);
+        assert!(edit.format("", (0, 4), InlineFormat::Size(28)).is_some());
+        let maths: Vec<&Span> = edit.spans().iter().filter(|s| s.math).collect();
+        assert_eq!(maths.len(), 2);
+        assert_eq!((maths[0].text.as_str(), maths[0].font_size), ("x", Some(28)));
+        assert_eq!((maths[1].text.as_str(), maths[1].font_size), ("y", Some(28)));
+        let words: Vec<&Span> = edit.spans().iter().filter(|s| !s.math).collect();
+        assert_eq!(words.len(), 1);
+        assert_eq!((words[0].text.as_str(), words[0].font_size), ("aa", Some(28)));
+    }
+
+    #[test]
     fn partial_styles_round_trip_through_both_page_formats() {
         let mut spans = parse_inline("a **مرحبا** z");
         assert!(format_span_range(&mut spans, 3..6, InlineFormat::Underline));

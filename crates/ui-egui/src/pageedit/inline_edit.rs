@@ -95,6 +95,8 @@ fn is_markup_char(c: char) -> bool {
 }
 
 /// Adjacent spans with the same formatting are one run to the reader and to the writer.
+/// Maths never merges: each formula keeps its own boundary, even beside a formula with
+/// the same style (#1070).
 fn merge(spans: Vec<Span>) -> Vec<Span> {
     let mut out: Vec<Span> = Vec::new();
     for span in spans {
@@ -102,6 +104,8 @@ fn merge(spans: Vec<Span>) -> Vec<Span> {
             Some(last)
                 if last.image.is_none()
                     && span.image.is_none()
+                    && !last.math
+                    && !span.math
                     && Span { text: String::new(), ..last.clone() } == Span { text: String::new(), ..span.clone() } =>
             {
                 last.text.push_str(&span.text);
