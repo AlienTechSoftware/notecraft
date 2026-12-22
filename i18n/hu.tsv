@@ -1655,6 +1655,8 @@
 @id	ui.print_next_sheet	Következő lap
 @id	ui.print_sheet_of	{sheet}. / {total} lap
 @id	ui.print_cut_off	A jegyzet szélesebb a papírnál. Ami a jobb margón túl van, nem kerül nyomtatásra. Kapcsold be az Igazítás a papír szélességéhez lehetőséget, hogy minden kinyomtatódjon.
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	Nyomtatás
 @id	ui.print_sending	Küldés a nyomtatóra...
 @id	ui.print_sent	Elküldve a nyomtatóra.

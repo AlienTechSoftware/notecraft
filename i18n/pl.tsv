@@ -1655,6 +1655,8 @@
 @id	ui.print_next_sheet	Następny arkusz
 @id	ui.print_sheet_of	Arkusz {sheet} z {total}
 @id	ui.print_cut_off	Notatka jest szersza niż papier. Treść wykraczająca poza prawy margines nie zostanie wydrukowana. Włącz opcję Dopasuj do szerokości papieru, aby wydrukować całość.
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	Drukuj
 @id	ui.print_sending	Wysyłanie do drukarki...
 @id	ui.print_sent	Wysłano do drukarki.

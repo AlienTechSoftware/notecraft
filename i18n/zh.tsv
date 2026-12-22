@@ -1683,6 +1683,8 @@
 @id	ui.print_next_sheet	下一张
 @id	ui.print_sheet_of	第 {sheet} 张，共 {total} 张
 @id	ui.print_cut_off	笔记比纸张宽。超出右边距的部分不会被打印。开启“适应纸张宽度”即可全部打印。
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	打印
 @id	ui.print_sending	正在发送到打印机...
 @id	ui.print_sent	已发送到打印机。

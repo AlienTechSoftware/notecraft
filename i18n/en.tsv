@@ -1655,6 +1655,8 @@
 @id	ui.print_next_sheet	Next sheet
 @id	ui.print_sheet_of	Sheet {sheet} of {total}
 @id	ui.print_cut_off	The note is wider than the paper. What lies past the right margin is not printed. Turn on Fit to the paper's width to print all of it.
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	Print
 @id	ui.print_sending	Sending to the printer...
 @id	ui.print_sent	Sent to the printer.
