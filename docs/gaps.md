@@ -264,10 +264,10 @@ browser build has not been tried on a physical phone.
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
   Japanese or Korean reader may see a few unfamiliar shapes. Characters outside the bundled
   coverage can still draw as boxes. The editor names missing Indic scripts when detected.
-- **The Welcome notebook is in seventeen languages, and sixteen are machine translated.**
+- **The Welcome notebook is in eighteen languages, and seventeen are machine translated.**
   `docs/demo/DemoNotebook`, built by `cargo xtask demo` and carried inside the app, appears in an
   empty notebooks folder on the first start and comes back from the File screen. English is the
-  source. The other sixteen (four of them right to left) were translated by an AI model, and each
+  source. The other seventeen (four of them right to left) were translated by an AI model, and each
   translated page says so at its foot and asks for corrections. Every language has the same pages in
   the same order, including the one on the code view.
 - **Most of the interface's translations are unreviewed.** Every interface language has a row
