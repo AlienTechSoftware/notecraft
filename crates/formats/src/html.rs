@@ -412,6 +412,8 @@ struct Writer {
     in_cell: bool,
     rows_in_table: usize,
     quote: bool,
+    /// Output position immediately after an emoji marker on an open paragraph.
+    emoji_paragraph_start: Option<usize>,
     /// The stored data and raw-ink links of the drawing whose `<figure>` is open (RFC 0003).
     drawing: Option<(String, String)>,
 }
@@ -535,6 +537,9 @@ impl Writer {
 ",
                     names.join(" ")
                 ));
+                if name == "p" {
+                    self.emoji_paragraph_start = Some(self.out.len());
+                }
             }
         }
         match (name, closing) {
@@ -570,6 +575,13 @@ impl Writer {
                 self.block_break();
             }
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "blockquote", true) => {
+                if name == "p"
+                    && let Some(start) = self.emoji_paragraph_start.take()
+                    && self.out.get(start..).is_some_and(|body| body.trim().is_empty())
+                {
+                    // Add the empty paragraph's own blank line, not just the separator.
+                    self.push("\n");
+                }
                 if name == "blockquote" {
                     self.quote = false;
                     // A paragraph end leaves a quote prefix ready for another paragraph.
