@@ -6,6 +6,7 @@
 
 use notecraft_model::NodeKind;
 use notecraft_store::tree::Node;
+use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
 #[cfg(test)]
@@ -38,12 +39,16 @@ fn way_in<'a>(notebook: &'a Node, at: &Path) -> Option<Vec<&'a Node>> {
     let mut node = notebook;
     for part in below.components() {
         let Component::Normal(name) = part else { return None };
-        // The end of the path as it is written is cheap to compare, and tells nearly all apart.
-        let ends = |n: &Node| n.path.as_os_str().as_encoded_bytes().ends_with(name.as_encoded_bytes());
-        node = node.children.iter().inspect(|_| look()).find(|n| ends(n) && n.path.file_name() == Some(name))?;
+        node = node.children.iter().inspect(|_| look()).find(|n| is_called(n, name))?;
         way.push(node);
     }
     Some(way)
+}
+
+/// Whether the folder of `node` has this name.
+fn is_called(node: &Node, name: &OsStr) -> bool {
+    // The end of the path as it is written is cheap to compare, and tells nearly all apart.
+    node.path.as_os_str().as_encoded_bytes().ends_with(name.as_encoded_bytes()) && node.path.file_name() == Some(name)
 }
 
 /// The node at `at`, wherever in the tree it is.
@@ -97,7 +102,7 @@ pub fn section_places(tree: &[Node]) -> Vec<(PathBuf, String)> {
 /// it: what it can be moved past, or made a subpage of.
 pub fn pages_beside(tree: &[Node], path: &Path) -> (bool, bool) {
     let Some(parent) = path.parent().and_then(|p| node_at(tree, p)) else { return (false, false) };
-    let Some(at) = parent.children.iter().position(|n| n.path.as_os_str() == path.as_os_str()) else { return (false, false) };
+    let Some(at) = path.file_name().and_then(|name| parent.children.iter().position(|n| is_called(n, name))) else { return (false, false) };
     let page = |i: usize| parent.children.get(i).is_some_and(|n| n.info.kind == NodeKind::Page);
     (at.checked_sub(1).is_some_and(page), page(at + 1))
 }
