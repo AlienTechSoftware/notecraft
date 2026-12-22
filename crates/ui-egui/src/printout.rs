@@ -315,7 +315,7 @@ fn office_to_pdf(source: &Path, workspace: &Path, cancel: &std::sync::atomic::At
                 if pdf.is_file() {
                     return Ok(pdf);
                 }
-                last_error = crate::i18n::format_message_id("ui.printout_office_no_pdf", &[("program", &executable.to_string_lossy().into_owned())]);
+                last_error = crate::i18n::format_message_id("ui.printout_office_no_pdf", &[("program", &executable.to_string_lossy())]);
             }
             Ok(output) => last_error = format!("{}: {}", executable.to_string_lossy(), String::from_utf8_lossy(&output.stderr).trim()),
             Err(error) => last_error = format!("{}: {error}", executable.to_string_lossy()),
@@ -518,7 +518,6 @@ pub(crate) mod tests {
         fs::write(&pdf_path, pdf_with_mediabox(14400, 14400)).expect("write sample PDF");
         let pages = render_pdf(&pdf_path, &workspace).expect("render huge page");
         assert_eq!(pages.len(), 1);
-        use image::GenericImageView as _;
         let image = image::open(&pages[0]).expect("a PNG");
         assert!(image.width() <= 4001 && image.height() <= 4001, "bounded: {}x{}", image.width(), image.height());
         fs::remove_dir_all(workspace).expect("remove temporary workspace");
