@@ -18,7 +18,8 @@ pub struct Loss {
     pub underlined_runs: usize,
     /// Runs OneNote marked as math. The file keeps no structure for them, so they are text.
     pub math_runs: usize,
-    /// Pictures or files whose bytes are unavailable in the export.
+    /// Pictures or files whose bytes are unavailable in the export, or that the store
+    /// refused to keep beside the page.
     pub missing_data: usize,
     /// Pictures in a format a browser cannot show (for example Windows metafiles).
     pub unviewable_images: usize,
@@ -204,12 +205,18 @@ impl Ctx<'_, '_> {
                     return None;
                 };
                 let kind = sniff(&bytes, ext);
+                let file_name = if has_extension(name) { name.clone() } else { format!("image-{}.{}", self.next_image, kind.ext) };
+                self.next_image += 1;
+                // A picture the store refuses, for example one over its size limit, is
+                // lost the same way as one whose bytes are missing: count it, so the
+                // report says it was not carried over instead of claiming success.
+                let Some(link) = (self.attach)(&file_name, &bytes) else {
+                    self.out.loss.missing_data += 1;
+                    return None;
+                };
                 if !kind.viewable {
                     self.out.loss.unviewable_images += 1;
                 }
-                let file_name = if has_extension(name) { name.clone() } else { format!("image-{}.{}", self.next_image, kind.ext) };
-                self.next_image += 1;
-                let link = (self.attach)(&file_name, &bytes)?;
                 self.out.images += 1;
                 let alt = if alt.trim().is_empty() { String::new() } else { clean_text(alt) };
                 Some(Span { text: alt, image: Some(link), ..Span::default() })
@@ -226,7 +233,10 @@ impl Ctx<'_, '_> {
                         file_name = format!("{file_name}.{ext}");
                     }
                 }
-                let link = (self.attach)(&file_name, &bytes)?;
+                let Some(link) = (self.attach)(&file_name, &bytes) else {
+                    self.out.loss.missing_data += 1;
+                    return None;
+                };
                 self.out.files += 1;
                 Some(Span { text: clean_text(&file_name), link: Some(link), ..Span::default() })
             }
@@ -688,6 +698,34 @@ mod tests {
         let out = convert_page(&store, &[], &page, false, &mut attach);
         assert!(out.blocks.is_empty());
         assert_eq!(out.loss.missing_data, 1);
+    }
+
+    /// A picture or file whose bytes are present but that the store refuses is counted
+    /// as not carried over, not dropped in silence. An unviewable picture that is
+    /// refused is not also counted as kept as a file.
+    #[test]
+    fn a_picture_or_file_the_store_refuses_is_counted_not_dropped() {
+        use notecraft_onenote::testing::OneNote;
+        let png = include_bytes!("../tests/fixtures/synthetic-pixel.png");
+        let mut one = OneNote::new();
+        one.page_with_attachments(
+            "Assets",
+            1,
+            &[OneNote::line("words")],
+            &[
+                OneNote::picture("sample.png", "Synthetic raster", "png", png),
+                OneNote::picture("drawing.wmf", "Metafile", "wmf", &[0xD7, 0xCD, 0xC6, 0x9A, 0]),
+                OneNote::file("sample.txt", "txt", b"synthetic attachment bytes"),
+            ],
+        );
+        let data = one.finish();
+        let store = notecraft_onenote::read(&data).expect("a synthetic section");
+        let page = notecraft_onenote::section(&store).pages.into_iter().next().expect("a page");
+        let mut attach = |_: &str, _: &[u8]| None;
+        let out = convert_page(&store, &data, &page, false, &mut attach);
+        assert_eq!((out.images, out.files), (0, 0));
+        assert_eq!(out.loss.missing_data, 3, "each refused attachment is counted");
+        assert_eq!(out.loss.unviewable_images, 0, "a refused picture was not kept as a file");
     }
 
     fn empty_store() -> Store {
