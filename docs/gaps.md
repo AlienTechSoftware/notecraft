@@ -473,8 +473,9 @@ browser build has not been tried on a physical phone.
   selection replaces it (today the keys that are not Delete or Backspace are ignored while
   it is open), and Ctrl with the arrows to step by word is still missing. Held past the top or
   bottom of the page's view, the drag scrolls the page (issue #1028).
-- **Tab does not indent a plain paragraph** (issue #1051). Only a list item has an indent level
-  in the page model; Tab on a paragraph does nothing, as Home > Increase Indent says. Delete at
+- **Tab does not indent a plain paragraph** (issues #1051 and #1081). Only a list item has an
+  indent level in the page model. Tab on a paragraph keeps the caret where it is and the status
+  line says that only a list item can be indented, as Home > Increase Indent does. Delete at
   the end of a text block joins the next eligible text block in the same note container.
   Enter at the start of a heading keeps the heading.
 - **The caret is egui's, not ours.** Each block is an egui text box, so there is no caret of

@@ -115,11 +115,30 @@ pub fn button_menu<R>(opener: &Response, add: impl FnOnce(&mut Ui) -> R) -> Opti
 const POINT_MENU_ALIGNS: [egui::RectAlign; 4] =
     [egui::RectAlign::BOTTOM_START, egui::RectAlign::BOTTOM_END, egui::RectAlign::TOP_START, egui::RectAlign::TOP_END];
 
+fn list_open_id(ctx: &Context) -> Id {
+    Id::new(("hand-made-list-open", ctx.viewport_id()))
+}
+
+/// Says that a list or menu drawn here, and not by an egui popup that registers itself, is open in
+/// this pass. Everything that draws such a list calls it each time, so that keys meant for the
+/// list are not taken for the page's (issue #1081).
+pub fn note_list_open(ctx: &Context) {
+    let (id, pass) = (list_open_id(ctx), ctx.cumulative_pass_nr());
+    ctx.data_mut(|d| d.insert_temp(id, pass));
+}
+
+/// Whether such a list was open in this pass or the last one.
+pub fn list_open(ctx: &Context) -> bool {
+    let (id, pass) = (list_open_id(ctx), ctx.cumulative_pass_nr());
+    ctx.data(|d| d.get_temp::<u64>(id)).is_some_and(|open| pass.saturating_sub(open) <= 1)
+}
+
 /// A menu for something on the page (the page, a box, a picture), opened at `anchor`: where the
 /// right click fell, or, from the keyboard, the thing itself. It is an egui menu, so the arrow
 /// keys move between its rows, and it is kept inside the window by turning to open the other
 /// way near an edge. The caller decides when it opens and closes.
 pub fn point_menu<R>(ctx: &Context, id: Id, anchor: Rect, add: impl FnOnce(&mut Ui) -> R) -> Option<egui::InnerResponse<R>> {
+    note_list_open(ctx);
     egui::Popup::new(id, ctx.clone(), egui::PopupAnchor::ParentRect(anchor), egui::LayerId::new(Order::Foreground, id))
         .kind(egui::PopupKind::Menu)
         .open(true)
