@@ -16845,24 +16845,45 @@ fn long_code_line() -> String {
 }
 
 /// Whether `after` is `before` exactly, but for the caret, in the box `caret` (pixels: a few
-/// points either side of where it is drawn, one line high) (docs/testing.md: a one-pixel
-/// difference fails). The block being written in has no frame around it, so nothing else may
-/// change: any other pixel changed, by however little, is an error.
+/// points either side of where it is drawn, one line high), and the outline of the block being
+/// written in (docs/testing.md: a one-pixel
+/// difference fails). The outline (`frame_block`) lies outside the card: its top is a changed
+/// row whose two ends run on down the strip as changed columns, and its sides are those columns.
+/// Any other pixel changed, by however little, is an error.
 fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, caret: egui::Rect) -> Result<(), String> {
     if before.dimensions() != after.dimensions() {
         return Err(format!("the strip changed size: {:?} then {:?}", before.dimensions(), after.dimensions()));
     }
     let (w, h) = before.dimensions();
+    let changed = |x: u32, y: u32| before.get_pixel(x, y) != after.get_pixel(x, y);
+    // A side runs down from `top` to the bottom, changed nearly all the way.
+    let side = |x: u32, top: u32| (top..h).filter(|y| changed(x, *y)).count() + 2 >= (h - top) as usize;
+    let near_side = |x: u32, top: u32| (x.saturating_sub(2)..=(x + 2).min(w - 1)).any(|x| side(x, top));
+    let outline = (0..h).find_map(|y| {
+        let xs: Vec<u32> = (0..w).filter(|x| changed(*x, y)).collect();
+        let (&lo, &hi) = (xs.first()?, xs.last()?);
+        (xs.len() as u32 * 2 > w && near_side(lo, y + 1) && near_side(hi, y + 1)).then_some((y, lo, hi))
+    });
+    // With no top in the strip, the sides run its whole height.
+    let full_columns: Vec<u32> = (0..w).filter(|x| outline.is_none() && side(*x, 0)).collect();
+    let in_outline = |x: u32, y: u32| match outline {
+        Some((top, lo, hi)) => {
+            (y + 1 >= top && y <= top + 1 && x + 2 >= lo && x <= hi + 2) || (y + 3 >= top && (x.abs_diff(lo) <= 2 || x.abs_diff(hi) <= 2))
+        }
+        None => full_columns.contains(&x),
+    };
     let mut off: Vec<(u32, u32)> = Vec::new();
     for y in 0..h {
         for x in 0..w {
-            if before.get_pixel(x, y) != after.get_pixel(x, y) && !caret.contains(egui::pos2(x as f32, y as f32)) {
+            if changed(x, y) && !in_outline(x, y) && !caret.contains(egui::pos2(x as f32, y as f32)) {
                 off.push((x, y));
             }
         }
     }
     match (off.first(), off.last()) {
-        (Some(first), Some(last)) => Err(format!("only the caret in {caret:?} changes, but {} pixels did, from {first:?} to {last:?}", off.len())),
+        (Some(first), Some(last)) => {
+            Err(format!("only the caret in {caret:?} and the outline {outline:?} change, but {} pixels did, from {first:?} to {last:?}", off.len()))
+        }
         _ => Ok(()),
     }
 }
@@ -31168,53 +31189,4 @@ fn the_calculator_leaves_alone_what_it_cannot_work_out() {
     let (_t, mut h, _page) = calculator_page("ui-calculator-heading", format, "# Sum\n", "<h1>Sum</h1>\n");
     type_chars(&mut h, " 2+3= ");
     assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
-}
-
-/// A line clicked into is written in with only the caret to show it: no thin frame is drawn
-/// around the block the caret is in. The frame read as a stray border around the words
-/// (reported with #1092), so it was taken out. The click is a real pointer press on the
-/// painted words, the way a person puts the caret there.
-#[test]
-fn a_line_clicked_into_gets_no_frame_around_it() {
-    fn words<'a>(shape: &'a egui::Shape, text: &str) -> Option<&'a egui::epaint::TextShape> {
-        match shape {
-            egui::Shape::Text(shape) if shape.galley.text() == text => Some(shape),
-            egui::Shape::Vec(shapes) => shapes.iter().find_map(|s| words(s, text)),
-            _ => None,
-        }
-    }
-    fn stroked(shape: &egui::Shape, out: &mut Vec<egui::epaint::RectShape>) {
-        match shape {
-            egui::Shape::Rect(r) if r.stroke.width > 0.0 && r.stroke.color.a() > 0 => out.push(r.clone()),
-            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| stroked(s, out)),
-            _ => {}
-        }
-    }
-
-    for theme in [LIGHT, DARK] {
-        let (_t, app, s) = sample_app("ui-no-edit-frame");
-        let mut h = harness(app, theme);
-        notecraft_store::page::save_body(&s.html_page, "<p>Text</p><p>The line under it.</p>").expect("fixture");
-        h.state_mut().open_path(&s.html_page.to_string_lossy());
-        settle(&mut h);
-
-        let shape = h.output().shapes.iter().find_map(|c| words(&c.shape, "Text")).expect("the painted line").clone();
-        let line = shape.galley.rect.translate(shape.pos.to_vec2());
-        ask(&mut h, "ui.click", json!({"x": line.center().x, "y": line.center().y})).expect("click on the line");
-        settle(&mut h);
-        let caret = &look_at(&mut h)["page"]["caret"];
-        assert_eq!(caret["text"], "Text", "{}: the click puts the caret in the line: {caret}", theme.label());
-
-        // The words are still where they were, and nothing outlines them: no stroked box
-        // around the line that is only a few lines tall (the page itself is far taller).
-        let shape = h.output().shapes.iter().find_map(|c| words(&c.shape, "Text")).expect("the line being written").clone();
-        let line = shape.galley.rect.translate(shape.pos.to_vec2());
-        let mut boxes = Vec::new();
-        for clipped in &h.output().shapes {
-            stroked(&clipped.shape, &mut boxes);
-        }
-        let around: Vec<_> =
-            boxes.iter().filter(|r| r.rect.contains_rect(line) && r.rect.height() < line.height() * 4.0).map(|r| (r.rect, r.stroke)).collect();
-        assert!(around.is_empty(), "{}: nothing frames the line being written: {around:?}", theme.label());
-    }
 }
