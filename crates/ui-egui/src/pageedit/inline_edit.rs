@@ -55,6 +55,21 @@ fn tag_head(text: &str) -> String {
     text.chars().take(keep).collect()
 }
 
+/// Whether the `*` at `at` is a multiplication sign in a sum being typed (issue #1077): it
+/// comes straight after a digit, a closing bracket or a percent sign, in a run of characters
+/// that does not itself start with a star. So the stars in `2*3*4` and `(1+2)*3*4` stay
+/// stars, while `*10*` typed for italics is still italics.
+fn is_times_star(chars: &[char], at: usize) -> bool {
+    if chars.get(at) != Some(&'*') || at == 0 {
+        return false;
+    }
+    if !chars.get(at - 1).is_some_and(|c| c.is_ascii_digit() || matches!(c, ')' | '%')) {
+        return false;
+    }
+    let start = chars[..at].iter().rposition(|c| c.is_whitespace()).map_or(0, |i| i + 1);
+    chars.get(start) != Some(&'*')
+}
+
 /// The words one span shows while editing: an image is one object character, everything
 /// else is its own text (code ticks, link targets, maths dollars and style tags are markup,
 /// not words).
@@ -388,16 +403,21 @@ impl InlineEdit {
         // the closing stars arrive, or the half-formed pair italicises "bold" and the
         // canonical text loses the stars the next keystroke needs. These stay pending, so
         // the completed `**bold**` parses as bold on the next edit.
+        // A star typed straight after a number in a sum, as in `2*3*4` (issue #1077), is a
+        // multiplication sign: it stays a star for good and never pairs up into italics.
+        let times: Vec<bool> = (0..new_run.len()).map(|i| !stored[i] && is_times_star(&new_chars, run_start + i)).collect();
         let mut typed = vec![false; new_run.len()];
         for mark in ['*', '_', '~'] {
-            if new_run.iter().zip(&stored).filter(|(c, s)| !**s && **c == mark).count() % 2 == 1 {
-                for (t, c) in typed.iter_mut().zip(new_run) {
-                    if *c == mark {
+            let free = |i: usize| !stored[i] && !times[i] && new_run[i] == mark;
+            if (0..new_run.len()).filter(|&i| free(i)).count() % 2 == 1 {
+                for (i, t) in typed.iter_mut().enumerate() {
+                    if free(i) {
                         *t = true;
                     }
                 }
             }
         }
+        let stored: Vec<bool> = stored.iter().zip(&times).map(|(s, t)| *s || *t).collect();
         let marked: Vec<bool> = stored.iter().zip(&typed).map(|(s, t)| *s || *t).collect();
         let mut projected = String::new();
         let mut restore: Vec<(char, char, bool)> = Vec::new();
