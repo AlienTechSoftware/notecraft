@@ -95,8 +95,7 @@ fn is_markup_char(c: char) -> bool {
 }
 
 /// Adjacent spans with the same formatting are one run to the reader and to the writer.
-/// Maths never merges: each formula keeps its own boundary, even beside a formula with
-/// the same style (#1070).
+/// Maths never merges: two formulas at the same size are still two formulas (#1070).
 fn merge(spans: Vec<Span>) -> Vec<Span> {
     let mut out: Vec<Span> = Vec::new();
     for span in spans {
@@ -860,5 +859,24 @@ impl InlineEdit {
             Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = text.to_owned(),
             Block::Table { .. } | Block::Rule(_) => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizing_adjacent_formulas_to_one_size_keeps_both_formulas() {
+        let spans = vec![
+            Span { text: "\\alpha".into(), math: true, font_size: Some(18), ..Default::default() },
+            Span { text: "x".into(), math: true, font_size: Some(22), ..Default::default() },
+        ];
+        let mut edit = InlineEdit::from_spans(&spans);
+        let len = edit.text.chars().count();
+        edit.format("", (0, len), InlineFormat::Size(22));
+        let maths: Vec<(&str, Option<u8>)> =
+            edit.spans.iter().filter(|s| s.math).map(|s| (s.text.as_str(), s.font_size)).collect();
+        assert_eq!(maths, [("\\alpha", Some(22)), ("x", Some(22))]);
     }
 }
