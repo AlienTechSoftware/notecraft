@@ -293,3 +293,52 @@ fn a_search_dismissed_while_it_is_made_shows_nothing_later() {
     assert!(w.app.hits.is_empty() && w.app.search_coming.is_none());
     drop(large.t);
 }
+
+#[test]
+fn a_page_saved_in_the_background_is_found_by_its_new_words_and_dated_in_the_tree() {
+    let (large, mut app) = large("large-saved");
+    let page = large.page(5);
+    app.open_path(&page.to_string_lossy());
+    let mut w = Bare::new(app);
+    let find = |w: &mut Bare, words: &str| {
+        w.app.search = words.into();
+        w.app.refresh_search();
+        w.app.finish_search();
+        w.app.hits.iter().map(|hit| hit.path.clone()).collect::<Vec<_>>()
+    };
+    assert!(find(&mut w, "pangolin").is_empty());
+    let dated = |w: &Bare| node_at(w.app.session.tree(), &page).and_then(|n| n.info.updated.clone());
+    let before = dated(&w);
+    let ed = w.app.editor.as_mut().expect("page");
+    ed.body = "pangolin\n".into();
+    ed.dirty_since = Some(Instant::now());
+    w.app.save_in_background();
+    let end = Instant::now() + Duration::from_secs(20);
+    while w.app.saver.busy() && Instant::now() < end {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    w.frame(Vec::new());
+    assert_eq!(find(&mut w, "pangolin"), [page.clone()]);
+    assert_ne!(dated(&w), before);
+}
+
+#[test]
+fn a_page_another_program_changed_is_read_again_and_the_others_are_not() {
+    let (large, mut app) = large("large-watched");
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    let title = |w: &Bare, page: &Path| node_at(w.app.session.tree(), page).map(|n| n.info.title.clone());
+    // Told of one page only: what else changed on disk is not looked at.
+    for n in [3, 4] {
+        let file = large.page(n).join("index.md");
+        let text = std::fs::read_to_string(&file).expect("read").replace(&format!("\"Page {n}\""), "\"Renamed\"");
+        std::fs::write(&file, text).expect("write");
+    }
+    w.app.watcher = Default::default();
+    w.app.tree_changes.take();
+    w.app.tree_changes.note(&[large.page(3)]);
+    w.frame(Vec::new());
+    assert_eq!(title(&w, &large.page(3)).as_deref(), Some("Renamed"));
+    assert_eq!(title(&w, &large.page(4)).as_deref(), Some("Page 4"));
+}

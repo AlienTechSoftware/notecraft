@@ -93,18 +93,6 @@ pub(super) struct SectionLocks {
     idle_minutes: Option<u32>,
 }
 
-/// The sections with a password, locked or not, at any depth.
-fn protected_in(nodes: &[notecraft_store::Node]) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    for node in nodes {
-        if node.info.protected.is_some() {
-            out.push(node.path.clone());
-        }
-        out.extend(protected_in(&node.children));
-    }
-    out
-}
-
 impl NoteCraftApp {
     /// The section the open page is in, or the one selected in the navigator.
     pub(super) fn section_of_open_page(&self) -> Option<PathBuf> {
@@ -135,6 +123,13 @@ impl NoteCraftApp {
         Ok(())
     }
 
+    /// After a section was locked or unlocked: only it is read again.
+    fn section_changed(&mut self, section: &Path) {
+        let section = [section.to_path_buf()];
+        self.session.refresh_folders(&section);
+        self.search_feed.note(&section);
+    }
+
     /// After a section is sealed: nothing read from it stays in the window's memory.
     fn sealed(&mut self, section: &Path) {
         self.section_locks.keys.remove(section);
@@ -146,7 +141,8 @@ impl NoteCraftApp {
         if self.selected.as_ref().is_some_and(|s| s.starts_with(section)) {
             self.selected = Some(section.to_path_buf());
         }
-        self.session.refresh();
+        self.section_changed(section);
+        self.forget_spelling();
         // Neither do its words, in the results of a search or the tagged notes listed.
         if !self.search.trim().is_empty() {
             self.refresh_search();
@@ -170,7 +166,7 @@ impl NoteCraftApp {
         self.section_locks.keys.insert(section.to_path_buf(), key);
         self.section_locks.problem = None;
         self.section_locks.idle_minutes = None;
-        self.session.refresh();
+        self.section_changed(section);
         self.say(crate::tl_id!("ui.section_unlocked"));
         self.open_section(section);
         Ok(())
@@ -306,7 +302,7 @@ impl NoteCraftApp {
         protect::unprotect(section, password)
             .map_err(|e| if protect::is_wrong_password(&e) { crate::tl_id!("ui.section_wrong_password").to_string() } else { e.to_string() })?;
         self.section_locks.keys.remove(section);
-        self.session.refresh();
+        self.section_changed(section);
         self.say(crate::tl_id!("ui.section_password_removed"));
         Ok(())
     }
@@ -350,13 +346,11 @@ impl NoteCraftApp {
         if !self.section_locks.recovered && !self.secondary_window {
             self.section_locks.recovered = true;
             // The tree has just been read and says which sections have a password: only those are
-            // looked at, and with none, as in most notebooks, nothing is read again.
-            let protected = protected_in(self.session.tree());
-            for section in &protected {
-                self.section_locks.left_open.extend(protect::recover(section));
-            }
-            if !protected.is_empty() {
-                self.session.refresh();
+            // looked at, and read again only where something was put right.
+            let found = protect::recover_in(self.session.tree());
+            self.section_locks.left_open.extend(found.open);
+            if !found.changed.is_empty() {
+                self.session.refresh_folders(&found.changed);
             }
         }
         if self.section_locks.asking.is_none()

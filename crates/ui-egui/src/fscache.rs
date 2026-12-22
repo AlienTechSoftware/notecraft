@@ -89,6 +89,11 @@ pub fn forget(path: &Path) {
     SEEN.with(|s| s.borrow_mut().remove(path));
 }
 
+/// Forgets what is known about everything in `folders`, which another program changed.
+pub fn forget_in(folders: &[PathBuf]) {
+    SEEN.with(|s| s.borrow_mut().retain(|path, _| !folders.iter().any(|folder| path.starts_with(folder))));
+}
+
 /// Forgets everything known, after a command that may have changed any file of the page.
 pub fn forget_all() {
     SEEN.with(|s| s.borrow_mut().clear());
@@ -118,5 +123,18 @@ mod tests {
         std::fs::write(&file, b"<svg/>").expect("write");
         forget(&file);
         assert!(is_file(&file));
+    }
+
+    #[test]
+    fn forgetting_a_folder_leaves_what_is_known_of_the_others() {
+        let t = notecraft_store::testing::TempDir::new("fscache-forget-in");
+        let (one, two) = (t.path().join("one"), t.path().join("two"));
+        for folder in [&one, &two] {
+            assert!(!is_file(&folder.join("a.png")));
+            std::fs::create_dir(folder).expect("folder");
+            std::fs::write(folder.join("a.png"), b"png").expect("write");
+        }
+        forget_in(std::slice::from_ref(&one));
+        assert!(is_file(&one.join("a.png")) && !is_file(&two.join("a.png")));
     }
 }

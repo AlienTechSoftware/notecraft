@@ -76,33 +76,11 @@ pub struct ByAuthor {
 }
 
 impl ByAuthor {
-    /// Reads the names each page keeps. A page is a file of its own, so several are read at once.
     pub fn read(notebooks: &[Node]) -> ByAuthor {
-        let (mut pages, mut when) = (Vec::new(), Vec::new());
+        let pages = authors::pages(notebooks);
+        let mut when = Vec::with_capacity(pages.len());
         for notebook in notebooks {
-            each_page(notebook, &mut Vec::new(), &mut |page, trail| {
-                pages.push(authors::Page {
-                    page: page.path.clone(),
-                    title: page.info.title.clone(),
-                    notebook: notebook.info.title.clone(),
-                    section: trail.to_vec(),
-                    authors: authors::Authors::default(),
-                });
-                when.push(page.info.updated.clone());
-            });
-        }
-        let readers = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-        let share = pages.len().div_ceil(readers).max(1);
-        let read = |some: &mut [authors::Page]| some.iter_mut().for_each(|page| page.authors = authors::of(&page.page));
-        // The web has no threads to start.
-        if readers == 1 || cfg!(target_arch = "wasm32") {
-            read(&mut pages);
-        } else {
-            std::thread::scope(|scope| {
-                for some in pages.chunks_mut(share) {
-                    scope.spawn(move || read(some));
-                }
-            });
+            each_page(notebook, &mut Vec::new(), &mut |page, _| when.push(page.info.updated.clone()));
         }
         let (names, unknown) = authors::names(&pages);
         ByAuthor { pages, when, names, unknown }
