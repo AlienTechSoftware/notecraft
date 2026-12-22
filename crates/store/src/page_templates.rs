@@ -280,27 +280,41 @@ pub fn folder(root: &Path) -> PathBuf {
 
 /// Every template: the built-in ones, then the saved ones by name.
 pub fn list(root: &Path) -> Vec<Template> {
-    let mut all: Vec<Template> = BUILT_IN
-        .iter()
-        .map(|b| Template { id: format!("builtin:{}", b.id), name: b.name.to_string(), category: b.category, source: Source::BuiltIn(*b) })
-        .collect();
-    let mut saved: Vec<Template> = tree::child_dirs(&folder(root))
-        .into_iter()
-        .filter_map(|dir| {
-            let info = read_node(&dir).filter(|n| n.kind == NodeKind::Page)?;
-            let name = dir.file_name()?.to_string_lossy().into_owned();
-            let title = if info.title.trim().is_empty() || info.title == tree::UNTITLED_PAGE { name.clone() } else { info.title.clone() };
-            Some(Template { id: format!("saved:{name}"), name: title, category: Category::Mine, source: Source::Saved(dir) })
-        })
-        .collect();
+    let mut all: Vec<_> = BUILT_IN.iter().map(built_in).collect();
+    let mut saved: Vec<_> = tree::children(&folder(root)).into_iter().filter_map(|(dir, info)| saved_template(dir, info)).collect();
     saved.sort_by_key(|t| t.name.to_lowercase());
     all.extend(saved);
     all
 }
 
-/// The template `id` names, if there is one.
+fn built_in(b: &BuiltIn) -> Template {
+    Template { id: format!("builtin:{}", b.id), name: b.name.to_string(), category: b.category, source: Source::BuiltIn(*b) }
+}
+
+fn saved_template(dir: PathBuf, info: tree::NodeInfo) -> Option<Template> {
+    if info.kind != NodeKind::Page {
+        return None;
+    }
+    let name = dir.file_name()?.to_string_lossy();
+    let title = if info.title.trim().is_empty() || info.title == tree::UNTITLED_PAGE { name.to_string() } else { info.title };
+    Some(Template { id: format!("saved:{name}"), name: title, category: Category::Mine, source: Source::Saved(dir) })
+}
+
+/// Look up only the requested template. Match a listed name so an id cannot
+/// supply a path outside the template folder.
 pub fn find(root: &Path, id: &str) -> Option<Template> {
-    list(root).into_iter().find(|t| t.id == id.trim())
+    let id = id.trim();
+    if let Some(name) = id.strip_prefix("builtin:") {
+        return BUILT_IN.iter().find(|b| b.id == name).map(built_in);
+    }
+    let name = id.strip_prefix("saved:")?;
+    if name.starts_with('.') || name == "assets" {
+        return None;
+    }
+    let paths = tree::whole_listing(|| fs::read_dir(folder(root))?.map(|e| e.map(|e| e.path())).collect()).ok()?;
+    let dir = paths.into_iter().find(|path| tree::folder_name(path) == name)?;
+    let info = read_node(&dir)?;
+    saved_template(dir, info)
 }
 
 /// Keeps the page at `page` as a template called `name`: a copy of its folder, without its
@@ -341,9 +355,31 @@ pub fn remove(root: &Path, id: &str) -> Result<()> {
 /// A new page in `parent` (a section, or a page for a subpage), last there, started from the
 /// template. Returns the new page's folder.
 pub fn new_page(template: &Template, parent: &Path, settings: &Settings) -> Result<PathBuf> {
+    // Add Page numbers children ten apart. Count directories without opening
+    // their page files. A caller with the tree can skip even this listing.
+    let dirs = tree::whole_listing(|| {
+        Ok(fs::read_dir(parent)?
+            .filter_map(|entry| {
+                let entry = entry.ok()?;
+                let name = entry.file_name();
+                if name == "assets" || name.to_string_lossy().starts_with('.') {
+                    return None;
+                }
+                let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir() || (kind.is_symlink() && entry.path().is_dir()));
+                is_dir.then(|| entry.path())
+            })
+            .collect())
+    })
+    .map_err(|e| StoreError::io("list", parent, e))?;
+    let order = u32::try_from(dirs.len()).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10);
+    new_page_at(template, parent, settings, order)
+}
+
+/// Use an order from the caller's tree, including when the numbers have gaps.
+pub fn new_page_at(template: &Template, parent: &Path, settings: &Settings, order: u32) -> Result<PathBuf> {
     match &template.source {
         Source::BuiltIn(b) => {
-            let page = ops::create_untitled_page(parent, None, None, settings)?;
+            let page = ops::create_untitled_page(parent, None, Some(order), settings)?;
             let filled = (|| -> Result<()> {
                 if !b.body.is_empty() {
                     fill(&page, b.body)?;
@@ -363,12 +399,19 @@ pub fn new_page(template: &Template, parent: &Path, settings: &Settings) -> Resu
             Ok(page)
         }
         Source::Saved(dir) => {
-            let page = ops::copy_node(dir, parent)?;
-            // The template's own history is not the new page's.
-            drop_history(&page);
+            // save_copy renews ids and drops history without looking up sibling orders.
+            let parent = parent.canonicalize().map_err(|e| StoreError::io("open", parent, e))?;
+            crate::protect::refuse_if_locked(&parent)?;
+            if !read_node(&parent).is_some_and(|n| n.kind.may_contain().contains(&NodeKind::Page)) {
+                return Err(StoreError::invalid("the destination cannot hold a page"));
+            }
+            if page_file(dir).is_none() || crate::protect::is_protected(dir) {
+                return Err(StoreError::invalid("a saved template must be a page"));
+            }
+            let page = ops::save_copy(dir, &parent)?;
             let fresh = (|| -> Result<()> {
                 ops::set_title(&page, "")?;
-                restamp(&page)
+                restamp(&page, order)
             })();
             if let Err(e) = fresh {
                 let _ = fs::remove_dir_all(&page);
@@ -403,14 +446,18 @@ fn fill(page: &Path, body: &str) -> Result<()> {
 }
 
 /// A page copied from a saved template was started now, not when the template was.
-fn restamp(page: &Path) -> Result<()> {
+fn restamp(page: &Path, order: u32) -> Result<()> {
     let (format, file) = page_file(page).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", page.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
     let now = iso_now();
     let out = match format {
-        PageFormat::Html => html::set_meta(&html::set_meta(&text, "notecraft:created", &now), "notecraft:updated", &now),
+        PageFormat::Html => {
+            let text = html::set_meta(&text, "notecraft:order", &order.to_string());
+            html::set_meta(&html::set_meta(&text, "notecraft:created", &now), "notecraft:updated", &now)
+        }
         PageFormat::Cmgfm => {
             let (front, body) = frontmatter::split_front(&text);
+            let front = frontmatter::set_value(&front, "order", &order.to_string());
             let front = frontmatter::set_value(&frontmatter::set_value(&front, "created", &now), "updated", &now);
             format!("{front}{body}")
         }
@@ -466,6 +513,45 @@ pub fn describe(templates: &[Template]) -> String {
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[test]
+    fn the_callers_order_works_with_gaps_in_either_kind_of_template() {
+        let t = TempDir::new("template-order");
+        let (root, sec, settings) = section(&t, PageFormat::Html);
+        let page = ops::create_node_at(&sec, "Page", NodeKind::Page, None, &settings, Some(710)).unwrap();
+        save(&root, &page, "Saved").unwrap();
+        for (id, order) in [("builtin:grid", 720), ("saved:saved", 730)] {
+            let template = find(&root, id).unwrap();
+            let new = new_page_at(&template, &sec, &settings, order).unwrap();
+            assert_eq!(read_node(&new).unwrap().order, order);
+            assert_eq!(tree::child_dirs(&sec).last(), Some(&new));
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn picking_and_creating_only_read_the_selected_template() {
+        let t = TempDir::new("templates-reads");
+        let (root, sec, settings) = section(&t, PageFormat::Cmgfm);
+        let sibling = ops::create_node(&sec, "Existing", NodeKind::Page, None, &settings).unwrap();
+        let other = save(&root, &sibling, "Other").unwrap();
+        save(&root, &sibling, "Wanted").unwrap();
+        let accessed = |path: &Path| fs::metadata(path).unwrap().accessed().unwrap();
+        let files = [sibling.join("index.md"), other.join("index.md")];
+        for path in &files {
+            let times = fs::FileTimes::new().set_accessed(std::time::UNIX_EPOCH);
+            fs::File::open(path).unwrap().set_times(times).unwrap();
+        }
+        for id in ["builtin:grid", "saved:wanted"] {
+            let template = find(&root, id).unwrap();
+            new_page(&template, &sec, &settings).unwrap();
+            for path in &files {
+                assert_eq!(accessed(path), std::time::UNIX_EPOCH, "{id} read {path:?}");
+            }
+        }
+        assert_eq!(list(&root).len(), BUILT_IN.len() + 2);
+        assert_eq!(accessed(&files[0]), std::time::UNIX_EPOCH);
+    }
 
     fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
         let root = t.path().join("notebooks");

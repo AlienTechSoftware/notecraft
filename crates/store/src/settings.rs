@@ -1,9 +1,12 @@
 //! The global settings file. It lives in the user's config folder, outside any
 //! notebook, so notebooks carry no personal settings.
 
+use crate::coordination::{FileStamp, SharedFiles};
 use crate::error::{Result, StoreError};
 use notecraft_model::{PageFormat, kv};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 #[cfg(any(target_os = "linux", test))]
 #[path = "settings.lnx.rs"]
@@ -86,15 +89,45 @@ pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
     (local.is_file() || cwd.join("Cargo.toml").is_file()).then_some(local)
 }
 
-#[derive(Clone, Debug)]
+#[cfg(not(target_arch = "wasm32"))]
+fn stable_stamp(path: &Path) -> Option<FileStamp> {
+    let stamp = FileStamp::of(&std::fs::metadata(path).ok()?);
+    // Two writes can share a two-second tick. A sync can also restore the old mtime.
+    (stamp.modified?.elapsed().ok()? >= crate::search::SETTLE).then_some(stamp)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn stable_stamp(_: &Path) -> Option<FileStamp> {
+    None
+}
+
+#[derive(Default)]
+struct Preferences {
+    stamp: Option<FileStamp>,
+    text: String,
+    values: HashMap<String, String>,
+}
+
+#[derive(Clone)]
 pub struct Settings {
     path: PathBuf,
+    preferences: Arc<Mutex<Preferences>>,
+}
+
+// Keep the values out of diagnostic output.
+impl std::fmt::Debug for Settings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Settings").field("path", &self.path).finish()
+    }
 }
 
 impl Settings {
     /// Settings stored in `path` (used by tests and by `NOTECRAFT_SETTINGS`).
     pub fn at(path: impl Into<PathBuf>) -> Settings {
-        Settings { path: path.into() }
+        static FILES: SharedFiles<Preferences> = SharedFiles::new();
+        let path = path.into();
+        let preferences = FILES.get(&path);
+        Settings { path, preferences }
     }
 
     /// The usual place: `NOTECRAFT_SETTINGS`, else `%APPDATA%\NoteCraft\settings.toml`,
@@ -126,32 +159,34 @@ impl Settings {
 
     /// The global default format, if one was saved and is valid.
     pub fn default_format(&self) -> Option<PageFormat> {
-        let text = std::fs::read_to_string(&self.path).ok()?;
-        kv::parse(&text).get("default_format").and_then(|v| PageFormat::parse(v).ok())
+        self.get("default_format").and_then(|v| PageFormat::parse(&v).ok())
     }
 
     pub fn set_default_format(&self, format: PageFormat) -> Result<()> {
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
-        }
-        let mut map = std::fs::read_to_string(&self.path).map(|t| kv::parse(&t)).unwrap_or_default();
-        map.insert("default_format".into(), format.id().into());
-        std::fs::write(&self.path, kv::render(&map)).map_err(|e| StoreError::io("write", &self.path, e))
+        self.set("default_format", format.id())
     }
 
     /// Any saved setting by key (for example `theme_mode`). Unknown keys are kept by every write.
     pub fn get(&self, key: &str) -> Option<String> {
-        let text = std::fs::read_to_string(&self.path).ok()?;
-        kv::parse(&text).get(key).cloned()
+        let mut cached = self.preferences.lock().unwrap_or_else(|e| e.into_inner());
+        let stamp = stable_stamp(&self.path);
+        if stamp.is_none() || stamp != cached.stamp {
+            cached.stamp = None;
+            let text = std::fs::read_to_string(&self.path).ok()?;
+            if text != cached.text {
+                cached.values = kv::parse(&text);
+                cached.text = text;
+            }
+            // A replacement during the read must not bless old bytes with the new stamp.
+            if stamp.is_some() && stable_stamp(&self.path) == stamp {
+                cached.stamp = stamp;
+            }
+        }
+        cached.values.get(key).cloned()
     }
 
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
-        }
-        let mut map = std::fs::read_to_string(&self.path).map(|t| kv::parse(&t)).unwrap_or_default();
-        map.insert(key.to_string(), value.to_string());
-        std::fs::write(&self.path, kv::render(&map)).map_err(|e| StoreError::io("write", &self.path, e))
+        self.set_atomically(key, value)
     }
 
     /// Presentation preferences for dates and times. Older settings use the built-in defaults.
@@ -182,6 +217,8 @@ impl Settings {
 
     /// Removes all saved application preferences. Missing settings are already at defaults.
     pub fn reset(&self) -> Result<()> {
+        let mut cached = self.preferences.lock().unwrap_or_else(|e| e.into_inner());
+        *cached = Preferences::default();
         match std::fs::remove_file(&self.path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -240,6 +277,9 @@ impl Settings {
     }
 
     fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+        // Hold the lock across the read and replacement so windows keep each other's keys.
+        let mut cached = self.preferences.lock().unwrap_or_else(|e| e.into_inner());
+        cached.stamp = None;
         // Atomic replacement must target the settings file, not replace a configured link.
         let resolved;
         let path = match std::fs::symlink_metadata(&self.path) {
@@ -325,6 +365,63 @@ impl Settings {
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reopening_stable_settings_reuses_the_file() {
+        let t = TempDir::new("settings-reopen");
+        let path = t.path().join("settings.toml");
+        let text = format!("theme = \"dark\"\n#{}\n", "x".repeat(8192));
+        std::fs::write(&path, &text).unwrap();
+        std::fs::File::open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+        let before = crate::coordination::tests::bytes_read();
+        for _ in 0..40 {
+            assert_eq!(Settings::at(&path).get("theme").as_deref(), Some("dark"));
+        }
+        assert!(crate::coordination::tests::bytes_read() - before < 2 * text.len() as u64);
+    }
+
+    #[test]
+    fn ordinary_writes_replace_the_file_and_refresh_all_handles() {
+        use std::io::Read as _;
+        let t = TempDir::new("settings-replace");
+        let path = t.path().join("settings.toml");
+        let s = Settings::at(&path);
+        let other = Settings::at(&path);
+        s.set("theme", "dark").unwrap();
+        assert_eq!(other.get("theme").as_deref(), Some("dark"));
+        let mut old = std::fs::File::open(&path).unwrap();
+        s.clone().set("theme", "blue").unwrap();
+        let mut text = String::new();
+        old.read_to_string(&mut text).unwrap();
+        assert!(text.contains("dark"), "the open file was overwritten in place");
+        assert_eq!(other.get("theme").as_deref(), Some("blue"));
+        let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::fs::write(&path, text).unwrap();
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(modified).unwrap();
+        assert_eq!(s.get("theme").as_deref(), Some("dark"));
+        other.set_default_format(PageFormat::Cmgfm).unwrap();
+        assert_eq!(s.default_format(), Some(PageFormat::Cmgfm));
+        other.reset().unwrap();
+        assert_eq!(s.get("theme"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn repeated_lookups_share_one_read_of_stable_settings() {
+        let t = TempDir::new("stable-settings");
+        let path = t.path().join("settings.toml");
+        let text = format!("theme = \"dark\"\ndefault_format = \"html\"\n#{}\n", "x".repeat(8192));
+        std::fs::write(&path, &text).unwrap();
+        std::fs::File::open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+        let s = Settings::at(&path);
+        let before = crate::coordination::tests::bytes_read();
+        for _ in 0..20 {
+            assert_eq!(s.clone().get("theme").as_deref(), Some("dark"));
+            assert_eq!(Settings::at(&path).default_format(), Some(PageFormat::Html));
+        }
+        assert!(crate::coordination::tests::bytes_read() - before < 2 * text.len() as u64);
+    }
 
     #[test]
     fn the_date_time_separator_is_kept_and_older_settings_still_read() {
