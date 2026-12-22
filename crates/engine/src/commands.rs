@@ -1122,9 +1122,28 @@ fn page_paper_size(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     Ok(Output::Text(page::paper_size(&path)?.map_or_else(|| "auto".to_string(), notecraft_model::paper::Paper::write)))
 }
 
+/// A custom page colour as `#rrggbb`, from the text given with or without its
+/// `#`. `None` when the text is not six hex digits.
+fn hex_colour(want: &str) -> Option<String> {
+    let digits = want.trim().trim_start_matches('#');
+    (digits.len() == 6 && digits.chars().all(|c| c.is_ascii_hexdigit())).then(|| format!("#{}", digits.to_ascii_lowercase()))
+}
+
 fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = s.resolve(req(p, "path")?)?;
-    let (paper, colour, rules) = (p.get("paper"), p.get("color"), p.get("rules"));
+    let (paper, colour, custom, rules) = (p.get("paper"), p.get("color"), p.get("custom"), p.get("rules"));
+    // The custom colour is checked before anything is written, so a refused
+    // colour leaves the paper and the lines as they were too.
+    let custom_colour = match custom.map(|w| w.trim()) {
+        None => None,
+        Some("") | Some("none") => Some(None),
+        Some(want) => {
+            Some(Some(hex_colour(want).ok_or_else(|| EngineError::BadParam(format!("'{want}' is not a custom colour, which is #rrggbb")))?))
+        }
+    };
+    if custom_colour.as_ref().is_some_and(|c| c.is_some()) && colour.is_some_and(|c| !c.trim().is_empty() && c.trim() != "none") {
+        return Err(EngineError::BadParam("give either color or custom, not both".into()));
+    }
     // The colour of the lines, which a page given none draws in the theme's grey (issue #288).
     // Reported after the paper and the colour only when the page has one, so the answer a
     // page without it gives stays the two words it always was.
@@ -1142,7 +1161,7 @@ fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         }
         page::set_rule_colour(&path, want)?;
     }
-    if paper.is_none() && colour.is_none() {
+    if paper.is_none() && colour.is_none() && custom.is_none() {
         let (have_paper, have_colour) = page::appearance(&path)?;
         let text = format!("{} {}", have_paper.unwrap_or_else(|| "none".into()), have_colour.unwrap_or_else(|| "none".into()));
         return Ok(Output::Text(with_rules(text, page::rule_colour(&path)?)));
@@ -1153,9 +1172,19 @@ fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         Some(w) => Some(w.to_string()),
         None => was,
     };
-    let (paper, colour) = (keep(paper, was_paper), keep(colour, was_colour));
+    // A custom colour given here is the colour, in the same write as the paper:
+    // there is no second write to put it back after a named colour replaced it.
+    // Without one, the colour the page already has is kept, custom or named.
+    let colour = match custom_colour {
+        Some(Some(hex)) => Some(hex),
+        // `custom=none` takes a custom colour away and leaves a named one standing.
+        Some(None) => keep(colour, was_colour.filter(|c| hex_colour(c).is_none())),
+        None => keep(colour, was_colour),
+    };
+    let paper = keep(paper, was_paper);
     if let Some(c) = colour.as_deref()
         && notecraft_model::NodeColor::parse(c).is_none()
+        && hex_colour(c).is_none()
     {
         return Err(EngineError::BadParam(format!("'{c}' is not one of the page colours")));
     }
@@ -1537,7 +1566,8 @@ boxes (optional): x,y,width,blocks per container, separated by semicolons. The c
         params: "path (required): the page
 paper (optional): none, narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, dots-small, dots-medium, dots-large, dots-triangle, craft-lines, craft-grid
 color (optional): purple, blue, teal, green, yellow, orange, red, magenta, gray, or none
-rules (optional): the colour of the rule and grid lines, one of the same colours, or none for the theme's own grey. Without paper or color, the page's own are reported, followed by the lines' colour when it has one",
+custom (optional): a custom colour behind the page as #rrggbb, written in the same change as the paper; none takes a custom colour away. Give either color or custom, not both
+rules (optional): the colour of the rule and grid lines, one of the same colours, or none for the theme's own grey. Without paper, color or custom, the page's own are reported, followed by the lines' colour when it has one",
         changes_tree: false,
         run: page_paper,
     },
@@ -2143,6 +2173,34 @@ mod tests {
         assert!(s.run("page.paper_size", &p(&[("path", &path), ("size", "folio")])).is_err());
         assert_eq!(text(&mut s, &[("path", &path)]), "a5 landscape 10,10,10,10", "a refused size changes nothing");
         assert_eq!(text(&mut s, &[("path", &path), ("size", "auto")]), "auto");
+    }
+
+    /// A custom page colour is written by `page.paper` itself, in the same change
+    /// as the paper, so keeping it through a paper change needs no second write
+    /// whose failure could be dropped. A colour that does not read is refused
+    /// before anything is written.
+    #[test]
+    fn a_custom_page_colour_is_written_and_kept_by_page_paper() {
+        let t = TempDir::new("engine-paper-custom");
+        let mut s = session(&t);
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
+        let page = nb.join("new-section-1").join("untitled-page");
+        let path = page.to_string_lossy().to_string();
+        let text = |s: &mut Session, extra: &[(&str, &str)]| match s.run("page.paper", &p(extra)).expect("paper") {
+            Output::Text(t) => t,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "grid-small"), ("custom", "#A1b2C3")]), "grid-small #a1b2c3");
+        assert_eq!(text(&mut s, &[("path", &path)]), "grid-small #a1b2c3", "the custom colour is reported back");
+        // A paper change on its own keeps the custom colour.
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "dots-small")]), "dots-small #a1b2c3");
+        // A named colour replaces it, and `custom=none` then leaves the named one.
+        assert_eq!(text(&mut s, &[("path", &path), ("color", "yellow")]), "dots-small yellow");
+        assert_eq!(text(&mut s, &[("path", &path), ("custom", "none")]), "dots-small yellow");
+        // Refused colours change nothing, paper included.
+        assert!(s.run("page.paper", &p(&[("path", &path), ("paper", "wide"), ("custom", "not-a-colour")])).is_err());
+        assert!(s.run("page.paper", &p(&[("path", &path), ("color", "yellow"), ("custom", "#a1b2c3")])).is_err());
+        assert_eq!(text(&mut s, &[("path", &path)]), "dots-small yellow", "a refused colour changes nothing");
     }
 
     /// Issue #166: Find Tags lists the tagged lines of a page, a section or every notebook, and
