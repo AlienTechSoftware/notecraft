@@ -41,6 +41,11 @@ same_report() {
     | .[0].totals != null and .[0] == .[1]' > /dev/null
 }
 
+# The counts of a report, one file per line, to show where two reports differ.
+counts() {
+  jq -c '.data[0].files | sort_by(.filename)[] | del(.. | .percent?)' "$1"
+}
+
 pack() {
   local out=target/coverage-part native=target/coverage-native.json small=target/coverage-small.json program count=0
   rm -rf "$out"
@@ -58,7 +63,8 @@ pack() {
   summary "$out/part.profdata" "$out"/maps/*.covmapping > "$small"
   if ! same_report "$native" "$small"; then
     echo "::error title=Coverage data differs::The packed coverage maps do not give the report of the test programs."
-    jq -c '.data[0].totals.lines' "$native" "$small"
+    jq -c '.data[0].totals' "$native" "$small"
+    diff <(counts "$native") <(counts "$small") | head -n 40 || true
     return 1
   fi
 }
