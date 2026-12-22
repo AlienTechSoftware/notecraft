@@ -758,6 +758,9 @@ c", quad, None,
         ihdr.extend_from_slice(&height.to_be_bytes());
         ihdr.extend_from_slice(&[8, 2, 0, 0, 0]); // 8 bits a channel, RGB, no interlace.
         chunk(&mut png, b"IHDR", &ihdr);
+        // The header reader reads on to the first data chunk, so an empty one stands in for the
+        // picture data that is never decoded here: the size is read from the header alone.
+        chunk(&mut png, b"IDAT", &[]);
         chunk(&mut png, b"IEND", &[]);
         png
     }
