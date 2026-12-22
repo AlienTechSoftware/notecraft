@@ -1020,7 +1020,8 @@ mod imp {
 
         pub fn watch_roots(&self, _roots: &[PathBuf], _page: Option<&Path>, _own_revision: Option<Revision>) {}
 
-        pub fn watch_tree(&self, _roots: &[PathBuf], _page: Option<&Path>, _own_revision: Option<Revision>, _read_at: std::time::SystemTime) {}
+        /// The time is of any clock: the browser build has one of its own.
+        pub fn watch_tree(&self, _roots: &[PathBuf], _page: Option<&Path>, _own_revision: Option<Revision>, _read_at: impl Sized) {}
 
         pub fn note_own_revision(&self, _page: &Path, _revision: Option<Revision>) {}
 
