@@ -7,7 +7,8 @@
 //! What it reads:
 //!
 //! - numbers such as `12`, `3.5` and `.5`;
-//! - `+ - * / ^`, with `x`, `÷` and the minus sign `U+2212` as other ways to write them,
+//! - `+ - * / ^`, with the signs `U+00D7` (times), `U+00F7` (divide) and `U+2212` (minus) as
+//!   other ways to write them,
 //!   parentheses, and a postfix `%` that divides by 100 (`50%` is 0.5, `100+10%` is 100.1);
 //! - `sqrt sin cos tan log ln abs round`, each with its argument in parentheses;
 //! - the constants `pi` and `e`.
@@ -16,8 +17,10 @@
 //! `2^3^2` is 512. `log` is base 10, `ln` is natural, and the trigonometry is in radians.
 //!
 //! What it leaves alone: a plain number (`42=`), anything it cannot read, and anything with
-//! no finite answer (division by zero, `sqrt(-1)`, an overflow). For those it gives `None`,
-//! and the editor inserts nothing.
+//! no finite answer at any step (division by zero, `sqrt(-1)`, an overflow), even when that
+//! step is inside a longer sum (`1/0 + 2+3=`, `(1/0)^0=`). For those it gives `None`, and the
+//! editor inserts nothing. A sum longer than [`MAX_EXPRESSION_CHARS`] is left alone too; only
+//! its end is never worked out on its own.
 //!
 //! The answer has at most 10 significant digits, with no trailing zeros and never `-0`.
 //! Numbers from 1e15 up, or below 1e-6, are written with an exponent (`1.2676506e30`).
@@ -44,38 +47,83 @@ pub fn result_before(before: &str) -> Option<String> {
     let chars: Vec<char> = body.chars().collect();
     let from = chars.len().saturating_sub(MAX_EXPRESSION_CHARS);
     for start in from..chars.len() {
-        let c = chars[start];
-        if c.is_whitespace() {
-            continue;
-        }
-        if start > 0 && joins(chars[start - 1]) {
+        if !starts_expression(&chars, start) {
             continue;
         }
         let text: String = chars[start..].iter().collect();
-        if let Some(value) = evaluate(&text) {
-            return format_number(value);
+        match work_out(&text) {
+            Ok(value) => return format_number(value),
+            // Words, or a plain number: an expression may still start further on.
+            Err(Stop::Unreadable) => continue,
+            // A whole sum with no answer: nothing inside it is worked out instead.
+            Err(Stop::NoAnswer) => return None,
         }
     }
     None
 }
 
-/// A character an expression cannot start straight after: part of a word, a number or a
-/// longer expression. Starting there would work out only the end of something bigger, such as
-/// `2+3` out of `(2+3`.
+/// Whether an expression may start at `start`: at a digit, a point, a bracket, a minus sign or
+/// a name, at the start of the line or after a character that cannot run into it, and not
+/// where maths before it would carry on into it. So `Lunch 12+8` starts at `12`, while the
+/// `e` at the end of `side`, the `2+3` in `(2+3`, and the tail of `1/0 + 2+3` never start one.
+fn starts_expression(chars: &[char], start: usize) -> bool {
+    let c = chars[start];
+    if !(c.is_ascii_digit() || c.is_ascii_lowercase() || matches!(c, '.' | '(' | '-' | '\u{2212}')) {
+        return false;
+    }
+    if start > 0 && joins(chars[start - 1]) {
+        return false;
+    }
+    match chars[..start].iter().rev().find(|c| !c.is_whitespace()) {
+        Some(c) => !carries_on(*c),
+        None => true,
+    }
+}
+
+/// A character an expression cannot start straight after: part of a word or a number.
 fn joins(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '.' | '_' | '(' | ')' | '+' | '-' | '*' | '/' | '^' | '%' | '\u{2212}' | '\u{d7}' | '\u{f7}')
+    c.is_alphanumeric() || matches!(c, '.' | '_')
+}
+
+/// A character after which the maths carries on: a number, an operator or a bracket.
+fn carries_on(c: char) -> bool {
+    c.is_ascii_digit() || matches!(c, '.' | '(' | ')' | '+' | '-' | '*' | '/' | '^' | '%' | '\u{2212}' | '\u{d7}' | '\u{f7}')
+}
+
+/// Whether `word` is a function or a constant the calculator knows, such as `sqrt` or `pi`.
+pub fn is_name(word: &str) -> bool {
+    Name::parse(word).is_some()
+}
+
+/// Why an expression gave no answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stop {
+    /// It does not read as an expression, or is only a number with nothing to work out.
+    Unreadable,
+    /// It reads as one, but a step of it has no finite answer.
+    NoAnswer,
 }
 
 /// Works out `expr`. `None` when it does not read as an expression, when it is only a number
-/// with no operation to do (`42`, `-5`, `(7)`, `pi`), or when the answer is not finite.
+/// with no operation to do (`42`, `-5`, `(7)`, `pi`), or when any step of it has no finite
+/// answer.
 pub fn evaluate(expr: &str) -> Option<f64> {
-    let tokens = tokens(expr)?;
+    work_out(expr).ok()
+}
+
+fn work_out(expr: &str) -> Result<f64, Stop> {
+    let tokens = tokens(expr).ok_or(Stop::Unreadable)?;
     let mut parser = Parser { tokens: &tokens, at: 0, depth: 0, operations: 0 };
     let value = parser.sum()?;
-    if parser.at != tokens.len() || parser.operations == 0 || !value.is_finite() {
-        return None;
+    if parser.at != tokens.len() || parser.operations == 0 {
+        return Err(Stop::Unreadable);
     }
-    Some(value)
+    finite(value)
+}
+
+/// `value`, or [`Stop::NoAnswer`] when it is not finite.
+fn finite(value: f64) -> Result<f64, Stop> {
+    if value.is_finite() { Ok(value) } else { Err(Stop::NoAnswer) }
 }
 
 /// `value` as the calculator writes it: at most 10 significant digits, no trailing zeros,
@@ -261,9 +309,9 @@ impl Parser<'_> {
         }
     }
 
-    fn enter(&mut self) -> Option<()> {
+    fn enter(&mut self) -> Result<(), Stop> {
         self.depth += 1;
-        (self.depth <= MAX_DEPTH).then_some(())
+        if self.depth <= MAX_DEPTH { Ok(()) } else { Err(Stop::Unreadable) }
     }
 
     fn leave(&mut self) {
@@ -271,41 +319,41 @@ impl Parser<'_> {
     }
 
     /// `a + b - c`
-    fn sum(&mut self) -> Option<f64> {
+    fn sum(&mut self) -> Result<f64, Stop> {
         self.enter()?;
         let mut value = self.product()?;
         loop {
             if self.take(Token::Plus) {
-                value += self.product()?;
+                value = finite(value + self.product()?)?;
             } else if self.take(Token::Minus) {
-                value -= self.product()?;
+                value = finite(value - self.product()?)?;
             } else {
                 break;
             }
             self.operations += 1;
         }
         self.leave();
-        Some(value)
+        Ok(value)
     }
 
     /// `a * b / c`
-    fn product(&mut self) -> Option<f64> {
+    fn product(&mut self) -> Result<f64, Stop> {
         let mut value = self.signed()?;
         loop {
             if self.take(Token::Times) {
-                value *= self.signed()?;
+                value = finite(value * self.signed()?)?;
             } else if self.take(Token::Divide) {
-                value /= self.signed()?;
+                value = finite(value / self.signed()?)?;
             } else {
                 break;
             }
             self.operations += 1;
         }
-        Some(value)
+        Ok(value)
     }
 
     /// `-a` and `+a`. A sign alone is not an operation: `-5=` is a number.
-    fn signed(&mut self) -> Option<f64> {
+    fn signed(&mut self) -> Result<f64, Stop> {
         self.enter()?;
         let value = if self.take(Token::Minus) {
             -self.signed()?
@@ -315,58 +363,58 @@ impl Parser<'_> {
             self.power()?
         };
         self.leave();
-        Some(value)
+        Ok(value)
     }
 
     /// `a ^ b`, grouped from the right, with a sign allowed on the exponent: `2^-1`.
-    fn power(&mut self) -> Option<f64> {
+    fn power(&mut self) -> Result<f64, Stop> {
         let base = self.postfix()?;
         if self.take(Token::Power) {
             let exponent = self.signed()?;
             self.operations += 1;
-            return Some(base.powf(exponent));
+            return finite(base.powf(exponent));
         }
-        Some(base)
+        Ok(base)
     }
 
     /// `a%`, as many times as it is written.
-    fn postfix(&mut self) -> Option<f64> {
+    fn postfix(&mut self) -> Result<f64, Stop> {
         let mut value = self.primary()?;
         while self.take(Token::Percent) {
-            value /= 100.0;
+            value = finite(value / 100.0)?;
             self.operations += 1;
         }
-        Some(value)
+        Ok(value)
     }
 
     /// A number, a constant, a function of a bracketed expression, or a bracketed expression.
-    fn primary(&mut self) -> Option<f64> {
-        match self.peek()? {
+    fn primary(&mut self) -> Result<f64, Stop> {
+        match self.peek().ok_or(Stop::Unreadable)? {
             Token::Number(n) => {
                 self.at += 1;
-                Some(n)
+                finite(n)
             }
             Token::Name(name) if name.is_constant() => {
                 self.at += 1;
-                Some(name.apply(0.0))
+                Ok(name.apply(0.0))
             }
             Token::Name(name) => {
                 self.at += 1;
                 let inner = self.bracketed()?;
                 self.operations += 1;
-                Some(name.apply(inner))
+                finite(name.apply(inner))
             }
             Token::Open => self.bracketed(),
-            _ => None,
+            _ => Err(Stop::Unreadable),
         }
     }
 
-    fn bracketed(&mut self) -> Option<f64> {
+    fn bracketed(&mut self) -> Result<f64, Stop> {
         if !self.take(Token::Open) {
-            return None;
+            return Err(Stop::Unreadable);
         }
         let value = self.sum()?;
-        self.take(Token::Close).then_some(value)
+        if self.take(Token::Close) { Ok(value) } else { Err(Stop::Unreadable) }
     }
 }
 
@@ -410,7 +458,9 @@ mod tests {
 
     #[test]
     fn no_finite_answer_inserts_nothing() {
-        for before in ["1/0=", "0/0=", "sqrt(-1)=", "ln(0)=", "log(-5)=", "10^400=", "1/0*0="] {
+        for before in
+            ["1/0=", "0/0=", "sqrt(-1)=", "ln(0)=", "log(-5)=", "10^400=", "1/0*0=", "(1/0)^0=", "1/(1/0)=", "1/0 + 2+3=", "Lunch 1/0 + 2+3="]
+        {
             assert_eq!(answer(before), None, "{before:?}");
         }
     }
@@ -519,6 +569,22 @@ mod tests {
         assert_eq!(evaluate(&format!("{}1+1", "-".repeat(500))), None);
         let fine = format!("{}1+1{}=", "(".repeat(20), ")".repeat(20));
         assert_eq!(answer(&fine).as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn the_end_of_a_longer_sum_is_never_worked_out_on_its_own() {
+        // 201 characters: too long to read, and its tail is not a sum of its own.
+        let long = format!("{}1=", "1 + ".repeat(50));
+        assert_eq!(answer(&long), None);
+        for before in ["x + 2+3=", "1 2+3=", "2^^3+4=", "* 2+3="] {
+            assert_eq!(answer(before), None, "{before:?}");
+        }
+    }
+
+    #[test]
+    fn names_are_known() {
+        assert!(is_name("pi") && is_name("sqrt") && is_name("e"));
+        assert!(!is_name("every") && !is_name("word") && !is_name(""));
     }
 
     #[test]

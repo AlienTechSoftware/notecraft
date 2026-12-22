@@ -30785,16 +30785,20 @@ fn calculator_a_sum_and_a_space_puts_the_answer_in_and_one_undo_takes_it_back() 
         assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: nothing yet on the =");
         type_chars(&mut h, " ");
         assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: the answer after the space");
+        let caret = |h: &mut Harness<'static, NoteCraftApp>| {
+            let c = look_at(h)["page"]["caret"].clone();
+            (c["text"].as_str().unwrap_or_default().to_string(), c["at"].as_u64(), c["anchor"].as_u64())
+        };
+        assert_eq!(caret(&mut h), ("Lunch 12+8=20 ".to_string(), Some(14), Some(14)), "{format:?}: the caret is after the space");
         ask(&mut h, "ui.undo", json!({})).expect("undo");
         settle(&mut h);
         assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: one Undo keeps what was typed");
+        assert_eq!(caret(&mut h), ("Lunch 12+8= ".to_string(), Some(12), Some(12)), "{format:?}: the typed space stays");
         ask(&mut h, "ui.redo", json!({})).expect("redo");
         settle(&mut h);
         assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: Redo puts the answer back");
+        assert_eq!(caret(&mut h), ("Lunch 12+8=20 ".to_string(), Some(14), Some(14)), "{format:?}: after the space again");
         // The next letters go after the space, not between the answer and the space.
-        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
-        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
-        settle(&mut h);
         type_chars(&mut h, "ok");
         assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20 ok"], "{format:?}");
         settle_saved(&mut h);
