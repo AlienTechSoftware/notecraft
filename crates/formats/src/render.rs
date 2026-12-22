@@ -81,12 +81,11 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
             Block::Rule(_) => out.push_str("---\n"),
             Block::Drawing { alt, svg, data, raw, .. } => {
                 out.push_str(&format!(
-                    "![{}]({})
+                    "{}
 
 [ink data]({data}) · [original ink]({raw})
 ",
-                    escape_alt(alt),
-                    destination(svg)
+                    markdown_image(alt, svg)
                 ));
             }
             Block::Image { alt, src, width, height, .. } => {
@@ -102,7 +101,7 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                     img_tag.push_str(">\n");
                     out.push_str(&img_tag);
                 } else {
-                    out.push_str(&format!("![{}]({})\n", escape_alt(alt), destination(src)));
+                    out.push_str(&format!("{}\n", markdown_image(alt, src)));
                 }
             }
         }
@@ -300,7 +299,7 @@ pub(crate) fn code_span(text: &str) -> String {
 fn leaf(s: &Span, literal: &Literal) -> String {
     let styled = |text: String| inline_style(s, inline_marks(s, text));
     if let Some(src) = &s.image {
-        let image = format!("![{}]({})", escape_alt(&s.text), destination(src));
+        let image = markdown_image(&s.text, src);
         let image = match &s.link {
             Some(target) => format!("[{image}]({})", destination(target)),
             None => image,
@@ -419,6 +418,17 @@ impl Literal {
         }
         out
     }
+}
+
+/// A reserved Markdown image title marks a newly encoded terminal backslash run.
+/// Legacy NoteCraft image destinations did not accept whitespace, so it cannot
+/// be confused with a previously readable picture's destination.
+pub const ALT_ESCAPE_MARKER: &str = " \"nc-alt-v1\"";
+
+/// Write a picture with a version marker only when its final backslash run needs quoting.
+pub fn markdown_image(alt: &str, src: &str) -> String {
+    let marker = if alt.ends_with('\\') { ALT_ESCAPE_MARKER } else { "" };
+    format!("![{}]({}{marker})", escape_alt(alt), destination(src))
 }
 
 /// Picture alt text as it is written between the brackets of `![alt](src)`: `[` and `]` are
