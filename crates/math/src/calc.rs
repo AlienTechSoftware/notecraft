@@ -74,10 +74,14 @@ fn starts_expression(chars: &[char], start: usize) -> bool {
     if start > 0 && joins(chars[start - 1]) {
         return false;
     }
-    match chars[..start].iter().rev().find(|c| !c.is_whitespace()) {
-        Some(c) => !carries_on(*c),
-        None => true,
+    let Some(before) = chars[..start].iter().rposition(|c| !c.is_whitespace()) else { return true };
+    if carries_on(chars[before]) {
+        return false;
     }
+    // A function name before it carries on too: `sqrt (` is the start, not the `(`.
+    let word_start = chars[..=before].iter().rposition(|c| !c.is_ascii_lowercase()).map_or(0, |i| i + 1);
+    let word: String = chars[word_start..=before].iter().collect();
+    !is_name(&word)
 }
 
 /// A character an expression cannot start straight after: part of a word or a number.
@@ -578,6 +582,9 @@ mod tests {
         // 201 characters: too long to read, and its tail is not a sum of its own.
         let long = format!("{}1=", "1 + ".repeat(50));
         assert_eq!(answer(&long), None);
+        let long = format!("sqrt ({}1)=", "1 + ".repeat(49));
+        assert_eq!(answer(&long), None);
+        assert_eq!(answer("sqrt (8+8)=").as_deref(), Some("4"));
         for before in ["x + 2+3=", "1 2+3=", "2^^3+4=", "* 2+3="] {
             assert_eq!(answer(before), None, "{before:?}");
         }
