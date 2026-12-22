@@ -560,9 +560,9 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                     i += 1;
                 }
             },
-            '!' if next == Some('[') => match parse_link(chars, i + 1, &closes) {
-                Some((alt, url, after)) => {
-                    let alt = unescape_alt(&alt);
+            '!' if next == Some('[') => match parse_link(chars, i + 1, &closes, true) {
+                Some((alt, url, after, quoted_terminal)) => {
+                    let alt = unescape_alt(&alt, quoted_terminal);
                     push_text(&mut out, &mut buf, &st, &link);
                     // Preserve the surrounding link when an image is nested in one. This is
                     // how attachment cards (`[![icon](icon) name](file)`) retain their target.
@@ -585,8 +585,8 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                     i += 1;
                 }
             },
-            '[' if depth < MAX_DEPTH => match parse_link(chars, i, &closes) {
-                Some((label, url, after)) => {
+            '[' if depth < MAX_DEPTH => match parse_link(chars, i, &closes, false) {
+                Some((label, url, after, _)) => {
                     push_text(&mut out, &mut buf, &st, &link);
                     let label_chars: Vec<char> = label.chars().collect();
                     out.extend(inline(&label_chars, st.clone(), Some(url), depth + 1, cell_breaks));
@@ -637,7 +637,7 @@ fn bracket_closes(chars: &[char]) -> Vec<Option<usize>> {
 
 /// Picture alt text as it was written between the brackets, with the quoting the writer
 /// puts round `[`, `]` and `\` taken off again. Any other backslash is left as it stands.
-fn unescape_alt(alt: &str) -> String {
+pub fn unescape_alt(alt: &str, quoted_terminal: bool) -> String {
     if !alt.contains('\\') {
         return alt.to_string();
     }
@@ -661,7 +661,7 @@ fn unescape_alt(alt: &str) -> String {
             if let Some(bracket) = chars.next() {
                 out.push(bracket);
             }
-        } else if chars.peek().is_none() {
+        } else if chars.peek().is_none() && quoted_terminal {
             out.extend(std::iter::repeat_n('\\', count.div_ceil(2)));
         } else {
             // Old labels could contain runs of literal backslashes, for example a UNC path.
@@ -674,7 +674,7 @@ fn unescape_alt(alt: &str) -> String {
 
 /// `[label](url)` starting at `start` (the `[`). Returns label, url and the index after `)`.
 /// `closes` is [`bracket_closes`] for `chars`, so finding the label's end is a lookup.
-fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>]) -> Option<(String, String, usize)> {
+fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>], image: bool) -> Option<(String, String, usize, bool)> {
     let close = closes.get(start).copied().flatten()?;
     if chars.get(close + 1) != Some(&'(') {
         return None;
@@ -685,14 +685,18 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>]) -> Option<
     // the backslashes are read as they stand.
     for quoted in [true, false] {
         let Some(end) = destination_end(chars, close + 2, quoted) else { continue };
-        let url: String = slice(chars, close + 2, end).iter().collect::<String>().trim().to_string();
+        let mut url: String = slice(chars, close + 2, end).iter().collect::<String>().trim().to_string();
+        let quoted_terminal = image && url.ends_with(crate::render::ALT_ESCAPE_MARKER);
+        if quoted_terminal {
+            url.truncate(url.len() - crate::render::ALT_ESCAPE_MARKER.len());
+        }
         if url.contains(char::is_whitespace) {
             continue;
         }
         let url = if quoted { url.replace("\\(", "(").replace("\\)", ")") } else { url };
         // Invalid destinations must not allocate a potentially long nested label.
         let label: String = slice(chars, start + 1, close).iter().collect();
-        return Some((label, url, end + 1));
+        return Some((label, url, end + 1, quoted_terminal));
     }
     None
 }
@@ -1119,7 +1123,7 @@ mod tests {
             let html = crate::render::blocks_to_html(&blocks);
             assert_eq!(parse(&crate::html::to_markdown(&html)), blocks, "alt {alt:?} through HTML: {html}");
             // Inline, in a paragraph with words round it.
-            let spans = parse_inline(&format!("before ![{}](assets/x.png) after", crate::render::escape_alt(alt)));
+            let spans = parse_inline(&format!("before {} after", crate::render::markdown_image(alt, "assets/x.png")));
             let picture = spans.iter().find(|s| s.image.is_some()).expect("the picture is a span");
             assert_eq!(picture.text, alt, "inline alt {alt:?}");
         }
@@ -1154,6 +1158,16 @@ mod tests {
             assert_eq!(spans.iter().find(|s| s.image.is_some()).expect("old picture").text, alt);
             assert_eq!(crate::render::escape_alt(alt), alt, "ordinary runs are not quoted");
         }
+        // A valid legacy trailing run was even and stayed literal. Only an explicitly
+        // marked new image decodes the final run; it can round-trip odd and even runs.
+        let legacy = parse_inline(r"![a\\](assets/x.png)");
+        assert_eq!(legacy.iter().find(|s| s.image.is_some()).expect("legacy picture").text, r"a\\");
+        let unmarked_link = parse_inline(r#"[label](assets/x.png "nc-alt-v1")"#);
+        assert!(unmarked_link.iter().all(|span| span.link.is_none()), "the reserved marker is for images only");
+        let marked = crate::render::markdown_image("a\\", "assets/x.png");
+        assert!(marked.contains(crate::render::ALT_ESCAPE_MARKER));
+        let decoded = parse_inline(&marked);
+        assert_eq!(decoded.iter().find(|s| s.image.is_some()).expect("marked picture").text, "a\\");
         let spans = parse_inline("![x \\ y](assets/x.png)");
         let picture = spans.iter().find(|s| s.image.is_some()).expect("the backslash picture");
         assert_eq!(picture.text, "x \\ y", "an ordinary backslash is kept as it stands");
