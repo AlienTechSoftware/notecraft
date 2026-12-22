@@ -1369,6 +1369,8 @@ mod tests {
             std::fs::create_dir_all(&page).unwrap();
             std::fs::write(page.join("index.md"), "# One").unwrap();
         }
+        // What is written just before the watching begins counts as changed since.
+        std::thread::sleep(Duration::from_millis(50));
         let (watcher, rx) = listening();
         watcher.watch(&root, None, None);
         rx.recv_timeout(Duration::from_secs(5)).expect("baseline");

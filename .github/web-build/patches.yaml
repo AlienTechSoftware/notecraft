@@ -167,9 +167,6 @@
   find: 'parent\.canonicalize\(\)'
   replace: 'std::fs::canonicalize(parent)'
 - file: crates/store/src/settings.rs
-  find: 'if matches!\(self\.path\.try_exists\(\), Ok\(false\)\)'
-  before: "#[cfg(not(target_arch = \"wasm32\"))]\n        "
-- file: crates/store/src/settings.rs
   find: 'self\.path\.canonicalize\(\)'
   replace: 'std::fs::canonicalize(&self.path)'
 # Applying a saved template checks its destination before copying.
