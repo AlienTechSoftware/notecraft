@@ -56,14 +56,27 @@ fn tag_head(text: &str) -> String {
 }
 
 /// Whether the `*` at `at` is a multiplication sign in a sum being typed (issue #1077): it
-/// comes straight after a digit, a closing bracket or a percent sign, in a run of characters
-/// that does not itself start with a star. So the stars in `2*3*4` and `(1+2)*3*4` stay
-/// stars, while `*10*` typed for italics is still italics.
+/// comes straight after a digit, a closing bracket or a percent sign, straight before a digit,
+/// a point, an opening bracket or a name the calculator knows (`pi`, `sqrt`), in a run of
+/// characters that does not itself start with a star. So the stars in `2*3*4` and
+/// `(1+2)*pi*2` stay stars, while `*10*`, `**bold 5**` and `2*word*` typed for emphasis are
+/// still emphasis. A star with nothing after it yet waits, as every unpaired mark does.
 fn is_times_star(chars: &[char], at: usize) -> bool {
     if chars.get(at) != Some(&'*') || at == 0 {
         return false;
     }
     if !chars.get(at - 1).is_some_and(|c| c.is_ascii_digit() || matches!(c, ')' | '%')) {
+        return false;
+    }
+    let operand = match chars.get(at + 1) {
+        Some(c) if c.is_ascii_digit() || matches!(c, '.' | '(') => true,
+        Some(c) if c.is_ascii_lowercase() => {
+            let word: String = chars[at + 1..].iter().take_while(|c| c.is_ascii_lowercase()).collect();
+            notecraft_math::calc::is_name(&word)
+        }
+        _ => false,
+    };
+    if !operand {
         return false;
     }
     let start = chars[..at].iter().rposition(|c| c.is_whitespace()).map_or(0, |i| i + 1);
@@ -404,7 +417,8 @@ impl InlineEdit {
         // canonical text loses the stars the next keystroke needs. These stay pending, so
         // the completed `**bold**` parses as bold on the next edit.
         // A star typed straight after a number in a sum, as in `2*3*4` (issue #1077), is a
-        // multiplication sign: it stays a star for good and never pairs up into italics.
+        // multiplication sign: it stays a star and never pairs up into italics. It is decided
+        // again on every edit, so `2*e` on its way to `2*every*` still ends in italics.
         let times: Vec<bool> = (0..new_run.len()).map(|i| !stored[i] && is_times_star(&new_chars, run_start + i)).collect();
         let mut typed = vec![false; new_run.len()];
         for mark in ['*', '_', '~'] {
@@ -417,8 +431,7 @@ impl InlineEdit {
                 }
             }
         }
-        let stored: Vec<bool> = stored.iter().zip(&times).map(|(s, t)| *s || *t).collect();
-        let marked: Vec<bool> = stored.iter().zip(&typed).map(|(s, t)| *s || *t).collect();
+        let marked: Vec<bool> = (0..new_run.len()).map(|i| stored[i] || typed[i] || times[i]).collect();
         let mut projected = String::new();
         let mut restore: Vec<(char, char, bool)> = Vec::new();
         for (i, c) in new_run.iter().enumerate() {
