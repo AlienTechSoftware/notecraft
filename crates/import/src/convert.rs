@@ -706,6 +706,7 @@ mod tests {
             blocks: vec![line("a"), line(" "), line("b"), line("c")],
             places: vec![Place { x: Some(2.0), y: Some(5.0), width: Some(10.0), picture: None, blocks: 2 }, Place { blocks: 2, ..Place::default() }],
             ink: Ink { strokes: vec![stroke], unread: 0, ..Ink::default() },
+            ..Page::default()
         };
         let store = notecraft_onenote::read(&notecraft_onenote::testing::OneNote::new().finish()).expect("an empty section");
         let out = convert_page(&store, &[], &page, false, &mut |_, _| None);
@@ -763,6 +764,7 @@ mod tests {
                 strokes: vec![InkStroke { points: vec![InkPoint { x: 1.0, y: 1.0, pressure: None }], colour: None, width: 0.1, highlighter: false }],
                 ..Ink::default()
             },
+            ..Page::default()
         };
         let out = convert_page(&empty_store(), &[], &page, false, &mut |_, _| None);
         let boxes = out.boxes.expect("boxes");

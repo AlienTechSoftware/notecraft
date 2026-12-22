@@ -79,10 +79,87 @@ const OFFSET_FROM_PARENT_VERT: u32 = 0x1400_1C15;
 const LAYOUT_MAX_WIDTH: u32 = 0x1400_1C1B;
 const PICTURE_WIDTH: u32 = 0x1400_34CD;
 const PICTURE_HEIGHT: u32 = 0x1400_34CE;
-/// A damaged file must not be able to make the walk run away.
+/// A damaged file must not be able to make the walk run away. Depth alone does not bound
+/// it: a child list can name the same object many times, or name itself, so the walk also
+/// counts every object it visits and every byte it writes out (see [`Budget`]).
 const MAX_DEPTH: usize = 24;
 const MAX_PAGES: usize = 10_000;
 const MAX_BLOCKS: usize = 100_000;
+/// Objects one page walk visits, at most, found or not.
+const MAX_OBJECTS: usize = 1_000_000;
+/// Text and names one page walk writes out, at most, in bytes.
+const MAX_TEXT_BYTES: usize = 64 * 1024 * 1024;
+/// Table cells one page walk writes out, at most.
+const MAX_CELLS: usize = 100_000;
+
+/// What one page walk may spend. References in a damaged file can repeat without limit,
+/// so each visit, block, byte and cell is charged here; when the budget is spent the walk
+/// stops and the page is marked cut short, as ink already is.
+#[derive(Default)]
+struct Budget {
+    objects: usize,
+    blocks: usize,
+    bytes: usize,
+    cells: usize,
+    cut_short: bool,
+}
+
+impl Budget {
+    /// Charges one object visit. False when the walk must stop.
+    fn visit(&mut self) -> bool {
+        self.objects += 1;
+        if self.objects > MAX_OBJECTS {
+            self.cut_short = true;
+            return false;
+        }
+        true
+    }
+
+    /// Charges `n` object visits at once, for a reference list read in one go.
+    fn visits(&mut self, n: usize) -> bool {
+        self.objects = self.objects.saturating_add(n);
+        if self.objects > MAX_OBJECTS {
+            self.cut_short = true;
+            return false;
+        }
+        true
+    }
+
+    /// Charges one block written out, wherever it lands. False when it must be left out.
+    fn block(&mut self) -> bool {
+        if self.blocks >= MAX_BLOCKS {
+            self.cut_short = true;
+            return false;
+        }
+        self.blocks += 1;
+        true
+    }
+
+    /// Charges `n` bytes of text or names written out. False when they must be left out.
+    fn bytes(&mut self, n: usize) -> bool {
+        if n > MAX_TEXT_BYTES.saturating_sub(self.bytes) {
+            self.cut_short = true;
+            return false;
+        }
+        self.bytes += n;
+        true
+    }
+
+    /// Charges one table cell. False when the table must stop growing.
+    fn cell(&mut self) -> bool {
+        if self.cells >= MAX_CELLS {
+            self.cut_short = true;
+            return false;
+        }
+        self.cells += 1;
+        true
+    }
+
+    /// Whether nothing more can be written out, so loops can stop early.
+    fn spent(&self) -> bool {
+        self.objects > MAX_OBJECTS || self.blocks >= MAX_BLOCKS || self.bytes >= MAX_TEXT_BYTES || self.cells >= MAX_CELLS
+    }
+}
 
 /// One section file, read.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -108,6 +185,9 @@ pub struct Page {
     pub places: Vec<Place>,
     /// Handwriting and drawings, placed on the same page.
     pub ink: Ink,
+    /// The walk stopped at its depth or budget limit, so content below where it stopped,
+    /// if any, was not looked at. An import says so, as it does for ink.
+    pub cut_short: bool,
 }
 
 /// Where one box of a page sat: an outline, a picture or a file placed on the sheet.
@@ -241,11 +321,12 @@ fn page_of(store: &Store, root: &ObjectSpace, space_id: CompactId, meta: Option<
     let mut title =
         meta.and_then(|m| m.text(CACHED_TITLE_STRING)).or_else(|| props.text(CACHED_TITLE_STRING_FROM_PAGE)).unwrap_or_default().trim().to_string();
     let mut blocks = Vec::new();
+    let mut budget = Budget::default();
     // The title is an outline of its own, flagged as title text.
     for id in props.object_ids(STRUCTURE_ELEMENT_CHILD_NODES) {
         if let Some(node) = resolve(space, *id).filter(|o| o.kind() == TITLE_NODE)
             && title.is_empty()
-            && let Some(text) = title_text(space, node)
+            && let Some(text) = title_text(space, node, &mut budget)
         {
             title = text;
         }
@@ -253,7 +334,7 @@ fn page_of(store: &Store, root: &ObjectSpace, space_id: CompactId, meta: Option<
     let mut places = Vec::new();
     for id in props.object_ids(ELEMENT_CHILD_NODES) {
         let before = blocks.len();
-        collect(space, *id, 0, 0, &mut blocks);
+        collect(space, *id, 0, 0, &mut budget, &mut blocks);
         if blocks.len() > before
             && let Some(node) = resolve(space, *id).and_then(Object::props)
         {
@@ -280,18 +361,18 @@ fn page_of(store: &Store, root: &ObjectSpace, space_id: CompactId, meta: Option<
             })
             .unwrap_or_else(|| "Untitled page".to_string());
     }
-    Some(Page { title, level, blocks, places, ink })
+    Some(Page { title, level, blocks, places, ink, cut_short: budget.cut_short })
 }
 
 /// The text of a page's title outline.
-fn title_text(space: &ObjectSpace, node: &Object) -> Option<String> {
+fn title_text(space: &ObjectSpace, node: &Object, budget: &mut Budget) -> Option<String> {
     let mut blocks = Vec::new();
     for id in node.props()?.object_ids(ELEMENT_CHILD_NODES) {
         // Only the title's own text, not the date and time lines beside it.
         if let Some(outline) = resolve(space, *id)
             && outline.props().and_then(|p| p.bool(IS_TITLE_TEXT)) == Some(true)
         {
-            collect(space, *id, 0, 0, &mut blocks);
+            collect(space, *id, 0, 0, &mut budget, &mut blocks);
         }
     }
     let text: String = blocks
@@ -307,8 +388,12 @@ fn title_text(space: &ObjectSpace, node: &Object) -> Option<String> {
 }
 
 /// Walks one object and everything under it, adding what it finds to `out`.
-fn collect(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, out: &mut Vec<Content>) {
-    if depth > MAX_DEPTH || out.len() >= MAX_BLOCKS {
+fn collect(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, budget: &mut Budget, out: &mut Vec<Content>) {
+    if !budget.visit() {
+        return;
+    }
+    if depth > MAX_DEPTH {
+        budget.cut_short = true;
         return;
     }
     let Some(object) = resolve(space, id) else { return };
@@ -316,82 +401,128 @@ fn collect(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, out:
     match object.kind() {
         OUTLINE_NODE | OUTLINE_GROUP | TITLE_NODE => {
             for child in props.object_ids(ELEMENT_CHILD_NODES) {
-                collect(space, *child, depth + 1, indent, out);
+                if budget.spent() {
+                    break;
+                }
+                collect(space, *child, depth + 1, indent, budget, out);
             }
         }
         OUTLINE_ELEMENT_NODE => {
             let list = list_kind(space, props);
             let child_indent = props.number(OUTLINE_ELEMENT_CHILD_LEVEL).map(|n| n.saturating_sub(1) as usize).unwrap_or(indent);
             for child in props.object_ids(CONTENT_CHILD_NODES) {
-                content(space, *child, depth + 1, indent, list, out);
+                if budget.spent() {
+                    break;
+                }
+                content(space, *child, depth + 1, indent, list, budget, out);
             }
             for child in props.object_ids(ELEMENT_CHILD_NODES) {
-                collect(space, *child, depth + 1, child_indent.max(indent + 1).min(8), out);
+                if budget.spent() {
+                    break;
+                }
+                collect(space, *child, depth + 1, child_indent.max(indent + 1).min(8), budget, out);
             }
         }
         TABLE_NODE => {
-            if let Some(table) = table(space, props, depth) {
+            if let Some(table) = table(space, props, depth, budget)
+                && budget.block()
+            {
                 out.push(table);
             }
         }
-        _ => content(space, id, depth, indent, None, out),
+        _ => content(space, id, depth, indent, None, budget, out),
     }
 }
 
 /// The content of an outline element: text, a picture, a file or a table.
-fn content(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, list: Option<List>, out: &mut Vec<Content>) {
-    if depth > MAX_DEPTH || out.len() >= MAX_BLOCKS {
+fn content(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, list: Option<List>, budget: &mut Budget, out: &mut Vec<Content>) {
+    if !budget.visit() {
+        return;
+    }
+    if depth > MAX_DEPTH {
+        budget.cut_short = true;
         return;
     }
     let Some(object) = resolve(space, id) else { return };
     let Some(props) = object.props() else { return };
     match object.kind() {
         RICH_TEXT_NODE => {
+            // Charge the words and the run styles before copying either: one node can
+            // be named by a thousand parents, and each naming must pay for its copy.
+            let words = props.bytes(RICH_EDIT_TEXT_UNICODE).map_or(0, <[u8]>::len) / 2 + props.bytes(TEXT_EXTENDED_ASCII).map_or(0, <[u8]>::len);
+            let styles = props.object_ids(TEXT_RUN_FORMATTING).len() + props.bytes(TEXT_RUN_INDEX).map_or(0, |b| b.len() / 4);
+            if !budget.bytes(words) || !budget.visits(styles) {
+                return;
+            }
             let (style, base) = paragraph_style_of(space, props);
-            let runs = runs_of(space, props, &base);
-            if !runs.is_empty() {
+            let runs = runs_of(space, props, &base, budget);
+            if !runs.is_empty() && budget.block() {
                 out.push(Content::Text { runs, list, depth: indent, style });
             }
         }
         IMAGE_NODE => {
             let (file, ext) = file_reference(space, props, PICTURE_CONTAINER).unzip();
-            out.push(Content::Picture {
-                name: props.text(IMAGE_FILENAME).unwrap_or_default(),
-                alt: props.text(IMAGE_ALT_TEXT).unwrap_or_default(),
-                file,
-                ext: ext.unwrap_or_default(),
-                size: ink::float(props, PICTURE_WIDTH).zip(ink::float(props, PICTURE_HEIGHT)).filter(|(w, h)| *w > 0.0 && *h > 0.0),
-            })
+            let name = props.text(IMAGE_FILENAME).unwrap_or_default();
+            let alt = props.text(IMAGE_ALT_TEXT).unwrap_or_default();
+            let ext = ext.unwrap_or_default();
+            let written = name.len() + alt.len() + ext.len() + file.as_ref().map_or(0, String::len);
+            if budget.bytes(written) && budget.block() {
+                out.push(Content::Picture {
+                    name,
+                    alt,
+                    file,
+                    ext,
+                    size: ink::float(props, PICTURE_WIDTH).zip(ink::float(props, PICTURE_HEIGHT)).filter(|(w, h)| *w > 0.0 && *h > 0.0),
+                });
+            }
         }
         EMBEDDED_FILE_NODE => {
             let (file, ext) = file_reference(space, props, EMBEDDED_FILE_CONTAINER).unzip();
-            out.push(Content::File { name: props.text(EMBEDDED_FILE_NAME).unwrap_or_default(), file, ext: ext.unwrap_or_default() })
+            let name = props.text(EMBEDDED_FILE_NAME).unwrap_or_default();
+            let ext = ext.unwrap_or_default();
+            let written = name.len() + ext.len() + file.as_ref().map_or(0, String::len);
+            if budget.bytes(written) && budget.block() {
+                out.push(Content::File { name, file, ext });
+            }
         }
         TABLE_NODE => {
-            if let Some(t) = table(space, props, depth) {
+            if let Some(t) = table(space, props, depth, budget)
+                && budget.block()
+            {
                 out.push(t);
             }
         }
-        OUTLINE_NODE | OUTLINE_ELEMENT_NODE | OUTLINE_GROUP => collect(space, id, depth + 1, indent, out),
+        OUTLINE_NODE | OUTLINE_ELEMENT_NODE | OUTLINE_GROUP => collect(space, id, depth + 1, indent, budget, out),
         _ => {}
     }
 }
 
-/// A table: rows of cells, each cell holding its own lines.
-fn table(space: &ObjectSpace, props: &PropertySet, depth: usize) -> Option<Content> {
+/// A table: rows of cells, each cell holding its own lines. Rows, cells and the lines in
+/// them all charge the page budget, so a row named a hundred thousand times cannot write
+/// out more than the budget allows.
+fn table(space: &ObjectSpace, props: &PropertySet, depth: usize, budget: &mut Budget) -> Option<Content> {
     let columns = props.number(COLUMN_COUNT).unwrap_or(0) as usize;
     let _rows_said = props.number(ROW_COUNT).unwrap_or(0);
     let mut rows = Vec::new();
     for row_id in props.object_ids(ELEMENT_CHILD_NODES) {
+        if budget.spent() || !budget.visit() {
+            break;
+        }
         let Some(row) = resolve(space, *row_id).filter(|o| o.kind() == TABLE_ROW_NODE) else { continue };
         let Some(row_props) = row.props() else { continue };
         let mut cells = Vec::new();
         for cell_id in row_props.object_ids(ELEMENT_CHILD_NODES) {
+            if budget.spent() || !budget.visit() || !budget.cell() {
+                break;
+            }
             let Some(cell) = resolve(space, *cell_id).filter(|o| o.kind() == TABLE_CELL_NODE) else { continue };
             let mut lines = Vec::new();
             if let Some(cell_props) = cell.props() {
                 for child in cell_props.object_ids(ELEMENT_CHILD_NODES) {
-                    collect(space, *child, depth + 1, 0, &mut lines);
+                    if budget.spent() {
+                        break;
+                    }
+                    collect(space, *child, depth + 1, 0, budget, &mut lines);
                 }
             }
             cells.push(lines);
@@ -474,7 +605,7 @@ fn color_ref(sp: &PropertySet, id: u32) -> Option<(u8, u8, u8)> {
 }
 
 /// The text of a rich text node, split into runs by their formatting.
-fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<Run> {
+fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps, budget: &mut Budget) -> Vec<Run> {
     // Two properties can hold the words: UTF-16, or one byte per character. The one-byte form
     // must not be read as UTF-16, which turns plain English into unrelated characters.
     let text = props.text(RICH_EDIT_TEXT_UNICODE).or_else(|| props.bytes(TEXT_EXTENDED_ASCII).map(crate::bytes::extended_ascii)).unwrap_or_default();
@@ -542,6 +673,12 @@ fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<R
             if sp.bool(HYPERLINK).unwrap_or(false) {
                 run.link = sp.text(WZ_HYPERLINK_URL);
             }
+        }
+        // The words were charged by the caller; the names copied onto each run are
+        // charged here, so a long font name or link cannot ride along for free.
+        let named = run.font.as_ref().map_or(0, String::len) + run.link.as_ref().map_or(0, String::len);
+        if !budget.bytes(named) {
+            break;
         }
         runs.push(run);
     }
@@ -741,5 +878,94 @@ mod tests {
         assert_eq!(runs[0].color, None, "0xFF000000 is automatic colour");
         assert_eq!(runs[0].highlight, None, "0xFF000000 is automatic highlight");
         assert!(runs[0].subscript);
+    }
+    /// An object space built by hand: `(index, kind, properties)` per object, each
+    /// referenced as compact id `{ n: 1, index }`.
+    fn hand_space(objects: Vec<(u32, u32, PropertySet)>) -> ObjectSpace {
+        let mut space = ObjectSpace::default();
+        for (index, kind, props) in objects {
+            let guid = crate::guid::Guid([index as u8; 16]);
+            space.ids.insert(index, guid);
+            let oid = crate::guid::ExtendedGuid { guid, n: 1 };
+            space.objects.insert(oid, Object { oid, jcid: kind, data: ObjectData::Props(props) });
+        }
+        space
+    }
+
+    fn refs(id: u32, indexes: &[u32]) -> crate::props::Property {
+        crate::props::Property { id, value: crate::props::Value::ObjectIds(indexes.iter().map(|index| CompactId { n: 1, index: *index }).collect()) }
+    }
+
+    fn words(text: &str) -> crate::props::Property {
+        crate::props::Property {
+            id: RICH_EDIT_TEXT_UNICODE,
+            value: crate::props::Value::Bytes(text.encode_utf16().flat_map(u16::to_le_bytes).collect()),
+        }
+    }
+
+    /// An outline whose child list names itself four times, with no text: only the
+    /// object budget stops the walk, and the page says it was cut short.
+    #[test]
+    fn an_outline_that_names_itself_is_stopped_by_the_object_budget() {
+        let space = hand_space(vec![(1, OUTLINE_NODE, PropertySet { properties: vec![refs(ELEMENT_CHILD_NODES, &[1, 1, 1, 1])] })]);
+        let mut budget = Budget::default();
+        let mut out = Vec::new();
+        collect(&space, CompactId { n: 1, index: 1 }, 0, 0, &mut budget, &mut out);
+        assert!(out.is_empty());
+        assert!(budget.cut_short, "the walk stopped at its budget");
+        assert!(budget.objects <= MAX_OBJECTS + 1, "{} objects visited", budget.objects);
+    }
+
+    /// One rich text object named by many parents: each naming pays for its copy of
+    /// the words, so the page cannot write out more than the byte budget.
+    #[test]
+    fn repeated_text_references_pay_for_every_copy() {
+        let text = "x".repeat(10_000);
+        let space = hand_space(vec![
+            (1, OUTLINE_ELEMENT_NODE, PropertySet { properties: vec![refs(CONTENT_CHILD_NODES, &vec![2; 20_000])] }),
+            (2, RICH_TEXT_NODE, PropertySet { properties: vec![words(&text)] }),
+        ]);
+        let mut budget = Budget { bytes: MAX_TEXT_BYTES - 25_000, ..Budget::default() };
+        let mut out = Vec::new();
+        collect(&space, CompactId { n: 1, index: 1 }, 0, 0, &mut budget, &mut out);
+        let written: usize = out
+            .iter()
+            .map(|b| match b {
+                Content::Text { runs, .. } => runs.iter().map(|r| r.text.len()).sum::<usize>(),
+                _ => 0,
+            })
+            .sum();
+        assert_eq!(written, 20_000, "two copies fit in what was left of the budget");
+        assert!(budget.cut_short);
+    }
+
+    /// A table whose row list names one row over and over: cells charge the budget,
+    /// so the table stops growing instead of repeating without limit.
+    #[test]
+    fn repeated_table_rows_pay_for_every_cell() {
+        let space = hand_space(vec![
+            (1, TABLE_NODE, PropertySet { properties: vec![refs(ELEMENT_CHILD_NODES, &vec![2; 5_000])] }),
+            (2, TABLE_ROW_NODE, PropertySet { properties: vec![refs(ELEMENT_CHILD_NODES, &[3])] }),
+            (3, TABLE_CELL_NODE, PropertySet { properties: vec![refs(ELEMENT_CHILD_NODES, &[4])] }),
+            (4, RICH_TEXT_NODE, PropertySet { properties: vec![words("cell")] }),
+        ]);
+        let mut budget = Budget { cells: MAX_CELLS - 2, ..Budget::default() };
+        let mut out = Vec::new();
+        collect(&space, CompactId { n: 1, index: 1 }, 0, 0, &mut budget, &mut out);
+        let rows = match out.first() {
+            Some(Content::Table { rows }) => rows.len(),
+            other => panic!("{other:?}"),
+        };
+        assert!(rows <= 3, "{rows} rows written from a spent cell budget");
+        assert!(budget.cut_short);
+    }
+
+    #[test]
+    fn an_ordinary_page_is_not_cut_short() {
+        let mut one = OneNote::new();
+        one.page("Shopping", 1, &[OneNote::line("milk")]);
+        let store = crate::store::read(&one.finish()).expect("read");
+        let page = section(&store).pages.into_iter().next().expect("a page");
+        assert!(!page.cut_short);
     }
 }
