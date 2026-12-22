@@ -56,6 +56,11 @@ impl std::fmt::Display for CoreError {
 
 impl std::error::Error for CoreError {}
 
+/// The settings key holding the installed Welcome notebook's manifest. The same key the
+/// egui shell uses (`crates/ui-egui/src/app.rs`), in the same settings file, so a Welcome
+/// notebook either shell installed can be checked by the other.
+const WELCOME_NOTEBOOK_MANIFEST_KEY: &str = "welcome_notebook_manifest";
+
 fn fail(message: impl std::fmt::Display) -> CoreError {
     CoreError::Failed(message.to_string())
 }
@@ -343,12 +348,51 @@ impl NoteCraftCore {
 
     /// Copies the Welcome notebook in `format` (`html` or `cmgfm`) into the notebooks folder, as
     /// the desktop's first-use wizard does, and reads the tree again. Answers its path.
+    ///
+    /// An installed Welcome notebook is replaced only when it still matches the manifest
+    /// recorded when it was installed (the same `welcome_notebook_manifest` setting the
+    /// egui shell records, in the same settings file). A copy that was changed, or that
+    /// was never recorded, is kept as it is and the call answers an error saying so:
+    /// adding Welcome again must never delete a page someone wrote in it. A successful
+    /// install records the new manifest, so the next one can be checked the same way.
     pub fn install_welcome(&self, format: String) -> Result<String, CoreError> {
         guard(|| {
-            let path = notecraft_setup::install_edition(&self.layout.payload, &self.layout.notebooks, &format)
-                .map_err(|e| fail(format!("the Welcome notebook could not be installed: {e}")))?;
+            let destination = self.layout.notebooks.join(welcome::NOTEBOOK_NAME);
+            let installed = if std::fs::symlink_metadata(&destination).is_ok() {
+                let recorded = self.session().settings.get(WELCOME_NOTEBOOK_MANIFEST_KEY).filter(|manifest| !manifest.trim().is_empty());
+                let Some(recorded) = recorded else {
+                    return Err(fail(
+                        "the Welcome notebook is already in the notebooks folder and NoteCraft cannot tell whether it was changed, so it was kept as it is. \
+                         Rename or remove that folder first if you want a fresh copy",
+                    ));
+                };
+                match notecraft_setup::install_edition_if_unchanged(&self.layout.payload, &self.layout.notebooks, &format, &recorded)
+                    .map_err(|e| fail(format!("the Welcome notebook could not be installed: {e}")))?
+                {
+                    Some(path) => path,
+                    None => {
+                        return Err(fail(
+                            "the Welcome notebook was changed since it was installed, so it was kept as it is. \
+                             Rename or remove that folder first if you want a fresh copy",
+                        ));
+                    }
+                }
+            } else {
+                notecraft_setup::install_edition(&self.layout.payload, &self.layout.notebooks, &format)
+                    .map_err(|e| fail(format!("the Welcome notebook could not be installed: {e}")))?
+            };
+            // Best-effort, as on the desktop: a failed record leaves the notebook
+            // unrecorded, and the next install keeps it instead of replacing it.
+            match notecraft_store::tree_manifest(&installed) {
+                Ok(manifest) => {
+                    if let Err(error) = self.session().settings.set(WELCOME_NOTEBOOK_MANIFEST_KEY, &manifest) {
+                        log::warn!("could not record the Welcome notebook manifest: {error}");
+                    }
+                }
+                Err(error) => log::warn!("could not record the Welcome notebook manifest: {error}"),
+            }
             self.session().refresh();
-            Ok(display_path(&path))
+            Ok(display_path(&installed))
         })
     }
 
@@ -602,10 +646,9 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_welcome_notebook_unpacks_and_installs() {
-        let t = TempDir::new("bridge-welcome");
-        let core = core(&t);
+    /// The smallest Welcome payload the setup code accepts, as a zip in `t`, unpacked
+    /// into `core`'s payload folder. Answers nothing; the payload is then current.
+    fn unpack_welcome_payload(t: &TempDir, core: &Arc<NoteCraftCore>) {
         let archive = t.path().join("welcome.zip");
         {
             let file = std::fs::File::create(&archive).expect("zip");
@@ -644,7 +687,54 @@ mod tests {
         assert!(core.refresh_welcome(archive.to_string_lossy().into_owned(), "1.0".into()).expect("unpack"));
         assert!(core.welcome_payload_current("1.0".into()));
         assert!(!core.refresh_welcome(archive.to_string_lossy().into_owned(), "1.0".into()).expect("again"), "once per version");
+    }
+
+    #[test]
+    fn the_welcome_notebook_unpacks_and_installs() {
+        let t = TempDir::new("bridge-welcome");
+        let core = core(&t);
+        unpack_welcome_payload(&t, &core);
         let installed = core.install_welcome("html".into()).expect("install");
         assert!(installed.ends_with(welcome::NOTEBOOK_NAME), "{installed}");
+    }
+
+    #[test]
+    fn adding_welcome_again_never_replaces_a_changed_copy() {
+        let t = TempDir::new("bridge-welcome-changed");
+        let core = core(&t);
+        unpack_welcome_payload(&t, &core);
+        let installed = core.install_welcome("html".into()).expect("install");
+        assert!(installed.ends_with(welcome::NOTEBOOK_NAME), "{installed}");
+        // Untouched, the other edition replaces it: the manifest was recorded.
+        let installed = core.install_welcome("cmgfm".into()).expect("replace an untouched copy");
+        assert!(std::path::Path::new(&installed).join("00-start/welcome/index.md").is_file(), "{installed}");
+        // A page of the person's own inside it: adding Welcome again keeps it.
+        let mine = std::path::Path::new(&installed).join("my-page.txt");
+        std::fs::write(&mine, "mine").expect("add a file");
+        let refused = core.install_welcome("html".into());
+        assert!(refused.is_err(), "a changed Welcome notebook is not replaced");
+        assert_eq!(std::fs::read_to_string(&mine).expect("the file survives"), "mine");
+    }
+
+    #[test]
+    fn adding_welcome_keeps_a_copy_that_was_never_recorded() {
+        let t = TempDir::new("bridge-welcome-unrecorded");
+        let core = core(&t);
+        unpack_welcome_payload(&t, &core);
+        // A Welcome folder that arrived some other way, with a page in it and no
+        // manifest recorded: NoteCraft cannot tell whether it was changed.
+        let existing = std::path::Path::new(&core.notebooks_folder()).join(welcome::NOTEBOOK_NAME);
+        std::fs::create_dir_all(&existing).expect("make the folder");
+        std::fs::write(existing.join("my-page.txt"), "mine").expect("add a file");
+        assert!(core.install_welcome("html".into()).is_err(), "an unrecorded copy is not replaced");
+        assert_eq!(std::fs::read_to_string(existing.join("my-page.txt")).expect("the file survives"), "mine");
+    }
+
+    #[test]
+    fn the_kotlin_manifest_keeps_notebooks_out_of_backup_and_asks_on_uninstall() {
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../app/src/main/AndroidManifest.xml");
+        let text = std::fs::read_to_string(&manifest).expect("the Kotlin AndroidManifest.xml");
+        assert!(text.contains("android:allowBackup=\"false\""), "notebooks stay out of Auto Backup");
+        assert!(text.contains("android:hasFragileUserData=\"true\""), "uninstall asks whether to keep the notebooks");
     }
 }
