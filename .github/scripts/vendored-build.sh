@@ -13,24 +13,26 @@ kept=target/vendored-build
 
 case "${1:-}" in
   restore)
-    if [[ -d "$kept" ]]; then
+    # Cargo compares dates, so give the sources a fixed old one. That would hide a change behind the
+    # build of other sources. The hash of vendor/ in the cache key prevents it, and so does this
+    # comparison with the sources the build was made from.
+    if [[ -f "$kept/sources" && "$(cat "$kept/sources")" == "$(git rev-parse HEAD:vendor)" ]]; then
       mkdir -p "$build"
-      cp -a "$kept/." "$build/"
+      cp -a "$kept/build/." "$build/"
+      find vendor -type f -exec touch -t 202001010000 {} +
     elif [[ "${EXACT_CACHE_HIT:-}" == true ]]; then
-      echo "::warning title=No vendored build in the cache::Every run compiles vendor/ and egui again. Delete this platform's coverage-v3 cache, and the next run on main saves a new one."
+      echo "::warning title=No build of these vendored crates in the cache::Every run compiles vendor/ and egui again. Delete this platform's coverage-v3 cache, and the next run on main saves a new one."
     fi
-    # Cargo compares dates, so give the sources a fixed old one. This cannot hide a change: the
-    # hash of vendor/ is part of the cache key, so a restored build always read these very files.
-    find vendor -type f -exec touch -t 202001010000 {} +
     ;;
   save)
     rm -rf "$kept"
-    mkdir -p "$kept"
+    mkdir -p "$kept/build"
     for manifest in vendor/*/Cargo.toml; do
       name=$(basename "$(dirname "$manifest")")
       # A platform need not use every vendored crate.
-      if [[ -d "$build/$name" ]]; then cp -a "$build/$name" "$kept/"; else echo "$name was not built"; fi
+      if [[ -d "$build/$name" ]]; then cp -a "$build/$name" "$kept/build/"; else echo "$name was not built"; fi
     done
+    git rev-parse HEAD:vendor > "$kept/sources"
     ;;
   *)
     echo "usage: bash .github/scripts/vendored-build.sh restore|save" >&2

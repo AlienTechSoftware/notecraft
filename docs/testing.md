@@ -136,14 +136,16 @@ and the pre-push hook.
 
 CI restores the Rust dependency cache for the instrumented build. The cache also keeps the build of
 `vendor/` ([`vendored-build.sh`](../.github/scripts/vendored-build.sh)), so egui and the crates above
-it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. CI downloads the
-platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
-version. On each platform the build/test jobs' one instrumented run of the workspace tests is also
-the coverage run: it includes the UI suite, doc tests and the voice feature. Each job uploads its
-counters and coverage maps, and the Coverage floor job joins them into one report per platform
-([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads, a job checks that
-the packed data gives the same report as its test programs. `xtask` is left out of the report by
-file name. There is no second test run for coverage.
+it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. Only `main` saves it,
+and not from a job that fails or is cancelled during a build.
+
+CI downloads the platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive
+checksum and tool version. On each platform the build/test jobs' one instrumented run of the
+workspace tests is also the coverage run: it includes the UI suite, doc tests and the voice feature.
+Each job uploads its counters and coverage maps, and the Coverage floor job joins them into one
+report per platform ([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads,
+a job checks that the packed data gives the same report as its test programs. `xtask` is left out of
+the report by file name. There is no second test run for coverage.
 
 Dependencies are built without debug information in these jobs only
 ([`ci-test.toml`](../.github/ci-test.toml)), which keeps the cache small. A backtrace from CI names
