@@ -436,6 +436,9 @@ struct MarkdownImage {
     alt_start: usize,
     alt_end: usize,
     target: String,
+    quoted_terminal: bool,
+    marker_start: usize,
+    target_end: usize,
 }
 
 /// Every `![alt](target)` in the body, in order. The alt text ends at the first `](` that is not
@@ -472,9 +475,14 @@ fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
         let target_start = alt_end + 2;
         match body[target_start..].find(')') {
             Some(close) if !body[target_start..target_start + close].contains('\n') => {
-                let target = body[target_start..target_start + close].to_string();
-                out.push(MarkdownImage { alt_start: start, alt_end, target });
-                i = target_start + close + 1;
+                let target_end = target_start + close;
+                let raw = &body[target_start..target_end];
+                let marker = notecraft_formats::render::ALT_ESCAPE_MARKER;
+                let quoted_terminal = raw.ends_with(marker);
+                let marker_start = if quoted_terminal { target_end - marker.len() } else { target_end };
+                let target = body[target_start..marker_start].to_string();
+                out.push(MarkdownImage { alt_start: start, alt_end, target, quoted_terminal, marker_start, target_end });
+                i = target_end + 1;
             }
             _ => i = start,
         }
@@ -482,46 +490,27 @@ fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
     out
 }
 
-/// Undoes the escapes the writer adds: a backslash before punctuation stands for that character.
-fn unescape_alt(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut chars = raw.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\\' && chars.peek().is_some_and(|n| n.is_ascii_punctuation()) {
-            out.push(chars.next().unwrap_or(c));
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// The alt text as it is written in Markdown: escaped so it reads back unchanged, on one line.
-fn escape_alt(text: &str) -> String {
-    text.trim()
-        .chars()
-        .map(|c| match c {
-            '\\' | '[' | ']' => format!("\\{c}"),
-            '\n' | '\r' => " ".to_string(),
-            other => other.to_string(),
-        })
-        .collect()
-}
-
 /// The `(alt, target)` of every CommonMark image in the body.
 fn markdown_images(body: &str) -> Vec<(String, String)> {
-    markdown_images_at(body).into_iter().map(|img| (unescape_alt(&body[img.alt_start..img.alt_end]), img.target)).collect()
+    markdown_images_at(body)
+        .into_iter()
+        .map(|img| (notecraft_formats::markdown::unescape_alt(&body[img.alt_start..img.alt_end], img.quoted_terminal), img.target))
+        .collect()
 }
 
 /// Replaces the alt of every image whose target is `target`. Edits by exact span, from the end of the
 /// body backwards, so a link or another image in the same line is left as it is. Returns the body
 /// and whether an image was found.
 fn set_markdown_alt(body: &str, target: &str, text: &str) -> (String, bool) {
-    let escaped = escape_alt(text);
+    let normalized = text.trim().replace(['\n', '\r'], " ");
+    let escaped = notecraft_formats::render::escape_alt(&normalized);
+    let marker = if normalized.ends_with('\\') { notecraft_formats::render::ALT_ESCAPE_MARKER } else { "" };
     let mut out = body.to_string();
     let mut found = false;
     for img in markdown_images_at(body).into_iter().rev() {
         if img.target == target {
+            // Edit the suffix first, as it is after the alt; offsets stay valid.
+            out.replace_range(img.marker_start..img.target_end, marker);
             out.replace_range(img.alt_start..img.alt_end, &escaped);
             found = true;
         }
@@ -747,6 +736,26 @@ mod tests {
         set_alt_text(&page, "a.png", "again").expect("a second edit still finds the image");
         let body = crate::page::load_page(&page).expect("load").body;
         assert!(body.contains("![again](assets/a.png)"), "{body}");
+    }
+
+    #[test]
+    fn terminal_backslashes_use_a_marker_and_legacy_runs_are_preserved() {
+        let t = TempDir::new("assets-md-terminal-backslash");
+        let page = markdown_page(&t, r"![a\\](assets/a.png)");
+        let format = notecraft_model::PageFormat::Cmgfm;
+        let original = crate::page::load_page(&page).expect("load").body;
+        assert_eq!(alt_texts(&original, format), vec![("a.png".into(), r"a\\".into())]);
+        for text in ["a\\", "a\\\\", r"\\server\share", r"a\\b", "again"] {
+            set_alt_text(&page, "a.png", text).expect("writes");
+            let body = crate::page::load_page(&page).expect("load").body;
+            assert_eq!(alt_texts(&body, format), vec![("a.png".into(), text.into())], "{body}");
+            assert_eq!(body.contains(notecraft_formats::render::ALT_ESCAPE_MARKER), text.ends_with('\\'));
+            let blocks = notecraft_formats::markdown::parse(&body);
+            assert!(
+                matches!(blocks.first(), Some(notecraft_formats::markdown::Block::Image { alt, src, .. }) if alt == text && src == "assets/a.png"),
+                "{body}"
+            );
+        }
     }
 
     #[test]
