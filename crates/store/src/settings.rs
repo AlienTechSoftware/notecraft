@@ -379,8 +379,14 @@ impl Settings {
             options.mode(0o600);
         }
         // A folder nothing can be added to, or a file mounted by itself, can still take an ordinary
-        // setting, as it always could.
-        let in_place = |e: StoreError| if allow_in_place && path.is_file() { std::fs::write(path, kv::render(&map)).map_err(|_| e) } else { Err(e) };
+        // setting, as it always could. Not after any other error: writing in place empties the file
+        // first, and on a full disk what was in it would not come back.
+        let in_place = |e: StoreError| {
+            use std::io::ErrorKind::{CrossesDevices, PermissionDenied, ReadOnlyFilesystem, ResourceBusy};
+            let refused = matches!(&e, StoreError::Io { source, .. }
+                if matches!(source.kind(), PermissionDenied | ReadOnlyFilesystem | ResourceBusy | CrossesDevices));
+            if allow_in_place && refused && path.is_file() { std::fs::write(path, kv::render(&map)).map_err(|_| e) } else { Err(e) }
+        };
         let mut file = match options.open(&staging) {
             Ok(file) => file,
             Err(e) => return in_place(StoreError::io("create", &staging, e)),

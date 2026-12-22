@@ -146,6 +146,34 @@ impl Revision {
     }
 }
 
+/// What a writer takes a page to be. Two pages can hold the same words, as two empty ones do, so
+/// a page put in another's place is told by its id.
+#[derive(Clone, Copy)]
+pub struct Expected<'a> {
+    pub body: &'a str,
+    pub id: Option<&'a str>,
+}
+
+impl<'a> From<&'a str> for Expected<'a> {
+    fn from(body: &'a str) -> Self {
+        Self { body, id: None }
+    }
+}
+
+impl<'a> From<&'a String> for Expected<'a> {
+    fn from(body: &'a String) -> Self {
+        body.as_str().into()
+    }
+}
+
+impl Expected<'_> {
+    /// Whether the page in `dir` is still that one. The writer is held by the caller.
+    pub fn is(&self, dir: &Path) -> Result<bool> {
+        let (body, id) = crate::page::body_and_id(dir)?;
+        Ok(body == self.body && self.id.is_none_or(|expected| expected == id))
+    }
+}
+
 /// Captured while the root's writer is held, so a view never adopts an unrelated later save.
 pub struct Snapshot {
     pub body: String,

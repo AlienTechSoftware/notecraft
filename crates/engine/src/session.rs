@@ -19,6 +19,8 @@ pub struct Session {
     closed: Vec<PathBuf>,
     pub settings: Settings,
     tree: Vec<Node>,
+    /// When all of the tree was last read: what changed on disk since may not be in it.
+    read_at: std::time::SystemTime,
     /// The links to folders in the tree, so a folder that changed is found wherever it shows.
     links: Links,
     /// What the command being run did to the tree.
@@ -74,6 +76,7 @@ impl Session {
             extra,
             closed,
             settings,
+            read_at: std::time::SystemTime::now(),
             tree: Vec::new(),
             links: Links::default(),
             touched: Touched::default(),
@@ -112,10 +115,16 @@ impl Session {
 
     /// Reads every notebook again.
     pub fn refresh(&mut self) {
+        self.read_at = std::time::SystemTime::now();
         self.given.clear();
         self.given_many = false;
         self.links = Links::default();
         self.list_notebooks(Vec::new());
+    }
+
+    /// When all of the tree was last read, for watching the folders from then on.
+    pub fn read_at(&self) -> std::time::SystemTime {
+        self.read_at
     }
 
     /// Reads only `folders` again, each a notebook, group, section or page with everything below
@@ -472,17 +481,17 @@ impl Session {
 
     /// Execute against the view's loaded body and return the exact page state after the command.
     /// The check, command and receipt share the same writer lock as background saves.
-    pub fn run_with_page(
+    pub fn run_with_page<'a>(
         &mut self,
         id: &str,
         params: &Params,
         page: &Path,
-        expected: &str,
+        expected: impl Into<notecraft_store::coordination::Expected<'a>>,
     ) -> Result<(Output, Option<notecraft_store::coordination::Snapshot>), EngineError> {
         let writer = notecraft_store::coordination::writer(&self.root)?;
         let (result, snapshot) = {
             let _write = writer.lock().map_err(|_| StoreError::invalid("the notebook writer is unavailable"))?;
-            if notecraft_store::page::load_page(page)?.body != expected {
+            if !expected.into().is(page)? {
                 return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload.").into());
             }
             let result = self.run_locked(id, params);

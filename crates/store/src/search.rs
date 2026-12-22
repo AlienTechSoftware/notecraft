@@ -1,11 +1,11 @@
 //! Plain text search across the pages of a notebooks folder.
 
+use crate::parallel;
 use crate::tree::{page_file, read_node, whole_listing};
 use crate::{authors, spoken};
 use notecraft_formats::{boxes, frontmatter, html, render};
 use notecraft_model::PageFormat;
 use notecraft_search::{PageIndex, PageTerms};
-use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -467,6 +467,7 @@ impl<'a> Scan<'a> {
             } else if meta.is_dir() {
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
                 if name == "assets" {
+                    files.push((path.clone(), meta));
                     assets = listing(&path).unwrap_or_else(|_| {
                         branch.retry = true;
                         Vec::new()
@@ -545,14 +546,11 @@ impl<'a> Scan<'a> {
                 return branch;
             }
         }
-        branch.children = children
-            .into_par_iter()
-            .map(|(path, target, stamp)| {
-                let mut child = self.visit(&path, &target, Scope::Subtree, None, false);
-                child.folder = Some(stamp);
-                child
-            })
-            .collect();
+        branch.children = parallel::map(children, 1, |(path, target, stamp)| {
+            let mut child = self.visit(&path, &target, Scope::Subtree, None, false);
+            child.folder = Some(stamp);
+            child
+        });
         branch.sort();
         branch
     }
@@ -587,7 +585,7 @@ pub(crate) fn with_pages<T>(scopes: &[PathBuf], only_page: bool, unique: bool, u
     let snapshot = cache().snapshot(scopes.iter().map(PathBuf::as_path), true, only_page);
     let scan = Scan::new(&snapshot);
     let scope = if only_page { Scope::OnlyPage } else { Scope::Subtree };
-    let forest: Vec<_> = scopes.par_iter().map(|dir| scan.branch(dir, scope)).collect();
+    let forest: Vec<_> = parallel::map(scopes.iter().collect(), 1, |dir: &PathBuf| scan.branch(dir, scope));
     let pages = flatten(&forest, unique);
     remember(&snapshot, &pages);
     use_pages(&pages)
@@ -634,9 +632,11 @@ impl Cache {
         let generation = self.begin(scopes);
         let scopes = &self.active[&generation].scopes;
         let mut pages = HashMap::new();
-        if reuse && only_page && scopes.iter().all(|dir| self.pages.contains_key(dir)) {
+        if reuse && only_page {
             for dir in scopes {
-                pages.insert(dir.clone(), self.pages[dir].clone());
+                if let Some(page) = self.pages.get(dir) {
+                    pages.insert(dir.clone(), page.clone());
+                }
             }
         } else if reuse {
             for (path, page) in &self.pages {
@@ -688,14 +688,21 @@ impl Cache {
     }
 }
 
-// A section may have been locked, or another window may have stored
-// newer data, while the workers were reading the snapshot.
-fn for_publication<'a>(generation: usize, mut destinations: impl Iterator<Item = &'a PathBuf>) -> Option<std::sync::MutexGuard<'static, Cache>> {
+/// The cache, unless a section that what was found is in has been locked since.
+fn not_forgotten<'a>(
+    generation: usize,
+    mut destinations: impl Iterator<Item = &'a PathBuf>,
+) -> Option<(std::sync::MutexGuard<'static, Cache>, HashSet<PathBuf>)> {
     let mut cache = cache();
     let Active { scopes, forgotten } = cache.active.remove(&generation)?;
-    if !forgotten.is_empty() && destinations.any(|p| p.ancestors().any(|d| forgotten.contains(d))) {
-        return None;
-    }
+    let kept = forgotten.is_empty() || !destinations.any(|p| p.ancestors().any(|d| forgotten.contains(d)));
+    kept.then_some((cache, scopes))
+}
+
+// A section may have been locked, or another window may have stored
+// newer data, while the workers were reading the snapshot.
+fn for_publication<'a>(generation: usize, destinations: impl Iterator<Item = &'a PathBuf>) -> Option<std::sync::MutexGuard<'static, Cache>> {
+    let (mut cache, scopes) = not_forgotten(generation, destinations)?;
     cache.active.retain(|_, other| {
         !scopes.iter().any(|p| p.ancestors().any(|d| other.scopes.contains(d)))
             && !other.scopes.iter().any(|p| p.ancestors().any(|d| scopes.contains(d)))
@@ -748,35 +755,32 @@ pub(crate) fn page_authors<'a>(dirs: impl Iterator<Item = &'a Path>) -> Vec<auth
     for parent in dirs.iter().filter_map(|dir| dir.parent()) {
         parents.entry(parent).or_insert_with(|| locked_scope(parent, &resolved(parent)));
     }
-    let results: Vec<_> = dirs
-        .par_iter()
-        .zip(cached)
-        .map(|(&dir, (page, names))| {
-            if dir.parent().is_some_and(|p| parents[p]) || dir.is_symlink() && locked_scope(dir, &resolved(dir)) {
-                return (authors::Authors::default(), None);
+    let results: Vec<_> = parallel::map(dirs.iter().zip(cached).collect(), 1, |(&dir, (page, names))| {
+        if dir.parent().is_some_and(|p| parents[p]) || dir.is_symlink() && locked_scope(dir, &resolved(dir)) {
+            return (authors::Authors::default(), None);
+        }
+        let Some((format, path)) = page_file(dir) else { return (authors::Authors::default(), None) };
+        let stamp = fs::metadata(&path).ok().and_then(|m| file_stamp(&m));
+        if let Some(stamp) = stamp {
+            if let Some(page) = page
+                && page.stamp.as_ref().is_some_and(|s| s.format == format && s.main == stamp)
+            {
+                return (page.authors.clone(), None);
             }
-            let Some((format, path)) = page_file(dir) else { return (authors::Authors::default(), None) };
-            let stamp = fs::metadata(&path).ok().and_then(|m| file_stamp(&m));
-            if let Some(stamp) = stamp {
-                if let Some(page) = page
-                    && page.stamp.as_ref().is_some_and(|s| s.format == format && s.main == stamp)
-                {
-                    return (page.authors.clone(), None);
-                }
-                if let Some(names) = names
-                    && (names.format, names.stamp) == (format, stamp)
-                {
-                    return (names.authors.clone(), None);
-                }
+            if let Some(names) = names
+                && (names.format, names.stamp) == (format, stamp)
+            {
+                return (names.authors.clone(), None);
             }
-            let Ok(text) = fs::read_to_string(&path) else { return (authors::Authors::default(), None) };
-            let authors = authors::read(format, &text);
-            let keep = stamp.map(|stamp| Names { real: resolved(dir), format, stamp, authors: authors.clone() });
-            (authors, keep)
-        })
-        .collect();
+        }
+        let Ok(text) = fs::read_to_string(&path) else { return (authors::Authors::default(), None) };
+        let authors = authors::read(format, &text);
+        let keep = stamp.map(|stamp| Names { real: resolved(dir), format, stamp, authors: authors.clone() });
+        (authors, keep)
+    });
     let (out, keep): (Vec<_>, Vec<_>) = results.into_iter().unzip();
-    if let Some(mut cache) = for_publication(generation, keep.iter().flatten().map(|n| &n.real)) {
+    // Names alone replace nothing a search under way has found: each says which file it is from.
+    if let Some((mut cache, _)) = not_forgotten(generation, keep.iter().flatten().map(|n| &n.real)) {
         for (dir, names) in dirs.into_iter().zip(keep) {
             if let Some(names) = names {
                 cache.bytes += names.bytes(dir);
@@ -802,7 +806,8 @@ pub fn forget_under(dir: &Path) {
     });
     crate::fingerprint::forget_under(dir);
     crate::fingerprint::forget_under(&real);
-    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real);
+    // What is not there any more may have been moved into the section since it was last looked at.
+    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real) || !path.exists();
     cache.pages.retain(|path, p| !under(path, &p.real));
     cache.names.retain(|path, n| !under(path, &n.real));
     cache.built.retain(|b| !b.pages.iter().any(|p| under(&p.path, &p.real)));
@@ -854,7 +859,7 @@ impl Branch {
     }
 
     fn refresh_children(&mut self, scan: &Scan<'_>) {
-        self.children.par_iter_mut().for_each(|child| child.refresh(scan, Scope::Subtree));
+        parallel::map(self.children.iter_mut().collect(), 1, |child: &mut Branch| child.refresh(scan, Scope::Subtree));
         self.sort();
     }
 }
@@ -864,17 +869,31 @@ impl Built {
         Self { key, forest: Vec::new(), pages: Vec::new(), order: HashMap::new(), index: PageIndex::default(), bytes: 0, retry: false }
     }
 
+    /// The pages whose attachments, or the words read from them, are not as they were indexed.
+    fn pictures_read_since(&self) -> Vec<PathBuf> {
+        let watched = |path: &Path| path.ends_with("assets") || path.extension().is_some_and(|e| e == "json");
+        let as_it_was = |(path, was): &(PathBuf, FileStamp)| fs::metadata(path).ok().and_then(|m| file_stamp(&m)).as_ref() == Some(was);
+        let with_pictures: Vec<_> = self.pages.iter().filter(|p| p.stamp.as_ref().is_some_and(|s| s.other.iter().any(|(f, _)| watched(f)))).collect();
+        let changed = |page: &Arc<Facts>| {
+            let stamp = page.stamp.as_ref()?;
+            (!stamp.other.iter().filter(|(path, _)| watched(path)).all(as_it_was)).then(|| page.path.clone())
+        };
+        parallel::map(with_pictures, 32, changed).into_iter().flatten().collect()
+    }
+
     fn update(&mut self, cache: &Snapshot, changed: &[PathBuf], removed: &mut Vec<Arc<Facts>>) -> (usize, usize) {
         // A lock can arrive above a watched root. The feed only knows
         // about the folders below it, so check the boundary on every call.
         if self.key.feed != 0 && self.forest.iter().any(|node| locked_scope(&node.path, &resolved(&node.path))) {
             self.forest.clear();
         }
-        if self.key.feed != 0 && !self.forest.is_empty() && changed.is_empty() && !self.retry {
+        // Nobody says when words are read from a picture on a page that is not open.
+        let read_since = if self.key.feed == 0 || self.forest.is_empty() { Vec::new() } else { self.pictures_read_since() };
+        if self.key.feed != 0 && !self.forest.is_empty() && changed.is_empty() && read_since.is_empty() && !self.retry {
             return (0, 0);
         }
         let mut scan = Scan::new(cache);
-        for dir in changed {
+        for dir in changed.iter().chain(&read_since) {
             let path = if dir.ends_with("assets") { dir.parent().unwrap_or(dir) } else { dir };
             scan.changed.insert(path.to_owned());
             scan.changed.insert(resolved(path));
@@ -908,7 +927,7 @@ impl Built {
         let indexed = changed_pages.len();
         // Tokenize in bounded batches. Do not stage a second notebook of strings.
         for batch in changed_pages.chunks(256) {
-            let additions: Vec<_> = batch.par_iter().map(|p| (p.id, PageTerms::new(p.pieces.iter().map(|piece| piece.text.as_str())))).collect();
+            let additions: Vec<_> = parallel::map(batch.to_vec(), 1, |p| (p.id, PageTerms::new(p.pieces.iter().map(|piece| piece.text.as_str()))));
             for (id, terms) in additions {
                 self.index.replace(id, terms);
             }
@@ -1092,6 +1111,53 @@ mod tests {
         let b = ops::create_node(&a, "Minutes", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("b");
         save_body(&b, "# Minutes\n\n- [ ] Review the caf\u{e9} budget\n").expect("save");
         root
+    }
+
+    #[test]
+    fn a_section_moved_and_locked_without_a_search_between_leaves_no_text() {
+        let t = TempDir::new("moved-locked");
+        let (was, now) = (t.path().join("book/plans"), t.path().join("book/other"));
+        fs::create_dir_all(was.join("page")).unwrap();
+        fs::write(was.join("page/index.md"), "budget").unwrap();
+        age(t.path(), 60);
+        let mut feed = Changes::default();
+        assert_eq!(feed.ranked(t.path(), &[], "budget", 10, &[]).len(), 1);
+        fs::rename(&was, &now).unwrap();
+        forget_under(&now);
+        let cache = cache();
+        assert!(!cache.pages.contains_key(&was.join("page")));
+        assert!(!cache.built.iter().any(|b| b.pages.iter().any(|p| p.path.starts_with(&was))));
+    }
+
+    #[test]
+    fn asking_who_wrote_a_page_does_not_undo_a_search_under_way() {
+        let t = TempDir::new("authors-search");
+        let page = t.path().join("page");
+        fs::create_dir_all(&page).unwrap();
+        fs::write(page.join("index.md"), "---\nauthors: Writer\n---\nbudget").unwrap();
+        age(t.path(), 60);
+        let search = cache().begin(std::iter::once(t.path()));
+        assert_eq!(authors::of(&page).names, ["Writer"]);
+        assert!(for_publication(search, std::iter::empty()).is_some());
+    }
+
+    #[test]
+    fn words_read_from_a_picture_later_are_found_by_a_feed() {
+        let t = TempDir::new("feed-picture");
+        let page = t.path().join("page");
+        let assets = page.join("assets");
+        fs::create_dir_all(&assets).unwrap();
+        fs::write(page.join("index.md"), "![](assets/receipt.png)").unwrap();
+        fs::write(assets.join("receipt.png"), PICTURE).unwrap();
+        age(t.path(), 60);
+        let mut feed = Changes::default();
+        assert!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).is_empty());
+        let words = |word| ocr_json_for(&[(word, corners([0.0, 0.0, 9.0, 0.0, 9.0, 9.0, 0.0, 9.0]))]);
+        fs::write(assets.join("receipt.png.ocr.json"), words("Sourdough")).unwrap();
+        assert_eq!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).len(), 1, "read for the first time");
+        fs::write(assets.join("receipt.png.ocr.json"), words("Croissant")).unwrap();
+        assert_eq!(feed.ranked(t.path(), &[], "Croissant", 10, &[]).len(), 1, "read again");
+        assert!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).is_empty());
     }
 
     #[test]
@@ -1820,6 +1886,16 @@ mod tests {
             let path = entry.expect("entry").path();
             if path.is_dir() {
                 age(&path, minutes_ago);
+                // What is in the folder of attachments is told by the folder's own time.
+                #[cfg(not(windows))]
+                let folder = std::fs::File::open(&path);
+                #[cfg(windows)]
+                let folder = {
+                    use std::os::windows::fs::OpenOptionsExt as _;
+                    // The right to change its times, and the flag a folder is opened with.
+                    std::fs::File::options().access_mode(0x100).custom_flags(0x0200_0000).open(&path)
+                };
+                folder.expect("folder").set_modified(when).expect("set the time");
             } else {
                 std::fs::File::options().write(true).open(&path).expect("file").set_modified(when).expect("set the time");
             }

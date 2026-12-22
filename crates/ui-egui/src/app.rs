@@ -32,6 +32,7 @@ use crate::theme::{Accent, Mode, ModePref, Theme, Tokens};
 use egui::{Align2, Color32, Context, Id, Key, Modifiers, Sense, Ui, vec2};
 use notecraft_engine::{EngineError, Output, Params, Session};
 use notecraft_model::{NodeColor, NodeKind, PageFormat};
+use notecraft_store::coordination::Expected;
 use notecraft_store::search::Ranked;
 use notecraft_store::tree::{Node, NodeInfo};
 use serde_json::{Value, json};
@@ -1493,6 +1494,11 @@ struct Editor {
 }
 
 impl Editor {
+    /// The page a save is to go into: the one that was read, with the words it had.
+    fn expected(&self) -> Expected<'_> {
+        Expected { body: &self.saved_body, id: self.page_id.as_deref() }
+    }
+
     fn sortable_lines(&self) -> Option<std::ops::Range<usize>> {
         if self.locked || !self.writable {
             return None;
@@ -2387,6 +2393,8 @@ pub struct NoteCraftApp {
     native_hosted: bool,
     native_close: std::cell::Cell<bool>,
     page_revision: Option<crate::windows::Revision>,
+    /// The watcher saw the open page's file change, and what it holds has not been looked at yet.
+    page_touched: bool,
     watcher: notecraft_engine::FileWatcher,
     watcher_woken: bool,
     /// The folders another program changed, until nothing is being saved and they can be read.
@@ -2972,6 +2980,7 @@ impl NoteCraftApp {
             native_hosted: false,
             native_close: std::cell::Cell::new(false),
             page_revision: None,
+            page_touched: false,
             watcher: notecraft_engine::FileWatcher::new(),
             watcher_woken: false,
             tree_changes: Changed::default(),
@@ -4932,20 +4941,25 @@ impl NoteCraftApp {
     fn run_recording(&mut self, id: &str, p: &Params) -> Result<Output, EngineError> {
         // It may write, move or remove any page.
         self.search_feed.note(&[]);
-        let observed =
-            self.editor.as_ref().filter(|ed| self.page_revision.is_some() && ed.dir.exists()).map(|ed| (ed.dir.clone(), ed.saved_body.clone()));
+        let observed = self
+            .editor
+            .as_ref()
+            .filter(|ed| self.page_revision.is_some() && ed.dir.exists())
+            .map(|ed| (ed.dir.clone(), ed.saved_body.clone(), ed.page_id.clone()));
         match observed {
-            Some((page, expected)) => self.session.run_with_page(id, p, &page, &expected).map(|(output, snapshot)| {
-                if let Some(snapshot) = snapshot {
-                    if let Some(ed) = &mut self.editor {
-                        ed.saved_body = snapshot.body;
+            Some((page, body, page_id)) => {
+                self.session.run_with_page(id, p, &page, Expected { body: &body, id: page_id.as_deref() }).map(|(output, snapshot)| {
+                    if let Some(snapshot) = snapshot {
+                        if let Some(ed) = &mut self.editor {
+                            ed.saved_body = snapshot.body;
+                        }
+                        self.page_revision = snapshot.revision;
+                    } else {
+                        self.page_revision = None;
                     }
-                    self.page_revision = snapshot.revision;
-                } else {
-                    self.page_revision = None;
-                }
-                output
-            }),
+                    output
+                })
+            }
             None => self.session.run(id, p),
         }
     }
@@ -6697,7 +6711,7 @@ impl NoteCraftApp {
             if ed.pending_layout.1 {
                 save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
             }
-            match self.session.run_with_page("page.save", &save, dir, &expected) {
+            match self.session.run_with_page("page.save", &save, dir, ed.expected()) {
                 Ok((Output::Text(saved_at), snapshot)) => {
                     ed.saved_body = snapshot.map_or(body, |saved| saved.body);
                     self.search_feed.note(&[dir.to_path_buf()]);
@@ -6764,7 +6778,7 @@ impl NoteCraftApp {
                 if justified {
                     save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
                 }
-                match self.session.run_with_page("page.save", &save, &dir, &expected) {
+                match self.session.run_with_page("page.save", &save, &dir, ed.expected()) {
                     Ok((Output::Text(ts), snapshot)) => {
                         self.note_read(&dir, false);
                         self.search_feed.note(std::slice::from_ref(&dir));
@@ -6813,7 +6827,7 @@ impl NoteCraftApp {
         if body == ed.saved_body || ed.saving.as_ref() == Some(&body) {
             return;
         }
-        if self.saver.submit_checked(self.session.root(), &ed.dir, &body, &ed.saved_body) {
+        if self.saver.submit_checked(self.session.root(), &ed.dir, &body, ed.expected()) {
             ed.saving = Some(body);
         } else {
             ed.dirty_since = Some(Instant::now());
@@ -21971,7 +21985,7 @@ impl NoteCraftApp {
         let mut watch_roots = Vec::with_capacity(1 + self.session.opened_elsewhere().len());
         watch_roots.push(self.session.root().to_path_buf());
         watch_roots.extend(self.session.opened_elsewhere().iter().cloned());
-        self.watcher.watch_roots(&watch_roots, open_page.as_deref(), self.page_revision.clone());
+        self.watcher.watch_tree(&watch_roots, open_page.as_deref(), self.page_revision.clone(), self.session.read_at());
         let watched = self.watcher.take_changes();
         if watched.tree {
             let folders = self.watcher.take_changed_folders();
@@ -22004,6 +22018,7 @@ impl NoteCraftApp {
             self.unread_checked = None;
         }
         if watched.page {
+            self.page_touched = true;
             crate::fscache::forget_all();
             if let Some(ed) = self.editor.as_mut() {
                 ed.attachments = notecraft_store::assets::list(&ed.dir);

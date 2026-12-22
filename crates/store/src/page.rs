@@ -1,5 +1,6 @@
 //! Reading and writing the content of a page.
 
+use crate::coordination::Expected;
 use crate::error::{Result, StoreError};
 use crate::tree::{page_file, raw_title};
 use notecraft_formats::{boxes, frontmatter, html};
@@ -143,6 +144,13 @@ impl PageFile {
 pub fn load_page(dir: &Path) -> Result<Page> {
     let source = read_page_file(dir)?;
     Ok(source.page(&Head::of(source.format, &source.text)))
+}
+
+/// The page's body, and its id, or nothing when it has none.
+pub(crate) fn body_and_id(dir: &Path) -> Result<(String, String)> {
+    let source = read_page_file(dir)?;
+    let id = Head::of(source.format, &source.text).value("notecraft:id", "id").unwrap_or_default();
+    Ok((source.body(), id))
 }
 
 /// Open for editing. Keep the distinction between an empty arrangement and
@@ -1179,8 +1187,8 @@ pub fn save_body_checked(dir: &Path, body: &str, expected: &str) -> Result<Strin
 
 /// [`save_body_checked`], noting `author` as having changed the page when a name is given
 /// (issue #292).
-pub fn save_body_checked_by(dir: &Path, body: &str, expected: &str, author: Option<&str>) -> Result<String> {
-    save_body_with_layout(dir, body, Some(expected), author, None, None)
+pub fn save_body_checked_by<'a>(dir: &Path, body: &str, expected: impl Into<Expected<'a>>, author: Option<&str>) -> Result<String> {
+    save_body_expecting(dir, body, Some(expected.into()), author, None, None)
 }
 
 pub fn save_body(dir: &Path, body: &str) -> Result<String> {
@@ -1204,10 +1212,21 @@ pub fn save_body_with_layout(
     columns: Option<&tablecols::Widths>,
     justified: Option<&justify::Justified>,
 ) -> Result<String> {
+    save_body_expecting(dir, body, expected.map(Expected::from), author, columns, justified)
+}
+
+fn save_body_expecting(
+    dir: &Path,
+    body: &str,
+    expected: Option<Expected<'_>>,
+    author: Option<&str>,
+    columns: Option<&tablecols::Widths>,
+    justified: Option<&justify::Justified>,
+) -> Result<String> {
     let writer = crate::coordination::page_writer(dir)?;
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     if let Some(expected) = expected
-        && load_page(dir)?.body != expected
+        && !expected.is(dir)?
     {
         return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload the newer page."));
     }
@@ -1329,6 +1348,21 @@ mod tests {
     use notecraft_model::NodeKind;
 
     /// What a sync tool delivers while a page is given its place is kept, words and all.
+    #[test]
+    fn a_save_does_not_go_into_a_page_put_in_place_of_the_one_opened() {
+        let t = TempDir::new("page-replaced");
+        let page = t.path().join("page");
+        fs::create_dir(&page).unwrap();
+        fs::write(page.join("index.md"), "---\nid: first\n---\n").unwrap();
+        let opened = load_page(&page).unwrap().body;
+        let of_first = Expected { body: &opened, id: Some("first") };
+        fs::write(page.join("index.md"), "---\nid: second\n---\n").unwrap();
+        assert_eq!(load_page(&page).unwrap().body, opened, "both are empty");
+        assert!(save_body_checked_by(&page, "Words", of_first, None).is_err());
+        assert_eq!(load_page(&page).unwrap().body, opened);
+        save_body_checked_by(&page, "Words", Expected { body: &opened, id: Some("second") }, None).unwrap();
+    }
+
     #[test]
     fn changing_a_pages_place_keeps_what_another_program_wrote_meanwhile() {
         for format in PageFormat::ALL {

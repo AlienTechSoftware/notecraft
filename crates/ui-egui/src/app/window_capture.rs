@@ -98,15 +98,20 @@ impl NoteCraftApp {
 
     /// Finish the title after the body, since a matching first heading is also renamed.
     pub(super) fn save_pending_title(&mut self) {
-        let Some((dir, title, expected)) = self
+        let Some((dir, title, body, id)) = self
             .editor
             .as_ref()
             .filter(|ed| ed.title_buf.trim() != if ed.titled { ed.title.as_str() } else { "" })
-            .map(|ed| (ed.dir.clone(), ed.title_buf.trim().to_string(), ed.saved_body.clone()))
+            .map(|ed| (ed.dir.clone(), ed.title_buf.trim().to_string(), ed.saved_body.clone(), ed.page_id.clone()))
         else {
             return;
         };
-        match self.session.run_with_page("node.title", &params(&[("path", &path_str(&dir)), ("title", &title)]), &dir, &expected) {
+        match self.session.run_with_page(
+            "node.title",
+            &params(&[("path", &path_str(&dir)), ("title", &title)]),
+            &dir,
+            Expected { body: &body, id: id.as_deref() },
+        ) {
             Ok((_, snapshot)) => {
                 if let Some(ed) = &mut self.editor {
                     ed.titled = !title.is_empty();
@@ -158,9 +163,8 @@ impl NoteCraftApp {
         };
         let dir = ed.dir.clone();
         let revision = crate::windows::Revision::read(&dir);
-        if let Ok(now) = &revision
-            && self.page_revision.as_ref() == Some(now)
-        {
+        let as_read = revision.as_ref().is_ok_and(|now| self.page_revision.as_ref() == Some(now));
+        if as_read && !(std::mem::take(&mut self.page_touched) && Self::other_words_on_disk(ed)) {
             return;
         }
         let unavailable = match &revision {
@@ -191,6 +195,7 @@ impl NoteCraftApp {
             return;
         }
         if let Ok(now) = revision
+            && !as_read
             && self.page_revision.as_ref().is_some_and(|old| old.same_page(&now))
             && self.pad.as_ref().is_some_and(crate::inkpad::Pad::matches_disk)
         {
@@ -203,6 +208,12 @@ impl NoteCraftApp {
         } else {
             self.reload_clean_view(&dir);
         }
+    }
+
+    /// Whether the page's file holds another page than the one read, though its size and time are
+    /// the same: a sync tool can put a file there with the time it had elsewhere.
+    fn other_words_on_disk(ed: &Editor) -> bool {
+        notecraft_store::page::load_page(&ed.dir).is_ok_and(|page| page.body != ed.saved_body || page.title != ed.title)
     }
 
     fn editor_matches_location(ed: &Editor) -> bool {

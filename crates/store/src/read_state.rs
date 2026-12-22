@@ -206,7 +206,10 @@ impl ReadState {
                 if !still_current(&self.file, &file)? {
                     continue;
                 }
-                if index.rows > 1000 && index.rows > 2 * index.seen.len() && !index.replace(&self.file)? {
+                // An open file cannot be replaced everywhere.
+                drop(file);
+                // The marks are kept by now. A file that cannot be made shorter is only longer.
+                if index.rows > 1000 && index.rows > 2 * index.seen.len() && matches!(index.replace(&self.file), Ok(false)) {
                     continue;
                 }
             }

@@ -1,8 +1,8 @@
 //! Reading the notebook tree from folders.
 
+use crate::parallel;
 use notecraft_formats::{frontmatter, html};
 use notecraft_model::{NodeColor, NodeKind, PageFormat, kv};
-use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -193,15 +193,13 @@ fn listed(dir: &Path, seen: &Seen) -> Vec<(PathBuf, Option<NodeInfo>)> {
     };
     let named = paths.into_iter().map(|p| (folder_name(&p), p)).filter(|(n, _)| is_node_name(n));
     let named: Vec<(String, PathBuf)> = named.collect();
-    let mut found: Vec<(u32, String, PathBuf, Option<NodeInfo>)> = named
-        .into_par_iter()
-        .with_min_len(16)
-        .filter(|(_, p)| p.is_dir())
-        .map(|(n, p)| {
+    let read = |(n, p): (String, PathBuf)| {
+        p.is_dir().then(|| {
             let info = read_node(&p);
             (info.as_ref().map_or(0, |i| i.order), n, p, info)
         })
-        .collect();
+    };
+    let mut found: Vec<(u32, String, PathBuf, Option<NodeInfo>)> = parallel::map(named, 16, read).into_iter().flatten().collect();
     found.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
     found.into_iter().map(|(_, _, path, info)| (path, info)).collect()
 }
@@ -251,7 +249,7 @@ fn load_node(path: PathBuf, info: Option<NodeInfo>, seen: &Seen) -> Option<Node>
         log::warn!("folder not listed: {} has no node file", path.display());
         return None;
     };
-    let children = listed(&path, seen).into_par_iter().with_min_len(8).filter_map(|(child, info)| load_node(child, info, seen)).collect();
+    let children = parallel::map(listed(&path, seen), 8, |(child, info)| load_node(child, info, seen)).into_iter().flatten().collect();
     Some(Node { path, info, children })
 }
 
@@ -295,7 +293,7 @@ fn with_known(nodes: Vec<(PathBuf, Option<NodeInfo>)>, known: Vec<Node>, seen: &
             load_node(path, info, seen)
         }
     };
-    paired.into_par_iter().with_min_len(8).filter_map(node).collect()
+    parallel::map(paired, 8, node).into_iter().flatten().collect()
 }
 
 /// Whether what is known to be in a node is still what is in it, going by what the node says now.
@@ -470,7 +468,7 @@ fn reread_inside(node: &mut Node, mut wanted: HashMap<OsString, Wanted>, seen: &
         }
     }
     let gone = |(child, what): (&mut Node, Wanted)| (!reread_node(child, what, seen)).then(|| child.path.clone());
-    let gone: HashSet<PathBuf> = known.into_par_iter().filter_map(gone).collect();
+    let gone: HashSet<PathBuf> = parallel::map(known, 1, gone).into_iter().flatten().collect();
     if !gone.is_empty() {
         node.children.retain(|child| !gone.contains(&child.path));
     }
@@ -506,7 +504,7 @@ fn add_new(node: &mut Node, names: Vec<OsString>, seen: &Seen) {
         seen.look(&path);
         path.is_dir().then(|| read_node(&path)).flatten().and_then(|info| load_node(path, Some(info), seen))
     };
-    let added: Vec<Node> = names.into_par_iter().filter_map(load).collect();
+    let added: Vec<Node> = parallel::map(names, 1, load).into_iter().flatten().collect();
     node.children.extend(added);
 }
 
