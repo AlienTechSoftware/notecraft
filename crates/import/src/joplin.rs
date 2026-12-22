@@ -492,8 +492,28 @@ fn unreached_roots(data: &ArchiveIndex, children_by_parent: &HashMap<String, Vec
         if covered.contains(&folder.id) {
             continue;
         }
-        roots.push(folder.id.clone());
-        let mut stack = vec![folder.id.clone()];
+        // A leaf can sort before the cycle it hangs from. Starting at that leaf
+        // would make it a second top-level notebook when its ancestor is visited.
+        // Follow parent links to the cycle and choose one deterministic member.
+        let mut trail: Vec<&JoplinFolder> = Vec::new();
+        let mut positions: HashMap<&str, usize> = HashMap::new();
+        let mut current = folder;
+        let root = loop {
+            if let Some(start) = positions.insert(current.id.as_str(), trail.len()) {
+                break trail[start..]
+                    .iter()
+                    .copied()
+                    .min_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)))
+                    .unwrap_or(current)
+                    .id
+                    .clone();
+            }
+            trail.push(current);
+            let Some(parent) = data.folders.get(&current.parent_id) else { break current.id.clone() };
+            current = parent;
+        };
+        roots.push(root.clone());
+        let mut stack = vec![root];
         while let Some(fid) = stack.pop() {
             if covered.insert(fid.clone())
                 && let Some(children) = children_by_parent.get(&fid)
@@ -502,13 +522,25 @@ fn unreached_roots(data: &ArchiveIndex, children_by_parent: &HashMap<String, Vec
             }
         }
     }
+    roots.sort_by(|a, b| {
+        let a_folder = &data.folders[a];
+        let b_folder = &data.folders[b];
+        a_folder.title.cmp(&b_folder.title).then_with(|| a.cmp(b))
+    });
     roots
 }
 
 /// How many notes sit in a folder and everything under it. Iterative, and each
 /// folder counts once, so a cycle cannot make it loop.
-fn count_subtree_notes(fid: &str, children_by_parent: &HashMap<String, Vec<String>>, notes_by_folder: &HashMap<String, Vec<JoplinNote>>) -> usize {
-    let mut seen: HashSet<String> = HashSet::new();
+fn count_subtree_notes(
+    fid: &str,
+    children_by_parent: &HashMap<String, Vec<String>>,
+    notes_by_folder: &HashMap<String, Vec<JoplinNote>>,
+    ancestors: &[String],
+) -> usize {
+    // A long cycle may reach the depth cap before the back edge. The omitted
+    // count must not follow that edge into folders already planned above it.
+    let mut seen: HashSet<String> = ancestors.iter().cloned().collect();
     let mut stack = vec![fid.to_string()];
     let mut total = 0;
     while let Some(id) = stack.pop() {
@@ -538,7 +570,7 @@ fn build_folder_node(
     let folder = data.folders.get(fid)?;
     let title = clean_title(&folder.title, "Section");
     if depth > MAX_FOLDER_DEPTH {
-        let left_out = count_subtree_notes(fid, children_by_parent, notes_by_folder);
+        let left_out = count_subtree_notes(fid, children_by_parent, notes_by_folder, ancestors);
         let reason =
             if left_out == 1 { "nested too deeply, 1 note left out".to_string() } else { format!("nested too deeply, {left_out} notes left out") };
         if left_out > 0 {
