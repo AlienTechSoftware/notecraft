@@ -12091,13 +12091,13 @@ impl NoteCraftApp {
         if let Some(hex) = custom.as_deref() {
             pairs.push(("custom", hex));
         }
-        if self.run("page.paper", &params(&pairs)).is_some() {
-            if let Some(ed) = self.editor.as_mut() {
-                ed.paper = paper;
-                ed.colour = colour;
-                if named {
-                    ed.custom_colour = None;
-                }
+        if self.run("page.paper", &params(&pairs)).is_some()
+            && let Some(ed) = self.editor.as_mut()
+        {
+            ed.paper = paper;
+            ed.colour = colour;
+            if named {
+                ed.custom_colour = None;
             }
         }
     }
