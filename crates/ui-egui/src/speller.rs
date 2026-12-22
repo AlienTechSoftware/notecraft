@@ -8,7 +8,9 @@ use crate::spelling::{Found, Line, check_lines};
 use notecraft_proofing::{Catalog, Personal, Proofer, Status};
 use std::collections::{HashMap, VecDeque};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+// std's own Instant panics in the browser, which has no clock.
+use web_time::Instant;
 
 /// How many corrections are asked for.
 const SUGGESTIONS: usize = 6;
