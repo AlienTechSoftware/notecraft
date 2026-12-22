@@ -1,19 +1,14 @@
-# crates/core (placeholder)
+# crates/core (placeholder, not a crate)
 
-POC placeholder on `poc/one-repo-separate-uis`. Not a decision.
-Do not merge to main. See `poc/README.md` and the RFC in
-`docs/rfc/architecture/0001-one-repo-separate-uis.md`.
+This folder holds only this README. It is excluded from the workspace in
+the root `Cargo.toml` and contains no source code, so nothing builds it.
 
-The shared core. Model, engine, formats, store, text, onenote, import,
-search, ink. No UI in core, ever. Core depends on no UI shell.
+The shared core it once sketched lives in the workspace crates instead:
+`crates/model`, `crates/engine`, `crates/formats`, `crates/store`,
+`crates/text`, `crates/onenote`, `crates/import`, `crates/search` and
+`crates/ink`, with the desktop window in `crates/ui-egui`. The layer rule
+in `AGENTS.md` keeps those crates free of UI dependencies, and
+`cargo xtask layers` enforces it.
 
-Hello world, Rust pseudocode, not compiled:
-
-```rust
-// let notebook = core::Notebook::open(path)?;
-// let page = notebook.page(0);
-// println!("hello, {}", page.title());
-```
-
-
--- The NoteCraft team
+Background: the RFC in
+[docs/rfc/architecture/0001-one-repo-separate-uis.md](../../docs/rfc/architecture/0001-one-repo-separate-uis.md).
