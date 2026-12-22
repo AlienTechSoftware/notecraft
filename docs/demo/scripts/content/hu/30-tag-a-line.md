@@ -12,7 +12,7 @@ kérdésként. Kattints egy sorba, majd a **Kezdőlap** lapon a Címkék mezőre
 
 - [ ] Nyisd meg ezt a jegyzetfüzetet
 - [x] Olvasd el az üdvözlő oldalt
-- [ ] Pipáld ki a fenti négyzetet egy kattintással
+- [ ] Pipáld ki ennek a sornak a négyzetét egy kattintással
 
 A teendősor egy feladatlista-elem, amelyet minden Markdown-olvasó megért.
 

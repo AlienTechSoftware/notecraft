@@ -22,9 +22,9 @@ megvannak a saját beépített betűtípusai:
 
 | Vezérlő | Hol | Mit állít be |
 |---|---|---|
-| **Oldal** | **Kezdőlap**, majd **Irány** | Merre olvasandó az egész oldal. A saját betű nélküli sor ezt követi |
-| **Bekezdés** | Az igazítás menüje az **Alapszöveg** csoportban | Merre olvasandó az a bekezdés, amelyben a kurzor áll |
-| **Szövegrész** | **Továbbiak...** az Irány csoportban | Merre olvasandó a kijelölés, vagy amit legközelebb gépelsz |
+| **Oldal** | **Kezdőlap**, majd az **Alapszöveg** csoport **Oldalbeállítás** menüje | Merre olvasandó az egész oldal. A saját betű nélküli sor ezt követi |
+| **Bekezdés** | Az igazítás menüje vagy az **Oldalbeállítás** menü az **Alapszöveg** csoportban | Merre olvasandó az a bekezdés, amelyben a kurzor áll |
+| **Szövegrész** | **Továbbiak...** az **Alapszöveg** csoportban | Merre olvasandó a kijelölés, vagy amit legközelebb gépelsz |
 
 Az oldal iránya a NoteCraft saját beállítása; azokban az alkalmazásokban, ahonnan az emberek
 érkeznek, nincs ilyen beállítás, egy arabul írt jegyzetfüzetnek pedig szüksége van rá.
