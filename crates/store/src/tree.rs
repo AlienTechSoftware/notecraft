@@ -285,8 +285,9 @@ fn with_known(nodes: Vec<(PathBuf, Option<NodeInfo>)>, known: Vec<Node>, seen: &
     let paired: Vec<_> = nodes.into_iter().map(|(path, info)| (known.remove(&path), path, info)).collect();
     // What is not there any more leaves its links behind.
     known.into_keys().for_each(|gone| seen.left(gone));
+    // Another node in the same place, and a section locked or unlocked since, have other children.
     let node = |(known, path, info): (Option<Node>, PathBuf, Option<NodeInfo>)| match (known, info) {
-        (Some(known), Some(info)) => Some(Node { info, ..known }),
+        (Some(known), Some(info)) if same_folder(&known.info, &info) => Some(Node { info, ..known }),
         (known, info) => {
             if known.is_some() {
                 seen.left(path.clone());
@@ -295,6 +296,11 @@ fn with_known(nodes: Vec<(PathBuf, Option<NodeInfo>)>, known: Vec<Node>, seen: &
         }
     };
     paired.into_par_iter().with_min_len(8).filter_map(node).collect()
+}
+
+/// Whether what is known to be in a node is still what is in it, going by what the node says now.
+fn same_folder(known: &NodeInfo, now: &NodeInfo) -> bool {
+    (&known.id, known.kind, known.protected) == (&now.id, now.kind, now.protected)
 }
 
 /// The links to folders met while a tree was read, and where each leads. A folder shown through a
@@ -434,7 +440,8 @@ fn reread_node(node: &mut Node, wanted: Wanted, seen: &Seen) -> bool {
     let Some(how) = wanted.how else { return reread_inside(node, wanted.inside, seen) };
     let known = std::mem::take(&mut node.children);
     let info = read_node(&node.path);
-    if info.is_none() || how == Reread::Below {
+    let how = if info.as_ref().is_some_and(|info| same_folder(&node.info, info)) { how } else { Reread::Below };
+    if how == Reread::Below {
         seen.left(node.path.clone());
     }
     seen.look(&node.path);
@@ -602,6 +609,20 @@ mod tests {
                 assert_eq!(info.title, "Long head", "{format:?} with {padding} bytes of filler");
                 assert!(!info.id.is_empty() && info.order > 0 && info.updated.is_some(), "{format:?} with {padding}: {info:?}");
             }
+        }
+    }
+
+    /// Both readers of a page's head must see the same one, whatever ends its first line.
+    #[test]
+    fn a_head_is_found_whatever_space_follows_its_marks() {
+        let t = TempDir::new("tree-head-marks");
+        for (open, close) in
+            [("---", "---"), ("---\u{a0}", "---"), ("---", "---\u{3000}"), ("\u{feff}---", "--- "), ("---\r", "---\r"), ("--- x", "---")]
+        {
+            let text = format!("{open}\ntitle: Known\n{close}\nbody\n");
+            fs::write(t.path().join("index.md"), &text).expect("write");
+            let whole = raw_title(PageFormat::Cmgfm, &text).unwrap_or_else(|| UNTITLED_PAGE.to_string());
+            assert_eq!(read_node(t.path()).expect("node").title, whole, "{text:?}");
         }
     }
 

@@ -35,7 +35,8 @@ pub fn front_end(bytes: &[u8]) -> Option<usize> {
             return None;
         }
         let line = if number == 0 { line.strip_prefix(b"\xef\xbb\xbf").unwrap_or(line) } else { line };
-        match (number, line.trim_ascii_end() == b"---") {
+        // As `split_front` tells it, which takes any space there is, not only the plain one.
+        match (number, std::str::from_utf8(line).is_ok_and(|line| line.trim_end() == "---")) {
             (0, false) => return Some(0),
             (0, true) | (_, false) => {}
             (_, true) => return Some(at),

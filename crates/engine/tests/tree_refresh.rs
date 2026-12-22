@@ -37,12 +37,17 @@ fn find<'a>(nodes: &'a [Node], path: &Path) -> Option<&'a Node> {
     nodes.iter().find_map(|n| if n.path == path { Some(n) } else { find(&n.children, path) })
 }
 
+fn find_mut<'a>(nodes: &'a mut [Node], path: &Path) -> Option<&'a mut Node> {
+    nodes.iter_mut().find_map(|n| if n.path == path { Some(n) } else { find_mut(&mut n.children, path) })
+}
+
 /// Runs commands on a session with a page far from anything they change. Before each, the page is
 /// given another title behind the session's back: a command that reads the whole tree again shows it.
 struct Watched {
     s: Session,
     far: PathBuf,
     ran: BTreeSet<String>,
+    runs: usize,
 }
 
 impl Watched {
@@ -53,15 +58,21 @@ impl Watched {
         let far = ops::create_node(&section, "Far page", NodeKind::Page, None, &s.settings).expect("page");
         let mut s = s;
         s.refresh();
-        Watched { s, far, ran: BTreeSet::new() }
+        Watched { s, far, ran: BTreeSet::new(), runs: 0 }
     }
 
     fn run(&mut self, id: &str, p: &[(&str, &str)]) -> Output {
         self.ran.insert(id.to_string());
         let known = find(self.s.tree(), &self.far).expect("the far page").info.title.clone();
-        ops::set_title(&self.far, &format!("Far page {}", self.ran.len() + known.len())).expect("title");
+        self.runs += 1;
+        ops::set_title(&self.far, &format!("Far page {}", self.runs)).expect("title");
         let output = self.s.run(id, &params(p)).unwrap_or_else(|e| panic!("{id} {p:?}: {e}"));
         assert_eq!(find(self.s.tree(), &self.far).expect("the far page").info.title, known, "{id} read a page it did not change");
+        // All else must be right already: only the far page may differ from what is on disk.
+        let known = find(self.s.tree(), &self.far).expect("the far page").info.clone();
+        let mut there = fresh(&self.s);
+        find_mut(&mut there, &self.far).expect("the far page").info = known;
+        assert_eq!(self.s.tree(), there, "{id} {p:?}");
         self.s.refresh_folders(std::slice::from_ref(&self.far));
         assert_eq!(self.s.tree(), fresh(&self.s), "{id} {p:?}");
         output
@@ -348,4 +359,43 @@ fn the_writer_is_free_while_the_tree_is_read_again() {
             assert!(free, "{id} held the writer while it read the tree");
         });
     }
+}
+
+#[test]
+fn a_section_locked_in_another_window_keeps_nothing_in_memory() {
+    let t = TempDir::new("tree-locked-elsewhere");
+    let mut w = Watched::new(&t);
+    let work = w.path("notebook.create", &[("name", "Work"), ("empty", "true")]);
+    let section = w.section(&work, "Private");
+    w.page(&section, "Secret");
+    protect::protect(&section, "pw").expect("locked in another window");
+    ops::create_node(&work, "Beside", NodeKind::Section, None, &w.s.settings).expect("section");
+    w.section(&work, "Another");
+    assert!(find(w.s.tree(), &section).expect("the section").children.is_empty(), "its pages were kept");
+}
+
+#[test]
+fn another_section_in_the_same_place_has_its_own_pages() {
+    let t = TempDir::new("tree-replaced");
+    let mut w = Watched::new(&t);
+    let work = w.path("notebook.create", &[("name", "Work"), ("empty", "true")]);
+    let section = w.section(&work, "Plans");
+    w.page(&section, "Old page");
+    std::fs::remove_dir_all(&section).expect("a sync tool takes it away");
+    let again = ops::create_node(&work, "Plans", NodeKind::Section, None, &w.s.settings).expect("and brings another");
+    assert_eq!(again, section);
+    ops::create_node(&again, "New page", NodeKind::Page, None, &w.s.settings).expect("page");
+    w.section(&work, "Another");
+}
+
+#[test]
+fn opening_a_page_the_tree_does_not_have_yet_adds_it() {
+    let t = TempDir::new("tree-open-new");
+    let mut w = Watched::new(&t);
+    let work = w.path("notebook.create", &[("name", "Work"), ("empty", "true")]);
+    let section = w.section(&work, "Plans");
+    let page = ops::create_node(&section, "Made elsewhere", NodeKind::Page, None, &w.s.settings).expect("page");
+    let sub = ops::create_node(&page, "And its subpage", NodeKind::Page, None, &w.s.settings).expect("subpage");
+    assert_eq!(w.path("open.page", &[("path", &text(&sub))]), sub);
+    assert!(find(w.s.tree(), &sub).is_some());
 }

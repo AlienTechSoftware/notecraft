@@ -1,7 +1,7 @@
 //! Creating, renaming and deleting nodes.
 
 use crate::error::{Result, StoreError};
-use crate::page::{write_atomic, write_unversioned};
+use crate::page::{change_unversioned, write_atomic};
 use crate::settings::{FormatSource, Settings};
 use crate::tree::{self, page_file, read_node};
 use notecraft_formats::{frontmatter, html, templates};
@@ -649,7 +649,7 @@ fn copy_content(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<()> 
 }
 
 /// The order that puts a node last among `parent`'s children.
-fn next_order(parent: &Path) -> Result<u32> {
+pub(crate) fn next_order(parent: &Path) -> Result<u32> {
     let mut siblings = numbered_children(parent);
     let last = siblings.len();
     order_at(&mut siblings, last)
@@ -786,26 +786,24 @@ fn renumber(nodes: &mut [(PathBuf, u32)]) -> Result<()> {
 /// Writes a node's place among its siblings, unless its file says it already. A page's place is not
 /// part of what it says, so no version of the page is kept for it.
 fn set_node_order(path: &Path, order: u32) -> Result<()> {
+    let order = order.to_string();
     if let Some((format, file)) = page_file(path) {
-        let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-        let updated = match format {
-            PageFormat::Html => html::set_meta(&text, "notecraft:order", &order.to_string()),
+        return change_unversioned(path, &file, |text| match format {
+            PageFormat::Html => html::set_meta(text, "notecraft:order", &order),
             PageFormat::Cmgfm => {
-                let (front, body) = frontmatter::split_front(&text);
-                format!("{}{body}", frontmatter::set_value(&front, "order", &order.to_string()))
+                let (front, body) = frontmatter::split_front(text);
+                format!("{}{body}", frontmatter::set_value(&front, "order", &order))
             }
-        };
-        return if updated == text { Ok(()) } else { write_unversioned(&file, &updated) };
+        });
     }
-    let file = path.join("_node.toml");
-    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let prefix = "order =";
-    let updated = if text.lines().any(|line| line.trim_start().starts_with(prefix)) {
-        kv::replace_line(&text, prefix, &format!("order = {order}"))
-    } else {
-        format!("{}{newline}order = {order}{newline}", text.trim_end(), newline = if text.contains("\r\n") { "\r\n" } else { "\n" })
-    };
-    if updated == text { Ok(()) } else { write_unversioned(&file, &updated) }
+    change_unversioned(path, &path.join("_node.toml"), |text| {
+        let prefix = "order =";
+        if text.lines().any(|line| line.trim_start().starts_with(prefix)) {
+            return kv::replace_line(text, prefix, &format!("order = {order}"));
+        }
+        let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
+        format!("{}{newline}order = {order}{newline}", text.trim_end())
+    })
 }
 
 /// Shared by `create_node_at` and `create_untitled_page`. `slug_title` names the folder;

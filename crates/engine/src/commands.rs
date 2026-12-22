@@ -1273,7 +1273,7 @@ fn notebook_open(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 
 fn open_page(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let page = s.page_to_show(req(p, "path")?)?;
-    s.touched_nothing();
+    s.touched_shown(&page);
     Ok(Output::Path(page))
 }
 

@@ -1265,27 +1265,49 @@ fn update_body(format: PageFormat, text: &str, body: &str, now: &str, restore: b
 /// not be opened again, and the page on disk is kept as it was. The limit is on the whole
 /// file, head and all, because that is what [`load_page`] measures (issue #113).
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
-    write_page_file(path, text, true)
-}
-
-/// [`write_atomic`] for a change that is not to what a page says, such as its place among its
-/// siblings: no version of the page is kept.
-pub(crate) fn write_unversioned(path: &Path, text: &str) -> Result<()> {
-    write_page_file(path, text, false)
-}
-
-fn write_page_file(path: &Path, text: &str, keep_version: bool) -> Result<()> {
     if let Some(parent) = path.parent()
         && crate::tree::page_file(parent).is_some_and(|(_, page)| page == path)
     {
         if text.len() > MAX_PAGE_BYTES {
             return Err(StoreError::invalid("this page is too large to save"));
         }
-        if keep_version {
-            snapshot_current(parent, path, false)?;
-        }
+        snapshot_current(parent, path, false)?;
     }
     write_atomic_file(path, text)
+}
+
+/// Changes the file of the node at `dir` with `change`, for a change that is not to what a page
+/// says, such as its place among its siblings: no version of the page is kept. So nothing may be
+/// lost by it either: a save waits, and when another program writes the file meanwhile, the
+/// change is made again to what that wrote. Nothing is written when `change` changes nothing.
+pub(crate) fn change_unversioned(dir: &Path, file: &Path, change: impl Fn(&str) -> String) -> Result<()> {
+    const TRIES: usize = 5;
+    let writer = crate::coordination::page_writer(dir)?;
+    let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
+    for _ in 0..TRIES {
+        let was = fs::read_to_string(file).map_err(|e| StoreError::io("read", file, e))?;
+        let text = change(&was);
+        if text == was || replace_unchanged(file, &was, &text)? {
+            return Ok(());
+        }
+    }
+    Err(StoreError::invalid("another program keeps changing this page; try again in a moment"))
+}
+
+/// Puts `text` in `path` if it still holds `was`, and says whether it did.
+fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
+    if text.len() > MAX_PAGE_BYTES {
+        return Err(StoreError::invalid("this page is too large to save"));
+    }
+    let tmp = path.with_extension("tmp-write");
+    fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
+    let same = fs::read_to_string(path).is_ok_and(|now| now == was);
+    let put = if same { fs::rename(&tmp, path) } else { Ok(()) };
+    if !same || put.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    put.map_err(|e| StoreError::io("replace", path, e))?;
+    Ok(same)
 }
 
 fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
@@ -1305,6 +1327,26 @@ mod tests {
     use crate::testing::TempDir;
     use crate::tree::read_node;
     use notecraft_model::NodeKind;
+
+    /// What a sync tool delivers while a page is given its place is kept, words and all.
+    #[test]
+    fn changing_a_pages_place_keeps_what_another_program_wrote_meanwhile() {
+        for format in PageFormat::ALL {
+            let (_tmp, dir) = setup("place-race", format);
+            let file = dir.join(format.file_name());
+            let arrived = std::cell::Cell::new(false);
+            change_unversioned(&dir, &file, |text| {
+                if !arrived.replace(true) {
+                    fs::write(&file, format!("{text}\nfrom another computer")).expect("the other program");
+                }
+                format!("{text}\nmoved")
+            })
+            .expect("change");
+            let now = fs::read_to_string(&file).expect("read");
+            assert!(now.ends_with("from another computer\nmoved"), "{now}");
+            assert!(!file.with_extension("tmp-write").exists());
+        }
+    }
 
     #[test]
     fn opening_once_returns_the_same_editor_data_in_both_formats() {

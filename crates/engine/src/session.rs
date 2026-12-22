@@ -29,6 +29,8 @@ pub struct Session {
     /// been saved, and the tree says when a page last changed, so they are read again with the
     /// next change to the tree.
     given: HashSet<String>,
+    /// More pages were given than are noted.
+    given_many: bool,
     /// The content explicitly prepared for review; writes always use this exact snapshot.
     pub(crate) export: Option<notecraft_store::export::Prepared>,
 }
@@ -77,6 +79,7 @@ impl Session {
             touched: Touched::default(),
             running: false,
             given: HashSet::new(),
+            given_many: false,
             export: None,
             voice: Default::default(),
             invocation_origin: Default::default(),
@@ -110,6 +113,7 @@ impl Session {
     /// Reads every notebook again.
     pub fn refresh(&mut self) {
         self.given.clear();
+        self.given_many = false;
         self.links = Links::default();
         self.list_notebooks(Vec::new());
     }
@@ -131,7 +135,7 @@ impl Session {
     /// Reads `changed` again, and with `notebooks` also which notebooks are open and their order.
     fn reread(&mut self, changed: Vec<(PathBuf, Reread)>, mut notebooks: bool) {
         // With a link that leads nowhere, what would bring its folder back cannot be told.
-        if self.links.places(&self.root).is_none() {
+        if self.given_many || self.links.places(&self.root).is_none() {
             return self.refresh();
         }
         let given: Vec<PathBuf> = self.given.drain().map(|page| self.root.join(page)).collect();
@@ -225,6 +229,28 @@ impl Session {
     /// Notes that the command being run changed nothing in the tree, beyond what else was noted.
     pub(crate) fn touched_nothing(&mut self) {
         self.touched.told = true;
+    }
+
+    /// Notes that the command being run is to show `page`: it is read again, and so is the folder it
+    /// is in when the tree does not have it yet, as when another program has just made it.
+    pub(crate) fn touched_shown(&mut self, page: &Path) {
+        let known = |path: &Path| {
+            let mut nodes = self.tree.as_slice();
+            while let Some(node) = nodes.iter().find(|n| path.starts_with(&n.path)) {
+                if node.path == path {
+                    return true;
+                }
+                nodes = &node.children;
+            }
+            false
+        };
+        let nearest = page.ancestors().find(|path| known(path)).map(Path::to_path_buf);
+        self.touched.told = true;
+        match nearest {
+            Some(node) if node == page => self.touched(page, Reread::Itself),
+            Some(node) => self.touched(&node, Reread::Children),
+            None => {}
+        }
     }
 
     /// Notes that the whole tree is to be loaded after the command being run.
@@ -479,7 +505,13 @@ impl Session {
             // A command that does not say what it did may have done anything.
             self.touched.all |= result.is_ok() && !self.touched.told;
         } else {
-            self.given.extend(["path", "page"].iter().filter_map(|key| params.get(*key).cloned()));
+            // Beyond so many, reading everything again costs less than looking each up.
+            const MANY: usize = 1_000;
+            if self.given.len() < MANY {
+                self.given.extend(["path", "page"].iter().filter_map(|key| params.get(*key).cloned()));
+            } else {
+                self.given_many = true;
+            }
         }
         result
     }

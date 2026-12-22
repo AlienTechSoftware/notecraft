@@ -355,23 +355,7 @@ pub fn remove(root: &Path, id: &str) -> Result<()> {
 /// A new page in `parent` (a section, or a page for a subpage), last there, started from the
 /// template. Returns the new page's folder.
 pub fn new_page(template: &Template, parent: &Path, settings: &Settings) -> Result<PathBuf> {
-    // Add Page numbers children ten apart. Count directories without opening
-    // their page files. A caller with the tree can skip even this listing.
-    let dirs = tree::whole_listing(|| {
-        Ok(fs::read_dir(parent)?
-            .filter_map(|entry| {
-                let entry = entry.ok()?;
-                let name = entry.file_name();
-                if name == "assets" || name.to_string_lossy().starts_with('.') {
-                    return None;
-                }
-                let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir() || (kind.is_symlink() && entry.path().is_dir()));
-                is_dir.then(|| entry.path())
-            })
-            .collect())
-    })
-    .map_err(|e| StoreError::io("list", parent, e))?;
-    let order = u32::try_from(dirs.len()).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10);
+    let order = ops::next_order(parent)?;
     new_page_at(template, parent, settings, order)
 }
 
@@ -515,14 +499,14 @@ mod tests {
     use crate::testing::TempDir;
 
     #[test]
-    fn the_callers_order_works_with_gaps_in_either_kind_of_template() {
+    fn a_page_from_either_kind_of_template_is_last_when_the_numbers_have_gaps() {
         let t = TempDir::new("template-order");
         let (root, sec, settings) = section(&t, PageFormat::Html);
         let page = ops::create_node_at(&sec, "Page", NodeKind::Page, None, &settings, Some(710)).unwrap();
         save(&root, &page, "Saved").unwrap();
         for (id, order) in [("builtin:grid", 720), ("saved:saved", 730)] {
             let template = find(&root, id).unwrap();
-            let new = new_page_at(&template, &sec, &settings, order).unwrap();
+            let new = new_page(&template, &sec, &settings).unwrap();
             assert_eq!(read_node(&new).unwrap().order, order);
             assert_eq!(tree::child_dirs(&sec).last(), Some(&new));
         }
@@ -537,7 +521,8 @@ mod tests {
         let other = save(&root, &sibling, "Other").unwrap();
         save(&root, &sibling, "Wanted").unwrap();
         let accessed = |path: &Path| fs::metadata(path).unwrap().accessed().unwrap();
-        let files = [sibling.join("index.md"), other.join("index.md")];
+        // A new page goes after the ones in its section, so their heads are read, but no other template.
+        let files = [other.join("index.md")];
         for path in &files {
             let times = fs::FileTimes::new().set_accessed(std::time::UNIX_EPOCH);
             fs::File::open(path).unwrap().set_times(times).unwrap();
@@ -550,7 +535,6 @@ mod tests {
             }
         }
         assert_eq!(list(&root).len(), BUILT_IN.len() + 2);
-        assert_eq!(accessed(&files[0]), std::time::UNIX_EPOCH);
     }
 
     fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {

@@ -143,7 +143,13 @@ pub fn recover_in(notebooks: &[tree::Node]) -> Recovered {
     let mut found = Recovered::default();
     for section in protected_in(notebooks) {
         match mark(&section).as_deref() {
+            // The tree may be older than the folder: a password taken away since, or a mark a sync
+            // tool brought back, must not cost the only copy of the pages.
+            Some(_) if !is_protected(&section) => {}
             Some("open") => found.open.push(section),
+            Some(_) if !section.join(SEALED).is_file() => {
+                log::warn!("{} has no sealed file, so its pages are left as they are", section.display());
+            }
             Some(_) => {
                 if let Err(e) = tidy(&section) {
                     log::warn!("could not finish locking {}: {e}", section.display());
@@ -913,6 +919,25 @@ mod tests {
             assert!(!page.exists());
             assert!(readable(&book).is_empty());
         }
+    }
+
+    /// The tree can be older than the folder, and a sync tool can bring an old mark back.
+    #[test]
+    fn recovery_never_deletes_pages_that_are_not_in_a_sealed_file() {
+        let t = TempDir::new("protect-recover-stale");
+        let (book, section, _) = notebook(&t, PageFormat::Html);
+        let plain = tree::load_tree(&section).expect("tree").children;
+        assert!(!plain.is_empty(), "the section has pages");
+        protect(&section, "pw").expect("protect");
+        let old = [tree::load_tree(&book).expect("tree")];
+        unprotect(&section, "pw").expect("take the password away");
+        set_mark(&section, "sealed").expect("an old mark arrives");
+        assert_eq!(recover_in(&old), Recovered::default(), "it has no password any more");
+        assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
+
+        set_protected(&section, true).expect("protected again, with its sealed file not here yet");
+        assert_eq!(recover_in(&old), Recovered::default());
+        assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
     }
 
     #[test]

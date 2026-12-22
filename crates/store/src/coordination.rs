@@ -109,8 +109,10 @@ fn writer_for(root: &Path, page: bool) -> Result<Arc<Mutex<()>>> {
 /// A cheap native page and ink revision, independent of any window framework.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Revision {
-    page: FileStamp,
-    ink: Option<FileStamp>,
+    // The size and time alone: a backup, a hard link or a sync tool can change what else the disk
+    // says of a file without changing the file, and a difference here is a conflict to the window.
+    page: (u64, std::time::SystemTime),
+    ink: Option<(u64, std::time::SystemTime)>,
 }
 
 impl Revision {
@@ -134,10 +136,7 @@ impl Revision {
 
     pub(crate) fn from_metadata(dir: &Path, page: &std::fs::Metadata) -> std::io::Result<Self> {
         Self::check_platform()?;
-        let stamp = |meta: &std::fs::Metadata| -> std::io::Result<FileStamp> {
-            meta.modified()?;
-            Ok(FileStamp::of(meta))
-        };
+        let stamp = |meta: &std::fs::Metadata| -> std::io::Result<_> { Ok((meta.len(), meta.modified()?)) };
         let ink = match std::fs::metadata(dir.join("ink.svg")) {
             Ok(meta) => Some(stamp(&meta)?),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -164,20 +163,13 @@ impl Snapshot {
 #[cfg(target_os = "linux")]
 pub(crate) mod tests {
     #[test]
-    fn a_synced_page_can_keep_its_size_and_time() {
-        use super::Revision;
-        use std::fs;
-        let t = crate::testing::TempDir::new("synced-revision");
+    fn a_hard_link_to_a_page_is_not_a_change_to_it() {
+        let t = crate::testing::TempDir::new("linked-revision");
         let page = t.path().join("index.md");
-        let incoming = t.path().join("incoming");
-        fs::write(&page, "before").unwrap();
-        let modified = fs::metadata(&page).unwrap().modified().unwrap();
-        let before = crate::page::open_page(t.path()).unwrap().revision.unwrap();
-        fs::write(&incoming, "after!").unwrap();
-        fs::File::open(&incoming).unwrap().set_modified(modified).unwrap();
-        fs::rename(incoming, page).unwrap();
-        let after = Revision::read(t.path()).unwrap();
-        assert!(!before.same_page(&after));
+        std::fs::write(&page, "words").unwrap();
+        let before = super::Revision::read(t.path()).unwrap();
+        std::fs::hard_link(&page, t.path().join("backup")).unwrap();
+        assert_eq!(super::Revision::read(t.path()).unwrap(), before);
     }
 
     // Count bytes transferred by just this test thread, even on a warm file system cache.
