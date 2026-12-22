@@ -100,8 +100,13 @@ pub fn refuse_if_locked(path: &Path) -> Result<()> {
 
 /// Every protected section under `root` (a notebook or a folder of them), at any depth.
 pub fn protected_sections(root: &Path) -> Vec<PathBuf> {
+    protected_in(tree::load_tree(root).as_slice())
+}
+
+/// Every protected section among `nodes` and below them, as the tree has them. No file is read.
+pub fn protected_in(nodes: &[tree::Node]) -> Vec<PathBuf> {
     fn walk(node: &tree::Node, out: &mut Vec<PathBuf>) {
-        if node.info.kind == NodeKind::Section && is_protected(&node.path) {
+        if node.info.kind == NodeKind::Section && node.info.protected.is_some() {
             out.push(node.path.clone());
         }
         for child in &node.children {
@@ -109,10 +114,20 @@ pub fn protected_sections(root: &Path) -> Vec<PathBuf> {
         }
     }
     let mut out = Vec::new();
-    if let Some(node) = tree::load_tree(root) {
-        walk(&node, &mut out);
+    for node in nodes {
+        walk(node, &mut out);
     }
     out
+}
+
+/// What [`recover_in`] found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Recovered {
+    /// The sections left unlocked, whose password is needed to seal what was written into them.
+    pub open: Vec<PathBuf>,
+    /// The sections that were part way and were tidied: the tree is to read these again. With none,
+    /// nothing on disk was changed.
+    pub changed: Vec<PathBuf>,
 }
 
 /// After the program stopped with sections unlocked (issue #523): every protected section under
@@ -120,19 +135,26 @@ pub fn protected_sections(root: &Path) -> Vec<PathBuf> {
 /// holds all of it. Returns the sections left unlocked, whose password is needed to seal what
 /// was written into them.
 pub fn recover(root: &Path) -> Vec<PathBuf> {
-    let mut open = Vec::new();
-    for section in protected_sections(root) {
+    recover_in(tree::load_tree(root).as_slice()).open
+}
+
+/// [`recover`] for notebooks already in memory: only the marks of their protected sections are read.
+pub fn recover_in(notebooks: &[tree::Node]) -> Recovered {
+    let mut found = Recovered::default();
+    for section in protected_in(notebooks) {
         match mark(&section).as_deref() {
-            Some("open") => open.push(section),
+            Some("open") => found.open.push(section),
             Some(_) => {
                 if let Err(e) = tidy(&section) {
                     log::warn!("could not finish locking {}: {e}", section.display());
                 }
+                // Even when it could not be finished, some of it may be gone.
+                found.changed.push(section);
             }
             None => {}
         }
     }
-    open
+    found
 }
 
 /// A section's content: every file and folder in it but the ones a locked section keeps.
@@ -891,6 +913,25 @@ mod tests {
             assert!(!page.exists());
             assert!(readable(&book).is_empty());
         }
+    }
+
+    #[test]
+    fn recovery_from_the_tree_in_memory_says_what_it_changed() {
+        let t = TempDir::new("protect-recover-in");
+        let (book, section, _) = notebook(&t, PageFormat::Html);
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let left_open = ops::create_node(&book, "Left open", NodeKind::Section, None, &settings).expect("section");
+        for section in [&section, &left_open] {
+            protect(section, "pw").expect("protect");
+        }
+        let load = || [tree::load_tree(&book).expect("tree")];
+        assert_eq!(recover_in(&load()), Recovered::default(), "both locked: nothing to do");
+        drop(unlock(&section, "pw").expect("unlock"));
+        drop(unlock(&left_open, "pw").expect("unlock"));
+        set_mark(&section, "sealed").expect("stopped part way through locking");
+        assert_eq!(recover_in(&load()), Recovered { open: vec![left_open.clone()], changed: vec![section.clone()] });
+        assert_eq!(state(&section), Some(State::Locked));
+        assert_eq!(recover_in(&load()), Recovered { open: vec![left_open], changed: vec![] }, "nothing more to tidy");
     }
 
     #[test]

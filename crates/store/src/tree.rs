@@ -3,8 +3,12 @@
 use notecraft_formats::{frontmatter, html};
 use notecraft_model::{NodeColor, NodeKind, PageFormat, kv};
 use rayon::prelude::*;
+use std::collections::{HashMap, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// What a folder says about itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -161,21 +165,33 @@ fn page_head(format: PageFormat, file: &Path) -> String {
 /// Child folders in display order: by `order`, then by name. Skips `assets` and
 /// folders whose names start with a dot.
 pub fn child_dirs(dir: &Path) -> Vec<PathBuf> {
-    listed(dir).into_iter().map(|(path, _)| path).collect()
+    listed(dir, &Seen::default()).into_iter().map(|(path, _)| path).collect()
 }
 
 /// The nodes directly in `dir` in display order, each with what it says about itself. Each is read
 /// once: use this rather than [`child_dirs`] and [`read_node`].
 pub fn children(dir: &Path) -> Vec<(PathBuf, NodeInfo)> {
-    listed(dir).into_iter().filter_map(|(path, info)| Some((path, info?))).collect()
+    listed(dir, &Seen::default()).into_iter().filter_map(|(path, info)| Some((path, info?))).collect()
+}
+
+/// Whether a folder of this name can be a node.
+fn is_node_name(name: &str) -> bool {
+    name != "assets" && !name.starts_with('.')
 }
 
 /// The child folders of `dir` in display order, with `None` for one that has no node file.
-fn listed(dir: &Path) -> Vec<(PathBuf, Option<NodeInfo>)> {
-    let Ok(paths) = whole_listing(|| fs::read_dir(dir).map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).collect())) else {
+fn listed(dir: &Path, seen: &Seen) -> Vec<(PathBuf, Option<NodeInfo>)> {
+    let entry = |e: fs::DirEntry| {
+        let path = e.path();
+        if e.file_type().is_ok_and(|t| t.is_symlink()) && is_node_name(&folder_name(&path)) {
+            seen.link(&path);
+        }
+        path
+    };
+    let Ok(paths) = whole_listing(|| fs::read_dir(dir).map(|rd| rd.filter_map(|e| e.ok()).map(entry).collect())) else {
         return Vec::new();
     };
-    let named = paths.into_iter().map(|p| (folder_name(&p), p)).filter(|(n, _)| n != "assets" && !n.starts_with('.'));
+    let named = paths.into_iter().map(|p| (folder_name(&p), p)).filter(|(n, _)| is_node_name(n));
     let named: Vec<(String, PathBuf)> = named.collect();
     let mut found: Vec<(u32, String, PathBuf, Option<NodeInfo>)> = named
         .into_par_iter()
@@ -225,24 +241,266 @@ pub(crate) fn whole_listing(mut read: impl FnMut() -> std::io::Result<Vec<PathBu
 }
 
 pub fn load_tree(dir: &Path) -> Option<Node> {
-    load_node(dir.to_path_buf(), read_node(dir))
+    load_node(dir.to_path_buf(), read_node(dir), &Seen::default())
 }
 
 /// The node at `path`, already read, with everything below it.
-fn load_node(path: PathBuf, info: Option<NodeInfo>) -> Option<Node> {
+fn load_node(path: PathBuf, info: Option<NodeInfo>, seen: &Seen) -> Option<Node> {
     let Some(info) = info else {
         // A folder with no node file is not listed. Say so, so that a folder which should show does not vanish silently.
         log::warn!("folder not listed: {} has no node file", path.display());
         return None;
     };
-    let children = listed(&path).into_par_iter().with_min_len(8).filter_map(|(child, info)| load_node(child, info)).collect();
+    let children = listed(&path, seen).into_par_iter().with_min_len(8).filter_map(|(child, info)| load_node(child, info, seen)).collect();
     Some(Node { path, info, children })
 }
 
 /// Every notebook directly inside `root`.
 pub fn load_notebooks(root: &Path) -> Vec<Node> {
-    let notebooks = listed(root).into_par_iter().filter(|(_, info)| info.as_ref().is_some_and(|i| i.kind == NodeKind::Notebook));
-    notebooks.filter_map(|(path, info)| load_node(path, info)).collect()
+    let links = &mut Links::default();
+    load_all(notebooks_in(root, links), Vec::new(), links)
+}
+
+/// The notebooks directly inside `root` in display order, each with what it says about itself.
+pub fn notebooks_in(root: &Path, links: &mut Links) -> Vec<(PathBuf, NodeInfo)> {
+    let seen = Seen::default();
+    let found = listed(root, &seen);
+    links.learn(seen);
+    found.into_iter().filter_map(|(path, info)| Some((path, info.filter(|i| i.kind == NodeKind::Notebook)?))).collect()
+}
+
+/// The nodes named, already read, each with everything below it. One of `kept` is used as it is
+/// for what is below it, and is not read again.
+pub fn load_all(nodes: Vec<(PathBuf, NodeInfo)>, kept: Vec<Node>, links: &mut Links) -> Vec<Node> {
+    let seen = Seen::default();
+    let loaded = with_known(nodes.into_iter().map(|(path, info)| (path, Some(info))).collect(), kept, &seen);
+    links.learn(seen);
+    loaded
+}
+
+/// The nodes named, in that order: one that is `known` with what it says now and the children it
+/// is known to have, and the others read whole.
+fn with_known(nodes: Vec<(PathBuf, Option<NodeInfo>)>, known: Vec<Node>, seen: &Seen) -> Vec<Node> {
+    let mut known: HashMap<PathBuf, Node> = known.into_iter().map(|n| (n.path.clone(), n)).collect();
+    let paired: Vec<_> = nodes.into_iter().map(|(path, info)| (known.remove(&path), path, info)).collect();
+    // What is not there any more leaves its links behind.
+    known.into_keys().for_each(|gone| seen.left(gone));
+    let node = |(known, path, info): (Option<Node>, PathBuf, Option<NodeInfo>)| match (known, info) {
+        (Some(known), Some(info)) => Some(Node { info, ..known }),
+        (known, info) => {
+            if known.is_some() {
+                seen.left(path.clone());
+            }
+            load_node(path, info, seen)
+        }
+    };
+    paired.into_par_iter().with_min_len(8).filter_map(node).collect()
+}
+
+/// The links to folders met while a tree was read, and where each leads. A folder shown through a
+/// link has another path in the tree than its own, and may show in several places.
+#[derive(Clone, Debug, Default)]
+pub struct Links {
+    /// Each link's path in the tree, and the folder it leads to.
+    known: Vec<(PathBuf, PathBuf)>,
+    /// Whether some link leads nowhere now: what would bring its folder back cannot be told.
+    broken: bool,
+}
+
+impl Links {
+    /// Every path in the tree that shows the folder `real` (a path without links), or something
+    /// below it. `None` when that cannot be told.
+    pub fn places(&self, real: &Path) -> Option<Vec<PathBuf>> {
+        if self.broken {
+            return None;
+        }
+        let through = self.known.iter().filter_map(|(link, target)| match real.strip_prefix(target) {
+            // Joining an empty path would add a separator.
+            Ok(rest) if rest.as_os_str().is_empty() => Some(link.clone()),
+            Ok(rest) => Some(link.join(rest)),
+            Err(_) => target.starts_with(real).then(|| link.clone()),
+        });
+        Some(std::iter::once(real.to_path_buf()).chain(through).collect())
+    }
+
+    /// Notes that the tree shows `path`, if it is a link or is reached through one.
+    pub fn note(&mut self, path: &Path) {
+        self.known.retain(|(link, _)| link != path);
+        match fs::canonicalize(path) {
+            Ok(real) if real == path || !real.is_dir() => {}
+            Ok(real) => self.known.push((path.to_path_buf(), real)),
+            Err(_) => self.broken = true,
+        }
+    }
+
+    /// Keeps only the links whose path `keep` says yes to.
+    pub fn retain(&mut self, keep: impl Fn(&Path) -> bool) {
+        self.known.retain(|(link, _)| keep(link));
+    }
+
+    fn learn(&mut self, seen: Seen) {
+        let left = seen.left.into_inner().unwrap_or_default();
+        if !self.known.is_empty() && !left.is_empty() {
+            self.known.retain(|(link, _)| !left.iter().any(|dir| link.starts_with(dir)));
+        }
+        for link in seen.links.into_inner().unwrap_or_default() {
+            self.note(&link);
+        }
+    }
+}
+
+/// What reading part of a tree found besides its nodes. Shared by the threads that read it.
+#[derive(Default)]
+struct Seen {
+    links: Mutex<Vec<PathBuf>>,
+    /// Folders whose nodes were let go: the links known below them are forgotten.
+    left: Mutex<Vec<PathBuf>>,
+    unsure: AtomicBool,
+}
+
+impl Seen {
+    fn link(&self, path: &Path) {
+        if let Ok(mut links) = self.links.lock() {
+            links.push(path.to_path_buf());
+        }
+    }
+
+    fn left(&self, path: PathBuf) {
+        if let Ok(mut left) = self.left.lock() {
+            left.push(path);
+        }
+    }
+
+    /// Notes `path` if it is a link, for a path that did not come from a listing.
+    fn look(&self, path: &Path) {
+        if fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+            self.link(path);
+        }
+    }
+}
+
+/// How much of a node to read again. Each is more than the one before it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Reread {
+    /// What it says about itself.
+    Itself,
+    /// That, which nodes are directly in it, and what each of them says about itself.
+    Children,
+    /// That, and everything below it.
+    Below,
+}
+
+/// What came of reading part of a notebook again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Done,
+    /// The notebook itself is not there any more.
+    Gone,
+    /// Two names differ only in their letters' case, which on some disks are one folder: the
+    /// notebooks are to be loaded again.
+    Unsure,
+}
+
+/// The places to read again below a node, by folder name.
+#[derive(Default)]
+struct Wanted {
+    how: Option<Reread>,
+    inside: HashMap<OsString, Wanted>,
+}
+
+/// Reads the `places` that are in `notebook` again, leaving the rest of it as it is. The result is
+/// what [`load_tree`] would give, as long as nothing else in it changed on disk. A place that is
+/// not known yet is added, one that is gone is taken away, and the nodes beside it are put in order.
+pub fn reread(notebook: &mut Node, places: &[(PathBuf, Reread)], links: &mut Links) -> Outcome {
+    let mut wanted = Wanted::default();
+    for (place, how) in places {
+        let Ok(rest) = place.strip_prefix(&notebook.path) else { continue };
+        let at = rest.components().fold(&mut wanted, |at, part| at.inside.entry(part.as_os_str().to_os_string()).or_default());
+        at.how = at.how.max(Some(*how));
+    }
+    let seen = Seen::default();
+    let there = reread_node(notebook, wanted, &seen);
+    let unsure = seen.unsure.load(Ordering::Relaxed);
+    links.learn(seen);
+    match (unsure, there) {
+        (true, _) => Outcome::Unsure,
+        (_, true) => Outcome::Done,
+        (_, false) => Outcome::Gone,
+    }
+}
+
+/// Reads what is wanted of `node` again; `false` when it is not there any more.
+fn reread_node(node: &mut Node, wanted: Wanted, seen: &Seen) -> bool {
+    let Some(how) = wanted.how else { return reread_inside(node, wanted.inside, seen) };
+    let known = std::mem::take(&mut node.children);
+    let info = read_node(&node.path);
+    if info.is_none() || how == Reread::Below {
+        seen.left(node.path.clone());
+    }
+    seen.look(&node.path);
+    let Some(info) = info else { return false };
+    node.info = info;
+    node.children = match how {
+        Reread::Itself => known,
+        Reread::Children => with_known(listed(&node.path, seen), known, seen),
+        Reread::Below => with_known(listed(&node.path, seen), Vec::new(), seen),
+    };
+    how == Reread::Below || reread_inside(node, wanted.inside, seen)
+}
+
+/// Reads the nodes `wanted` below `node` again; `false` when `node` itself is not there any more.
+fn reread_inside(node: &mut Node, mut wanted: HashMap<OsString, Wanted>, seen: &Seen) -> bool {
+    if wanted.is_empty() {
+        return true;
+    }
+    let mut known: Vec<(&mut Node, Wanted)> = Vec::new();
+    for child in &mut node.children {
+        if wanted.is_empty() {
+            break;
+        }
+        if let Some(what) = child.path.file_name().and_then(|name| wanted.remove(name)) {
+            known.push((child, what));
+        }
+    }
+    let gone = |(child, what): (&mut Node, Wanted)| (!reread_node(child, what, seen)).then(|| child.path.clone());
+    let gone: HashSet<PathBuf> = known.into_par_iter().filter_map(gone).collect();
+    if !gone.is_empty() {
+        node.children.retain(|child| !gone.contains(&child.path));
+    }
+    let new: Vec<OsString> = wanted.into_keys().filter(|name| is_node_name(&name.to_string_lossy())).collect();
+    let as_known = gone.is_empty() && new.is_empty();
+    if !new.is_empty() {
+        add_new(node, new, seen);
+    }
+    node.children.sort_by(|a, b| {
+        let name = |n: &Node| n.path.file_name().map(OsStr::to_string_lossy).unwrap_or_default().into_owned();
+        a.info.order.cmp(&b.info.order).then_with(|| name(a).cmp(&name(b)))
+    });
+    // A folder that lost something, or has not what it should, may be gone itself.
+    as_known || node.path.is_dir()
+}
+
+/// Adds the nodes in the folders `names` of `node`, which are not known yet. Only the folder's
+/// names are listed: a name given with other letters in capitals than its folder has is not one.
+fn add_new(node: &mut Node, names: Vec<OsString>, seen: &Seen) {
+    let lower = |name: &OsStr| name.to_string_lossy().to_lowercase();
+    let wanted: HashSet<String> = names.iter().map(|name| lower(name)).collect();
+    if node.children.iter().filter_map(|c| c.path.file_name()).any(|known| wanted.contains(&lower(known))) {
+        seen.unsure.store(true, Ordering::Relaxed);
+        return;
+    }
+    let list = || fs::read_dir(&node.path).map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).collect());
+    let there: HashSet<PathBuf> = whole_listing(list).unwrap_or_default().into_iter().collect();
+    let load = |name: OsString| {
+        let path = node.path.join(name);
+        if !there.contains(&path) {
+            return None;
+        }
+        seen.look(&path);
+        path.is_dir().then(|| read_node(&path)).flatten().and_then(|info| load_node(path, Some(info), seen))
+    };
+    let added: Vec<Node> = names.into_par_iter().filter_map(load).collect();
+    node.children.extend(added);
 }
 
 #[cfg(test)]
@@ -371,6 +629,62 @@ mod tests {
         let titles: Vec<String> = children(&nb).into_iter().map(|(_, info)| info.title).collect();
         assert_eq!(titles, ["Zebra", "Apple"]);
         assert_eq!(child_dirs(&nb).len(), 3, "a plain folder is still a child folder");
+    }
+
+    /// A notebook with two sections, each with pages and a subpage.
+    fn book(t: &TempDir) -> (Settings, PathBuf, [PathBuf; 2], Vec<PathBuf>) {
+        let s = Settings::at(t.path().join("s.toml"));
+        let nb = ops::create_notebook(t.path(), "Book", None, &s).expect("notebook");
+        let sections = ["One", "Two"].map(|title| ops::create_node(&nb, title, NodeKind::Section, None, &s).expect("section"));
+        let mut pages = Vec::new();
+        for section in &sections {
+            for title in ["A", "B", "C"] {
+                pages.push(ops::create_node(section, title, NodeKind::Page, None, &s).expect("page"));
+            }
+            ops::create_node(&pages[pages.len() - 1], "Sub", NodeKind::Page, None, &s).expect("subpage");
+        }
+        (s, nb, sections, pages)
+    }
+
+    #[test]
+    fn reading_only_what_changed_gives_the_tree_a_whole_load_gives() {
+        let t = TempDir::new("tree-reread");
+        let (s, nb, [one, two], pages) = book(&t);
+        let mut tree = load_tree(&nb).expect("tree");
+        let links = &mut Links::default();
+        let mut check = |what: &str, places: &[(PathBuf, Reread)]| {
+            assert_eq!(reread(&mut tree, places, links), Outcome::Done, "{what}");
+            assert_eq!(Some(&tree), load_tree(&nb).as_ref(), "{what}");
+        };
+        ops::set_title(&pages[0], "Renamed").expect("title");
+        check("a title", &[(pages[0].clone(), Reread::Itself)]);
+        ops::move_page(&pages[0], false).expect("move");
+        check("two pages change places", &[(pages[0].clone(), Reread::Itself), (pages[1].clone(), Reread::Itself)]);
+        let new = ops::create_node(&one, "New", NodeKind::Page, None, &s).expect("page");
+        let deep = ops::create_node(&new, "Deep", NodeKind::Page, None, &s).expect("subpage");
+        check("a page in a page not known yet", &[(deep, Reread::Itself)]);
+        ops::move_node(&pages[2], &two).expect("move");
+        check("a page moved to another section", &[(pages[2].clone(), Reread::Below), (two.clone(), Reread::Children)]);
+        fs::remove_dir_all(&one).expect("delete");
+        check("a section gone, told of by a page in it", &[(pages[0].clone(), Reread::Below)]);
+        fs::create_dir(two.join("plain")).expect("folder");
+        check(
+            "folders that are not nodes",
+            &[(two.join("plain"), Reread::Below), (pages[3].join("assets"), Reread::Below), (two.join("never"), Reread::Below)],
+        );
+        fs::remove_file(two.join("_node.toml")).expect("no node file");
+        check("a section that is a node no more", &[(two.clone(), Reread::Itself)]);
+        fs::remove_dir_all(&nb).expect("delete");
+        assert_eq!(reread(&mut tree, &[(two, Reread::Below)], &mut Links::default()), Outcome::Gone);
+    }
+
+    #[test]
+    fn a_new_name_that_differs_only_in_its_capitals_is_not_trusted() {
+        let t = TempDir::new("tree-capitals");
+        let (_, nb, [one, _], _) = book(&t);
+        let mut tree = load_tree(&nb).expect("tree");
+        let other = one.with_file_name("ONE");
+        assert_eq!(reread(&mut tree, &[(other, Reread::Below)], &mut Links::default()), Outcome::Unsure);
     }
 
     #[test]
