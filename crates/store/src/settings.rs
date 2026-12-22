@@ -130,16 +130,6 @@ impl Settings {
     // the window opened. Atomic replacement changes a single file's inode.
     fn preferences(&self) -> Arc<Mutex<Preferences>> {
         static FILES: SharedFiles<Preferences> = SharedFiles::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt as _;
-            if let Ok(meta) = self.path.metadata()
-                && meta.nlink() > 1
-            {
-                static LINKS: SharedFiles<Preferences> = SharedFiles::new();
-                return LINKS.get(Path::new(&format!("{}-{}", meta.dev(), meta.ino())));
-            }
-        }
         let path = self.path.canonicalize().or_else(|_| {
             let parent = self.path.parent().unwrap_or(Path::new("."));
             Ok::<_, std::io::Error>(parent.canonicalize()?.join(self.path.file_name().unwrap_or_default()))
@@ -179,6 +169,9 @@ impl Settings {
         self.get("default_format").and_then(|v| PageFormat::parse(&v).ok())
     }
 
+    /// Saves the global default format. Like every settings write, this goes through
+    /// [`Settings::update_settings_atomically`], so an unreadable, read-only or hard-linked
+    /// settings file is an error and is left unchanged, never replaced with one key.
     pub fn set_default_format(&self, format: PageFormat) -> Result<()> {
         self.set("default_format", format.id())
     }
@@ -203,15 +196,13 @@ impl Settings {
         cached.values.get(key).cloned()
     }
 
+    /// Saves one setting. This goes through [`Settings::update_settings_atomically`], so an
+    /// unreadable, read-only or hard-linked settings file is an error and is left unchanged,
+    /// never replaced with just this key. Callers that show the result to the person must
+    /// surface that error instead of reporting the setting as saved.
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
-        // A configured link can predate the first settings file. Resolve
-        // its relative target before choosing the writer for the new file.
-        if matches!(self.path.try_exists(), Ok(false))
-            && let Ok(target) = self.path.read_link()
-        {
-            return Settings::at(self.path.with_file_name(target)).update_settings([(key, value.to_string())], true);
-        }
-        self.update_settings([(key, value.to_string())], true)
+        // Not worth waiting for the disk: the window saves many, some at each page opened.
+        self.update_settings([(key, value.to_string())], false)
     }
 
     /// Presentation preferences for dates and times. Older settings use the built-in defaults.
@@ -302,12 +293,18 @@ impl Settings {
         self.update_settings_atomically([(key, value.to_string())])
     }
 
-    fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
-        self.update_settings(entries, false)
+    /// Writes several settings in one atomic update, so a failure leaves every key at its old
+    /// value instead of half of them new. The whole read-modify-write runs under an advisory
+    /// lock on a sidecar file, so two instances (or two threads) writing at once take turns
+    /// instead of losing each other's keys. Only a missing settings file counts as empty: a
+    /// file that cannot be read, a read-only file, or a file with more than one hard link is
+    /// an error and is left unchanged. A symlinked settings file is written through its link.
+    pub fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+        self.update_settings(entries, true)
     }
 
-    fn update_settings<const N: usize>(&self, entries: [(&str, String); N], allow_in_place: bool) -> Result<()> {
-        // Hold the lock across the read and replacement so windows keep each other's keys.
+    /// Without `synced` the new file is not forced to the disk: every other promise is kept.
+    fn update_settings<const N: usize>(&self, entries: [(&str, String); N], synced: bool) -> Result<()> {
         let preferences = self.preferences();
         let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
         cached.stamp = None;
@@ -325,6 +322,10 @@ impl Settings {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
         }
+        // Held until the rename below, so the read and the write are one step for every
+        // writer that comes through here. Nothing inside this function writes settings
+        // again, so the lock is never taken twice by one call.
+        let _lock = SettingsLock::acquire(path)?;
         let (mut map, permissions) = match std::fs::metadata(path) {
             Ok(metadata) => {
                 if !metadata.is_file() {
@@ -334,6 +335,13 @@ impl Settings {
                 if metadata.permissions().readonly() {
                     return Err(StoreError::invalid("settings must be a writable regular file"));
                 }
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt as _;
+                    if metadata.nlink() > 1 {
+                        return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
+                    }
+                }
                 // Do not let directory replacement rights bypass the existing file's write permissions.
                 let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
                 let mut text = String::new();
@@ -342,24 +350,6 @@ impl Settings {
                 if entries.iter().all(|(key, value)| saved.get(*key) == Some(value)) {
                     return Ok(());
                 }
-                #[cfg(unix)]
-                if std::os::unix::fs::MetadataExt::nlink(&file.metadata().map_err(|e| StoreError::io("inspect", path, e))?) > 1 {
-                    use std::io::{Seek, Write};
-                    if !allow_in_place {
-                        return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
-                    }
-                    // Renaming would leave the other links pointing at old preferences.
-                    let mut map = saved;
-                    map.extend(entries.map(|(key, value)| (key.to_string(), value)));
-                    let text = kv::render(&map);
-                    return file
-                        .rewind()
-                        .and_then(|()| file.write_all(text.as_bytes()))
-                        .and_then(|()| file.set_len(text.len() as u64))
-                        .map_err(|e| StoreError::io("write", path, e));
-                }
-                #[cfg(not(unix))]
-                let _ = allow_in_place;
                 #[cfg(not(target_arch = "wasm32"))]
                 let permissions = Some(metadata.permissions());
                 #[cfg(target_arch = "wasm32")]
@@ -378,19 +368,7 @@ impl Settings {
             use std::os::unix::fs::OpenOptionsExt as _;
             options.mode(0o600);
         }
-        // A folder nothing can be added to, or a file mounted by itself, can still take an ordinary
-        // setting, as it always could. Not after any other error: writing in place empties the file
-        // first, and on a full disk what was in it would not come back.
-        let in_place = |e: StoreError| {
-            use std::io::ErrorKind::{CrossesDevices, PermissionDenied, ReadOnlyFilesystem, ResourceBusy};
-            let refused = matches!(&e, StoreError::Io { source, .. }
-                if matches!(source.kind(), PermissionDenied | ReadOnlyFilesystem | ResourceBusy | CrossesDevices));
-            if allow_in_place && refused { std::fs::write(path, kv::render(&map)).map_err(|_| e) } else { Err(e) }
-        };
-        let mut file = match options.open(&staging) {
-            Ok(file) => file,
-            Err(e) => return in_place(StoreError::io("create", &staging, e)),
-        };
+        let mut file = options.open(&staging).map_err(|e| StoreError::io("create", &staging, e))?;
         let written = (|| {
             std::io::Write::write_all(&mut file, kv::render(&map).as_bytes())?;
             #[cfg(not(target_arch = "wasm32"))]
@@ -399,8 +377,7 @@ impl Settings {
             }
             #[cfg(target_arch = "wasm32")]
             let _ = permissions;
-            // An ordinary setting is not worth waiting for the disk: the window saves many.
-            if allow_in_place { Ok(()) } else { file.sync_all() }
+            if synced { file.sync_all() } else { Ok(()) }
         })();
         drop(file);
         written
@@ -409,7 +386,6 @@ impl Settings {
             .inspect_err(|_| {
                 let _ = std::fs::remove_file(&staging);
             })
-            .or_else(in_place)
     }
 
     /// The format used for new pages when nothing nearer says otherwise.
@@ -418,6 +394,48 @@ impl Settings {
             Some(f) => (f, FormatSource::Global),
             None => (PageFormat::DEFAULT, FormatSource::BuiltIn),
         }
+    }
+}
+
+/// The advisory lock that serializes settings writes. It sits on a sidecar file next to the
+/// settings file, because the settings file itself is replaced by rename and a lock on the
+/// old file would not cover the new one. The sidecar is left in place, empty; the operating
+/// system releases the lock when the holder exits, so a crashed instance cannot wedge it.
+/// The browser build has one instance and no file locking, so it takes no lock.
+struct SettingsLock {
+    #[cfg(not(target_arch = "wasm32"))]
+    file: std::fs::File,
+}
+
+impl SettingsLock {
+    fn acquire(settings_path: &Path) -> Result<SettingsLock> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = settings_path;
+            Ok(SettingsLock {})
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let name = settings_path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_else(|| "settings.toml".to_string());
+            let lock_path = settings_path.with_file_name(format!("{name}.lock"));
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create(true).truncate(false);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt as _;
+                options.mode(0o600);
+            }
+            let file = options.open(&lock_path).map_err(|e| StoreError::io("open", &lock_path, e))?;
+            file.lock().map_err(|e| StoreError::io("lock", &lock_path, e))?;
+            Ok(SettingsLock { file })
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for SettingsLock {
+    fn drop(&mut self) {
+        let _ = self.file.unlock();
     }
 }
 
@@ -443,40 +461,6 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn ordinary_settings_follow_a_link_before_the_first_save() {
-        let t = TempDir::new("settings-first-link");
-        let file = t.path().join("settings.toml");
-        let link = t.path().join("link");
-        std::os::unix::fs::symlink("settings.toml", &link).unwrap();
-        Settings::at(&link).set("theme", "dark").unwrap();
-        assert!(link.is_symlink());
-        assert_eq!(Settings::at(&file).get("theme").as_deref(), Some("dark"));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn ordinary_settings_keep_hard_links_and_file_links() {
-        let t = TempDir::new("settings-hard-links");
-        let file = t.path().join("settings.toml");
-        let backup = t.path().join("backup");
-        let link = t.path().join("link");
-        let settings = Settings::at(&file);
-        settings.set("theme", "dark").unwrap();
-        std::fs::hard_link(&file, &backup).unwrap();
-        std::os::unix::fs::symlink(&file, &link).unwrap();
-        Settings::at(&link).set("book", "notes").unwrap();
-        Settings::at(&backup).set("other", "kept").unwrap();
-        assert!(link.is_symlink());
-        for path in [&file, &link, &backup] {
-            let saved = Settings::at(path);
-            assert_eq!(saved.get("theme").as_deref(), Some("dark"));
-            assert_eq!(saved.get("book").as_deref(), Some("notes"));
-            assert_eq!(saved.get("other").as_deref(), Some("kept"));
-        }
-    }
-
-    #[cfg(unix)]
-    #[test]
     fn a_setting_saved_as_it_was_leaves_the_file_alone() {
         use std::os::unix::fs::MetadataExt as _;
         let t = TempDir::new("settings-same");
@@ -488,21 +472,6 @@ mod tests {
         assert_eq!(file(), before);
         settings.set("theme", "blue").unwrap();
         assert_ne!(file(), before, "a new value is a new file");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn an_ordinary_setting_is_kept_in_a_folder_nothing_can_be_added_to() {
-        use std::os::unix::fs::PermissionsExt as _;
-        let t = TempDir::new("settings-closed-folder");
-        let folder = t.path().join("config");
-        let settings = Settings::at(folder.join("settings.toml"));
-        settings.set("theme", "dark").unwrap();
-        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o500)).unwrap();
-        let set = settings.set("theme", "blue");
-        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
-        set.unwrap();
-        assert_eq!(settings.get("theme").as_deref(), Some("blue"));
     }
 
     #[cfg(unix)]
@@ -807,5 +776,82 @@ mod tests {
         let (preset_id, loaded) = s.active_styles().expect("active styles");
         assert_eq!(preset_id.as_deref(), Some("user_preset_1"));
         assert_eq!(loaded, custom);
+    }
+
+    #[test]
+    fn a_write_after_an_unreadable_settings_file_keeps_every_saved_setting() {
+        let t = TempDir::new("settings-unreadable-write");
+        let path = t.path().join("settings.toml");
+        let original = b"custom_tags = \"kept\"\ntheme_mode = \"dark\"\n\xff";
+        std::fs::write(&path, original).expect("write invalid UTF-8");
+        let s = Settings::at(&path);
+        assert!(s.set("theme_mode", "light").is_err(), "set must not erase the other keys");
+        assert!(s.set_default_format(PageFormat::Cmgfm).is_err(), "set_default_format must not erase the other keys");
+        assert_eq!(std::fs::read(&path).expect("read original bytes"), original);
+    }
+
+    #[test]
+    fn a_batch_update_writes_every_key_or_none() {
+        let t = TempDir::new("settings-batch");
+        let path = t.path().join("new").join("settings.toml");
+        let s = Settings::at(&path);
+        s.update_settings_atomically([("centre_page", "true".to_string()), ("body_size", "12".to_string())]).expect("create settings in one batch");
+        assert_eq!(s.get("centre_page").as_deref(), Some("true"));
+        assert_eq!(s.get("body_size").as_deref(), Some("12"));
+
+        let original = b"centre_page = \"true\"\n\xff";
+        std::fs::write(&path, original).expect("write invalid UTF-8");
+        assert!(s.update_settings_atomically([("centre_page", "false".to_string()), ("body_size", "14".to_string())]).is_err());
+        assert_eq!(std::fs::read(&path).expect("read original bytes"), original, "no key of the batch was applied");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_read_only_or_hard_linked_settings_file_fails_instead_of_being_replaced() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("settings-read-only-write");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n";
+        std::fs::write(&path, original).expect("write settings");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).expect("make read-only");
+        let s = Settings::at(&path);
+        assert!(s.set("theme_mode", "light").is_err());
+        assert_eq!(std::fs::read(&path).expect("read unchanged settings"), original);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).expect("make writable again");
+
+        let linked = t.path().join("linked.toml");
+        std::fs::hard_link(&path, &linked).expect("make a hard link");
+        assert!(s.set("theme_mode", "light").is_err(), "replacing one name would leave the other stale");
+        assert_eq!(std::fs::read(&path).expect("read unchanged settings"), original);
+        assert_eq!(std::fs::read(&linked).expect("read unchanged link"), original);
+    }
+
+    #[test]
+    fn two_writers_at_once_keep_each_others_keys() {
+        let t = TempDir::new("settings-two-writers");
+        let path = t.path().join("settings.toml");
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
+        let writers: Vec<_> = ["first", "second"]
+            .into_iter()
+            .map(|name| {
+                let settings = Settings::at(&path);
+                let barrier = std::sync::Arc::clone(&barrier);
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    for round in 0..10 {
+                        settings.set(&format!("{name}_{round}"), "saved").expect("save setting");
+                    }
+                })
+            })
+            .collect();
+        for writer in writers {
+            writer.join().expect("writer thread");
+        }
+        let s = Settings::at(&path);
+        for name in ["first", "second"] {
+            for round in 0..10 {
+                assert_eq!(s.get(&format!("{name}_{round}")).as_deref(), Some("saved"), "{name}_{round} was lost");
+            }
+        }
     }
 }

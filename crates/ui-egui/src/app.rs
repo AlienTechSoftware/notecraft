@@ -9291,14 +9291,17 @@ impl NoteCraftApp {
                     }
                 }
                 backstage::Act::SetPagePrefs(prefs) => {
-                    let flag = |on: bool| if on { "true" } else { "false" };
-                    let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
-                        self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
-                        self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))?;
-                        self.session.settings.set(SHOW_CONTAINERS_KEY, flag(prefs.show_containers))?;
-                        self.session.settings.set(BODY_FONT_KEY, prefs.body_font.key())?;
-                        self.session.settings.set(BODY_SIZE_KEY, &prefs.body_size.to_string())
-                    });
+                    // One batch write, so a failed save leaves every preference at its old
+                    // value on disk and in the window, never a mix of old and new.
+                    let flag = |on: bool| if on { "true" } else { "false" }.to_string();
+                    let saved = self.session.settings.update_settings_atomically([
+                        (CENTRE_PAGE_KEY, flag(prefs.centre_page)),
+                        (FIT_DATE_BOX_KEY, flag(prefs.fit_date_box)),
+                        (OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes)),
+                        (SHOW_CONTAINERS_KEY, flag(prefs.show_containers)),
+                        (BODY_FONT_KEY, prefs.body_font.key().to_string()),
+                        (BODY_SIZE_KEY, prefs.body_size.to_string()),
+                    ]);
                     match saved {
                         Ok(()) => self.page_prefs = prefs,
                         Err(e) => self.complain(&e.to_string()),
@@ -9617,14 +9620,27 @@ impl NoteCraftApp {
         }
     }
 
-    fn remove_recent_notebook(&mut self, path: &Path) {
-        let Some(saved) = self.session.settings.get("recent_notebooks") else { return };
-        let Ok(mut recent) = serde_json::from_str::<Vec<String>>(&saved) else { return };
+    /// Drops a notebook from the saved recent list. `Ok(true)` when the list was saved,
+    /// `Ok(false)` when there was no saved list to update, and the save error otherwise.
+    /// This says nothing in the window: each caller reports its own outcome.
+    fn forget_recent_notebook(&mut self, path: &Path) -> Result<bool, String> {
+        let Some(saved) = self.session.settings.get("recent_notebooks") else { return Ok(false) };
+        let Ok(mut recent) = serde_json::from_str::<Vec<String>>(&saved) else { return Ok(false) };
         recent.retain(|entry| std::fs::canonicalize(entry).unwrap_or_else(|_| PathBuf::from(entry)) != path);
-        if let Ok(serialized) = serde_json::to_string(&recent) {
-            let _ = self.session.settings.set("recent_notebooks", &serialized);
+        let serialized = serde_json::to_string(&recent).map_err(|error| error.to_string())?;
+        self.session.settings.set("recent_notebooks", &serialized).map_err(|error| error.to_string())?;
+        Ok(true)
+    }
+
+    fn remove_recent_notebook(&mut self, path: &Path) {
+        match self.forget_recent_notebook(path) {
+            Ok(true) => self.say(crate::tl_id!("ui.removed_notebook_from_the_known_notebooks_list")),
+            Ok(false) => {}
+            Err(error) => {
+                let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &error)]);
+                self.complain(&message);
+            }
         }
-        self.say(crate::tl_id!("ui.removed_notebook_from_the_known_notebooks_list"));
     }
 
     fn open_notebook_from_path(&mut self, path: &Path) {
