@@ -89,16 +89,14 @@ pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
     (local.is_file() || cwd.join("Cargo.toml").is_file()).then_some(local)
 }
 
-#[cfg(unix)]
+#[cfg(not(target_arch = "wasm32"))]
 fn stable_stamp(path: &Path) -> Option<FileStamp> {
     let stamp = FileStamp::of(&std::fs::metadata(path).ok()?);
     // Two writes can share a two-second tick. A sync can also restore the old mtime.
     (stamp.modified?.elapsed().ok()? >= crate::search::SETTLE).then_some(stamp)
 }
 
-// Without a change counter an in-place edit can preserve every time
-// we can see. Compare the text before reusing the parsed values.
-#[cfg(not(unix))]
+#[cfg(target_arch = "wasm32")]
 fn stable_stamp(_: &Path) -> Option<FileStamp> {
     None
 }
@@ -376,7 +374,13 @@ impl Settings {
             use std::os::unix::fs::OpenOptionsExt as _;
             options.mode(0o600);
         }
-        let mut file = options.open(&staging).map_err(|e| StoreError::io("create", &staging, e))?;
+        // A folder nothing can be added to, or a file mounted by itself, can still take an ordinary
+        // setting, as it always could.
+        let in_place = |e: StoreError| if allow_in_place && path.is_file() { std::fs::write(path, kv::render(&map)).map_err(|_| e) } else { Err(e) };
+        let mut file = match options.open(&staging) {
+            Ok(file) => file,
+            Err(e) => return in_place(StoreError::io("create", &staging, e)),
+        };
         let written = (|| {
             std::io::Write::write_all(&mut file, kv::render(&map).as_bytes())?;
             #[cfg(not(target_arch = "wasm32"))]
@@ -385,7 +389,8 @@ impl Settings {
             }
             #[cfg(target_arch = "wasm32")]
             let _ = permissions;
-            file.sync_all()
+            // An ordinary setting is not worth waiting for the disk: the window saves many.
+            if allow_in_place { Ok(()) } else { file.sync_all() }
         })();
         drop(file);
         written
@@ -394,6 +399,7 @@ impl Settings {
             .inspect_err(|_| {
                 let _ = std::fs::remove_file(&staging);
             })
+            .or_else(in_place)
     }
 
     /// The format used for new pages when nothing nearer says otherwise.
@@ -457,6 +463,21 @@ mod tests {
             assert_eq!(saved.get("book").as_deref(), Some("notes"));
             assert_eq!(saved.get("other").as_deref(), Some("kept"));
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_ordinary_setting_is_kept_in_a_folder_nothing_can_be_added_to() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("settings-closed-folder");
+        let folder = t.path().join("config");
+        let settings = Settings::at(folder.join("settings.toml"));
+        settings.set("theme", "dark").unwrap();
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o500)).unwrap();
+        let set = settings.set("theme", "blue");
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
+        set.unwrap();
+        assert_eq!(settings.get("theme").as_deref(), Some("blue"));
     }
 
     #[cfg(unix)]

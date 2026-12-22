@@ -91,6 +91,16 @@ mod imp {
         fn read(path: &Path) -> Option<Self> {
             path.metadata().ok().map(|m| Self::of(&m))
         }
+
+        /// When the file came to be as it is by the disk's own clock, whatever time a sync tool
+        /// gave it.
+        fn put_there(self) -> Option<SystemTime> {
+            #[cfg(unix)]
+            let at = u64::try_from(self.change.2).ok().map(|secs| SystemTime::UNIX_EPOCH + Duration::new(secs, self.change.3 as u32));
+            #[cfg(not(unix))]
+            let at = self.created;
+            at
+        }
     }
 
     #[derive(Default, PartialEq, Eq)]
@@ -270,6 +280,8 @@ mod imp {
         nodes: BTreeMap<OsString, Option<Folder>>,
         cursor: Option<OsString>,
         pending: BTreeMap<PathBuf, Instant>,
+        // Pending folders that were not there on the first walk.
+        found: BTreeSet<PathBuf>,
         locked: BTreeSet<PathBuf>,
         nearby: BTreeSet<PathBuf>,
         started: Option<SystemTime>,
@@ -300,6 +312,7 @@ mod imp {
                 }
             }
             self.pending.retain(|p, _| !p.starts_with(path));
+            self.found.retain(|p| !p.starts_with(path));
             self.nearby.retain(|p| !p.starts_with(path));
             self.locked.retain(|p| !p.starts_with(path));
             self.initial.retain(|p, _| !p.starts_with(path));
@@ -357,14 +370,29 @@ mod imp {
                 for name in old.children.difference(&current.children) {
                     self.forget(&dir.join(name), stop);
                 }
-            } else if let Some(before) = self.initial.remove(dir) {
-                self.refresh |= before != stamp;
-            } else if let Some(started) = self.started {
-                // The first observation is asynchronous. Do not turn merely
-                // opening a large notebook into a second full UI refresh.
-                let end = SystemTime::now();
-                self.refresh |=
-                    [stamp, current.file.map(|(_, s)| s)].into_iter().flatten().any(|s| s.modified.is_some_and(|t| t >= started && t <= end));
+            } else {
+                // The first look is taken some time after the tree was read. Only a folder changed
+                // since is read again: opening a large notebook must not read all of it twice, and
+                // nor must the first page made in it.
+                let changed = match (self.initial.remove(dir), self.started) {
+                    (Some(before), _) => before != stamp,
+                    (None, Some(started)) => {
+                        let end = SystemTime::now();
+                        // A disk's clock may be a tick behind the one read here.
+                        let started = started - Duration::from_millis(10);
+                        let since = |s: Stamp| s.modified.is_some_and(|t| t >= started && t <= end) || s.put_there().is_some_and(|t| t >= started);
+                        [stamp, current.file.map(|(_, s)| s)].into_iter().flatten().any(since)
+                    }
+                    // Not there on the first walk. Its page may have come after the folder it is in
+                    // was read again.
+                    (None, None) => {
+                        self.found.insert(dir.to_owned());
+                        true
+                    }
+                };
+                if changed {
+                    self.pending.insert(dir.to_owned(), now);
+                }
             }
             for name in &current.children {
                 if stop.load(Ordering::Relaxed) {
@@ -469,11 +497,14 @@ mod imp {
                     folders.insert(dir);
                 }
             }
+            // Reading a folder again reads the new ones in it.
+            let found: Vec<_> = folders.iter().filter(|dir| self.found.remove(*dir)).cloned().collect();
+            let with_parent: Vec<_> = found.into_iter().filter(|dir| dir.parent().is_some_and(|above| folders.contains(above))).collect();
+            folders.retain(|dir| !with_parent.contains(dir));
             // A blocked mount or a descheduled thread can use a whole poll
             // without using the CPU. Bound the debt so the walk still advances.
             self.debt = (self.debt + start.elapsed()).saturating_sub(BUDGET).min(BUDGET * 4);
-            let unknown =
-                !self.reported && (self.refresh && (!self.legacy || self.started.is_none()) || self.started.is_some() && !folders.is_empty());
+            let unknown = !self.reported && self.refresh && (!self.legacy || self.started.is_none());
             if unknown {
                 self.reported = true;
                 folders.clear();
@@ -598,8 +629,6 @@ mod imp {
                     target.roots_gen = target.roots_gen.wrapping_add(1);
                 }
                 if page_changed {
-                    // The first walk may not even have picked up the old target.
-                    target.reconcile |= !roots_changed && !target.initial.is_empty();
                     target.page = page_buf;
                     target.page_gen = target.page_gen.wrapping_add(1);
                 }
@@ -660,6 +689,7 @@ mod imp {
         let mut tracked_roots_gen: u64 = 0;
         let mut tracked_page_gen: u64 = 0;
         let mut open = OpenPage::default();
+        let mut open_dir: Option<PathBuf> = None;
         let mut tree = Tree::default();
 
         loop {
@@ -679,7 +709,7 @@ mod imp {
                 }
             }
 
-            let (roots_gen, page_gen, roots, page, own_rev, initial_refresh, started, initial, mut reconcile) = {
+            let (roots_gen, page_gen, roots, page, own_rev, initial_refresh, started, initial, reconcile) = {
                 let Ok(mut target) = shared.target.lock() else { continue };
                 (
                     target.roots_gen,
@@ -698,14 +728,19 @@ mod imp {
             // Compare the new page with the tree's last observation before
             // the tree starts leaving that file to the open-page watcher.
             let switching = page_gen != tracked_page_gen && tracked_roots_gen != 0;
+            // Pages whose change would fall between the two watches: they alone are read again.
+            let mut between = BTreeSet::new();
             let before = if switching {
-                reconcile |= open.pending.is_some() || page_gen != tracked_page_gen.wrapping_add(1);
+                if open.pending.is_some() {
+                    between.extend(open_dir.take());
+                }
                 page.as_ref().and_then(|dir| tree.nodes.get(dir.as_os_str())).and_then(Option::as_ref).and_then(|f| f.file)
             } else {
                 None
             };
             if page_gen != tracked_page_gen {
                 tracked_page_gen = page_gen;
+                open_dir.clone_from(&page);
                 open = OpenPage::default();
                 tree.priority_at = None;
                 tree.nearby.clear();
@@ -723,6 +758,7 @@ mod imp {
             }
 
             let (tree_hit, mut folders) = tree.poll(&roots, page.as_deref(), &shared.stop, start);
+            let unknown = tree_hit && folders.is_empty();
             if shared.stop.load(Ordering::Relaxed) {
                 return;
             }
@@ -734,19 +770,23 @@ mod imp {
                 open = OpenPage::default();
                 WatchChanges::default()
             };
-            if switching && page.is_some() {
+            if switching && let Some(dir) = &page {
                 let after = open.base.as_ref().and_then(|s| s.index).map(|(format, stamp)| (format.file_name(), stamp));
-                reconcile |= before.is_none() || before != after || !cfg!(unix);
+                if before.is_none() || before != after {
+                    between.insert(dir.clone());
+                }
             }
+            if hit.tree {
+                between.extend(page);
+            }
+            let tree_hit = tree_hit || reconcile || !between.is_empty();
+            // No folders at all says that anything may have changed, and stays so.
             if reconcile {
                 folders.clear();
-            } else if hit.tree
-                && (!tree_hit || !folders.is_empty())
-                && let Some(path) = page
-            {
-                folders.insert(path);
+            } else if !unknown {
+                folders.append(&mut between);
             }
-            if hit.page || tree_hit || reconcile {
+            if hit.page || tree_hit {
                 {
                     let Ok(target) = shared.target.lock() else { return };
                     if target.roots_gen != roots_gen || shared.stop.load(Ordering::Relaxed) {
@@ -758,7 +798,7 @@ mod imp {
                             c.delivered.retain(outside);
                             c.folders.retain(outside);
                         }
-                        c.publish(WatchChanges { page: hit.page && target.page_gen == page_gen, tree: reconcile || tree_hit || hit.tree }, folders);
+                        c.publish(WatchChanges { page: hit.page && target.page_gen == page_gen, tree: tree_hit }, folders);
                     }
                 }
                 if let Some(wake) = shared.wake.lock().ok().and_then(|g| g.clone()) {
@@ -939,7 +979,7 @@ mod tests {
 
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
     #[test]
-    fn a_change_during_the_initial_scan_requests_one_full_refresh() {
+    fn a_change_during_the_initial_scan_is_reported_once() {
         let dir = notecraft_store::testing::TempDir::new("watch-race");
         let root = dir.path().join("notebooks");
         std::fs::create_dir(&root).expect("root");
@@ -965,8 +1005,8 @@ mod tests {
         result.expect("create notebook");
         rx.recv_timeout(Duration::from_secs(5)).expect("initial change");
         assert!(watcher.take_changes().tree);
-        assert!(watcher.take_changed_folders().is_empty());
-        assert_eq!(watcher.take_changes(), WatchChanges::default());
+        // Every folder that changed since is named, so that only those are read again.
+        assert!(watcher.take_changed_folders().iter().any(|folder| root.join("new-notebook").starts_with(folder)));
     }
 
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
@@ -1016,7 +1056,7 @@ mod tests {
         std::fs::create_dir(last.join("new-child")).expect("new child");
         rx.recv_timeout(Duration::from_secs(60)).expect("change beyond the old cutoff");
         assert!(watcher.take_changes().tree);
-        assert_eq!(watcher.take_changed_folders(), [last]);
+        assert!(watcher.take_changed_folders().contains(&last));
     }
 
     #[cfg(all(unix, not(target_os = "ios")))]
@@ -1041,6 +1081,8 @@ mod tests {
 
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
     fn listening() -> (FileWatcher, std::sync::mpsc::Receiver<()>) {
+        // What a test has only just made would count as made since the watching began.
+        std::thread::sleep(Duration::from_millis(30));
         let watcher = FileWatcher::new();
         let (tx, rx) = std::sync::mpsc::channel();
         watcher.set_wake(Arc::new(move || {
@@ -1132,6 +1174,8 @@ mod tests {
         std::fs::write(&index, "# Initial\n\nhello\n").expect("write initial");
 
         let rev = Revision::read(&page).expect("initial revision");
+        // What was only just made would count as made since the watching began.
+        std::thread::sleep(Duration::from_millis(30));
         let watcher = FileWatcher::new();
         let wakes = Arc::new(AtomicUsize::new(0));
         let wakes_bg = Arc::clone(&wakes);
@@ -1248,6 +1292,37 @@ mod tests {
         assert_eq!(watcher.take_changes(), WatchChanges::default(), "initial refresh must not repeat");
     }
 
+    /// A sync tool makes a page's folder first and brings its file later, even much later.
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    #[test]
+    fn a_page_whose_file_comes_after_its_folder_is_reported() {
+        let dir = notecraft_store::testing::TempDir::new("watch-late-file");
+        let section = dir.path().join("section");
+        std::fs::create_dir(&section).unwrap();
+        for n in 0..2_000 {
+            std::fs::create_dir(section.join(format!("page-{n:04}"))).unwrap();
+        }
+        let watcher = FileWatcher::new();
+        watcher.watch_roots(&[dir.path().to_path_buf()], None, None);
+        let reported = |folder: &Path| {
+            let end = std::time::Instant::now() + Duration::from_secs(30);
+            while std::time::Instant::now() < end {
+                let (changes, folders) = (watcher.take_changes(), watcher.take_changed_folders());
+                if changes.tree && folders.iter().any(|f| f == folder) {
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            false
+        };
+        // The last in the list, so that the watcher comes to it as late as it can.
+        let page = section.join("zz-synced");
+        std::fs::create_dir(&page).unwrap();
+        assert!(reported(&section), "the folder it is in");
+        std::fs::write(page.join("index.md"), "# Synced").unwrap();
+        assert!(reported(&page), "the page itself, once its file is there");
+    }
+
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
     fn edit_before_switch(add_root: bool) {
         let dir = notecraft_store::testing::TempDir::new("watch-before-switch");
@@ -1281,7 +1356,8 @@ mod tests {
         resume.wait();
         rx.recv_timeout(Duration::from_secs(5)).expect("the edit should wake the window");
         assert!(watcher.take_changes().tree);
-        assert!(watcher.take_changed_folders().is_empty());
+        let folders = watcher.take_changed_folders();
+        assert!(folders.is_empty() || (!add_root && folders == [page]), "{folders:?}");
     }
 
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]

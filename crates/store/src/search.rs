@@ -36,7 +36,7 @@ pub fn search_in(root: &Path, elsewhere: &[PathBuf], needle: &str, limit: usize)
     let snapshot = cache().snapshot(std::iter::once(root).chain(elsewhere.iter().map(PathBuf::as_path)), true, false);
     let forest = Scan::new(&snapshot).roots(root, elsewhere);
     let pages = flatten(&forest, true);
-    remember(snapshot.generation, &pages);
+    remember(&snapshot, &pages);
     pages
         .iter()
         .filter_map(|page| {
@@ -185,25 +185,21 @@ struct FileStamp {
     // An in-place sync can even preserve the inode. Setting mtime changes ctime.
     #[cfg(unix)]
     changed: (i64, i64),
+    // Windows keeps no such mark. A file put in another's place has its own time of creation;
+    // reading every page and attachment on each search to be surer would cost far too much.
     #[cfg(not(unix))]
-    digest: [u8; 32],
+    created: Option<SystemTime>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn stamp_at(_path: &Path, meta: &fs::Metadata) -> Option<FileStamp> {
+fn file_stamp(meta: &fs::Metadata) -> Option<FileStamp> {
     let modified = meta.modified().ok()?;
     if SystemTime::now().duration_since(modified).ok()? < SETTLE {
         return None;
     }
     Some(FileStamp {
-        // Size and mtime alone cannot identify a synced file on Windows.
         #[cfg(not(unix))]
-        digest: {
-            use sha2::{Digest, Sha256};
-            let mut hash = Sha256::new();
-            std::io::copy(&mut fs::File::open(_path).ok()?, &mut hash).ok()?;
-            hash.finalize().into()
-        },
+        created: meta.created().ok(),
         bytes: meta.len(),
         modified,
         #[cfg(unix)]
@@ -214,7 +210,7 @@ fn stamp_at(_path: &Path, meta: &fs::Metadata) -> Option<FileStamp> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn stamp_at(_: &Path, _: &fs::Metadata) -> Option<FileStamp> {
+fn file_stamp(_: &fs::Metadata) -> Option<FileStamp> {
     None
 }
 
@@ -497,17 +493,17 @@ impl<'a> Scan<'a> {
             let stamp = if branch.retry {
                 None
             } else {
-                fs::metadata(file).ok().and_then(|meta| stamp_at(file, &meta)).and_then(|main| {
+                fs::metadata(file).ok().and_then(|meta| file_stamp(&meta)).and_then(|main| {
                     let mut other = Vec::new();
                     for (path, m) in &files {
                         if path != file {
-                            other.push((path.clone(), stamp_at(path, m)?));
+                            other.push((path.clone(), file_stamp(m)?));
                         }
                     }
                     for path in &assets {
                         let m = fs::metadata(path).ok()?;
                         if m.is_file() {
-                            other.push((path.clone(), stamp_at(path, &m)?));
+                            other.push((path.clone(), file_stamp(&m)?));
                         }
                     }
                     other.sort_by(|a, b| a.0.cmp(&b.0));
@@ -593,7 +589,7 @@ pub(crate) fn with_pages<T>(scopes: &[PathBuf], only_page: bool, unique: bool, u
     let scope = if only_page { Scope::OnlyPage } else { Scope::Subtree };
     let forest: Vec<_> = scopes.par_iter().map(|dir| scan.branch(dir, scope)).collect();
     let pages = flatten(&forest, unique);
-    remember(snapshot.generation, &pages);
+    remember(&snapshot, &pages);
     use_pages(&pages)
 }
 
@@ -670,6 +666,15 @@ impl Cache {
         }
     }
 
+    /// Lets go of a page's facts, unless newer ones have been put there.
+    fn let_go(&mut self, path: &Path, id: usize) {
+        if self.pages.get(path).is_some_and(|p| p.id == id)
+            && let Some(old) = self.pages.remove(path)
+        {
+            self.bytes -= old.bytes();
+        }
+    }
+
     fn trim(&mut self) {
         if self.pages.len() + self.names.len() > MAX_PAGES || self.bytes > MAX_BYTES {
             self.pages = HashMap::new();
@@ -698,8 +703,14 @@ fn for_publication<'a>(generation: usize, mut destinations: impl Iterator<Item =
     Some(cache)
 }
 
-fn remember(generation: usize, pages: &[Arc<Facts>]) {
-    if let Some(mut cache) = for_publication(generation, pages.iter().map(|p| &p.real)) {
+/// Keeps what a scan found, and lets go of what was known in its folders and is not there any
+/// more: the text of a page moved since would otherwise outlive the locking of its section.
+fn remember(before: &Snapshot, pages: &[Arc<Facts>]) {
+    if let Some(mut cache) = for_publication(before.generation, pages.iter().map(|p| &p.real)) {
+        let there: HashSet<&Path> = pages.iter().map(|p| p.path.as_path()).collect();
+        for (path, old) in before.pages.iter().filter(|(path, _)| !there.contains(path.as_path())) {
+            cache.let_go(path, old.id);
+        }
         cache.remember(pages);
         cache.trim();
     }
@@ -745,7 +756,7 @@ pub(crate) fn page_authors<'a>(dirs: impl Iterator<Item = &'a Path>) -> Vec<auth
                 return (authors::Authors::default(), None);
             }
             let Some((format, path)) = page_file(dir) else { return (authors::Authors::default(), None) };
-            let stamp = fs::metadata(&path).ok().and_then(|m| stamp_at(&path, &m));
+            let stamp = fs::metadata(&path).ok().and_then(|m| file_stamp(&m));
             if let Some(stamp) = stamp {
                 if let Some(page) = page
                     && page.stamp.as_ref().is_some_and(|s| s.format == format && s.main == stamp)
@@ -820,7 +831,7 @@ impl Branch {
     fn same_page(&self) -> bool {
         let Some(stamp) = self.page.as_ref().and_then(|p| p.stamp.as_ref()) else { return false };
         page_file(&self.path)
-            .is_some_and(|(format, path)| format == stamp.format && fs::metadata(&path).ok().and_then(|m| stamp_at(&path, &m)) == Some(stamp.main))
+            .is_some_and(|(format, path)| format == stamp.format && fs::metadata(&path).ok().and_then(|m| file_stamp(&m)) == Some(stamp.main))
     }
 
     fn needs_retry(&self) -> bool {
@@ -996,10 +1007,7 @@ impl Changes {
         let hits = built.ranked_pages(&wanted, limit);
         if let Some(mut cache) = for_publication(snapshot.generation, built.pages.iter().map(|p| &p.real)) {
             for old in removed {
-                if cache.pages.get(&old.path).is_some_and(|p| p.id == old.id) {
-                    cache.pages.remove(&old.path);
-                    cache.bytes -= old.bytes();
-                }
+                cache.let_go(&old.path, old.id);
             }
             if self.indexed != 0 {
                 cache.remember(&built.pages);
@@ -1084,6 +1092,21 @@ mod tests {
         let b = ops::create_node(&a, "Minutes", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("b");
         save_body(&b, "# Minutes\n\n- [ ] Review the caf\u{e9} budget\n").expect("save");
         root
+    }
+
+    #[test]
+    fn a_page_moved_away_leaves_no_text_where_it_was() {
+        let t = TempDir::new("moved-search");
+        let (was, now) = (t.path().join("book/plans"), t.path().join("book/other"));
+        fs::create_dir_all(was.join("page")).unwrap();
+        fs::write(was.join("page/index.md"), "budget").unwrap();
+        age(t.path(), 60);
+        assert_eq!(search(t.path(), "budget", 10).len(), 1);
+        assert!(cache().pages.contains_key(&was.join("page")));
+        fs::rename(&was, &now).unwrap();
+        assert_eq!(search(t.path(), "budget", 10).len(), 1);
+        assert!(cache().pages.contains_key(&now.join("page")), "it is known where it is now");
+        assert!(!cache().pages.contains_key(&was.join("page")), "its text is still kept under the old place");
     }
 
     #[test]
@@ -1198,7 +1221,7 @@ mod tests {
                 let entry = cache.pages.get_mut(path.parent().expect("page")).expect("settled page");
                 let page = Arc::get_mut(entry).expect("only the substring cache");
                 let stamp = page.stamp.as_mut().expect("stamp");
-                stamp.main.changed = stamp_at(path, &path.metadata().expect("file")).expect("settled").changed;
+                stamp.main.changed = file_stamp(&path.metadata().expect("file")).expect("settled").changed;
             }
         }
         assert_eq!(ranked(&root, &[], "budget", 20).len(), 1);
@@ -1332,12 +1355,12 @@ mod tests {
         age(&root, 60);
         let page = &ranked(&root, &[], "budget", 20)[0].path;
         let file = page_file(page).expect("file").1;
-        let before = stamp_at(&file, &file.metadata().expect("metadata")).expect("settled");
+        let before = file_stamp(&file.metadata().expect("metadata")).expect("settled");
         let stamp = before.modified;
         let text = fs::read_to_string(&file).expect("read");
         fs::write(&file, text.replace("budget", "bucket")).expect("synced");
         fs::File::options().write(true).open(&file).expect("open").set_modified(stamp).expect("restore mtime");
-        if before == stamp_at(&file, &file.metadata().expect("metadata")).expect("settled") {
+        if before == file_stamp(&file.metadata().expect("metadata")).expect("settled") {
             return; // This mount has no finer change counter.
         }
         assert_eq!(ranked(&root, &[], "bucket", 20).len(), 1);

@@ -58,7 +58,7 @@ impl History {
         let stamp = FileStamp::of(&file.metadata()?);
         // A longer file can have an entirely different prefix. Only our
         // own appends advance the cached stamp without reading it again.
-        if cfg!(unix) && self.stamp.as_ref() == Some(&stamp) {
+        if self.stamp.as_ref() == Some(&stamp) {
             return Ok(());
         }
         let mut text = String::new();
