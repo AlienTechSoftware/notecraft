@@ -372,7 +372,7 @@ fn title_text(space: &ObjectSpace, node: &Object, budget: &mut Budget) -> Option
         if let Some(outline) = resolve(space, *id)
             && outline.props().and_then(|p| p.bool(IS_TITLE_TEXT)) == Some(true)
         {
-            collect(space, *id, 0, 0, &mut budget, &mut blocks);
+            collect(space, *id, 0, 0, budget, &mut blocks);
         }
     }
     let text: String = blocks
