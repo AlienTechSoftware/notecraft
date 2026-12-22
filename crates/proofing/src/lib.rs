@@ -517,15 +517,31 @@ pub enum Status {
 pub struct Personal {
     path: Option<PathBuf>,
     words: BTreeSet<String>,
+    /// Why the file could not be read, when it could not. A dictionary in
+    /// this state refuses [`Personal::add`]: rewriting a file that was never
+    /// read would replace the person's words with the few held in memory.
+    unreadable: Option<String>,
 }
 
 impl Personal {
-    /// The words in `path`, or none when it is not there yet.
-    pub fn load(path: &Path) -> Personal {
-        let words = std::fs::read_to_string(path)
-            .map(|text| text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect())
-            .unwrap_or_default();
-        Personal { path: Some(path.to_path_buf()), words }
+    /// The words in `path`, or none when it is not there yet. A file that is
+    /// there but cannot be read (not UTF-8, no permission) is an error, so
+    /// the caller can say so and keep a [`Personal::unreadable`] in its
+    /// place instead of an empty list that a later add would write over it.
+    pub fn load(path: &Path) -> std::io::Result<Personal> {
+        let words = match std::fs::read_to_string(path) {
+            Ok(text) => text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeSet::new(),
+            Err(e) => return Err(e),
+        };
+        Ok(Personal { path: Some(path.to_path_buf()), words, unreadable: None })
+    }
+
+    /// A personal dictionary whose file could not be read, for the reason
+    /// given. It holds no words and refuses to add any, so the unread file
+    /// is left exactly as it is until the person can fix or remove it.
+    pub fn unreadable(path: &Path, reason: &str) -> Personal {
+        Personal { path: Some(path.to_path_buf()), words: BTreeSet::new(), unreadable: Some(reason.to_string()) }
     }
 
     /// True when the word was added, as written or in small letters.
@@ -533,19 +549,51 @@ impl Personal {
         self.words.contains(word) || self.words.contains(&word.to_lowercase())
     }
 
-    /// Adds a word and writes the list.
+    /// Adds a word and writes the list. The file is replaced through a
+    /// staging file beside it and a rename, so a failed or interrupted
+    /// write leaves the old list in place. A dictionary whose file could
+    /// not be read refuses, and the word is not kept in memory either:
+    /// saying it was added when it was not written would be a lie.
     pub fn add(&mut self, word: &str) -> std::io::Result<()> {
-        self.words.insert(word.to_string());
-        let Some(path) = &self.path else { return Ok(()) };
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
+        if let Some(reason) = &self.unreadable {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("the personal dictionary could not be read ({reason}), so it was left unchanged"),
+            ));
         }
+        let mut words = self.words.clone();
+        words.insert(word.to_string());
+        let Some(path) = &self.path else {
+            self.words = words;
+            return Ok(());
+        };
+        // A linked dictionary file is written through its link, not replaced
+        // by a regular file where the link was.
+        let target = match std::fs::symlink_metadata(path) {
+            Ok(metadata) if metadata.file_type().is_symlink() => path.canonicalize()?,
+            _ => path.clone(),
+        };
+        let dir = target.parent().filter(|d| !d.as_os_str().is_empty()).map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+        std::fs::create_dir_all(&dir)?;
         let mut text = String::from("# Words added to NoteCraft's dictionary, one per line.\n");
-        for w in &self.words {
+        for w in &words {
             text.push_str(w);
             text.push('\n');
         }
-        std::fs::write(path, text)
+        let staging = dir.join(format!(".dictionary-{}.tmp", std::process::id()));
+        let written = (|| {
+            let mut file = std::fs::File::create(&staging)?;
+            std::io::Write::write_all(&mut file, text.as_bytes())?;
+            if let Ok(metadata) = std::fs::metadata(&target) {
+                file.set_permissions(metadata.permissions())?;
+            }
+            file.sync_all()
+        })();
+        written.and_then(|()| std::fs::rename(&staging, &target)).inspect_err(|_| {
+            let _ = std::fs::remove_file(&staging);
+        })?;
+        self.words = words;
+        Ok(())
     }
 
     pub fn words(&self) -> impl Iterator<Item = &str> {
@@ -864,7 +912,7 @@ mod tests {
     fn a_proofer_finds_words_in_its_script_and_keeps_what_the_person_said() {
         let t = std::env::temp_dir().join(format!("nc-proofing-{}", std::process::id()));
         let path = t.join("dictionary.txt");
-        let mut p = Proofer::with_engine("en-US", Box::new(Small), Personal::load(&path));
+        let mut p = Proofer::with_engine("en-US", Box::new(Small), Personal::load(&path).expect("personal dictionary"));
         let text = "teh cat sat on Καλημέρα don\u{2019}t";
         let (wrong, other) = p.misspelled(text, &all(text));
         assert_eq!(wrong, vec![(0, 3), (12, 14)], "teh and on; the curly apostrophe is read as the straight one");
@@ -874,8 +922,36 @@ mod tests {
         assert!(p.is_correct("on"));
         p.add("teh").expect("added");
         assert!(p.is_correct("teh"));
-        assert!(Personal::load(&path).contains("teh"), "the added word is kept in the person's file");
-        assert!(Personal::load(&path).contains("Teh"), "an added word starting a sentence is right too");
+        assert!(Personal::load(&path).expect("personal dictionary").contains("teh"), "the added word is kept in the person's file");
+        assert!(Personal::load(&path).expect("personal dictionary").contains("Teh"), "an added word starting a sentence is right too");
+        let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn an_unreadable_personal_dictionary_is_never_rewritten() {
+        let t = std::env::temp_dir().join(format!("nc-proofing-unreadable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        std::fs::create_dir_all(&t).expect("folder");
+        let path = t.join("dictionary.txt");
+        // One line in a legacy encoding: not UTF-8, so the file cannot be read.
+        let before: &[u8] = b"foo\ncaf\xe9\nbar\n";
+        std::fs::write(&path, before).expect("dictionary");
+        let error = Personal::load(&path).expect_err("not UTF-8 is an error, not an empty list");
+        let mut personal = Personal::unreadable(&path, &error.to_string());
+        assert!(personal.add("teh").is_err(), "adding refuses while the file is unread");
+        assert!(!personal.contains("teh"), "a refused word is not kept in memory");
+        assert_eq!(std::fs::read(&path).expect("dictionary"), before, "the file is byte for byte unchanged");
+        let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn a_missing_personal_dictionary_starts_empty_and_is_written() {
+        let t = std::env::temp_dir().join(format!("nc-proofing-missing-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let path = t.join("dictionary.txt");
+        let mut personal = Personal::load(&path).expect("no file yet is an empty list");
+        personal.add("teh").expect("added");
+        assert!(Personal::load(&path).expect("written").contains("teh"));
         let _ = std::fs::remove_dir_all(&t);
     }
 
