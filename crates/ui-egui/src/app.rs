@@ -24829,14 +24829,16 @@ mod literal_formatting_tests {
     /// would otherwise have had time to autosave while drawing or clicking around.
     #[test]
     fn keep_copy_preserves_genuinely_unsaved_ink_and_title() {
-        for refuse in [false, true] {
+        for (refuse, pending_title) in [(false, Some("Pending title")), (true, Some("Pending title")), (false, None)] {
             let (_temp, mut app, path) = opened_literal_page(&notecraft_formats::markdown::parse("Original words"), PageFormat::Html);
             let original_title = notecraft_store::page::load_page(&path).expect("original page").title;
             let ed = app.editor.as_mut().expect("open page");
             ed.blocks = notecraft_formats::markdown::parse(&format!("# {original_title}\n\nEdited words"));
             ed.rebuild_body();
             NoteCraftApp::mark_dirty_from_blocks(ed);
-            ed.title_buf = "Pending title".into();
+            if let Some(title) = pending_title {
+                ed.title_buf = title.into();
+            }
             let pad = app.pad.as_mut().expect("open ink");
             let mut mark = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
             mark.dabs.extend([notecraft_ink::Dab::new(10.0, 10.0, 1.0), notecraft_ink::Dab::new(20.0, 20.0, 1.0)]);
@@ -24862,10 +24864,13 @@ mod literal_formatting_tests {
                 assert_eq!(app.current_page(), Some(copy.as_path()));
                 assert!(!app.is_dirty() && !app.page_conflict);
                 let stored = notecraft_store::page::load_page(&copy).expect("saved copy");
-                assert_eq!(stored.title, "Pending title");
-                assert!(stored.body.contains("<h1>Pending title</h1>") && stored.body.contains("Edited words"), "{}", stored.body);
+                let title = pending_title.unwrap_or(&original_title);
+                assert_eq!(stored.title, title);
+                assert!(stored.body.contains(&format!("<h1>{title}</h1>")) && stored.body.contains("Edited words"), "{}", stored.body);
                 assert_eq!(notecraft_formats::references::in_text(stored.format, &stored.body).iter().filter(|r| r.target == "ink.svg").count(), 1);
-                assert!(copy.join("ink.svg").is_file());
+                let ink = std::fs::read_to_string(copy.join("ink.svg")).expect("the copy's drawing");
+                let (drawing, lost) = notecraft_ink::svg::read(&ink).expect("read the copy's drawing");
+                assert_eq!((drawing.strokes.len(), lost), (1, 0), "the unsaved stroke went with the copy");
             }
             assert!(!path.join("ink.svg").exists(), "original ink untouched");
             let original = notecraft_store::page::load_page(&path).expect("original remains");
