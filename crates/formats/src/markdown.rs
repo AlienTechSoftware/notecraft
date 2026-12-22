@@ -386,6 +386,9 @@ fn inline_tag_close(chars: &[char], start: usize, open: &[char], close: &[char])
 }
 
 fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_breaks: bool) -> Vec<Span> {
+    // Every bracket's match, worked out once: a `[` that never closes used to rescan to the
+    // end of the line, so a long run of them took quadratic time.
+    let closes = bracket_closes(chars);
     let mut out = Vec::new();
     let mut buf = String::new();
     let mut i = 0;
@@ -557,8 +560,9 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                     i += 1;
                 }
             },
-            '!' if next == Some('[') => match parse_link(chars, i + 1) {
+            '!' if next == Some('[') => match parse_link(chars, i + 1, &closes) {
                 Some((alt, url, after)) => {
+                    let alt = unescape_alt(&alt);
                     push_text(&mut out, &mut buf, &st, &link);
                     // Preserve the surrounding link when an image is nested in one. This is
                     // how attachment cards (`[![icon](icon) name](file)`) retain their target.
@@ -581,7 +585,7 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                     i += 1;
                 }
             },
-            '[' if depth < MAX_DEPTH => match parse_link(chars, i) {
+            '[' if depth < MAX_DEPTH => match parse_link(chars, i, &closes) {
                 Some((label, url, after)) => {
                     push_text(&mut out, &mut buf, &st, &link);
                     let label_chars: Vec<char> = label.chars().collect();
@@ -603,34 +607,56 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
     out
 }
 
-/// `[label](url)` starting at `start` (the `[`). Returns label, url and the index after `)`.
-fn parse_link(chars: &[char], start: usize) -> Option<(String, String, usize)> {
-    // Find the matching label bracket, not the `]` belonging to an image nested
-    // inside the label (`[![icon](icon) name](file)`).
-    let mut depth = 0usize;
-    let mut escaped = false;
-    let close = (start + 1..chars.len()).find(|&i| {
-        if escaped {
-            escaped = false;
-            return false;
-        }
+/// The `]` that matches each `[`, by index, in one pass. Escaped brackets are not brackets.
+/// This is the match `parse_link` used to scan for from every `[`: the `]` that closes the
+/// label, not one belonging to an image nested inside it (`[![icon](icon) name](file)`).
+fn bracket_closes(chars: &[char]) -> Vec<Option<usize>> {
+    let mut closes = vec![None; chars.len()];
+    let mut open: Vec<usize> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
         if escapes(chars, i) {
-            escaped = true;
-            return false;
+            i += 2;
+            continue;
         }
         match chars.get(i) {
-            Some('[') => {
-                depth += 1;
-                false
+            Some('[') => open.push(i),
+            Some(']') => {
+                if let Some(start) = open.pop()
+                    && let Some(slot) = closes.get_mut(start)
+                {
+                    *slot = Some(i);
+                }
             }
-            Some(']') if depth > 0 => {
-                depth -= 1;
-                false
-            }
-            Some(']') => true,
-            _ => false,
+            _ => {}
         }
-    })?;
+        i += 1;
+    }
+    closes
+}
+
+/// Picture alt text as it was written between the brackets, with the quoting the writer
+/// puts round `[`, `]` and `\` taken off again. Any other backslash is left as it stands.
+fn unescape_alt(alt: &str) -> String {
+    if !alt.contains('\\') {
+        return alt.to_string();
+    }
+    let mut out = String::with_capacity(alt.len());
+    let mut chars = alt.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' && matches!(chars.peek(), Some('[' | ']' | '\\')) {
+            out.push(chars.next().unwrap_or('\\'));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// `[label](url)` starting at `start` (the `[`). Returns label, url and the index after `)`.
+/// `closes` is [`bracket_closes`] for `chars`, so finding the label's end is a lookup.
+fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>]) -> Option<(String, String, usize)> {
+    let close = closes.get(start).copied().flatten()?;
     if chars.get(close + 1) != Some(&'(') {
         return None;
     }
@@ -1062,6 +1088,62 @@ mod tests {
         assert_eq!(parse("# T\r\n\r\ntext\r\n").len(), 2);
         let b = parse("```\nno end\nmore");
         assert!(matches!(&b[0], Block::Code { text, .. } if text.contains("more")));
+    }
+
+    #[test]
+    fn picture_alt_with_brackets_round_trips() {
+        for alt in ["a]b", "a[b", "x \\ y", "a\\", "Figure [1]", "a\\]b", "a\\\\]b", "a\\\\[b", "a\\\\\\]b", "a\\\\"] {
+            let blocks = vec![Block::Image { alt: alt.to_string(), src: "assets/x.png".to_string(), width: None, height: None, emoji: Vec::new() }];
+            let written = crate::render::blocks_to_markdown(&blocks);
+            assert_eq!(parse(&written), blocks, "alt {alt:?} written as: {written}");
+            let html = crate::render::blocks_to_html(&blocks);
+            assert_eq!(parse(&crate::html::to_markdown(&html)), blocks, "alt {alt:?} through HTML: {html}");
+            // Inline, in a paragraph with words round it.
+            let spans = parse_inline(&format!("before ![{}](assets/x.png) after", crate::render::escape_alt(alt)));
+            let picture = spans.iter().find(|s| s.image.is_some()).expect("the picture is a span");
+            assert_eq!(picture.text, alt, "inline alt {alt:?}");
+        }
+        // A drawing's alt is written the same way.
+        let drawing = vec![Block::Drawing {
+            alt: "a]b".to_string(),
+            svg: "assets/d.svg".to_string(),
+            data: "assets/d.ink".to_string(),
+            raw: "assets/d.raw".to_string(),
+            emoji: Vec::new(),
+        }];
+        let written = crate::render::blocks_to_markdown(&drawing);
+        assert_eq!(parse(&written), drawing, "drawing written as: {written}");
+        // An image nested in a link label still reads as one picture with its link.
+        let spans = parse_inline("[![icon](assets/i.png) name](assets/f.pdf)");
+        let picture = spans.iter().find(|s| s.image.is_some()).expect("the nested picture");
+        assert_eq!(picture.text, "icon");
+        assert_eq!(picture.link.as_deref(), Some("assets/f.pdf"));
+        // The same, with a bracket in the nested picture's alt text.
+        let spans = parse_inline("[![a\\]b](assets/i.png) name](assets/f.pdf)");
+        let picture = spans.iter().find(|s| s.image.is_some()).expect("the nested picture with a bracket");
+        assert_eq!(picture.text, "a]b");
+        assert_eq!(picture.link.as_deref(), Some("assets/f.pdf"));
+        // Pages written before alt quoting existed: a balanced label was written bare and
+        // still reads with the same meaning, and a backslash before an ordinary character
+        // was never quoting and still is not.
+        let spans = parse_inline("![Figure [1]](assets/x.png)");
+        let picture = spans.iter().find(|s| s.image.is_some()).expect("the balanced picture");
+        assert_eq!(picture.text, "Figure [1]", "a balanced label keeps its meaning");
+        let spans = parse_inline("![x \\ y](assets/x.png)");
+        let picture = spans.iter().find(|s| s.image.is_some()).expect("the backslash picture");
+        assert_eq!(picture.text, "x \\ y", "an ordinary backslash is kept as it stands");
+    }
+
+    #[test]
+    fn a_long_bracket_run_does_not_rescan_the_line() {
+        // Every `[` used to scan to the end of the line for its match, so this was quadratic.
+        let started = std::time::Instant::now();
+        let spans = parse_inline(&"[".repeat(200_000));
+        assert_eq!(text_of(&spans).len(), 200_000, "the brackets are kept as text");
+        let spans = parse_inline(&"![".repeat(100_000));
+        assert_eq!(text_of(&spans).len(), 200_000);
+        let _ = parse_inline(&"[](".repeat(50_000));
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "took {:?}", started.elapsed());
     }
 
     #[test]

@@ -16,7 +16,6 @@ use egui::text::{CCursor, CharIndex, LayoutJob};
 use egui::{Key, Sense, Ui, vec2};
 use notecraft_formats::markdown::{Block, Span, parse_inline};
 use unicode_segmentation::GraphemeCursor;
-pub(crate) mod calculator;
 mod inline_edit;
 pub use inline_edit::InlineEdit;
 
@@ -1396,7 +1395,7 @@ pub fn without_marks(text: &str) -> String {
     spans
         .iter()
         .map(|s| match &s.image {
-            Some(src) => format!("![{}]({src})", s.text),
+            Some(src) => format!("![{}]({src})", notecraft_formats::render::escape_alt(&s.text)),
             None if s.math => format!("${}$", s.text),
             None => s.text.clone(),
         })

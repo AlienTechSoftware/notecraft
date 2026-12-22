@@ -749,7 +749,7 @@ impl Writer {
                     self.push(&img_tag);
                     self.block_break();
                 } else {
-                    self.push(&format!("![{alt}]({})", crate::render::destination(&src)));
+                    self.push(&format!("![{}]({})", crate::render::escape_alt(&alt), crate::render::destination(&src)));
                 }
             }
             ("video" | "audio", false) => {

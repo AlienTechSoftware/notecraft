@@ -81,10 +81,11 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
             Block::Rule(_) => out.push_str("---\n"),
             Block::Drawing { alt, svg, data, raw, .. } => {
                 out.push_str(&format!(
-                    "![{alt}]({})
+                    "![{}]({})
 
 [ink data]({data}) · [original ink]({raw})
 ",
+                    escape_alt(alt),
                     destination(svg)
                 ));
             }
@@ -101,7 +102,7 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                     img_tag.push_str(">\n");
                     out.push_str(&img_tag);
                 } else {
-                    out.push_str(&format!("![{alt}]({})\n", destination(src)));
+                    out.push_str(&format!("![{}]({})\n", escape_alt(alt), destination(src)));
                 }
             }
         }
@@ -299,7 +300,7 @@ pub(crate) fn code_span(text: &str) -> String {
 fn leaf(s: &Span, literal: &Literal) -> String {
     let styled = |text: String| inline_style(s, inline_marks(s, text));
     if let Some(src) = &s.image {
-        let image = format!("![{}]({})", s.text, destination(src));
+        let image = format!("![{}]({})", escape_alt(&s.text), destination(src));
         let image = match &s.link {
             Some(target) => format!("[{image}]({})", destination(target)),
             None => image,
@@ -418,6 +419,25 @@ impl Literal {
         }
         out
     }
+}
+
+/// Picture alt text as it is written between the brackets of `![alt](src)`: `[` and `]` are
+/// quoted, so an alt with unbalanced brackets still reads back as the same picture instead of
+/// ending the label early, and a `\` that would quote one of them (or the closing bracket) is
+/// quoted too. The reader takes the quoting off again.
+pub fn escape_alt(alt: &str) -> String {
+    if !alt.contains(['[', ']', '\\']) {
+        return alt.to_string();
+    }
+    let mut out = String::with_capacity(alt.len());
+    let mut chars = alt.chars().peekable();
+    while let Some(c) = chars.next() {
+        if matches!(c, '[' | ']') || (c == '\\' && matches!(chars.peek(), None | Some('[' | ']' | '\\'))) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// Quote literal inline text whose neighbours are not known, so none of it reads as markup.
