@@ -137,7 +137,7 @@ and the pre-push hook.
 CI restores the Rust dependency cache for the instrumented build. The cache also keeps the build of
 `vendor/` ([`vendored-build.sh`](../.github/scripts/vendored-build.sh)), so egui and the crates above
 it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. Only `main` saves it,
-and not from a job that fails or is cancelled during a build.
+and only when everything in it was built.
 
 CI downloads the platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive
 checksum and tool version. On each platform the build/test jobs' one instrumented run of the

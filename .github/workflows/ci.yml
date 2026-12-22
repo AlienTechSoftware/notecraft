@@ -224,12 +224,11 @@ jobs:
           shared-key: coverage-v3-${{ hashFiles('vendor/**', '.github/ci-test.toml') }}
           workspaces: . -> target/llvm-cov-target
           cache-directories: target/vendored-build
+          # A saved cache is never replaced, so save only a complete one. The runner evaluates this
+          # again when the job ends, and a step below sets CACHE_COMPLETE when all is built.
           # Compare with true: rust-cache reads an empty value as a yes.
-          save-if: ${{ matrix.saves-cache == true && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-          # A saved cache is never replaced, so the job that saves one starts with no. A step below
-          # says yes when all is built. The other jobs save nothing here. They say yes because
-          # rust-cache has one variable for the whole job, and the plain cache above reads it too.
-          cache-on-failure: ${{ !matrix.saves-cache }}
+          save-if: ${{ matrix.saves-cache == true && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && env.CACHE_COMPLETE == 'true' }}
+          cache-on-failure: true
       - name: Restore the build of vendored crates
         env:
           EXACT_CACHE_HIT: ${{ steps.coverage-cache.outputs.cache-hit }}
@@ -311,11 +310,10 @@ jobs:
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
           bash .github/scripts/ci-test.sh build main
-      # rust-cache reads this variable when the job ends. Without it, it saves only from a job that
-      # succeeded, so a job that fails or is cancelled during a build leaves no incomplete cache.
-      - name: Save the complete cache even if a test failed
+      # Without this the job saves no cache, whether it passes, fails or is cancelled.
+      - name: Mark the instrumented cache as complete
         if: ${{ !cancelled() && steps.complete-cache.outcome == 'success' }}
-        run: echo "CACHE_ON_FAILURE=true" >> "$GITHUB_ENV"
+        run: echo "CACHE_COMPLETE=true" >> "$GITHUB_ENV"
       - name: Record coverage cache result
         if: always()
         env:
