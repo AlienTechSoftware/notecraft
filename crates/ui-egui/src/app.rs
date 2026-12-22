@@ -24262,8 +24262,17 @@ mod alert_tests {
     fn drawing_a_page_of_printouts_does_not_ask_the_disk_every_frame() {
         let (_t, page, pdf, mut h) = printout_harness(true, "printout-quiet-frames");
         add_printout(&mut h, &page, &pdf);
-        for _ in 0..5 {
+        // The watcher tells of the printout just written, and the page's files are asked about
+        // again each time it does: that is over first.
+        let (mut asked, mut quiet) = (crate::fscache::disk_asks(), Instant::now());
+        let end = quiet + Duration::from_secs(30);
+        while quiet.elapsed() < Duration::from_secs(1) && Instant::now() < end {
             h.step();
+            let now = crate::fscache::disk_asks();
+            if now != asked {
+                (asked, quiet) = (now, Instant::now());
+            }
+            std::thread::sleep(Duration::from_millis(5));
         }
         let before = crate::fscache::disk_asks();
         for _ in 0..30 {
