@@ -510,12 +510,12 @@ impl Session {
         self.run_with_page_with_origin(id, params, page, expected, crate::InvocationOrigin::Headless)
     }
 
-    pub fn run_with_page_with_origin(
+    pub fn run_with_page_with_origin<'a>(
         &mut self,
         id: &str,
         params: &Params,
         page: &Path,
-        expected: &str,
+        expected: impl Into<notecraft_store::coordination::Expected<'a>>,
         origin: crate::InvocationOrigin,
     ) -> Result<(Output, Option<notecraft_store::coordination::Snapshot>), EngineError> {
         let writer = notecraft_store::coordination::writer(&self.root)?;

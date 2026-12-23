@@ -5056,10 +5056,8 @@ impl NoteCraftApp {
             .filter(|ed| self.page_revision.is_some() && ed.dir.exists())
             .map(|ed| (ed.dir.clone(), ed.saved_body.clone(), ed.page_id.clone()));
         match observed {
-            Some((page, body, page_id)) => self
-                .session
-                .run_with_page_with_origin(id, p, &page, &body, InvocationOrigin::LocalUi)
-                .map(|(output, snapshot)| {
+            Some((page, body, page_id)) => {
+                self.session.run_with_page_with_origin(id, p, &page, &body, InvocationOrigin::LocalUi).map(|(output, snapshot)| {
                     if let Some(snapshot) = snapshot {
                         if let Some(ed) = &mut self.editor {
                             ed.saved_body = snapshot.body;
@@ -5079,7 +5077,8 @@ impl NoteCraftApp {
                         self.page_revision = None;
                     }
                     output
-                }),
+                })
+            }
             None => self.session.run_with_origin(id, p, InvocationOrigin::LocalUi),
         }
     }
