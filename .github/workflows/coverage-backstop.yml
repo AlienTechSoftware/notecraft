@@ -60,7 +60,7 @@ jobs:
             jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" |
               jq -s '[.[].jobs[] | select(.name != "CI" and .name != "Coverage floor")
                      | select(.conclusion != "success" and .conclusion != "skipped")]')
-            if jq -e 'any(.[]; .name == "build/test (macos)" and .conclusion == "cancelled" and (.runner_name // "") == "")' <<< "$jobs" >/dev/null; then
+            if jq -e 'any(.[]; (.name | startswith("build/test (macos")) and .conclusion == "cancelled" and (.runner_name // "") == "")' <<< "$jobs" >/dev/null; then
               macos_runner_outage=true
               if (( RUN_ATTEMPT < 3 )) &&
                 jq -e 'all(.[]; .conclusion == "cancelled" and (.runner_name // "") == "")' <<< "$jobs" >/dev/null; then

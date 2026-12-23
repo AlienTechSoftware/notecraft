@@ -2228,6 +2228,9 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         let drawn = ask(&mut h, "ui.inspect", json!({})).expect("inspect outside-page stroke");
         assert_eq!(drawn.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "open canvas accepts ink for {label}: {drawn}");
+        // The stroke is visible immediately, but ink is persisted by the background saver.
+        // Wait for that save, not just for the canvas to finish repainting.
+        settle_saved(&mut h);
         let ink_file = path.join("ink.svg");
         let svg = std::fs::read_to_string(&ink_file).unwrap_or_else(|error| panic!("saved canvas ink: {error}; state={drawn}"));
         let ink_image = support::gui::render(&mut h).expect("render outside-page stroke");
@@ -2435,6 +2438,7 @@ fn imported_ink_loads_into_the_editable_page_layer() {
 
     let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect edited imported ink");
     assert_eq!(after["ink"]["strokes"], json!(15), "the layer keeps all imported strokes and accepts new ink");
+    settle_saved(&mut h);
     let (drawing, lost) =
         notecraft_ink::svg::read(&std::fs::read_to_string(page.join("ink.svg")).expect("saved layer")).expect("read the edited layer");
     assert_eq!((drawing.strokes.len(), lost), (15, 0), "the edited layer remains fully readable");
@@ -5344,6 +5348,7 @@ fn the_pen_draws_on_open_canvas_away_from_any_text() {
             let ink = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
             assert_eq!(ink["strokes"].as_u64(), Some(n as u64 + 1), "html={html}: stroke {n} at ({x},{y}) was laid down: {ink}");
         }
+        settle_saved(&mut h);
         assert!(page.join("ink.svg").exists(), "html={html}: and written beside the page");
     }
 }
@@ -5572,6 +5577,7 @@ fn ink_comes_back_when_the_page_is_opened_again() {
     }
     ask(&mut h, "ui.release", json!({"x": body.min.x + 130.0, "y": y + 16.0})).expect("up");
     settle(&mut h);
+    settle_saved(&mut h);
     assert!(s.html_page.join("ink.svg").exists(), "the ink is beside the HTML page too");
 
     // Away to another page and back: the strokes are strokes again, not a picture.
@@ -6506,6 +6512,7 @@ fn black_ink_reads_on_a_dark_page_and_is_saved_black() {
         } else {
             assert!(darkest < 60, "on the light page it stays black: {brightest:?}");
         }
+        settle_saved(&mut h);
         let saved = std::fs::read_to_string(s.html_page.join("ink.svg")).expect("the drawing is saved");
         assert!(saved.contains("fill=\"#202020\""), "saved in the black pen's own colour either way:\n{saved}");
     }
@@ -20778,10 +20785,18 @@ fn window_capture_clean_view_reloads_changes_and_missing_pages_keep_unsaved_inpu
     assert!(second.is_dirty());
 }
 
+fn ink_snapshot(page: &std::path::Path) -> Option<Vec<u8>> {
+    match std::fs::read(page.join("ink.svg")) {
+        Ok(bytes) => Some(bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => panic!("cannot read original ink: {error}"),
+    }
+}
+
 /// A second view of a page whose words, and ink or title, were edited when the page was changed
 /// on disk. Returns it in a harness, with the page in conflict. The edited title still has the
 /// keyboard, so it is not saved yet.
-fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harness<'static, NoteCraftApp>, Sample) {
+fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harness<'static, NoteCraftApp>, Sample, Option<Vec<u8>>) {
     let (t, mut first, sample) = sample_app(name);
     let page = sample.html_page.clone();
     first.open_path(&page.to_string_lossy());
@@ -20806,7 +20821,10 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
             pump(&mut h);
         }
         ask(&mut h, "ui.release", json!({"x": body.min.x + 220.0, "y": y})).expect("up");
-        pump(&mut h);
+        // The real ink timer can save before the next user action on slower runners.
+        // Let it finish deterministically; the unit test covers genuinely unsaved ink.
+        settle_saved(&mut h);
+        assert!(page.join("ink.svg").is_file(), "the first ink save completed before the external change");
     }
     if title {
         if ink {
@@ -20820,12 +20838,15 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
         ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
         pump(&mut h);
     }
+    // Set up pending words without advancing the UI's real autosave clock.
+    h.state_mut().set_body(&format!("<h1>{title_heading}</h1><p>second view words</p>"));
+    let ink_before = ink_snapshot(&page);
     notecraft_store::page::save_body(&page, "<p>words saved elsewhere</p>").expect("a change from elsewhere");
     h.state_mut().save();
     assert!(h.state().has_page_conflict());
     assert!(h.state().is_dirty());
-    assert!(!page.join("ink.svg").exists(), "the second view's ink is not written over the newer page");
-    (t, h, sample)
+    assert_eq!(ink_snapshot(&page), ink_before, "the second view's ink is not written over the newer page");
+    (t, h, sample, ink_before)
 }
 
 #[test]
@@ -20833,7 +20854,7 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
     // #497: the unsaved ink (or title) left the view marked unsaved, so the copy was made but
     // never opened, and change checks stopped.
     for (ink, title) in [(true, false), (false, true), (true, true)] {
-        let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-opens", ink, title);
+        let (_t, mut h, sample, ink_before) = conflicted_second_view("window-keep-copy-opens", ink, title);
         let page = sample.html_page;
         let copy = h.state_mut().keep_conflicted_copy().expect("keep copy");
         assert_ne!(copy, page);
@@ -20864,7 +20885,7 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
         for _ in 0..10 {
             settle(&mut h);
         }
-        assert!(!page.join("ink.svg").exists(), "nothing of the second view is written into the original later");
+        assert_eq!(ink_snapshot(&page), ink_before, "nothing of the second view is written into the original later");
         assert_eq!(notecraft_store::page::load_page(&page).expect("original").body, "<p>words saved elsewhere</p>");
         assert_ne!(notecraft_store::tree::read_node(&page).expect("original").title, "Title edited in the second view");
     }
@@ -20872,8 +20893,18 @@ fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone()
 
 #[test]
 fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
-    let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-refused-body", true, false);
+    let (_t, mut h, sample, ink_before) = conflicted_second_view("window-keep-copy-refused-body", true, false);
     let page = sample.html_page;
+    // The other view drew too. The copy starts with its drawing, not with the one still open
+    // here, so ink published before the refused body write shows.
+    let mut elsewhere = notecraft_ui_egui::inkpad::Pad::of_page(&page);
+    let mut mark = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
+    mark.dabs.extend([notecraft_ink::Dab::new(10.0, 10.0, 1.0), notecraft_ink::Dab::new(20.0, 20.0, 1.0)]);
+    assert!(elsewhere.drawing.add(mark));
+    elsewhere.dirty = true;
+    elsewhere.save().expect("a drawing from elsewhere");
+    let ink_elsewhere = ink_snapshot(&page);
+    assert_ne!(ink_elsewhere, ink_before, "the drawing on disk differs from the open one");
     // The other view made the source read only after our editor took its snapshot.
     // The sibling inherits the lock: a real store refusal, even when tests run as root.
     notecraft_store::page::set_read_only(&page, true).expect("lock source page");
@@ -20885,8 +20916,8 @@ fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
         .find(|candidate| !siblings.contains(candidate))
         .expect("the copied sibling is identified in the error");
     assert!(error.contains(&copy.display().to_string()) && error.contains("saving page text and layout"), "{error}");
-    assert!(!copy.join("ink.svg").exists(), "do not publish live ink with the source's newer text");
-    assert!(!page.join("ink.svg").exists(), "do not change the original");
+    assert_eq!(ink_snapshot(&copy), ink_elsewhere, "do not publish new live ink with the source's newer text");
+    assert_eq!(ink_snapshot(&page), ink_elsewhere, "do not change the original");
     assert_eq!(h.state().current_page(), Some(page.as_path()));
     assert!(h.state().has_page_conflict() && h.state().is_dirty(), "live edits stay available");
     assert!(h.state().body().expect("live page").contains("second view words"));
@@ -20895,7 +20926,7 @@ fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
 #[test]
 fn reload_after_a_conflict_drops_an_edited_title_and_lets_the_page_be_left() {
     // #496: the edited title kept the reloaded page dirty, so it could not be left.
-    let (_t, mut h, sample) = conflicted_second_view("window-reload-title", false, true);
+    let (_t, mut h, sample, _) = conflicted_second_view("window-reload-title", false, true);
     let page = sample.html_page;
     assert!(h.state_mut().reload_conflicted_page());
     assert!(!h.state().has_page_conflict());
