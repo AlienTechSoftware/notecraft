@@ -688,6 +688,10 @@ fn partial_first_import_cannot_match_the_completed_notebook_on_retry() {
             assert!(report.skipped.iter().any(|s| s.reason.contains("partial import retained")));
             assert!(find_child(&dest, "Work", NodeKind::Notebook).is_none());
             assert_eq!(child_dirs(&dest).len(), 1);
+            let repeated = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("retry unchanged");
+            assert_eq!(repeated.pages, 0);
+            assert!(repeated.skipped.iter().any(|s| s.reason.contains("previous partial import")));
+            assert_eq!(child_dirs(&dest).len(), 1, "no duplicate salvage copy");
         } else {
             assert_eq!(report.pages, 2);
             assert!(report.skipped.is_empty());
@@ -736,4 +740,68 @@ fn failed_cleanup_does_not_leave_a_completed_title() {
     assert!(retry.skipped.is_empty());
     assert!(find_child(&dest, "Work", NodeKind::Notebook).is_some());
     assert!(retained.is_dir(), "failed cleanup's partial notebook remains available");
+}
+
+#[test]
+fn replace_cannot_retire_a_successor_that_appears_during_import() {
+    let tmp = TempDir::new("joplin_replace_successor");
+    let jex = tmp.path().join("cycle.jex");
+    let dest = tmp.path().join("notebooks");
+    let root = hex_id(1);
+    let mut builder = Builder::new(File::create(&jex).expect("jex"));
+    append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Work", &root).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(2)), joplin_note(&hex_id(2), "Note", "body", &root, 0, 0).as_bytes());
+    builder.finish().expect("finish archive");
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    assert_eq!(import_jex(&opts, &mut |_| {}).expect("initial").pages, 1);
+    let original = find_child(&dest, "Work", NodeKind::Notebook).expect("initial");
+    let before = read_node(&original).expect("original node").id;
+    let retired = tmp.path().join("retired-original");
+    let mut successor_id = None;
+    opts.existing = Existing::Replace;
+    let report = import_jex(&opts, &mut |ev| {
+        if let notecraft_import::joplin::JoplinEvent::Note { title: "Note", .. } = ev {
+            fs::rename(&original, &retired).expect("retire original");
+            let successor =
+                notecraft_store::ops::create_notebook(&dest, "Work", None, &notecraft_store::Settings::default_location()).expect("successor");
+            assert_eq!(successor, original);
+            fs::write(successor.join(".notecraft-joplin-recovered"), &root).expect("successor provenance");
+            successor_id = Some(read_node(&successor).expect("successor node").id);
+        }
+    })
+    .expect("report");
+    assert_eq!(report.pages, 0);
+    assert!(report.skipped.iter().any(|s| s.reason.contains("original notebook changed during import")));
+    assert_eq!(read_node(&original).expect("successor kept").id, successor_id.expect("successor"));
+    assert_eq!(read_node(&retired).expect("original kept").id, before);
+    assert_eq!(child_dirs(&dest).len(), 2, "completed replacement retained under its partial title");
+}
+
+#[test]
+fn ready_but_unpublished_notebook_blocks_an_accidental_duplicate() {
+    let tmp = TempDir::new("joplin_ready_retry");
+    let jex = tmp.path().join("ready.jex");
+    let dest = tmp.path().join("notebooks");
+    let root = hex_id(1);
+    let mut builder = Builder::new(File::create(&jex).expect("jex"));
+    append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Work", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(2)), joplin_note(&hex_id(2), "Note", "body", &root, 0, 0).as_bytes());
+    builder.finish().expect("finish archive");
+    let pending = notecraft_store::ops::create_notebook_with_initial_title(
+        &dest,
+        "Work",
+        "Joplin partial test: Work",
+        None,
+        &notecraft_store::Settings::default_location(),
+    )
+    .expect("retained copy");
+    fs::write(pending.join(".notecraft-joplin-partial"), "ready\nWork").expect("previous ready marker");
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    let report = import_jex(&opts, &mut |_| {}).expect("report");
+    assert_eq!(report.pages, 0);
+    assert!(report.skipped[0].reason.contains("previous partial import"));
+    assert_eq!(child_dirs(&dest).len(), 1);
+    opts.existing = Existing::Keep;
+    assert_eq!(import_jex(&opts, &mut |_| {}).expect("explicit keep").pages, 1);
+    assert_eq!(child_dirs(&dest).len(), 2);
 }
