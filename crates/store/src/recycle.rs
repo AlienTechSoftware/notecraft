@@ -100,7 +100,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         crate::ops::remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
         return Ok(count);
     }
-    if crate::protect::has_mark_in(&node) {
+    if crate::protect::may_be_open_in(&path) {
         return Err(StoreError::invalid("lock its password-protected sections before deleting it"));
     }
     let id = new_id();
@@ -122,8 +122,11 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("write", &entry.join("recycled.toml"), e));
     }
-    // Nothing readable of a protected section may get into the bin, however long the move waited.
-    let still_allowed = || disposition_of(&path) == actual && !crate::protect::has_mark_in(&node);
+    // Asked again after each wait: it must still be the item that was to go, and nothing readable
+    // of a protected section may get into the bin.
+    let still_allowed = || {
+        tree::read_node(&path).is_some_and(|now| now.id == node.info.id) && disposition_of(&path) == actual && !crate::protect::may_be_open_in(&path)
+    };
     if let Err(e) = crate::ops::rename_folder_while(&path, &item, still_allowed) {
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("move", &path, e));
@@ -200,7 +203,8 @@ pub fn restore(notebook: &Path, id: &str) -> Result<PathBuf> {
     if !parent.is_dir() || !canonical(parent)?.starts_with(&notebook) {
         return Err(StoreError::invalid("the original section no longer exists"));
     }
-    crate::ops::rename_folder(&entry.join("item"), &destination).map_err(|e| StoreError::io("restore", &destination, e))?;
+    let still_free = || canonical(parent).is_ok_and(|p| p.starts_with(&notebook)) && fs::symlink_metadata(&destination).is_err();
+    crate::ops::rename_folder_while(&entry.join("item"), &destination, still_free).map_err(|e| StoreError::io("restore", &destination, e))?;
     crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))?;
     Ok(destination)
 }
@@ -240,8 +244,32 @@ mod tests {
                 assert!(path.is_dir() && list(&notebook).expect("bin").is_empty(), "left as it was");
             }
         }
+        // The same when what holds it says that it is a notebook, or does not say what it is.
+        let node = fs::read_to_string(group.join("_node.toml")).expect("group");
+        for kind in ["kind = \"notebook\"", "note = \"none\""] {
+            let changed: String = node.lines().map(|l| if l.starts_with("kind") { format!("{kind}\n") } else { format!("{l}\n") }).collect();
+            assert_ne!(changed, node);
+            fs::write(group.join("_node.toml"), changed).expect("group");
+            assert!(delete(&notebook, &group).is_err(), "readable pages may be below {kind}");
+        }
+        fs::write(group.join("_node.toml"), node).expect("group");
+        // And when the section cannot say what it is.
+        fs::rename(section.join("_node.toml"), temp.path().join("aside")).expect("node file away");
+        assert!(delete(&notebook, &group).is_err(), "it may be a protected one");
+        fs::rename(temp.path().join("aside"), section.join("_node.toml")).expect("node file back");
         fs::remove_file(&mark).expect("locked");
         delete(&notebook, &group).expect("a locked section goes to the bin");
+        assert_eq!(list(&notebook).expect("bin").len(), 1);
+    }
+
+    #[test]
+    fn a_mark_left_in_a_section_with_no_password_does_not_keep_it_from_the_bin() {
+        let temp = crate::testing::TempDir::new("recycle-stray-mark");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(temp.path(), "Notebook", None, &settings).expect("notebook");
+        let section = crate::ops::create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+        fs::write(section.join(crate::protect::OPEN_MARK), "open").expect("mark");
+        delete(&notebook, &section).expect("nothing in it is protected");
         assert_eq!(list(&notebook).expect("bin").len(), 1);
     }
 

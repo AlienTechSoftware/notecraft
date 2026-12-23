@@ -5063,7 +5063,10 @@ impl NoteCraftApp {
         match result {
             Ok(output) => Some(output),
             Err(e) => {
-                log::warn!("{id} failed: {e}");
+                // Without the path, which has the page's title in it.
+                if let notecraft_engine::EngineError::Store(notecraft_store::StoreError::Io { source, .. }) = &e {
+                    log::warn!("{id} failed: {source}");
+                }
                 self.fail(&e);
                 self.check_page_changes();
                 None
@@ -27483,7 +27486,7 @@ mod page_open_tests {
         assert!(!app.status_is_error);
         let count = || std::fs::read_dir(&recovery).expect("recoverable ordinary page").count();
         assert_eq!(count(), 1);
-        std::fs::rename(&sample.html_page, t.path().join("moved-page")).expect("move source page");
+        notecraft_store::testing::move_folder(&sample.html_page, &t.path().join("moved-page")).expect("move source page");
         assert_eq!(app.recovery_archive_page(), Err(crate::tl_id!("ui.the_page_changed_try_again")));
         app.export_ink_recovery();
         assert!(app.status_is_error);
@@ -27523,7 +27526,7 @@ mod page_open_tests {
             h.step();
         }
         assert!(!h.get_by_label("Save a Copy").accesskit_node().is_disabled());
-        std::fs::rename(&sample.html_page, t.path().join("outside-notebooks")).expect("take source out of the notebook");
+        notecraft_store::testing::move_folder(&sample.html_page, &t.path().join("outside-notebooks")).expect("take source out of the notebook");
         for _ in 0..3 {
             h.step();
         }
@@ -27539,7 +27542,7 @@ mod page_open_tests {
         let app = h.state_mut();
         assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
         let moved = sample.html_page.with_file_name("relocated-page");
-        std::fs::rename(&sample.html_page, &moved).expect("move within the same notebook");
+        notecraft_store::testing::move_folder(&sample.html_page, &moved).expect("move within the same notebook");
         assert_eq!(app.recovery_archive_page().expect("button is available"), moved.canonicalize().expect("live path"));
         app.export_ink_recovery();
         assert!(!app.status_is_error);

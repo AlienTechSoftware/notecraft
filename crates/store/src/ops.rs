@@ -177,7 +177,7 @@ pub fn make_subpage(path: &Path) -> Result<PathBuf> {
     }
     let order = next_order(target_parent)?;
     let target_name = unique_child(target_parent, &tree::folder_name(&page));
-    rename_folder(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
+    rename_folder_while(&page, &target_name, || !target_name.exists()).map_err(|e| StoreError::io("move page", &target_name, e))?;
     set_node_order(&target_name, order)?;
     Ok(target_name)
 }
@@ -200,7 +200,7 @@ pub fn promote_subpage(path: &Path) -> Result<PathBuf> {
         .ok_or_else(|| StoreError::invalid("the parent page is not in its parent's tree"))?;
     let order = order_at(&mut siblings, parent_index + 1)?;
     let target_name = unique_child(&target_parent, &tree::folder_name(&page));
-    rename_folder(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
+    rename_folder_while(&page, &target_name, || !target_name.exists()).map_err(|e| StoreError::io("move page", &target_name, e))?;
     set_node_order(&target_name, order)?;
     Ok(target_name)
 }
@@ -879,7 +879,7 @@ pub(crate) fn rename_folder(from: &Path, to: &Path) -> std::io::Result<()> {
     rename_folder_while(from, to, || true)
 }
 
-/// As [`rename_folder`], but gives up when `allowed` is no longer so after a wait: another window
+/// As [`rename_folder`], but after a wait it is tried only while `allowed` says so: another window
 /// may have unlocked a section meanwhile, say.
 pub(crate) fn rename_folder_while(from: &Path, to: &Path, allowed: impl Fn() -> bool) -> std::io::Result<()> {
     rename_while_busy(cfg!(windows), allowed, || fs::rename(from, to))
@@ -888,19 +888,21 @@ pub(crate) fn rename_folder_while(from: &Path, to: &Path, allowed: impl Fn() -> 
 fn rename_while_busy(windows: bool, allowed: impl Fn() -> bool, mut rename: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
     // Access denied, and a sharing violation.
     const BUSY: [i32; 2] = [5, 32];
+    let mut done = rename();
     for wait in [20, 40, 80, 160, 320] {
-        match rename() {
+        match &done {
             Err(e) if windows && e.raw_os_error().is_some_and(|code| BUSY.contains(&code)) => {
                 log::info!("a folder is busy, trying its move again in {wait} ms: {e}");
-                std::thread::sleep(std::time::Duration::from_millis(wait));
-                if !allowed() {
-                    return Err(std::io::Error::other("it changed while its folder was busy"));
-                }
             }
-            done => return done,
+            _ => return done,
+        }
+        std::thread::sleep(std::time::Duration::from_millis(wait));
+        // Not allowed can also mean that a file to ask could not be read just now.
+        if allowed() {
+            done = rename();
         }
     }
-    rename().inspect_err(|e| log::warn!("a folder stayed busy and was not moved: {e}"))
+    done.inspect_err(|e| log::warn!("a folder stayed busy and was not moved: {e}"))
 }
 
 /// Deletes a folder and everything in it. `fs::remove_dir_all` fails on a VirtualBox shared
@@ -1170,6 +1172,17 @@ mod tests {
         };
         assert!(rename_while_busy(true, || n.get() < 2, busy).is_err());
         assert_eq!(n.get(), 2, "not tried a third time, which would have moved it");
+
+        let (n, asked) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+        let busy_once = || {
+            n.set(n.get() + 1);
+            if n.get() > 1 { Ok(()) } else { Err(std::io::Error::from_raw_os_error(32)) }
+        };
+        let later = || {
+            asked.set(asked.get() + 1);
+            asked.get() > 2
+        };
+        assert!(rename_while_busy(true, later, busy_once).is_ok(), "what could not be read at first can be now");
     }
 
     /// The refusal itself, on a real disk.

@@ -270,11 +270,11 @@ mod tests {
         app.picked_pages = vec![sample.deep_page.clone(), retry.clone()];
         let reviewed = [Target::read(&sample.deep_page).expect("ordinary"), Target::read(retry).expect("protected")];
         let away = t.path().join("away");
-        std::fs::rename(retry, &away).expect("temporarily unavailable");
+        notecraft_store::testing::move_folder(retry, &away).expect("temporarily unavailable");
         app.delete_reviewed(&reviewed, false);
         assert_eq!(app.picked_pages.as_slice(), std::slice::from_ref(retry));
         assert_eq!(app.pick_anchor.as_ref(), Some(retry));
-        std::fs::rename(&away, retry).expect("available again");
+        notecraft_store::testing::move_folder(&away, retry).expect("available again");
 
         // Deleting a different row must preserve the remaining pick.
         app.delete_reviewed(&[Target::read(&sample.html_page).expect("another page")], false);

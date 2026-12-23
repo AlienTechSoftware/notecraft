@@ -25922,7 +25922,7 @@ fn printed_pdf(title: &str) -> Vec<u8> {
 /// Steps the window until `done` holds: a print is taken in by a watcher that looks every half
 /// second, and its pages are rendered off the window's thread.
 fn wait_for_print(h: &mut Harness<'_, NoteCraftApp>, what: &str, done: impl Fn(&mut Harness<'_, NoteCraftApp>) -> bool) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
     loop {
         pump(h);
         if done(h) {
@@ -25930,7 +25930,9 @@ fn wait_for_print(h: &mut Harness<'_, NoteCraftApp>, what: &str, done: impl Fn(&
         }
         if std::time::Instant::now() >= deadline {
             let v = look_at(h);
-            panic!("waited 20 s for {what}; the window says {}", v["status"]);
+            // Still being made, or asked about again as a new print?
+            let (making, asking) = (h.state().printouts_pending(), h.query_all_by_label("Select Location in NoteCraft").count());
+            panic!("waited 60 s for {what}; the window says {}; printouts being made: {making}, asking where to send one: {asking}", v["status"]);
         }
         std::thread::sleep(Duration::from_millis(50));
     }

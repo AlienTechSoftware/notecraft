@@ -82,12 +82,32 @@ fn open_or_locked(section: &Path) -> State {
     if mark(section).as_deref() == Some("open") { State::Unlocked } else { State::Locked }
 }
 
-/// Whether a section at `node` or below it may have readable content of a protected section: it is
+/// Whether `dir` is or holds a section that may have readable content of a protected one: it is
 /// unlocked, or part way through locking or unlocking, which [`state`] calls locked. The mark is
-/// the last thing to go when a section is locked. One that cannot be looked at counts as there.
-pub(crate) fn has_mark_in(node: &tree::Node) -> bool {
-    let marked = || !matches!(fs::symlink_metadata(node.path.join(OPEN_MARK)), Err(e) if e.kind() == std::io::ErrorKind::NotFound);
-    (node.info.kind == NodeKind::Section && marked()) || node.children.iter().any(has_mark_in)
+/// the last thing to go when a section is locked. Asked of the disk as it is now, and what cannot
+/// be looked at counts as readable. A mark left behind in a section with no password and no sealed
+/// file says nothing.
+pub(crate) fn may_be_open_in(dir: &Path) -> bool {
+    let absent = |dir: &Path, name: &str| matches!(fs::symlink_metadata(dir.join(name)), Err(e) if e.kind() == std::io::ErrorKind::NotFound);
+    let info = read_node(dir);
+    if !absent(dir, OPEN_MARK) && !(info.as_ref().is_some_and(|n| n.protected.is_none()) && absent(dir, SEALED)) {
+        return true;
+    }
+    let kind = info.map(|n| n.kind);
+    if kind == Some(NodeKind::Page) {
+        return false;
+    }
+    let Ok(mut entries) = fs::read_dir(dir) else { return true };
+    entries.any(|entry| {
+        let within = |e: fs::DirEntry| {
+            let path = e.path();
+            // A section has pages, often many, so they are not read. A group whose file does not
+            // say its kind is taken for a section too: a mark right below it is seen all the same.
+            let open = || if kind == Some(NodeKind::Section) { !absent(&path, OPEN_MARK) } else { may_be_open_in(&path) };
+            Ok(e.file_type()?.is_dir() && open())
+        };
+        entry.and_then(within).unwrap_or(true)
+    })
 }
 
 /// The protected section `path` is in, or is: the nearest folder at or above it that is one.
