@@ -777,6 +777,10 @@ pub(crate) fn code_fence(code: &str) -> String {
     "`".repeat(longest.max(2) + 1)
 }
 
+/// A marked empty paragraph needs an explicit body; ordinary whitespace after an
+/// emoji marker has always been allowed before a nonempty paragraph.
+pub(crate) const EMPTY_EMOJI_PARAGRAPH: &str = "<!-- nc-empty-emoji-paragraph -->";
+
 /// Reads an emoji marker line, `<!-- nc-emoji: 😀 👍 -->`, into the emoji it holds. `None` for any other line.
 pub fn emoji_marker(line: &str) -> Option<Vec<String>> {
     let inner = line.trim().strip_prefix("<!--")?.strip_suffix("-->")?.trim();
@@ -815,13 +819,11 @@ pub fn parse(src: &str) -> Vec<Block> {
             i += 1;
             continue;
         }
-        if t.is_empty() {
-            // A marker followed by two blank lines is a marked empty paragraph and the
-            // separator before the next block. A single blank line is allowed before
-            // the marked block (HTML conversion uses it).
-            if !pending.is_empty() && out.len() == pending_at && lines.get(i + 1).is_some_and(|next| next.trim().is_empty()) {
-                out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending)));
-            }
+        if t == EMPTY_EMOJI_PARAGRAPH && !pending.is_empty() && out.len() == pending_at {
+            out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending)));
+            i += 1;
+        } else if t.is_empty() {
+            // Keep allowing arbitrary whitespace between a marker and its next block.
             i += 1;
         } else if t.starts_with("```") {
             // The fence is as long as its run of backticks, and only a run at least as long,
