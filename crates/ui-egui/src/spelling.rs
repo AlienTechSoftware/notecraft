@@ -199,6 +199,11 @@ impl Proofing {
         self.catalog.is_some()
     }
 
+    #[cfg(test)]
+    pub fn is_prepared(&self) -> bool {
+        self.prepared.as_ref() == Some(&self.chosen)
+    }
+
     /// The languages spelling can be checked in.
     pub fn languages(&mut self) -> Vec<String> {
         self.catalog().languages()
@@ -240,7 +245,8 @@ impl Proofing {
         // One that is for a language chosen before is let go.
         if let Some((chosen, coming)) = self.preparing.take().filter(|(chosen, _)| *chosen == self.chosen) {
             match coming.recv_timeout(wait) {
-                Ok(catalog) => self.catalog = Some(catalog),
+                // Dictionaries looked for meanwhile were looked for later.
+                Ok(catalog) => drop(self.catalog.get_or_insert(catalog)),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                     self.preparing = Some((chosen, coming));
                     return false;
@@ -271,6 +277,13 @@ impl Proofing {
         }
         self.prepared = Some(self.chosen.clone());
         true
+    }
+
+    /// Takes a dictionary that has been read since it was asked for, without asking for one.
+    pub fn take_prepared(&mut self) {
+        if self.preparing.as_ref().is_some_and(|(chosen, _)| *chosen == self.chosen) {
+            self.prepare(Duration::ZERO);
+        }
     }
 
     /// Lets go of the words of the page last checked: another page is open, or its section locked.

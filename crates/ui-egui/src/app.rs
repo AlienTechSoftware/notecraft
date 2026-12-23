@@ -112,7 +112,12 @@ fn page_as_on_disk(dir: &Path, read: Option<PageRead>) -> PageRead {
         opened.attachments = notecraft_store::assets::list(dir);
     }
     for _ in 0..3 {
-        if !page.as_ref().is_ok_and(|opened| opened.revision != crate::windows::Revision::read(dir).ok()) {
+        // A sync tool can give another page the same length and time.
+        let replaced = |opened: &notecraft_store::page::OpenedPage| {
+            opened.revision != crate::windows::Revision::read(dir).ok()
+                || notecraft_store::tree::read_node(dir).is_some_and(|now| (now.id, now.updated) != (opened.id.clone(), opened.updated.clone()))
+        };
+        if !page.as_ref().is_ok_and(replaced) {
             break;
         }
         page = read_page_here(dir);

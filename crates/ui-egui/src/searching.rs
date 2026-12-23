@@ -21,6 +21,12 @@ impl Feed {
         self.changed.lock().unwrap_or_else(PoisonError::into_inner).note(folders);
     }
 
+    /// What was noted since the last search.
+    #[cfg(test)]
+    pub fn noted(&self) -> Option<Vec<PathBuf>> {
+        self.changed.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+
     fn ranked(&self, ask: &SearchAsk) -> Vec<Ranked> {
         let mut index = self.index.lock().unwrap_or_else(PoisonError::into_inner);
         // Taken with the index held, so no later search goes by it before this one has.
