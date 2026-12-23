@@ -13,10 +13,12 @@
 use crate::{Existing, Skipped, child_by_title, clean_title, reads_right_to_left};
 use notecraft_formats::markdown::{self, Block, Span};
 use notecraft_formats::render::{blocks_to_html, blocks_to_markdown};
+use notecraft_model::id::new_id;
 use notecraft_model::names::safe_file_name;
 use notecraft_model::text::Dir;
 use notecraft_model::{NodeKind, PageFormat};
 use notecraft_store::assets::{MAX_ASSET_BYTES, MediaKind};
+use notecraft_store::tree::{child_dirs, read_node};
 use notecraft_store::{Settings, assets, ops, page};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -30,6 +32,7 @@ use std::time::{Duration, Instant};
 /// How deep folder nesting may go inside a notebook. Deeper folders are reported as
 /// skipped. This also bounds every walk over the planned tree, which recurses per level.
 const MAX_FOLDER_DEPTH: usize = 64;
+const RECOVERED_ROOT_MARKER: &str = ".notecraft-joplin-recovered";
 
 #[derive(Clone, Debug)]
 pub struct JoplinOptions {
@@ -181,7 +184,12 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
         .iter()
         .filter_map(|nb| {
             let key = nb.title.to_lowercase();
-            child_by_title(&options.dest, &nb.title, NodeKind::Notebook).map(|p| (key, p))
+            let matched = nb.recovered_root.as_deref().and_then(|id| {
+                child_dirs(&options.dest).into_iter().find(|path| {
+                    read_node(path).is_some_and(|n| n.kind == NodeKind::Notebook && n.title == nb.title) && owns_recovered_root(path, id)
+                })
+            });
+            matched.or_else(|| child_by_title(&options.dest, &nb.title, NodeKind::Notebook)).map(|p| (key, p))
         })
         .collect();
 
@@ -335,6 +343,8 @@ struct PlannedNotebook {
     nodes: Vec<PlannedNode>,
     /// Matching notes omitted at the depth cap; never replace an existing notebook with this plan.
     incomplete: bool,
+    /// Stable source folder identity for a newly promoted, previously unreachable root.
+    recovered_root: Option<String>,
 }
 
 enum PlannedNode {
@@ -404,7 +414,12 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             nodes.push(PlannedNode::Section { title: "Notes".to_string(), notes: filtered_orphans });
         }
         if !nodes.is_empty() || !skipped.is_empty() {
-            notebooks.push(PlannedNotebook { title: clean_title(nb_title, "Joplin import"), nodes, incomplete: !skipped.is_empty() });
+            notebooks.push(PlannedNotebook {
+                title: clean_title(nb_title, "Joplin import"),
+                nodes,
+                incomplete: !skipped.is_empty(),
+                recovered_root: None,
+            });
         }
     } else {
         let mut recovered = Vec::new();
@@ -448,7 +463,7 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             // An omitted-only notebook still reserves its legacy title; otherwise a later
             // colliding root can accidentally replace the earlier root on a rerun.
             if !nodes.is_empty() || incomplete {
-                let nb = PlannedNotebook { title: nb_title, nodes, incomplete };
+                let nb = PlannedNotebook { title: nb_title, nodes, incomplete, recovered_root: (root_index >= ordinary_roots).then(|| fid.clone()) };
                 if root_index < ordinary_roots {
                     notebooks.push(nb);
                 } else {
@@ -466,6 +481,7 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
                     title: nb_title,
                     nodes: vec![PlannedNode::Section { title: "Notes".to_string(), notes: filtered }],
                     incomplete: false,
+                    recovered_root: None,
                 });
             }
         }
@@ -674,6 +690,11 @@ fn count_notes(nodes: &[PlannedNode]) -> usize {
         .sum()
 }
 
+fn owns_recovered_root(path: &Path, root: &str) -> bool {
+    let mut owner = String::new();
+    File::open(path.join(RECOVERED_ROOT_MARKER)).and_then(|file| file.take(root.len() as u64 + 1).read_to_string(&mut owner)).is_ok() && owner == root
+}
+
 #[allow(clippy::too_many_arguments)]
 fn import_notebook(
     options: &JoplinOptions,
@@ -687,6 +708,16 @@ fn import_notebook(
     report: &mut JoplinReport,
     progress: &mut dyn FnMut(&JoplinEvent),
 ) -> Result<(), String> {
+    // A recovered root did not participate in title matching before this feature.
+    // A title collision alone cannot establish ownership. Keep is an explicit
+    // request to import beside the existing notebook; never silently skip or replace it.
+    if let (Some(existing), Some(root)) = (existing_path, nb.recovered_root.as_deref())
+        && options.existing != Existing::Keep
+        && !owns_recovered_root(existing, root)
+    {
+        return Err("recovered source folder has the same title as an unrelated notebook; use Keep or a different destination".to_string());
+    }
+
     if existing_path.is_some() && options.existing == Existing::Skip {
         report.skipped.push(Skipped { label: nb.title.clone(), reason: "already in the destination".to_string(), file: None });
         return Ok(());
@@ -710,7 +741,12 @@ fn import_notebook(
     // Write the new notebook first (create_notebook picks a unique folder when existing_path
     // is still on disk). For Existing::Replace, keep the original intact until all writes
     // complete without error or cancellation, and keep counts local until committed.
-    let nb_dir = ops::create_notebook(&options.dest, &nb.title, Some(options.format), settings).map_err(|e| e.to_string())?;
+    // Never expose an unfinished notebook under the final display title. If cleanup
+    // fails or the process stops, the next default Skip cannot mistake it for a
+    // completed import. The ordinary slug is retained for finished notebooks.
+    let pending_title = clean_title(&format!("Joplin partial {}: {}", new_id(), nb.title), "Joplin partial import");
+    let nb_dir = ops::create_notebook_with_initial_title(&options.dest, &nb.title, &pending_title, Some(options.format), settings)
+        .map_err(|e| e.to_string())?;
     let mut nb_report = JoplinReport::default();
     let write_res = write_nodes(options, settings, &nb_dir, &nb.nodes, index, archive_file, note_index, total_notes, &mut nb_report, progress);
 
@@ -729,12 +765,38 @@ fn import_notebook(
         return Ok(());
     }
 
-    if let Some(orig) = existing_path
-        && options.existing == Existing::Replace
-    {
-        ops::delete_node(&options.dest, orig).map_err(|e| e.to_string())?;
-        if nb_dir != orig && !orig.exists() {
-            let _ = fs::rename(&nb_dir, orig);
+    if nb.incomplete {
+        // Salvage the in-limit notes, but a later complete import must not match
+        // this notebook by the finished title.
+        report.skipped.push(Skipped {
+            label: nb.title.clone(),
+            reason: format!("partial import retained at {}; retry with a shallower hierarchy", nb_dir.display()),
+            file: None,
+        });
+    } else {
+        if let Some(root) = &nb.recovered_root {
+            page::write_atomic(&nb_dir.join(RECOVERED_ROOT_MARKER), root)
+                .map_err(|e| format!("could not record recovered notebook identity at {}: {e}", nb_dir.display()))?;
+        }
+        ops::set_title(&nb_dir, &nb.title).map_err(|e| format!("could not publish completed notebook at {}: {e}", nb_dir.display()))?;
+
+        if let Some(orig) = existing_path
+            && options.existing == Existing::Replace
+        {
+            // Keep the completed replacement available if retiring the original fails.
+            // Avoid another normal-title match on a later Skip.
+            if let Err(err) = ops::delete_node(&options.dest, orig) {
+                return Err(match ops::set_title(&nb_dir, &pending_title) {
+                    Ok(()) => format!("could not retire original notebook: {err}; replacement retained at {}", nb_dir.display()),
+                    Err(rename) => format!(
+                        "could not retire original notebook: {err}; replacement at {} could not be marked partial: {rename}",
+                        nb_dir.display()
+                    ),
+                });
+            }
+            if nb_dir != orig && !orig.exists() {
+                let _ = fs::rename(&nb_dir, orig);
+            }
         }
     }
 
