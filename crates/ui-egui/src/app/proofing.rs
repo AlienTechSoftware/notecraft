@@ -377,13 +377,14 @@ impl NoteCraftApp {
         let tokens = self.tokens;
         let Some(pane) = self.spelling.as_ref() else { return };
         let places = pane.found.places.clone();
-        let other = pane.found.other_script;
+        let (other, checked) = (pane.found.other_script, pane.checked);
         let current = pane.current.min(places.len().saturating_sub(1));
         let chosen = places.get(current).cloned();
         let suggested = chosen.as_ref().map(|p| self.proofing.proofer().poll_suggestions(&p.word, SUGGESTIONS));
         let looking = suggested == Some(None);
         let suggestions = suggested.flatten().unwrap_or_default();
-        if looking || !ready {
+        // The dictionary may have come in just after the page was to be checked with it.
+        if looking || !ready || (!checked && self.editor.is_some()) {
             ctx.request_repaint_after(Duration::from_millis(16));
         }
         let language = if ready { display_name(&self.proofing.language()) } else { String::new() };

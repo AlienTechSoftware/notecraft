@@ -1035,7 +1035,11 @@ impl Built {
                     let now = Scan::new(&Snapshot::default()).branch(&page.path, Scope::OnlyPage).page?;
                     if now.stamp.is_none() || now.stamp != page.stamp {
                         // Changed since, and nobody has said so yet.
-                        i = now.pieces.iter().position(|piece| notecraft_search::match_ranges(&piece.text, wanted).next().is_some())?;
+                        let has = |piece: &Piece, words: &[String]| notecraft_search::match_ranges(&piece.text, words).next().is_some();
+                        if !wanted.iter().all(|word| now.pieces.iter().any(|piece| has(piece, std::slice::from_ref(word)))) {
+                            return None;
+                        }
+                        i = now.pieces.iter().position(|piece| has(piece, wanted))?;
                     }
                     page = now;
                 }
@@ -1285,6 +1289,8 @@ mod tests {
         age(&page, 30);
         let hits = small.ranked(&root, &[], "budget", 20, &[]);
         assert!(hits.iter().find(|h| h.path == page).is_none_or(|h| h.snippet.contains("moved")), "{hits:?}");
+        let hits = small.ranked(&root, &[], "budget butter", 20, &[]);
+        assert!(hits.len() == 11 && hits.iter().all(|h| h.path != page), "it has one of the words only: {hits:?}");
         let hits = small.ranked(&root, &[], "paragraph", 20, std::slice::from_ref(&page));
         assert_eq!((hits.len(), small.indexed), (1, 1));
         // The other lists still have the words.

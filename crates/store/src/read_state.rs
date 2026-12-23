@@ -206,9 +206,8 @@ impl ReadState {
                 if !still_current(&self.file, &file)? {
                     continue;
                 }
-                // An open file cannot be replaced everywhere.
-                drop(file);
-                // The marks are kept by now. A file that cannot be made shorter is only longer.
+                // Replaced with the lock still held, or a mark another window adds meanwhile is lost.
+                // The marks are kept by now: where an open file cannot be replaced, it is only longer.
                 if index.rows > 1000 && index.rows > 2 * index.seen.len() && matches!(index.replace(&self.file), Ok(false)) {
                     continue;
                 }

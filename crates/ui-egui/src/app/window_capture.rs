@@ -134,6 +134,8 @@ impl NoteCraftApp {
                     }
                 }
                 self.page_revision = snapshot.and_then(|s| s.revision);
+                // The watcher does not tell of this window's own writes.
+                self.search_feed.note(std::slice::from_ref(&dir));
             }
             Err(e) => self.fail(&e),
         }

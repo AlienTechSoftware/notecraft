@@ -35,7 +35,8 @@ pub(crate) fn forget_in(folders: &[PathBuf]) {
 /// The styles the notebook at `notebook` has of its own, if any. Its file can be in a synced
 /// folder, so it is asked about as `fscache` asks, not every frame.
 pub fn of_notebook(notebook: &Path) -> Option<StyleSet> {
-    let now = crate::fscache::seen(&notebook.join("_node.toml"));
+    let file = notebook.join("_node.toml");
+    let now = crate::fscache::seen(&file);
     if let Some(kept) = STYLES.with(|s| s.borrow().get(notebook).filter(|(then, _)| *then == now).map(|(_, styles)| styles.clone())) {
         return kept;
     }
@@ -45,7 +46,10 @@ pub fn of_notebook(notebook: &Path) -> Option<StyleSet> {
     STYLES.with(|s| {
         let mut s = s.borrow_mut();
         match now.modified {
-            Some(at) if at.elapsed().is_ok_and(|age| age > SETTLED) => s.insert(notebook.to_path_buf(), (now, styles.clone())),
+            // None can also say that the file could not be read just now.
+            Some(at) if at.elapsed().is_ok_and(|age| age > SETTLED) && (styles.is_some() || std::fs::read(&file).is_ok()) => {
+                s.insert(notebook.to_path_buf(), (now, styles.clone()))
+            }
             _ => s.remove(notebook),
         };
     });

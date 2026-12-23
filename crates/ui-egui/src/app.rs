@@ -104,7 +104,9 @@ fn read_page_here(dir: &Path) -> PageRead {
 /// The page as it was `read`, if it is still the one on disk. Another may have come in its place
 /// while the files beside it were read: that one is read then, and never taken for the first.
 fn page_as_on_disk(dir: &Path, read: Option<PageRead>) -> PageRead {
-    let mut page = read.unwrap_or_else(|| read_page_here(dir));
+    // One read at no known revision cannot be told from what is on disk now.
+    let known = read.filter(|page| page.as_ref().map_or(true, |opened| opened.revision.is_some()));
+    let mut page = known.unwrap_or_else(|| read_page_here(dir));
     for _ in 0..3 {
         if !page.as_ref().is_ok_and(|opened| opened.revision != crate::windows::Revision::read(dir).ok()) {
             break;
@@ -5438,9 +5440,13 @@ impl NoteCraftApp {
         if self.unread_overtaken {
             // The tree now has the newer dates and page ids, but for a page that the watcher has
             // yet to come to.
-            let looked: HashMap<&Path, &str> =
-                found.pages.iter().zip(&found.updated).filter_map(|((dir, _), updated)| Some((dir.as_path(), updated.as_deref()?))).collect();
-            let pages = self.pages_with_stamps().into_iter().map(|(dir, id, updated)| (dir, id, updated.max(looked.get(dir).copied())));
+            let looked: HashMap<(&Path, &str), &str> = found
+                .pages
+                .iter()
+                .zip(&found.updated)
+                .filter_map(|((dir, id), updated)| Some(((dir.as_path(), id.as_str()), updated.as_deref()?)))
+                .collect();
+            let pages = self.pages_with_stamps().into_iter().map(|(dir, id, updated)| (dir, id, updated.max(looked.get(&(dir, id)).copied())));
             self.unread = self.unread_among(pages);
             self.unread_checked = Some(Instant::now());
         } else {

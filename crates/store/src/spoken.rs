@@ -64,7 +64,8 @@ fn millis(stamp: &str) -> Option<u64> {
     if parts.next().is_some() || m > 59 || s > 59 || ms.len() != 3 {
         return None;
     }
-    Some(((h * 60 + m) * 60 + s) * 1000 + ms.parse::<u64>().ok()?)
+    // Hours can be any number in a page written by hand.
+    h.checked_mul(60)?.checked_add(m)?.checked_mul(60)?.checked_add(s)?.checked_mul(1000)?.checked_add(ms.parse().ok()?)
 }
 
 /// A transcript line's time and words: `[start - end] words`.
@@ -211,6 +212,12 @@ mod tests {
         };
         page::save_body(&page, &body).expect("save");
         (book, page)
+    }
+
+    #[test]
+    fn a_time_too_large_to_count_is_no_time() {
+        assert_eq!(timed_line("[00:00:01.500 - 100:00:02.000] words"), Some((1_500, 360_002_000, "words")));
+        assert_eq!(timed_line("[18446744073709551615:00:00.000 - 18446744073709551615:00:00.000] x"), None);
     }
 
     #[test]

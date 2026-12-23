@@ -10,7 +10,8 @@
 //! `make` writes a notebooks folder that is the same on every run. `measure` drives the real window
 //! without a screen and prints one JSON object: milliseconds for each action (the median of ROUNDS),
 //! the processor time an idle window uses, and the most memory the process held. Every action is
-//! undone, so a folder can be measured again. The first round reads files the system may not have
+//! undone, so a folder can be measured again; the pages it adds end up in the recycle bin. Give it
+//! a folder that `make` wrote, or a copy: should it be stopped half way, nothing is undone. The first round reads files the system may not have
 //! in memory yet; it is reported apart as `cold`.
 //!
 //! `clicks` finds every control on every ribbon tab and File screen, and in the menus and dialogs
@@ -20,7 +21,8 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use notecraft_engine::Session;
-use notecraft_store::Settings;
+use notecraft_store::tree::{Node, page_file};
+use notecraft_store::{NodeKind, Settings};
 use notecraft_ui_egui::NoteCraftApp;
 use notecraft_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
@@ -199,11 +201,22 @@ fn frames_for(h: &mut Harness<'_, NoteCraftApp>, time: Duration) -> f64 {
 }
 
 fn ask(h: &mut Harness<'_, NoteCraftApp>, method: &str, p: Value) -> Result<Value, String> {
+    let answer = ask_only(h, method, p);
+    frame(h);
+    answer
+}
+
+/// The same, without the frame after it.
+fn ask_only(h: &mut Harness<'_, NoteCraftApp>, method: &str, p: Value) -> Result<Value, String> {
     let (request, answer) = ControlRequest::new(method, p);
     let ctx = h.ctx.clone();
     h.state_mut().handle_control(&ctx, request);
-    frame(h);
     answer.try_recv().unwrap_or_else(|_| Err("no answer".into()))
+}
+
+/// How many pages there are at and below these nodes.
+fn count_pages(nodes: &[Node]) -> usize {
+    nodes.iter().map(|n| usize::from(n.info.kind == NodeKind::Page) + count_pages(&n.children)).sum()
 }
 
 /// Runs a command through the window, and gives its time with that of the frame after it.
@@ -249,8 +262,17 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
     }
 
     let session = Session::new(&root, settings(dir))?;
-    let pages = session.tree().iter().map(|n| n.count()).sum::<usize>();
+    let pages = count_pages(session.tree());
     let open = middle_page(&session).ok_or("no page to open")?;
+    // The pages written to below are put back as they were at the end.
+    let others: Vec<PathBuf> =
+        std::fs::read_dir(open.parent().ok_or("a page is in a section")?)?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).take(rounds).collect();
+    let before: Vec<(PathBuf, Vec<u8>)> = [Some(&open), others.last()]
+        .into_iter()
+        .flatten()
+        .filter_map(|page| page_file(page))
+        .map(|(_, file)| std::fs::read(&file).map(|bytes| (file, bytes)))
+        .collect::<Result<_, _>>()?;
     let section = open.parent().ok_or("a page is in a section")?.to_string_lossy().into_owned();
     let app = NoteCraftApp::new(session);
     let build = |app| Harness::builder().with_size(egui::vec2(1200.0, 760.0)).build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
@@ -261,12 +283,12 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
     // Standing still, with a page open: every frame, and what the background costs.
     h.state_mut().open_path(&open.to_string_lossy());
     frames_for(&mut h, Duration::from_secs(1));
-    let before = used().0;
+    let busy = used().0;
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(4) {
         std::thread::sleep(Duration::from_millis(100));
     }
-    add("idle: processor time in the background, ms per second", (used().0 - before) / start.elapsed().as_secs_f64());
+    add("idle: processor time in the background, ms per second", (used().0 - busy) / start.elapsed().as_secs_f64());
     for _ in 0..rounds * 20 {
         add("frame with a page open", timed(|| frame(&mut h)).0);
     }
@@ -307,7 +329,6 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
     }
 
     // Going to another page in the section.
-    let others: Vec<PathBuf> = std::fs::read_dir(&section)?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).take(rounds).collect();
     for other in &others {
         let (ms, ()) = timed(|| {
             h.state_mut().open_path(&other.to_string_lossy());
@@ -318,6 +339,40 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
         });
         add("open a page", ms);
     }
+
+    // The search box: words put into it, until pages with them are listed under it. Before anything
+    // else that searches: the first search reads every page.
+    let listed = |h: &mut Harness<'_, NoteCraftApp>, words: &str| -> Result<(f64, f64), Fail> {
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::E);
+        frame(h);
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        frame(h);
+        let (start, mut longest) = (Instant::now(), 0.0_f64);
+        h.event(egui::Event::Text(words.into()));
+        while start.elapsed() < Duration::from_secs(120) {
+            longest = longest.max(timed(|| frame(h)).0);
+            // Asked what it lists, the window first waits for a search under way: timed with it.
+            let shown = ask_only(h, "ui.inspect", json!({}))?;
+            longest = longest.max(timed(|| frame(h)).0);
+            let took = start.elapsed().as_secs_f64() * 1000.0;
+            if shown["search"]["query"] == words && shown["search"]["hits"].as_array().is_some_and(|hits| !hits.is_empty()) {
+                return Ok((took, longest));
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        Err(format!("nothing was listed for {words}").into())
+    };
+    let (took, longest) = listed(&mut h, "coffee")?;
+    add("search box: the first words", took);
+    add("search box: longest frame of the first words", longest);
+    for round in 0..rounds * 2 {
+        let (took, longest) = listed(&mut h, ["river", "coffee"][round % 2])?;
+        add("search box: other words", took);
+        add("search box: longest frame of other words", longest);
+    }
+
+    h.key_press(egui::Key::Escape);
+    frame(&mut h);
 
     // Changing the notebook. The longest frame after each covers the window catching up with the disk.
     for round in 0..rounds {
@@ -375,48 +430,22 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
         add("search just after a change", command(&mut h, "search.query", json!({"q": "coffee", "limit": "20"}))?.0);
     }
 
-    // Searching all notebooks. The first search reads every page; the rest are one keystroke each.
+    // The search command, as an agent or the command line runs it.
     let find = |h: &mut Harness<'_, NoteCraftApp>, words: &str| command(h, "search.query", json!({"q": words, "limit": "20"}));
     // A file is only trusted a few seconds after it last changed, and the actions above changed some.
     std::thread::sleep(Duration::from_secs(4));
-    add("search: the first", find(&mut h, "zanzibar")?.0);
+    find(&mut h, "zanzibar")?;
     for _ in 0..rounds {
         for (name, words) in [("search: a rare word", "zanzibar"), ("search: a common word", "coffee"), ("search: two words", "coffee river")] {
             add(name, find(&mut h, words)?.0);
         }
     }
 
-    // The search box itself: words put into it, until pages with them are listed under it.
-    let listed = |h: &mut Harness<'_, NoteCraftApp>, words: &str| -> Result<(f64, f64), Fail> {
-        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::E);
-        frame(h);
-        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
-        frame(h);
-        let (start, mut longest) = (Instant::now(), 0.0_f64);
-        h.event(egui::Event::Text(words.into()));
-        while start.elapsed() < Duration::from_secs(120) {
-            longest = longest.max(timed(|| frame(h)).0);
-            // Asked what it lists, the window first waits for a search under way: timed with it.
-            let shown = ask(h, "ui.inspect", json!({}))?;
-            let took = start.elapsed().as_secs_f64() * 1000.0;
-            if shown["search"]["query"] == words && shown["search"]["hits"].as_array().is_some_and(|hits| !hits.is_empty()) {
-                return Ok((took, longest));
-            }
-            std::thread::sleep(Duration::from_millis(2));
-        }
-        Err(format!("nothing was listed for {words}").into())
-    };
-    let (took, longest) = listed(&mut h, "coffee")?;
-    add("search box: the first words", took);
-    add("search box: longest frame of the first words", longest);
-    for round in 0..rounds * 2 {
-        let (took, longest) = listed(&mut h, ["river", "coffee"][round % 2])?;
-        add("search box: other words", took);
-        add("search box: longest frame of other words", longest);
-    }
-
     let peak = used().1;
     drop(h);
+    for (file, bytes) in before {
+        std::fs::write(file, bytes)?;
+    }
 
     let middle = |all: &[f64]| {
         let mut all = all.to_vec();

@@ -237,6 +237,16 @@ fn a_page_menu_reads_the_page_once_for_as_long_as_it_is_open() {
         frame(open);
     }
     assert_eq!(reads.get(), 2, "once each time it opens");
+    // What a closed one was given goes when another asks.
+    let places = std::sync::Arc::new(());
+    let show = |id: &'static str| {
+        ctx.run_ui(egui::RawInput::default(), |ui| drop(floating::on_opening(ui.ctx(), Id::new(id), || places.clone())))
+            .drop_without_applying_deltas();
+    };
+    for id in ["move a", "move b", "move c", "move c"] {
+        show(id);
+    }
+    assert!(std::sync::Arc::strong_count(&places) <= 3, "{} are kept", std::sync::Arc::strong_count(&places) - 1);
 }
 
 #[test]
@@ -709,9 +719,13 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     app.open_path(&large.page(0).to_string_lossy());
     let mut w = Bare::new(app);
     let page = large.page(7);
-    let pages: Vec<_> = w.app.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_owned(), id.to_owned())).collect();
+    let mut pages: Vec<_> = w.app.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_owned(), id.to_owned())).collect();
     let mut stamps = pagelists::Stamps::default();
     let mut updated = stamps.of(&pages);
+    // Another page was in the place of page 4 when it was looked at.
+    let replaced = pages.iter().position(|(dir, _)| *dir == large.page(4)).expect("page 4");
+    pages[replaced].1 = "another-page".into();
+    updated[replaced] = Some("2099-01-01T00:00:00Z".into());
     // Changed on disk, and the watcher has not come to it yet.
     let seen_first = large.page(3);
     updated[pages.iter().position(|(dir, _)| *dir == seen_first).expect("page 3")] = Some("2099-01-01T00:00:00Z".into());
@@ -727,6 +741,7 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     w.frame(Vec::new());
     assert!(w.app.unread.contains(&page) || w.app.current_page() == Some(page.as_path()), "still unread unless opened");
     assert!(w.app.unread.contains(&seen_first), "what only the check has seen counts too");
+    assert!(!w.app.unread.contains(&large.page(4)), "but not what it saw of another page");
 }
 
 #[cfg(target_os = "linux")]

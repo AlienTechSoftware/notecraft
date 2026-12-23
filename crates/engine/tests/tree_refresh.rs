@@ -399,3 +399,23 @@ fn opening_a_page_the_tree_does_not_have_yet_adds_it() {
     assert_eq!(w.path("open.page", &[("path", &text(&sub))]), sub);
     assert!(find(w.s.tree(), &sub).is_some());
 }
+
+#[cfg(unix)]
+#[test]
+fn opening_a_new_page_through_a_linked_section_adds_it() {
+    let t = TempDir::new("tree-open-linked");
+    let mut w = Watched::new(&t);
+    let work = w.path("notebook.create", &[("name", "Work"), ("empty", "true")]);
+    // Beside the notebooks, in the notebooks folder: only the link is in one.
+    let shared = w.s.root().join("shared");
+    std::fs::create_dir(&shared).expect("folder");
+    std::fs::write(shared.join("_node.toml"), "kind = \"section\"\ntitle = \"Shared\"\n").expect("section");
+    let link = work.join("link");
+    std::os::unix::fs::symlink(&shared, &link).expect("link");
+    w.s.refresh();
+    let page = ops::create_node(&shared, "Made elsewhere", NodeKind::Page, None, &w.s.settings).expect("page");
+    let place = link.join(page.file_name().expect("name"));
+    assert!(find(w.s.tree(), &place).is_none());
+    w.path("open.page", &[("path", &text(&place))]);
+    assert!(find(w.s.tree(), &place).is_some(), "{:?}", w.s.tree());
+}

@@ -78,10 +78,10 @@ mod tests {
         let mut coming = Some(rx);
         assert!(take(&ctx, &mut coming).is_none() && coming.is_some(), "still on its way");
         go.send(()).expect("go");
+        let mut answer = None;
         while coming.is_some() {
-            if let Some(answer) = take(&ctx, &mut coming) {
-                assert_eq!(answer, Ok(8));
-            }
+            answer = take(&ctx, &mut coming);
         }
+        assert_eq!(answer, Some(Ok(8)));
     }
 }

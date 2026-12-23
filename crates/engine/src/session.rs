@@ -253,12 +253,18 @@ impl Session {
             }
             false
         };
-        let nearest = page.ancestors().find(|path| known(path)).map(Path::to_path_buf);
+        let nearest = |page: &Path| page.ancestors().find(|path| known(path)).map(|node| (node.to_path_buf(), node == page));
+        let mut shown: Vec<(PathBuf, bool)> = nearest(page).into_iter().collect();
+        if shown.is_empty() {
+            // Its real place is in no notebook: a link to a section above it is.
+            match self.places(page) {
+                Some(places) => shown.extend(places.iter().filter_map(|place| nearest(place))),
+                None => self.touched.all = true,
+            }
+        }
         self.touched.told = true;
-        match nearest {
-            Some(node) if node == page => self.touched(page, Reread::Itself),
-            Some(node) => self.touched(&node, Reread::Children),
-            None => {}
+        for (node, itself) in shown {
+            self.touched(&node, if itself { Reread::Itself } else { Reread::Children });
         }
     }
 

@@ -105,6 +105,8 @@ mod tests {
         std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(old)).expect("time");
     }
 
+    // Elsewhere nobody says what changed, and every search looks at each page.
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
     #[test]
     fn a_letter_typed_when_nothing_changed_looks_at_no_page() {
         let t = TempDir::new("search-feed");

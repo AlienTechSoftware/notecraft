@@ -140,6 +140,8 @@ impl Stamps {
             // times to two seconds.
             if let Some((len, at)) = now
                 && at.elapsed().is_ok_and(|age| age > Duration::from_secs(2))
+                // None can also say that the file could not be read just now.
+                && (updated.is_some() || notecraft_store::tree::page_file(dir).is_some_and(|(_, file)| std::fs::read(file).is_ok()))
             {
                 self.0.insert(dir.clone(), (len, at, updated.clone()));
             }
@@ -230,5 +232,26 @@ mod tests {
         assert!(stamps.0.is_empty(), "just changed, so not kept yet");
         std::fs::remove_dir_all(&pages[1]).expect("remove");
         assert_eq!(stamps.of(&asked), [None]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_page_that_could_not_be_read_is_asked_again() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("pagelists-unreadable");
+        let (_, pages) = notebook(&t);
+        set_updated(&pages[1], "2026-01-02T03:04:05Z");
+        let file = pages[1].join("index.md");
+        let old = SystemTime::now() - Duration::from_secs(60);
+        std::fs::File::options().write(true).open(&file).expect("open").set_modified(old).expect("time");
+        let mode = |mode| std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).expect("permissions");
+        mode(0o000);
+        // Whoever may read everything cannot be kept out.
+        let kept_out = std::fs::read(&file).is_err();
+        let (asked, mut stamps) = ([(pages[1].clone(), String::new())], Stamps::default());
+        let first = stamps.of(&asked);
+        assert!(!kept_out || first == [None]);
+        mode(0o600);
+        assert_eq!(stamps.of(&asked), [Some("2026-01-02T03:04:05Z".to_string())]);
     }
 }
