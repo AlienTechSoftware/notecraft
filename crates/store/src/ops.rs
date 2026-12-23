@@ -665,7 +665,6 @@ pub(crate) fn next_order(parent: &Path) -> Result<u32> {
 /// The nodes in `parent` in their order, each with its number. Each is read once.
 fn numbered_children(parent: &Path) -> Vec<(PathBuf, u32)> {
     tree::children(parent).into_iter().filter(|(_, info)| !info.unreadable).map(|(path, info)| (path, info.order)).collect()
-
 }
 
 /// Whether the node at `path` is a page whose content file cannot be read. Its order

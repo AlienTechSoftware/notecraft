@@ -295,10 +295,8 @@ fn load_node(path: PathBuf, info: Option<NodeInfo>, seen: &Seen, ancestors: &[Pa
     };
     let mut below = ancestors.to_vec();
     below.push(real);
-    let children = parallel::map(listed(&path, seen), 8, |(child, info)| load_node(child, info, seen, &below, depth + 1))
-        .into_iter()
-        .flatten()
-        .collect();
+    let children =
+        parallel::map(listed(&path, seen), 8, |(child, info)| load_node(child, info, seen, &below, depth + 1)).into_iter().flatten().collect();
     Some(Node { path, info, children })
 }
 

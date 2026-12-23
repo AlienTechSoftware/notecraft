@@ -146,7 +146,18 @@ mod tests {
 
     fn node(kind: NodeKind, path: &str, order: u32, children: Vec<Node>) -> Node {
         let title = path.rsplit('/').next().unwrap_or_default().to_string();
-        let info = NodeInfo { kind, id: title.clone(), title, color: None, format: None, order, read_only: false, updated: None, protected: None, unreadable: false };
+        let info = NodeInfo {
+            kind,
+            id: title.clone(),
+            title,
+            color: None,
+            format: None,
+            order,
+            read_only: false,
+            updated: None,
+            protected: None,
+            unreadable: false,
+        };
         Node { path: PathBuf::from(path), info, children }
     }
 
