@@ -100,7 +100,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         crate::ops::remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
         return Ok(count);
     }
-    if crate::protect::protected_sections(&path).iter().any(|s| crate::protect::state(s) == Some(crate::protect::State::Unlocked)) {
+    if crate::protect::protected_in(std::slice::from_ref(&node)).iter().any(|s| crate::protect::state(s) == Some(crate::protect::State::Unlocked)) {
         return Err(StoreError::invalid("lock its password-protected sections before deleting it"));
     }
     let id = new_id();
@@ -170,8 +170,8 @@ pub fn list(notebook: &Path) -> Result<Vec<Recycled>> {
 }
 
 /// Restore an item to its original location. It refuses to overwrite anything that has
-/// since been created at that path.
-pub fn restore(notebook: &Path, id: &str) -> Result<()> {
+/// since been created at that path. Returns where the item is.
+pub fn restore(notebook: &Path, id: &str) -> Result<PathBuf> {
     if id.len() != 20 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(StoreError::invalid("that recycle-bin id is not valid"));
     }
@@ -199,7 +199,8 @@ pub fn restore(notebook: &Path, id: &str) -> Result<()> {
         return Err(StoreError::invalid("the original section no longer exists"));
     }
     fs::rename(entry.join("item"), &destination).map_err(|e| StoreError::io("restore", &destination, e))?;
-    crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))
+    crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))?;
+    Ok(destination)
 }
 
 /// Permanently remove one recycled item.
