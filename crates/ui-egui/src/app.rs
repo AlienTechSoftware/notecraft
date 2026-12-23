@@ -1526,13 +1526,9 @@ impl Editor {
         }
         let last = (0..self.boxes.len()).max_by_key(|i| notecraft_model::container::blocks_of(&self.boxes, *i).end).unwrap_or(0);
         let range = notecraft_model::container::blocks_of(&self.boxes, last);
-        // A task, or an item that carries a library style, is not blank even with no words: it is kept (review of #612).
-        let blank = |b: &notecraft_formats::Block| {
-            crate::preview::is_blank(b)
-                && !matches!(b, notecraft_formats::Block::Item { task: Some(_), .. })
-                && !matches!(b, notecraft_formats::Block::Item { style: Some(_), .. })
-        };
-        if range.end != self.blocks.len() || range.is_empty() || !self.blocks[range.clone()].iter().all(blank) {
+        // A box marked on purpose (emoji, a task, a library style) is not blank even with no
+        // words: it is kept (review of #612, and the same rule that drops a box the caret left).
+        if range.end != self.blocks.len() || range.is_empty() || self.blocks[range.clone()].iter().any(crate::preview::keeps_its_box) {
             return self.body.clone();
         }
         let mut boxes = self.boxes.clone();
@@ -4520,6 +4516,18 @@ impl NoteCraftApp {
         self.compact && !(self.full_page && self.editor.is_some())
     }
 
+    /// Returning to the compact notebooks list supersedes any outstanding page
+    /// navigation request. Its contents may still load, but must not hide the
+    /// list after the user explicitly chose to leave the editor.
+    fn return_to_notebooks(&mut self) {
+        self.full_page = false;
+        self.compact_full_page = false;
+        self.page_opened = false;
+        if let Some(pending) = self.opening.as_mut() {
+            pending.keep_list = true;
+        }
+    }
+
     /// Android's Back button: closes the topmost thing over the page and says whether it did.
     /// A dialog closes as its Cancel would (the first-use wizard goes back a step instead); a
     /// shown-over ribbon or the format painter get Escape, as from the keyboard; the File screen,
@@ -4568,8 +4576,12 @@ impl NoteCraftApp {
             return true;
         }
         if self.full_page && self.editor.is_some() {
-            self.full_page = false;
-            self.compact_full_page = false;
+            if self.compact {
+                self.return_to_notebooks();
+            } else {
+                self.full_page = false;
+                self.compact_full_page = false;
+            }
             return true;
         }
         false
@@ -18176,8 +18188,7 @@ impl NoteCraftApp {
 
         if self.compact && self.full_page {
             if ui.button(crate::tl_id!("ui.notebooks_2")).on_hover_text(crate::tl_id!("ui.show_the_notebooks_again")).clicked() {
-                self.full_page = false;
-                self.compact_full_page = false;
+                self.return_to_notebooks();
             }
         } else if icon_toggle(
             ui,
@@ -27244,6 +27255,34 @@ mod page_open_tests {
         h.state_mut().dialog = None;
         step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "and the page comes in once it is closed");
+    }
+
+    #[test]
+    fn returning_to_compact_notebooks_survives_a_pending_page_open() {
+        use egui_kittest::kittest::Queryable as _;
+
+        for back in [false, true] {
+            let (_t, sample, mut h) = window("page-open-compact-return");
+            h.set_size(vec2(390.0, 800.0));
+            h.state_mut().full_page = true;
+            h.state_mut().compact_full_page = true;
+            h.run_steps(3);
+            assert!(h.state().compact && !h.state().compact_list_fills());
+            let (ready, done) = std::sync::mpsc::channel();
+            h.state_mut().opening = Some(PendingOpen { dir: sample.md_page.clone(), done, keep_list: false, retry_at: None, refresh_ocr: false });
+            if back {
+                assert!(h.state_mut().system_back());
+            } else {
+                h.get_by_label("NOTEBOOKS").click();
+            }
+            h.run_steps(3);
+            assert!(h.state().compact_list_fills(), "return shows the notebooks, back={back}");
+            ready.send(()).expect("page files ready");
+            step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
+            assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()));
+            h.run_steps(3);
+            assert!(h.state().compact_list_fills(), "a delayed page must not reopen the editor, back={back}");
+        }
     }
 
     #[test]
