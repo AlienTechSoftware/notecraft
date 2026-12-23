@@ -5424,8 +5424,12 @@ impl NoteCraftApp {
     fn take_unread(&mut self, found: UnreadCheck) {
         self.page_stamps.take_from(found.stamps);
         if self.unread_overtaken {
-            // The tree now has the newer dates and page ids.
-            self.unread = self.unread_among(self.pages_with_stamps().into_iter());
+            // The tree now has the newer dates and page ids, but for a page that the watcher has
+            // yet to come to.
+            let looked: HashMap<&Path, &str> =
+                found.pages.iter().zip(&found.updated).filter_map(|((dir, _), updated)| Some((dir.as_path(), updated.as_deref()?))).collect();
+            let pages = self.pages_with_stamps().into_iter().map(|(dir, id, updated)| (dir, id, updated.max(looked.get(dir).copied())));
+            self.unread = self.unread_among(pages);
             self.unread_checked = Some(Instant::now());
         } else {
             let pages = found.pages.iter().zip(&found.updated).map(|((dir, id), updated)| (dir.as_path(), id.as_str(), updated.as_deref()));

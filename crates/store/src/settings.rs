@@ -820,6 +820,25 @@ mod tests {
         assert_eq!(std::fs::read(&linked).expect("read unchanged link"), original);
     }
 
+    /// Two writers in one process already take turns without the lock on the file.
+    #[test]
+    fn a_write_waits_for_another_process_that_holds_the_lock() {
+        let t = TempDir::new("settings-held");
+        let path = t.path().join("settings.toml");
+        let held = std::fs::File::create(t.path().join("settings.toml.lock")).expect("lock file");
+        held.lock().expect("hold the lock");
+        let (settings, (done, saved)) = (Settings::at(&path), std::sync::mpsc::channel());
+        let writer = std::thread::spawn(move || {
+            settings.set("theme", "dark").expect("save setting");
+            done.send(()).expect("say so");
+        });
+        assert!(saved.recv_timeout(std::time::Duration::from_millis(200)).is_err(), "written while another process was writing");
+        held.unlock().expect("let go");
+        saved.recv_timeout(std::time::Duration::from_secs(30)).expect("written once the lock is free");
+        writer.join().expect("writer thread");
+        assert_eq!(Settings::at(&path).get("theme").as_deref(), Some("dark"));
+    }
+
     #[test]
     fn two_writers_at_once_keep_each_others_keys() {
         let t = TempDir::new("settings-two-writers");

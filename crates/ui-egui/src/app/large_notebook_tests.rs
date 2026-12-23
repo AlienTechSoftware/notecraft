@@ -711,7 +711,10 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     let page = large.page(7);
     let pages: Vec<_> = w.app.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_owned(), id.to_owned())).collect();
     let mut stamps = pagelists::Stamps::default();
-    let updated = stamps.of(&pages);
+    let mut updated = stamps.of(&pages);
+    // Changed on disk, and the watcher has not come to it yet.
+    let seen_first = large.page(3);
+    updated[pages.iter().position(|(dir, _)| *dir == seen_first).expect("page 3")] = Some("2099-01-01T00:00:00Z".into());
     let (tx, rx) = std::sync::mpsc::channel();
     w.app.unread_coming = Some(rx);
     tx.send(UnreadCheck { pages, stamps, updated }).expect("old check");
@@ -723,6 +726,7 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     w.app.tree_changes.note(std::slice::from_ref(&page));
     w.frame(Vec::new());
     assert!(w.app.unread.contains(&page) || w.app.current_page() == Some(page.as_path()), "still unread unless opened");
+    assert!(w.app.unread.contains(&seen_first), "what only the check has seen counts too");
 }
 
 #[cfg(target_os = "linux")]

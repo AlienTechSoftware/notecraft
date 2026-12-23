@@ -328,11 +328,11 @@ mod imp {
             }
         }
 
-        /// How long a folder that seems unchanged goes without being listed again. Long enough for
-        /// every folder to have its turn before the first one has its next.
+        /// How long a folder that seems unchanged goes without being listed again. Every folder has
+        /// to have its turn before the first one has its next, or the last ones never would: a step
+        /// looks at up to 200 folders and lists `RELISTS` of them, so that takes 50 walks.
         fn relist_after(&self) -> Duration {
-            let turns = u32::try_from(self.nodes.len() / RELISTS).unwrap_or(u32::MAX);
-            SAFETY.max(self.last_walk.saturating_mul(4)).max(POLL_STEP.saturating_mul(turns).saturating_mul(2))
+            SAFETY.max((self.last_walk + TREE_SCAN_STEP).saturating_mul(64))
         }
 
         fn visit(&mut self, dir: &Path, page: Option<&Path>, now: Instant, stop: &AtomicBool, work: &mut Work) {
@@ -977,6 +977,31 @@ mod imp {
             assert_eq!((work.folders, work.listings), (2, 1));
         }
 
+        /// With this many, a walk ends long before every folder that is due could be listed.
+        #[test]
+        fn every_folder_is_listed_again_in_its_turn() {
+            let dir = TempDir::new("watch-turns");
+            for n in 0..1_000 {
+                std::fs::create_dir(dir.path().join(n.to_string())).expect("page");
+            }
+            let stop = AtomicBool::new(false);
+            let mut tree = Tree::default();
+            tree.nodes.insert(dir.path().as_os_str().to_owned(), None);
+            let began = Instant::now();
+            let mut now = began;
+            // The steps `poll` takes, on a clock of their own.
+            while now < began + Duration::from_secs(150) {
+                let mut work = Work::default();
+                let mut walking = true;
+                while walking && work.folders + work.listings < 200 {
+                    walking = tree.next(None, now, &stop, &mut work);
+                }
+                now += if walking { POLL_STEP } else { TREE_SCAN_STEP };
+            }
+            let missed = tree.nodes.values().flatten().filter(|folder| folder.listed < began + SAFETY).count();
+            assert_eq!(missed, 0, "folders never listed again");
+        }
+
         #[test]
         fn unchanged_folders_need_no_listings_until_the_safety_pass() {
             let dir = TempDir::new("watch-count-work");
@@ -999,15 +1024,16 @@ mod imp {
 
             let page = root.join("15");
             std::fs::create_dir(page.join("child")).expect("subpage");
+            let later = now + tree.relist_after();
             let mut work = Work::default();
-            while tree.next(None, now + SAFETY, &stop, &mut work) {}
+            while tree.next(None, later, &stop, &mut work) {}
             assert_eq!((work.folders, work.listings), (18, RELISTS + 2), "the changed folder, its new one and a few of the others");
             assert!(tree.pending.contains_key(&page));
             // The others have their turn in the walks that follow, and then none is due.
             let mut listed = Vec::new();
             for _ in 0..5 {
                 let mut work = Work::default();
-                while tree.next(None, now + SAFETY, &stop, &mut work) {}
+                while tree.next(None, later, &stop, &mut work) {}
                 listed.push(work.listings);
             }
             assert_eq!(listed, [RELISTS, RELISTS, RELISTS, 0, 0]);
