@@ -346,7 +346,12 @@ impl Session {
         let page_from = std::fs::canonicalize(page).unwrap_or_else(|_| page.to_path_buf());
         let output = self.run_locked(id, params)?;
         let at = match (&output, &renamed_from) {
-            (Output::Path(moved), Some(from)) => page_from.strip_prefix(from).map_or_else(|_| page.to_path_buf(), |rest| moved.join(rest)),
+            // Not under the renamed folder in canonical form: only its alias
+            // moved, so the canonical page is still where it was. The written
+            // spelling may name the removed alias and read nothing.
+            (Output::Path(moved), Some(from)) => page_from
+                .strip_prefix(from)
+                .map_or_else(|_| if page_from.is_dir() { page_from.clone() } else { page.to_path_buf() }, |rest| moved.join(rest)),
             _ => page.to_path_buf(),
         };
         let snapshot = notecraft_store::coordination::Snapshot::read(&at).ok();

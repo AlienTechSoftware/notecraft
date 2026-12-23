@@ -402,12 +402,18 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     // A linked notebook is refused as written, before resolve follows the
     // link to the real folder and the rename would move that instead.
-    let written = Path::new(req(p, "path")?);
-    let written = if written.is_absolute() { written.to_path_buf() } else { s.root().join(written) };
-    // Rebuilding from components drops a trailing separator (and `.`),
-    // which would make symlink_metadata follow the link instead of seeing it.
-    let written: PathBuf = written.components().collect();
-    if std::fs::symlink_metadata(&written).is_ok_and(|m| m.file_type().is_symlink()) {
+    // Components are collected first: a trailing separator (`link/`) makes
+    // symlink_metadata follow the link on Linux, bypassing the refusal.
+    let written: PathBuf = Path::new(req(p, "path")?).components().collect();
+    let written = if written.is_absolute() { written } else { s.root().join(written) };
+    // A trailing `..` (`link/section/..`) names the link itself the same
+    // way, so the lexically collapsed spelling is checked too.
+    let mut collapsed = written.clone();
+    while collapsed.ends_with("..") {
+        collapsed.pop();
+        collapsed.pop();
+    }
+    if [&written, &collapsed].iter().any(|path| std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink())) {
         return Err(StoreError::invalid("this is a link to a folder elsewhere; rename the folder it points to").into());
     }
     let path = s.resolve(req(p, "path")?)?;
@@ -419,8 +425,17 @@ fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     // into the root is reached through the link, and its real folder outside
     // the root is a path this session would then refuse. Only the last
     // component changed, so the moved name under the written parent is it.
-    let answered = match (written.parent(), moved.file_name()) {
-        (Some(parent), Some(name)) => parent.join(name),
+    // A path ending in `..` is collapsed first (`book/section/page/..`
+    // renames the section), and the spelling is only kept when it really
+    // names the moved folder; otherwise the moved path itself answers.
+    let answered = match (collapsed.parent(), moved.file_name()) {
+        (Some(parent), Some(name)) => {
+            let spelled = parent.join(name);
+            match (std::fs::canonicalize(&spelled), std::fs::canonicalize(&moved)) {
+                (Ok(spelled_at), Ok(moved_at)) if spelled_at == moved_at => spelled,
+                _ => moved,
+            }
+        }
         _ => moved,
     };
     Ok(Output::Path(answered))
@@ -3063,11 +3078,14 @@ mod tests {
         // Renaming through the link is refused, and the real folder stays put.
         let link_arg = link.to_string_lossy().to_string();
         assert!(s.run("node.title", &p(&[("path", &link_arg), ("title", "Renamed")])).is_err(), "a linked notebook is not renamed");
-        let link_slash = format!("{link_arg}{}", std::path::MAIN_SEPARATOR);
-        assert!(
-            s.run("node.title", &p(&[("path", &link_slash), ("title", "Renamed")])).is_err(),
-            "a trailing separator does not slip past the link refusal"
-        );
+        assert!(nb.is_dir(), "the real folder was not moved");
+
+        // A trailing separator or a trailing `..` naming the link itself is
+        // refused the same way; neither spelling may move the real folder.
+        let slash_arg = format!("{link_arg}/");
+        assert!(s.run("node.title", &p(&[("path", &slash_arg), ("title", "Renamed")])).is_err(), "link/ is not renamed");
+        let dotdot_arg = link.join("new-section-1").join("..").to_string_lossy().to_string();
+        assert!(s.run("node.title", &p(&[("path", &dotdot_arg), ("title", "Renamed")])).is_err(), "link/section/.. is not renamed");
         assert!(nb.is_dir(), "the real folder was not moved");
 
         // A child renamed through the link is answered through the link, so
@@ -3075,6 +3093,15 @@ mod tests {
         let section_arg = link.join("new-section-1").to_string_lossy().to_string();
         let moved = path_of(s.run("node.title", &p(&[("path", &section_arg), ("title", "Renamed Section")])).expect("rename section"));
         assert_eq!(moved, link.join("renamed-section"));
+        assert!(moved.is_dir());
+        let moved_arg = moved.to_string_lossy().to_string();
+        assert!(s.resolve(&moved_arg).is_ok(), "the answered path resolves");
+
+        // Renaming by a path ending in `..` answers the renamed folder
+        // through the link, not a path under the page it stepped back from.
+        let dotdot_arg = moved.join("untitled-page").join("..").to_string_lossy().to_string();
+        let moved = path_of(s.run("node.title", &p(&[("path", &dotdot_arg), ("title", "Again Section")])).expect("rename by .."));
+        assert_eq!(moved, link.join("again-section"));
         assert!(moved.is_dir());
         let moved_arg = moved.to_string_lossy().to_string();
         assert!(s.resolve(&moved_arg).is_ok(), "the answered path resolves");
