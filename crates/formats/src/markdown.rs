@@ -635,6 +635,12 @@ fn bracket_closes(chars: &[char]) -> Vec<Option<usize>> {
     closes
 }
 
+/// A newly quoted terminal run is nonempty and even (the writer doubles every slash).
+pub fn has_quoted_terminal_alt(alt: &str) -> bool {
+    let count = alt.bytes().rev().take_while(|&b| b == b'\\').count();
+    count > 0 && count.is_multiple_of(2)
+}
+
 /// Picture alt text as it was written between the brackets, with the quoting the writer
 /// puts round `[`, `]` and `\` taken off again. Any other backslash is left as it stands.
 pub fn unescape_alt(alt: &str, quoted_terminal: bool) -> String {
@@ -694,7 +700,15 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>], image: boo
             continue;
         }
         let url = if quoted { url.replace("\\(", "(").replace("\\)", ")") } else { url };
-        // Invalid destinations must not allocate a potentially long nested label.
+        // A reserved title without a doubled final run is not a marker. In particular, do
+        // not reinterpret an unsupported source ending with the marker text as another file.
+        // Check before allocating a potentially long nested label.
+        if quoted_terminal {
+            let count = slice(chars, start + 1, close).iter().rev().take_while(|&&c| c == '\\').count();
+            if count == 0 || !count.is_multiple_of(2) {
+                continue;
+            }
+        }
         let label: String = slice(chars, start + 1, close).iter().collect();
         return Some((label, url, end + 1, quoted_terminal));
     }
@@ -1164,6 +1178,11 @@ mod tests {
         assert_eq!(legacy.iter().find(|s| s.image.is_some()).expect("legacy picture").text, r"a\\");
         let unmarked_link = parse_inline(r#"[label](assets/x.png "nc-alt-v1")"#);
         assert!(unmarked_link.iter().all(|span| span.link.is_none()), "the reserved marker is for images only");
+        let marker_in_source = crate::render::markdown_image("plain", r#"assets/x.png "nc-alt-v1""#);
+        assert!(
+            parse_inline(&marker_in_source).iter().all(|span| span.image.is_none()),
+            "unsupported whitespace sources must not turn into a different image"
+        );
         let marked = crate::render::markdown_image("a\\", "assets/x.png");
         assert!(marked.contains(crate::render::ALT_ESCAPE_MARKER));
         let decoded = parse_inline(&marked);
