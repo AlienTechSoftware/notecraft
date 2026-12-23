@@ -2722,10 +2722,10 @@ pub struct NoteCraftApp {
     /// The recovery marker waits until the page is drawn, then stays for a short interval.
     page_waiting_to_show: bool,
     page_marker_deadline: Option<Instant>,
-    /// How far down the open page should be scrolled once it is drawn, coming back to where the
-    /// window was left, with how many frames that is still tried for (a page's height is known
-    /// only once it is drawn).
-    restore_scroll: Option<(f32, u32)>,
+    /// The page to restore a scroll offset on and how far down it should be scrolled once it is
+    /// drawn, coming back to where the window was left, with how many frames that is still tried
+    /// for (a page's height is known only once it is drawn).
+    restore_scroll: Option<(PathBuf, f32, u32)>,
     /// Recovery warnings that were already shown during this run.
     icon_recovery_reported: HashSet<String>,
     /// Suppress further missing-icon warnings during this run.
@@ -3352,7 +3352,7 @@ impl NoteCraftApp {
             // tall as what has arrived: it is tried for a few seconds. Opening the page asked for
             // its top; that is not where it was left, so it is not asked for any more.
             self.scroll_to = None;
-            self.restore_scroll = Some((y, 300));
+            self.restore_scroll = Some((path, y, 300));
         }
     }
 
@@ -3423,7 +3423,7 @@ impl NoteCraftApp {
     }
 
     /// Remembers which page is open, for the next time the window starts.
-    fn remember_last_page(&mut self, dir: &Path, another_page: bool) {
+    fn remember_last_page(&mut self, dir: &Path) {
         // A note window of its own is not where the window was left.
         if self.secondary_window {
             return;
@@ -3438,10 +3438,6 @@ impl NoteCraftApp {
         let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, &value);
         self.page_marker_deadline = None;
         self.page_waiting_to_show = true;
-        // A new page starts at its top; the same page read again keeps where it is scrolled to.
-        if another_page && self.restore_scroll.is_none() {
-            self.page_offset_y = 0.0;
-        }
     }
 
     /// Looks for spelling dictionaries and thesauri in these folders only, and takes `system`
@@ -6228,16 +6224,16 @@ impl NoteCraftApp {
             if refresh_ocr {
                 self.read_pictures(dir);
             }
-            // A view belongs to the page it was made on: a pan kept showed every other page as far
-            // off the screen, blank until the window was started again. Another page opens at its
-            // top left, unless the window is putting back where it was left; the same page read
-            // again, and a page that could not be read, keep the view as it is.
+            // Each view belongs to the page it was made on: the canvas pan starts at the page's
+            // top left, and each page's scroll area keeps its own vertical offset, restored on
+            // this pass under the page's own id. A page not seen before starts at its top; the
+            // same page read again, and a page that could not be read, keep the view as it is.
             if another_page {
                 self.canvas_pan = egui::Vec2::ZERO;
                 self.fling.stop();
-                if self.restore_scroll.is_none() {
-                    self.scroll_to = Some(0.0);
-                }
+                self.scroll_to = None;
+                self.page_offset_y = 0.0;
+                self.page_offset_max = 0.0;
             }
             let (blocks, in_the_text) = notecraft_formats::boxes::read(page.format, &page.body);
             let audit = notecraft_formats::boxes::span_audit(&page.body, &blocks);
@@ -6385,7 +6381,7 @@ impl NoteCraftApp {
             }
             self.selected = Some(dir.to_path_buf());
             self.cursor = 0;
-            self.remember_last_page(dir, another_page);
+            self.remember_last_page(dir);
             self.remember_section_page(dir);
             // Opened, so read (issue #291).
             self.note_read(dir, true);
@@ -17252,7 +17248,8 @@ impl NoteCraftApp {
         let mut page_rect = None;
         let mut hbar = crate::hscroll::Shown::default();
         // Coming back to where the window was left: the page is scrolled there once it is drawn.
-        let restore_scroll = if self.editor.is_some() { self.restore_scroll } else { None };
+        let restore_scroll =
+            self.restore_scroll.as_ref().filter(|(page, _, _)| self.editor.as_ref().is_some_and(|ed| ed.dir == *page)).map(|(_, y, _)| *y);
         let mut scroll_now: Option<f32> = None;
         // What the page's right-click menu asked for, run once the page's borrow is over.
         let mut page_acts: Vec<ribbon::Act> = Vec::new();
@@ -17789,12 +17786,15 @@ impl NoteCraftApp {
                     ..egui::containers::scroll_area::ScrollSource::default()
                 };
                 let page_outer = ui.available_rect_before_wrap();
-                let mut area = egui::ScrollArea::vertical().id_salt("page-main").auto_shrink([false, false]).scroll_source(scroll);
+                // Each page has its own scroll area id, so egui keeps a scroll offset per page
+                // and switching back reopens it where it was left.
+                let mut area =
+                    egui::ScrollArea::vertical().id_salt(("page-main", ed.dir.as_path())).auto_shrink([false, false]).scroll_source(scroll);
                 // Within the page: past its end egui springs the page back, with a speed it then
                 // coasts on, and goes on asking for frames.
                 if let Some(y) = self.scroll_to.take() {
                     area = area.vertical_scroll_offset(y.clamp(0.0, self.page_offset_max));
-                } else if let Some((y, _)) = restore_scroll
+                } else if let Some(y) = restore_scroll
                     // Coming back to where the window was left: only once the page is tall enough
                     // to be scrolled that far, for the same reason.
                     && y <= self.page_offset_max + 1.0
@@ -17986,9 +17986,12 @@ impl NoteCraftApp {
         if space_over {
             self.space_tool = false;
         }
-        if let Some(y) = scroll_now {
+        if let Some(y) = scroll_now
+            && let Some((page, want, left)) = self.restore_scroll.clone()
+            && self.editor.as_ref().is_some_and(|ed| ed.dir == page)
+        {
             // Tried until the page is there, which may take a frame or two to be tall enough.
-            self.restore_scroll = self.restore_scroll.and_then(|(want, left)| ((y - want).abs() > 1.0 && left > 0).then(|| (want, left - 1)));
+            self.restore_scroll = ((y - want).abs() > 1.0 && left > 0).then_some((page, want, left - 1));
         }
         for act in page_acts {
             self.ribbon_act(act);
@@ -27334,6 +27337,68 @@ mod page_open_tests {
         }
         let come_in = h.state().editor.as_ref().map(|e| e.title_buf.clone()).unwrap_or_default();
         assert!(!come_in.contains("zq"), "the page come in kept its own title: {come_in:?} (the other was {title:?})");
+    }
+
+    #[test]
+    fn switching_pages_keeps_each_pages_scroll_position() {
+        let t = notecraft_store::testing::TempDir::new("page-scroll-per-page");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+        let lines: String = (1..=80).map(|n| format!("<p>line {n}</p>")).collect();
+        for page in [&sample.html_page, &sample.deep_page] {
+            session.run("page.save", &params(&[("path", &page.to_string_lossy()), ("body", &lines)])).expect("a long page");
+        }
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&sample.html_page.to_string_lossy());
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(vec2(1200.0, 760.0))
+            .with_accessibility_check(false)
+            .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+        for _ in 0..6 {
+            h.step();
+        }
+
+        h.state_mut().scroll_to = Some(400.0);
+        for _ in 0..6 {
+            h.step();
+        }
+        let first = h.state().page_offset_y;
+        assert!(first > 250.0, "scrolled down the first page: {first}");
+
+        h.state_mut().open_page(&sample.deep_page);
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(h.state().page_offset_y < 0.5, "a page not seen before starts at its top: {}", h.state().page_offset_y);
+
+        h.state_mut().scroll_to = Some(150.0);
+        for _ in 0..6 {
+            h.step();
+        }
+        let second = h.state().page_offset_y;
+        assert!(second > 100.0 && (second - first).abs() > 100.0, "scrolled down the second page: {second}");
+
+        h.state_mut().open_page(&sample.html_page);
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(
+            (h.state().page_offset_y - first).abs() < 1.0,
+            "the first page returns to its scroll position: {first} -> {}",
+            h.state().page_offset_y
+        );
+
+        h.state_mut().open_page(&sample.deep_page);
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(
+            (h.state().page_offset_y - second).abs() < 1.0,
+            "the second page returns to its scroll position: {second} -> {}",
+            h.state().page_offset_y
+        );
     }
 
     /// Steps the window until `done` holds, for at most ten seconds.
