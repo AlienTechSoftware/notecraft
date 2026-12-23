@@ -345,45 +345,47 @@ fn hex_id(n: u32) -> String {
     format!("{n:032x}")
 }
 
-#[cfg(unix)]
 #[test]
 fn one_notebook_failing_does_not_stop_the_archive_or_drop_the_report() {
-    use std::os::unix::fs::PermissionsExt;
-
     let tmp = TempDir::new("joplin_one_bad_notebook");
-    let jex = tmp.path().join("two.jex");
+    let jex = tmp.path().join("three.jex");
     let dest = tmp.path().join("notebooks");
     fs::create_dir_all(&dest).expect("mkdir dest");
-
-    let file = File::create(&jex).expect("create jex");
-    let mut builder = Builder::new(file);
-    let (alpha, beta) = (hex_id(1), hex_id(2));
-    append_tar_bytes(&mut builder, &format!("{alpha}.md"), joplin_folder(&alpha, "Alpha", "").as_bytes());
-    append_tar_bytes(&mut builder, &format!("{beta}.md"), joplin_folder(&beta, "Beta", "").as_bytes());
-    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(3)), joplin_note(&hex_id(3), "First", "hello", &alpha, 0, 0).as_bytes());
-    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(4)), joplin_note(&hex_id(4), "Second", "world", &beta, 0, 0).as_bytes());
+    let mut builder = Builder::new(File::create(&jex).expect("create jex"));
+    for (id, title) in [(1, "Alpha"), (2, "Beta"), (3, "Gamma")] {
+        let id = hex_id(id);
+        append_tar_bytes(&mut builder, &format!("{id}.md"), joplin_folder(&id, title, "").as_bytes());
+    }
+    for (id, parent, title) in [(4, 1, "First"), (5, 2, "Partial"), (6, 2, "Break here"), (7, 3, "Last")] {
+        let id = hex_id(id);
+        append_tar_bytes(&mut builder, &format!("{id}.md"), joplin_note(&id, title, "hello", &hex_id(parent), 0, 0).as_bytes());
+    }
     builder.finish().expect("finish jex");
 
-    // Notebooks import in title order, so Alpha is written first. Making the
-    // destination read-only as its first note is written leaves Beta nowhere
-    // to be created, the way a full or read-only disk would. This assumes the
-    // test process is not running as root, which ignores the permission.
-    let dest_in_cb = dest.clone();
+    // Fail after Beta has already written its first page. Replacing just its isolated
+    // section directory with a file causes a real create failure on all platforms,
+    // even as root; cleanup and later notebooks are still writable.
     let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |ev| {
-        if matches!(ev, notecraft_import::joplin::JoplinEvent::Note { .. }) {
-            let _ = fs::set_permissions(&dest_in_cb, fs::Permissions::from_mode(0o555));
+        if let notecraft_import::joplin::JoplinEvent::Note { title: "Break here", .. } = ev {
+            let beta = find_child(&dest, "Beta", NodeKind::Notebook).expect("Beta started");
+            let section = find_child(&beta, "Notes", NodeKind::Section).expect("Beta section");
+            assert!(find_child(&section, "Partial", NodeKind::Page).is_some());
+            fs::remove_dir_all(&section).expect("break test section");
+            File::create(&section).expect("replace section with file");
         }
     })
-    .expect("the import returns its report instead of an error");
-    fs::set_permissions(&dest, fs::Permissions::from_mode(0o755)).expect("restore dest permissions");
-
-    assert_eq!(report.notebooks_made, 1);
-    assert_eq!(report.pages, 1);
+    .expect("the importer returns a report");
+    assert_eq!(report.notebooks_made, 2);
+    assert_eq!(report.pages, 2, "failed notebook's partial counts are not committed");
     assert_eq!(report.skipped.len(), 1, "{:?}", report.skipped);
     assert_eq!(report.skipped[0].label, "Beta");
     assert!(report.skipped[0].reason.contains("could not be imported"), "{}", report.skipped[0].reason);
+    assert!(report.to_string().contains("Beta"));
     assert!(find_child(&dest, "Alpha", NodeKind::Notebook).is_some());
     assert!(find_child(&dest, "Beta", NodeKind::Notebook).is_none());
+    let gamma = find_child(&dest, "Gamma", NodeKind::Notebook).expect("Gamma was imported after Beta");
+    let notes = find_child(&gamma, "Notes", NodeKind::Section).expect("Gamma section");
+    assert!(find_child(&notes, "Last", NodeKind::Page).is_some());
 }
 
 #[test]
@@ -525,4 +527,100 @@ fn deep_omission_counts_match_the_filter_and_survive_a_zero_note_plan() {
     opts.only = vec!["MÄRKER NESTED".into()];
     let err = import_jex(&opts, &mut |_| {}).expect_err("only deep matches");
     assert!(err.contains("14 notes left out"), "{err}");
+}
+
+#[test]
+fn recovered_root_does_not_steal_an_existing_orphan_notebook_title() {
+    let tmp = TempDir::new("joplin_recover_orphan_title");
+    let jex = tmp.path().join("Recovered.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    for recover in [false, true] {
+        let mut builder = Builder::new(File::create(&jex).expect("jex"));
+        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(2)), joplin_note(&hex_id(2), "Orphan", "orphan", "", 0, 0).as_bytes());
+        if recover {
+            let root = hex_id(1);
+            append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Recovered", &root).as_bytes());
+            append_tar_bytes(&mut builder, &format!("{}.md", hex_id(3)), joplin_note(&hex_id(3), "Recovered note", "cycle", &root, 0, 0).as_bytes());
+        }
+        builder.finish().expect("finish archive");
+        let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("import");
+        assert_eq!(report.pages, 1);
+    }
+    let original = find_child(&dest, "Recovered", NodeKind::Notebook).expect("original fallback");
+    let original_notes = find_child(&original, "Notes", NodeKind::Section).expect("original notes");
+    assert!(find_child(&original_notes, "Orphan", NodeKind::Page).is_some());
+    let recovered = find_child(&dest, "Recovered (2)", NodeKind::Notebook).expect("recovered root got a new title");
+    let recovered_notes = find_child(&recovered, "Notes", NodeKind::Section).expect("recovered notes");
+    assert!(find_child(&recovered_notes, "Recovered note", NodeKind::Page).is_some());
+    assert!(find_child(&recovered_notes, "Orphan", NodeKind::Page).is_none());
+    assert_eq!(child_dirs(&dest).len(), 2);
+}
+
+#[test]
+fn depth_truncation_never_replaces_the_wrong_notebook_or_discards_original_edits() {
+    for partial in [false, true] {
+        let tmp = TempDir::new("joplin_depth_title_collision");
+        let jex = tmp.path().join("collision.jex");
+        let dest = tmp.path().join("notebooks");
+        fs::create_dir_all(&dest).expect("mkdir dest");
+        let (first, second) = (hex_id(1), hex_id(2));
+        for deep in [false, true] {
+            let mut builder = Builder::new(File::create(&jex).expect("jex"));
+            // Distinct source titles normalize to the same destination title, in this order.
+            append_tar_bytes(&mut builder, &format!("{first}.md"), joplin_folder(&first, "Case  Name", "").as_bytes());
+            append_tar_bytes(&mut builder, &format!("{second}.md"), joplin_folder(&second, "Case Name", "").as_bytes());
+            if !deep || partial {
+                append_tar_bytes(
+                    &mut builder,
+                    &format!("{}.md", hex_id(100)),
+                    joplin_note(&hex_id(100), "First page", if deep { "new" } else { "original sentinel" }, &first, 0, 0).as_bytes(),
+                );
+            }
+            let second_title = if deep { "Second new" } else { "Second old" };
+            append_tar_bytes(
+                &mut builder,
+                &format!("{}.md", hex_id(101)),
+                joplin_note(&hex_id(101), second_title, "second", &second, 0, 0).as_bytes(),
+            );
+            if deep {
+                let mut parent = first.clone();
+                for i in 0..65u32 {
+                    let folder = hex_id(1_000 + i);
+                    append_tar_bytes(&mut builder, &format!("{folder}.md"), joplin_folder(&folder, "Deep", &parent).as_bytes());
+                    parent = folder;
+                }
+                append_tar_bytes(
+                    &mut builder,
+                    &format!("{}.md", hex_id(102)),
+                    joplin_note(&hex_id(102), "Omitted", "deep", &parent, 0, 0).as_bytes(),
+                );
+            }
+            builder.finish().expect("finish archive");
+            let mut opts = JoplinOptions::new(&jex, &dest);
+            if deep {
+                opts.existing = Existing::Replace;
+            }
+            let report = import_jex(&opts, &mut |_| {}).expect("import");
+            if deep {
+                assert_eq!(report.pages, 1, "only complete second root may be replaced");
+                assert!(report.skipped.iter().any(|s| s.reason.contains("1 note left out")));
+                if partial {
+                    assert!(report.skipped.iter().any(|s| s.reason.contains("replacement withheld")));
+                }
+            } else {
+                assert_eq!(report.pages, 2);
+            }
+        }
+        let original = find_child(&dest, "Case Name", NodeKind::Notebook).expect("first notebook kept");
+        let notes = find_child(&original, "Notes", NodeKind::Section).expect("first notes");
+        let saved = find_child(&notes, "First page", NodeKind::Page).expect("original page kept");
+        let (_, file) = page_file(&saved).expect("page file");
+        assert!(fs::read_to_string(file).expect("read original").contains("original sentinel"));
+        let second = find_child(&dest, "Case Name (2)", NodeKind::Notebook).expect("second root still owns suffix");
+        let notes = find_child(&second, "Notes", NodeKind::Section).expect("second notes");
+        assert!(find_child(&notes, "Second new", NodeKind::Page).is_some());
+        assert!(find_child(&notes, "Second old", NodeKind::Page).is_none());
+        assert_eq!(child_dirs(&dest).len(), 2);
+    }
 }
