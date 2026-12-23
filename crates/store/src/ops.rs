@@ -178,8 +178,9 @@ pub fn make_subpage(path: &Path) -> Result<PathBuf> {
     }
     let order = next_order(target_parent)?;
     let target_name = unique_child(target_parent, &tree::folder_name(&page));
-    rename_folder_while(&page, &target_name, || still_page(&page, &id) && !target_name.exists())
-        .map_err(|e| StoreError::io("move page", &target_name, e))?;
+    // Both must still be the pages they were: the one to move, and the one it goes below.
+    let same = || still_page(&page, &id) && still_page(target_parent, &previous.id) && !target_name.exists();
+    rename_folder_while(&page, &target_name, same).map_err(|e| StoreError::io("move page", &target_name, e))?;
     set_node_order(&target_name, order)?;
     Ok(target_name)
 }
