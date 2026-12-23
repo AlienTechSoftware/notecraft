@@ -202,7 +202,8 @@ impl NoteCraftApp {
             let group = targets.iter().filter(|p| p.path.starts_with(&item.path));
             let disposition = if item.permanent() { "permanent" } else { "recycle" };
             let args = params(&[("path", &path_str(&item.path)), ("disposition", disposition)]);
-            if group.clone().all(|p| Target::read(&p.path).as_ref() == Some(p)) && self.run("node.delete", &args).is_some() {
+            let as_reviewed = group.clone().all(|p| Target::read(&p.path).as_ref() == Some(p));
+            if as_reviewed && self.run("node.delete", &args).is_some() {
                 let was_open = self.editor.as_ref().is_some_and(|e| e.dir.starts_with(&item.path));
                 if was_open {
                     self.editor = None;
@@ -214,6 +215,9 @@ impl NoteCraftApp {
                 }
                 removed.extend(group);
             } else {
+                // The alert names the pages, not the reason.
+                let why = if as_reviewed { self.status.as_str() } else { "it is not as it was when the question was asked" };
+                log::warn!("not deleted: path={:?} reason={why}", item.path);
                 failed.extend(group);
             }
         }

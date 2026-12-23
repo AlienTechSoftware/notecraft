@@ -122,7 +122,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("write", &entry.join("recycled.toml"), e));
     }
-    if let Err(e) = fs::rename(&path, &item) {
+    if let Err(e) = crate::ops::rename_folder(&path, &item) {
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("move", &path, e));
     }
@@ -198,7 +198,7 @@ pub fn restore(notebook: &Path, id: &str) -> Result<()> {
     if !parent.is_dir() || !canonical(parent)?.starts_with(&notebook) {
         return Err(StoreError::invalid("the original section no longer exists"));
     }
-    fs::rename(entry.join("item"), &destination).map_err(|e| StoreError::io("restore", &destination, e))?;
+    crate::ops::rename_folder(&entry.join("item"), &destination).map_err(|e| StoreError::io("restore", &destination, e))?;
     crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))
 }
 

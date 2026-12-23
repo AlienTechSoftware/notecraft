@@ -169,7 +169,7 @@ pub fn make_subpage(path: &Path) -> Result<PathBuf> {
     let mut target_order = node_children(&target_parent);
     target_order.push(page.clone());
     let target_name = unique_child(&target_parent, &tree::folder_name(&page));
-    fs::rename(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
+    rename_folder(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
     compact_orders(parent)?;
     compact_orders_in_order(&target_order, &page, &target_name)?;
     Ok(target_name)
@@ -192,7 +192,7 @@ pub fn promote_subpage(path: &Path) -> Result<PathBuf> {
     let mut desired = siblings;
     desired.insert(parent_index + 1, page.clone());
     let target_name = unique_child(&target_parent, &tree::folder_name(&page));
-    fs::rename(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
+    rename_folder(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
     compact_orders(&parent)?;
     compact_orders_in_order(&desired, &page, &target_name)?;
     Ok(target_name)
@@ -463,6 +463,7 @@ fn relocate(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
     if to.exists() {
         return Err(move_name_taken(to));
     }
+    // Tried once: copying works while a file is open, and many pages may move in one go.
     if fs::rename(from, to).is_ok() {
         return Ok(true);
     }
@@ -849,6 +850,28 @@ pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
     Ok(count)
 }
 
+/// Renames a folder. Windows refuses that while anything has a file or folder in it open: a virus
+/// scanner, a sync client or one of our own readers may have one for a moment. So a refusal is
+/// tried again for a little over half a second, as the window stands still meanwhile.
+pub(crate) fn rename_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+    rename_while_busy(cfg!(windows), || fs::rename(from, to))
+}
+
+fn rename_while_busy(windows: bool, mut rename: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+    // Access denied, and a sharing violation.
+    const BUSY: [i32; 2] = [5, 32];
+    for wait in [20, 40, 80, 160, 320] {
+        match rename() {
+            Err(e) if windows && e.raw_os_error().is_some_and(|code| BUSY.contains(&code)) => {
+                log::info!("a folder is busy, trying its move again in {wait} ms: {e}");
+                std::thread::sleep(std::time::Duration::from_millis(wait));
+            }
+            done => return done,
+        }
+    }
+    rename().inspect_err(|e| log::warn!("a folder stayed busy and was not moved: {e}"))
+}
+
 /// Deletes a folder and everything in it. `fs::remove_dir_all` fails on a VirtualBox shared
 /// folder with OS error 234 ("More data is available"), because the share does not support
 /// the directory query it uses; the folder is then emptied entry by entry instead.
@@ -1081,6 +1104,41 @@ fn retitle_heading(body: &str, was: &str, now: &str, format: PageFormat) -> Stri
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[test]
+    fn a_busy_folder_is_tried_again_and_then_given_up() {
+        let tries = |windows: bool, code: i32, free_after: usize| {
+            let mut n = 0;
+            let done = rename_while_busy(windows, || {
+                n += 1;
+                if n > free_after { Ok(()) } else { Err(std::io::Error::from_raw_os_error(code)) }
+            });
+            (n, done.is_ok())
+        };
+        assert_eq!(tries(true, 32, 2), (3, true), "free on the third try");
+        assert_eq!(tries(true, 5, 100), (6, false), "never free");
+        assert_eq!(tries(true, 3, 100), (1, false), "another error is not a busy folder");
+        assert_eq!(tries(false, 5, 100), (1, false), "only Windows refuses a busy folder");
+    }
+
+    /// The refusal itself, on a real disk.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_moves_once_the_file_open_in_it_is_closed() {
+        let t = TempDir::new("busy-folder");
+        let (from, to) = (t.path().join("from"), t.path().join("to"));
+        fs::create_dir(&from).expect("folder");
+        fs::write(from.join("index.md"), "words").expect("file");
+        let open = fs::File::open(from.join("index.md")).expect("open");
+        assert!(fs::rename(&from, &to).is_err(), "Windows refuses while a file in it is open");
+        let reader = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            drop(open);
+        });
+        rename_folder(&from, &to).expect("moved once it was closed");
+        reader.join().expect("reader");
+        assert!(to.join("index.md").is_file() && !from.exists());
+    }
 
     #[test]
     fn both_content_copies_exclude_only_staging_directories() {
