@@ -26,8 +26,13 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 out.push_str(&spans_to_markdown(spans));
                 out.push('\n');
             }
-            Block::Paragraph(spans, _) => {
-                out.push_str(&escape_block_start(&spans_to_markdown(spans)));
+            Block::Paragraph(spans, emoji) => {
+                let text = spans_to_markdown(spans);
+                if text.is_empty() && !emoji.is_empty() {
+                    out.push_str(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
+                } else {
+                    out.push_str(&escape_block_start(&text));
+                }
                 out.push('\n');
             }
             Block::Item { ordered, number, task, depth, spans, style, .. } => {

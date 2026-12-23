@@ -959,6 +959,21 @@ pub(crate) fn code_fence(code: &str) -> String {
     "`".repeat(longest.max(2) + 1)
 }
 
+/// A marked empty paragraph needs an explicit, non-whitespace body. The invisible
+/// sequence also survives an older reader/writer, which sees it as literal text.
+pub(crate) const EMPTY_EMOJI_PARAGRAPH: &str = "\u{2063}\u{200b}\u{2063}";
+
+/// A paragraph made entirely of marker sequences. Writers add one sequence when
+/// serializing a literal repetition, so one means empty and two means one literal.
+pub(crate) fn empty_emoji_sequences(mut text: &str) -> Option<usize> {
+    let mut count = 0;
+    while let Some(rest) = text.strip_prefix(EMPTY_EMOJI_PARAGRAPH) {
+        count += 1;
+        text = rest;
+    }
+    (count != 0 && text.is_empty()).then_some(count)
+}
+
 /// Reads an emoji marker line, `<!-- nc-emoji: 😀 👍 -->`, into the emoji it holds. `None` for any other line.
 pub fn emoji_marker(line: &str) -> Option<Vec<String>> {
     let inner = line.trim().strip_prefix("<!--")?.strip_suffix("-->")?.trim();
@@ -1003,12 +1018,25 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
         let line = lines.get(i).copied().unwrap_or("");
         let t = line.trim();
         if let Some(list) = emoji_marker(t) {
+            // A marker straight after a marker: the first one held for an empty paragraph,
+            // which is written as its marker and a blank line.
+            if !pending.is_empty() && out.len() == pending_at {
+                out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending)));
+            }
             pending = list;
             pending_at = out.len();
             i += 1;
             continue;
         }
-        if t.is_empty() {
+        if !pending.is_empty()
+            && out.len() == pending_at
+            && let Some(count) = empty_emoji_sequences(t)
+        {
+            let spans = if count == 1 { Vec::new() } else { vec![Span { text: EMPTY_EMOJI_PARAGRAPH.repeat(count - 1), ..Span::default() }] };
+            out.push(Block::Paragraph(spans, std::mem::take(&mut pending)));
+            i += 1;
+        } else if t.is_empty() {
+            // Keep allowing arbitrary whitespace between a marker and its next block.
             i += 1;
         } else if t.starts_with("```") {
             // The fence is as long as its run of backticks, and only a run at least as long,
@@ -1040,7 +1068,8 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
         } else if let Some(img_block) = try_parse_img_block(line) {
             out.push(img_block);
             i += 1;
-        } else if t.starts_with('#') && t.trim_start_matches('#').starts_with(' ') && t.chars().take_while(|&c| c == '#').count() <= 6 {
+        } else if t.starts_with('#') && t.chars().take_while(|&c| c == '#').count() <= 6 && line.trim_start().trim_start_matches('#').starts_with(' ')
+        {
             let level = t.chars().take_while(|&c| c == '#').count();
             let rest = t.trim_start_matches('#').trim();
             out.push(Block::Heading {
@@ -1133,10 +1162,13 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
             out.push(Block::Paragraph(spans, Vec::new()));
         }
     }
-    if !pending.is_empty()
-        && let Some(block) = out.get_mut(pending_at)
-    {
-        block.set_emoji(std::mem::take(&mut pending));
+    if !pending.is_empty() {
+        match out.get_mut(pending_at) {
+            Some(block) => block.set_emoji(std::mem::take(&mut pending)),
+            // No block followed the marker: it held for an empty paragraph, written as its
+            // marker and a blank line, and the emoji are the whole of that block.
+            None => out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending))),
+        }
     }
     out
 }

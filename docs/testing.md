@@ -123,8 +123,8 @@ only, because code for one platform counts only where it is built. `--update` wr
 current platform and keeps the others. `badges` holds the README figures, with "not measured"
 for a platform that has no baseline yet. CI measures Linux, Windows and macOS.
 
-Baseline drops of more than 0.5 points remain warnings. Each platform job attaches
-its report and shows a coverage table in the run summary. The **Coverage floor** check in
+Baseline drops of more than 0.5 points remain warnings. The **Coverage floor** job attaches
+each platform's report and shows its coverage table in the run summary. The check in
 [`ci.yml`](../.github/workflows/ci.yml) requires valid reports and at least 80% total line
 coverage on each platform for code changes. It stands apart from the existing required
 `CI` check during rollout so hosted measurements can be reviewed before requiring it for
@@ -136,9 +136,12 @@ and the pre-push hook.
 
 CI restores the Rust dependency cache for the instrumented build and downloads the platform
 binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
-version. On each platform the build/test job's one instrumented workspace test run is also the
-coverage run: it includes the UI suite, doc tests and the voice feature, and writes the report.
-`xtask` is left out of the report by file name. There is no second test run for coverage.
+version. On each platform the build/test jobs' one instrumented run of the workspace tests is also
+the coverage run: it includes the UI suite, doc tests and the voice feature. Each job uploads its
+counters and coverage maps, and the Coverage floor job joins them into one report per platform
+([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads, a job checks that
+the packed data gives the same report as its test programs. `xtask` is left out of the report by
+file name. There is no second test run for coverage.
 
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.
@@ -167,11 +170,20 @@ retries and timeouts.
 
 [`ci.yml`](../.github/workflows/ci.yml) runs formatting and static checks on every PR. The required `CI` and `Coverage floor` checks still report. PRs limited to prose or the two release entry points (`.github/workflows/nightly-release.yml` and `.github/workflows/release.yml`) skip the Rust build, test, clippy, voice, and coverage jobs. This exception does not cover changes to CI, packaging, build or test inputs, or unknown paths. Pushes to `main`, merge groups, and manually dispatched CI always run the full suite.
 
-In a full run, each platform builds the entire workspace once, with coverage instrumentation and
-`notecraft/voice` enabled, and runs every test in that build. The Windows voice job also checks the
-default-feature workspace in parallel with the instrumented build. macOS checks defaults on
-its build runner and Linux checks them in workspace clippy. The test runner has eight threads.
+In a full run, each platform builds the workspace with coverage instrumentation and
+`notecraft/voice` enabled, and runs every test once in that build. The Windows voice job also
+checks the default-feature workspace in parallel with the instrumented build. macOS checks defaults
+in its `ui` part and Linux checks them in workspace clippy. The test runner has eight threads.
 Pixel tests still take the shared renderer lock.
+
+- **A platform's tests run in parallel parts.** The matrix in `ci.yml` names the parts and gives
+  each a share of the UI suite (`crates/ui-egui/tests/ui.rs`) in tenths, because that suite takes
+  longer than all other tests together. Windows also splits the other tests into `lib` (library
+  unit tests) and `rest`. [`ci-test.sh`](../.github/scripts/ci-test.sh) says what each part runs.
+  The static checks run [`test-ci-parts.sh`](../.github/scripts/test-ci-parts.sh). It asks
+  `ci-test.sh` for the commands of each part and compares their targets with cargo's own list, so
+  a test that no part runs, or that two parts run, fails there. It cannot tell that a selected test
+  really ran: compare the counts in the job logs when the parts change.
 
 - **Prose-only pull requests skip the Rust jobs.** When every changed path is top-level
   Markdown, `SKILLS/`, `work/`, or `docs/` other than the files tests read (`docs/demo/`,

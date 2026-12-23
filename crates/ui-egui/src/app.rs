@@ -1526,13 +1526,9 @@ impl Editor {
         }
         let last = (0..self.boxes.len()).max_by_key(|i| notecraft_model::container::blocks_of(&self.boxes, *i).end).unwrap_or(0);
         let range = notecraft_model::container::blocks_of(&self.boxes, last);
-        // A task, or an item that carries a library style, is not blank even with no words: it is kept (review of #612).
-        let blank = |b: &notecraft_formats::Block| {
-            crate::preview::is_blank(b)
-                && !matches!(b, notecraft_formats::Block::Item { task: Some(_), .. })
-                && !matches!(b, notecraft_formats::Block::Item { style: Some(_), .. })
-        };
-        if range.end != self.blocks.len() || range.is_empty() || !self.blocks[range.clone()].iter().all(blank) {
+        // A box marked on purpose (emoji, a task, a library style) is not blank even with no
+        // words: it is kept (review of #612, and the same rule that drops a box the caret left).
+        if range.end != self.blocks.len() || range.is_empty() || self.blocks[range.clone()].iter().any(crate::preview::keeps_its_box) {
             return self.body.clone();
         }
         let mut boxes = self.boxes.clone();
@@ -2506,15 +2502,15 @@ pub struct NoteCraftApp {
     /// whether it still has to be handed to egui.
     ui_scale: u16,
     ui_scale_pending: bool,
-    /// What File > Check for updates is doing. The update runs on a thread of its own and
-    /// writes here; the window reads it each frame and closes when the update is ready to
-    /// be put in place.
+    /// The update line File > About and File > Options draw. The check itself is the
+    /// shared prompt's (`update_prompt`); this only carries what the File screen shows,
+    /// such as the newer version `--new-version` puts there.
     update: std::sync::Arc<std::sync::Mutex<crate::update::Status>>,
-    /// The shared update prompt, while it is open (`--new-version` opens it at start). Desktop only:
-    /// the web build has no installed copy to update.
+    /// The shared update prompt: set up at start when a start checks, or by File > Check
+    /// for updates when it is pressed. Desktop only: the web build has no installed copy
+    /// to update, and its button opens the releases page instead.
     #[cfg(not(target_arch = "wasm32"))]
     update_prompt: Option<crate::update_card::updater::Updater>,
-    update_closing: bool,
     effective_mode: Mode,
     accent: Accent,
     applied_theme: Option<(ModePref, Accent)>,
@@ -2955,7 +2951,6 @@ impl NoteCraftApp {
             update: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             update_prompt: None,
-            update_closing: false,
             effective_mode: if mode_pref == ModePref::Dark { Mode::Dark } else { Mode::Light },
             accent,
             applied_theme: None,
@@ -4521,6 +4516,18 @@ impl NoteCraftApp {
         self.compact && !(self.full_page && self.editor.is_some())
     }
 
+    /// Returning to the compact notebooks list supersedes any outstanding page
+    /// navigation request. Its contents may still load, but must not hide the
+    /// list after the user explicitly chose to leave the editor.
+    fn return_to_notebooks(&mut self) {
+        self.full_page = false;
+        self.compact_full_page = false;
+        self.page_opened = false;
+        if let Some(pending) = self.opening.as_mut() {
+            pending.keep_list = true;
+        }
+    }
+
     /// Android's Back button: closes the topmost thing over the page and says whether it did.
     /// A dialog closes as its Cancel would (the first-use wizard goes back a step instead); a
     /// shown-over ribbon or the format painter get Escape, as from the keyboard; the File screen,
@@ -4569,8 +4576,12 @@ impl NoteCraftApp {
             return true;
         }
         if self.full_page && self.editor.is_some() {
-            self.full_page = false;
-            self.compact_full_page = false;
+            if self.compact {
+                self.return_to_notebooks();
+            } else {
+                self.full_page = false;
+                self.compact_full_page = false;
+            }
             return true;
         }
         false
@@ -8992,7 +9003,30 @@ impl NoteCraftApp {
                     }
                 }
                 backstage::Act::ClearTelemetry(path) => self.dialog = Some(Dialog::ClearTelemetry { path, error: None }),
-                backstage::Act::CheckForUpdates => crate::update::start(ui.ctx().clone(), self.update.clone()),
+                backstage::Act::CheckForUpdates => {
+                    // The one updater is the shared craft-update prompt: set it up if a
+                    // start that did not check left none, then ask it to check now. Its
+                    // card reports the outcome and installs through craft-update, which
+                    // re-checks the download against its published checksum.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        if self.update_prompt.is_none() {
+                            self.update_prompt = Some(crate::update_prompt::check_latest(backstage::VERSION));
+                        }
+                        if let Some(prompt) = self.update_prompt.as_mut() {
+                            prompt.check_now(ui.ctx());
+                        }
+                    }
+                    // The web build has no installed copy to update: the releases page
+                    // is the way, as it was before.
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        if let Ok(mut status) = self.update.lock() {
+                            *status = crate::update::Status::Manual { version: String::new() };
+                        }
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(backstage::LATEST_RELEASE));
+                    }
+                }
                 backstage::Act::OpenReleases => ui.ctx().open_url(egui::OpenUrl::new_tab(backstage::LATEST_RELEASE)),
                 backstage::Act::ResetPreferences => self.dialog = Some(Dialog::ResetPreferences),
                 backstage::Act::CustomizeRibbon => {
@@ -18154,8 +18188,7 @@ impl NoteCraftApp {
 
         if self.compact && self.full_page {
             if ui.button(crate::tl_id!("ui.notebooks_2")).on_hover_text(crate::tl_id!("ui.show_the_notebooks_again")).clicked() {
-                self.full_page = false;
-                self.compact_full_page = false;
+                self.return_to_notebooks();
             }
         } else if icon_toggle(
             ui,
@@ -21777,14 +21810,6 @@ impl NoteCraftApp {
         if ctx.options(|o| o.input_options.max_click_dist) != click_dist {
             ctx.options_mut(|o| o.input_options.max_click_dist = click_dist);
         }
-        // An update is ready to be put in place: save the page and close, so the script that
-        // waits for this window can replace the program and start the new one.
-        if !self.update_closing && self.update.lock().is_ok_and(|s| matches!(*s, crate::update::Status::Restart { .. })) {
-            self.update_closing = true;
-            self.save();
-            log::info!("update: closing so the new version can be put in place");
-            self.request_window_close(ctx);
-        }
         self.apply_theme(ctx);
         // Only when the size was chosen or read at start: egui's own Ctrl+Plus and Ctrl+Minus
         // change the same factor, and are left alone in between.
@@ -24859,6 +24884,60 @@ mod literal_formatting_tests {
         (temp, app, path)
     }
 
+    /// Keep-copy must protect genuinely unsaved ink and a pending title even when the UI
+    /// would otherwise have had time to autosave while drawing or clicking around.
+    #[test]
+    fn keep_copy_preserves_genuinely_unsaved_ink_and_title() {
+        for (refuse, pending_title) in [(false, Some("Pending title")), (true, Some("Pending title")), (false, None)] {
+            let (_temp, mut app, path) = opened_literal_page(&notecraft_formats::markdown::parse("Original words"), PageFormat::Html);
+            let original_title = notecraft_store::page::load_page(&path).expect("original page").title;
+            let ed = app.editor.as_mut().expect("open page");
+            ed.blocks = notecraft_formats::markdown::parse(&format!("# {original_title}\n\nEdited words"));
+            ed.rebuild_body();
+            NoteCraftApp::mark_dirty_from_blocks(ed);
+            if let Some(title) = pending_title {
+                ed.title_buf = title.into();
+            }
+            let pad = app.pad.as_mut().expect("open ink");
+            let mut mark = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
+            mark.dabs.extend([notecraft_ink::Dab::new(10.0, 10.0, 1.0), notecraft_ink::Dab::new(20.0, 20.0, 1.0)]);
+            assert!(pad.drawing.add(mark));
+            pad.dirty = true;
+            app.expect_ink_file();
+            assert!(!path.join("ink.svg").exists(), "the first drawing is genuinely unsaved");
+            notecraft_store::page::save_body(&path, "<p>words saved elsewhere</p>").expect("external edit");
+            app.save_now();
+            assert!(app.page_conflict && app.is_dirty());
+            assert!(!path.join("ink.svg").exists(), "the conflicted drawing never reached the original");
+            if refuse {
+                notecraft_store::page::set_read_only(&path, true).expect("make the copy's body save fail");
+                let parent = path.parent().expect("section");
+                let siblings = notecraft_store::tree::child_dirs(parent);
+                assert!(app.keep_conflicted_copy().is_err());
+                let copy = notecraft_store::tree::child_dirs(parent).into_iter().find(|p| !siblings.contains(p)).expect("refused sibling");
+                assert!(!copy.join("ink.svg").exists(), "refused body must not publish the pending drawing");
+                assert!(app.page_conflict && app.is_dirty());
+                assert!(app.pad.as_ref().expect("live drawing").dirty);
+            } else {
+                let copy = app.keep_conflicted_copy().expect("keep the copy");
+                assert_eq!(app.current_page(), Some(copy.as_path()));
+                assert!(!app.is_dirty() && !app.page_conflict);
+                let stored = notecraft_store::page::load_page(&copy).expect("saved copy");
+                let title = pending_title.unwrap_or(&original_title);
+                assert_eq!(stored.title, title);
+                assert!(stored.body.contains(&format!("<h1>{title}</h1>")) && stored.body.contains("Edited words"), "{}", stored.body);
+                assert_eq!(notecraft_formats::references::in_text(stored.format, &stored.body).iter().filter(|r| r.target == "ink.svg").count(), 1);
+                let ink = std::fs::read_to_string(copy.join("ink.svg")).expect("the copy's drawing");
+                let (drawing, lost) = notecraft_ink::svg::read(&ink).expect("read the copy's drawing");
+                assert_eq!((drawing.strokes.len(), lost), (1, 0), "the unsaved stroke went with the copy");
+            }
+            assert!(!path.join("ink.svg").exists(), "original ink untouched");
+            let original = notecraft_store::page::load_page(&path).expect("original remains");
+            assert_eq!(original.body, "<p>words saved elsewhere</p>");
+            assert_eq!(original.title, original_title);
+        }
+    }
+
     #[test]
     fn refused_first_ink_does_not_publish_a_dangling_page_reference() {
         for format in [PageFormat::Html, PageFormat::Cmgfm] {
@@ -27176,6 +27255,34 @@ mod page_open_tests {
         h.state_mut().dialog = None;
         step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "and the page comes in once it is closed");
+    }
+
+    #[test]
+    fn returning_to_compact_notebooks_survives_a_pending_page_open() {
+        use egui_kittest::kittest::Queryable as _;
+
+        for back in [false, true] {
+            let (_t, sample, mut h) = window("page-open-compact-return");
+            h.set_size(vec2(390.0, 800.0));
+            h.state_mut().full_page = true;
+            h.state_mut().compact_full_page = true;
+            h.run_steps(3);
+            assert!(h.state().compact && !h.state().compact_list_fills());
+            let (ready, done) = std::sync::mpsc::channel();
+            h.state_mut().opening = Some(PendingOpen { dir: sample.md_page.clone(), done, keep_list: false, retry_at: None, refresh_ocr: false });
+            if back {
+                assert!(h.state_mut().system_back());
+            } else {
+                h.get_by_label("NOTEBOOKS").click();
+            }
+            h.run_steps(3);
+            assert!(h.state().compact_list_fills(), "return shows the notebooks, back={back}");
+            ready.send(()).expect("page files ready");
+            step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
+            assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()));
+            h.run_steps(3);
+            assert!(h.state().compact_list_fills(), "a delayed page must not reopen the editor, back={back}");
+        }
     }
 
     #[test]
