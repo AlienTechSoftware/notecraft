@@ -33,8 +33,6 @@ pub(super) struct Deletion {
     targets: Vec<Target>,
     /// Whether each was removed; `None` while that is still to be seen.
     removed: Vec<Option<bool>>,
-    /// Whether it was tried before: the page may have been typed in since.
-    again: bool,
 }
 
 impl NoteCraftApp {
@@ -53,6 +51,10 @@ impl NoteCraftApp {
 
     pub(super) fn review_delete(&mut self, path: PathBuf, title: String, count: usize) {
         let paths = if self.picked_pages.contains(&path) { self.picked_in_order() } else { vec![path.clone()] };
+        // The question is about the pages as they are, with a title just typed.
+        if self.editor.as_ref().is_some_and(|e| paths.iter().any(|p| e.dir.starts_with(p))) {
+            self.save_now();
+        }
         let targets = paths.iter().map(|p| Target::read(p)).collect::<Option<Vec<_>>>();
         if let Some(targets) = targets
             && targets.iter().any(|t| t.path == path)
@@ -218,7 +220,7 @@ impl NoteCraftApp {
             }
             return;
         }
-        self.start_move(busy_moves::Move::Delete(Deletion { targets: targets.to_vec(), removed: vec![None; targets.len()], again: false }));
+        self.start_move(busy_moves::Move::Delete(Deletion { targets: targets.to_vec(), removed: vec![None; targets.len()] }));
     }
 
     /// Deletes what is still to go. Returns the rest when a folder is busy.
@@ -230,11 +232,13 @@ impl NoteCraftApp {
                 continue;
             }
             let is_open = |app: &Self| app.editor.as_ref().is_some_and(|e| e.dir.starts_with(&item.path));
-            if deletion.again && is_open(self) {
+            if is_open(self) {
                 self.save_now();
             }
-            // What was typed since must be on disk, or it would be gone with the page.
-            let unsaved = deletion.again && is_open(self) && self.is_dirty();
+            // What was typed must be on disk, or it would be gone with the page.
+            let unsaved = is_open(self) && (self.is_dirty() || self.page_conflict);
+            // An item without an id could be another one the next time.
+            let last = last || item.id.is_empty();
             let disposition = if item.permanent() { "permanent" } else { "recycle" };
             let args = params(&[("path", &path_str(&item.path)), ("disposition", disposition)]);
             let mut group = targets.iter().filter(|p| p.path.starts_with(&item.path)).map(|p| (p, Target::read(&p.path)));
@@ -269,7 +273,6 @@ impl NoteCraftApp {
             }
         }
         if deletion.removed.contains(&None) {
-            deletion.again = true;
             return Some(deletion);
         }
         // Not when others were picked since.
@@ -295,6 +298,7 @@ impl NoteCraftApp {
         if failed.is_empty() {
             self.say(messages.join(" / "));
         } else {
+            self.move_failed = true;
             let names = failed.iter().map(|p| p.title.as_str()).collect::<Vec<_>>().join(", ");
             messages.push(crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &names)]));
             self.alert("delete-failed", crate::tl_id!("ui.delete"), &messages.join("\n"));

@@ -124,9 +124,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
     }
     // Asked again after each wait: it must still be the item that was to go, and nothing readable
     // of a protected section may get into the bin.
-    let still_allowed = || {
-        tree::read_node(&path).is_some_and(|now| now.id == node.info.id) && disposition_of(&path) == actual && !crate::protect::may_be_open_in(&path)
-    };
+    let still_allowed = || crate::ops::still_there(&path, &node.info.id) && disposition_of(&path) == actual && !crate::protect::may_be_open_in(&path);
     if let Err(e) = crate::ops::rename_folder_while(&path, &item, still_allowed) {
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("move", &path, e));
@@ -266,6 +264,13 @@ mod tests {
             fs::write(group.join("_node.toml"), &node).expect("group");
             fs::rename(&below, &section).expect("section moved back");
         }
+        // Or in a group called Assets that lost its node file: only a page has attachments there.
+        let assets = group.join("assets");
+        fs::create_dir(&assets).expect("folder");
+        fs::rename(&section, assets.join("section")).expect("section moved by hand");
+        assert!(delete(&notebook, &group).is_err(), "readable pages are in the assets folder of a group");
+        fs::rename(assets.join("section"), &section).expect("section moved back");
+        fs::remove_dir(&assets).expect("folder away");
         // And when the section cannot say what it is.
         fs::rename(section.join("_node.toml"), temp.path().join("aside")).expect("node file away");
         assert!(delete(&notebook, &group).is_err(), "it may be a protected one");

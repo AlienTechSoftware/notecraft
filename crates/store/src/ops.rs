@@ -876,9 +876,14 @@ pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
     Ok(count)
 }
 
-/// Whether the page with this id is still the one at `path`: another may have come in its place.
+/// Whether the item with this id is still the one at `path`: another may have come in its place.
+/// One without an id cannot be told from another one without.
+pub(crate) fn still_there(path: &Path, id: &str) -> bool {
+    !id.is_empty() && read_node(path).is_some_and(|now| now.id == id)
+}
+
 fn still_page(path: &Path, id: &str) -> bool {
-    read_node(path).is_some_and(|now| now.kind == NodeKind::Page && now.id == id)
+    still_there(path, id) && read_node(path).is_some_and(|now| now.kind == NodeKind::Page)
 }
 
 thread_local! {
@@ -1243,6 +1248,10 @@ mod tests {
         let other = create_node(&notebook, "Page", NodeKind::Page, None, &settings).expect("other page");
         assert_eq!(other, page, "it has the same place");
         assert!(!still_page(&page, &id));
+        // One without an id cannot be told from another one without.
+        fs::write(page.join("index.html"), "<p>made by hand</p>").expect("page");
+        assert_eq!(read_node(&page).expect("page").id, "");
+        assert!(!still_page(&page, ""));
     }
 
     /// The refusal itself, on a real disk.

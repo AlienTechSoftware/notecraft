@@ -87,23 +87,22 @@ fn open_or_locked(section: &Path) -> State {
 /// the last thing to go when a section is locked. Every folder is looked at, as it is on disk now
 /// and whatever it says it is: one put there by hand, or whose file is damaged, counts too. So
 /// does what cannot be looked at. Only the app's own folders are left out, the many old versions
-/// of pages among them, and pages' attachments. A mark left behind in a section with no password and no sealed
-/// file says nothing.
+/// of pages among them, and pages' attachments. A mark left behind in a section with no password
+/// and no sealed file says nothing.
 pub(crate) fn may_be_open_in(dir: &Path) -> bool {
     use std::io::ErrorKind::NotFound;
     let absent = |name: &str| matches!(fs::symlink_metadata(dir.join(name)), Err(e) if e.kind() == NotFound);
     if !absent(OPEN_MARK) && !(read_node(dir).is_some_and(|n| n.protected.is_none()) && absent(SEALED)) {
         return true;
     }
-    if dir.file_name().is_some_and(|name| name == ".notecraft" || (name == "assets" && absent("_node.toml"))) {
-        return false;
-    }
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) => return e.kind() != NotFound,
     };
+    // A folder of attachments with a node file is one that somebody made a section of.
+    let left_out = |name: &std::ffi::OsStr| name == ".notecraft" || (crate::page::is_page_assets(dir, name) && absent("assets/_node.toml"));
     for entry in entries {
-        match entry.and_then(|e| Ok(e.file_type()?.is_dir().then(|| e.path()))) {
+        match entry.and_then(|e| Ok((e.file_type()?.is_dir() && !left_out(&e.file_name())).then(|| e.path()))) {
             Ok(Some(folder)) if may_be_open_in(&folder) => return true,
             Err(e) if e.kind() != NotFound => return true,
             _ => {}

@@ -14,7 +14,7 @@ pub(super) enum Move {
 pub(super) struct Reparent {
     path: PathBuf,
     command: &'static str,
-    /// Once it was busy: the ids of the page and of the one it goes below or after, which are to be
+    /// Once it was tried: the ids of the page and of the one it goes below or after, which are to be
     /// the same when it is tried again.
     pages: Option<[Option<String>; 2]>,
 }
@@ -42,7 +42,16 @@ impl NoteCraftApp {
             log::info!("{id}: the folder is busy, it is tried again");
             return None;
         }
-        Some(self.report(id, result))
+        let told = result.as_ref().err().map(failure);
+        let done = self.report(id, result);
+        if let Some(told) = told {
+            self.move_failed = true;
+            // The page may have been read again since, which says so in its place.
+            if !self.status_is_error {
+                self.complain(&told);
+            }
+        }
+        Some(done)
     }
 
     /// Makes a move, after the one that still waits: what is asked for next can depend on it.
@@ -59,18 +68,12 @@ impl NoteCraftApp {
     fn make_move(&mut self, what: Move, tries: usize) {
         let wait = BUSY_WAITS.get(tries);
         let last = wait.is_none();
-        let (status, was_error) = (self.status.clone(), std::mem::take(&mut self.status_is_error));
         let busy = match what {
             Move::Delete(deletion) => self.delete_items(deletion, last).map(Move::Delete),
             Move::Reparent(reparent) => self.reparent(reparent, last).map(Move::Reparent),
             Move::Restore { notebook, id } => self.restore_recycled(notebook, id, last),
         };
         self.busy_move = busy.zip(wait).map(|(what, wait)| Waiting { what, tries: tries + 1, at: Instant::now() + Duration::from_millis(*wait) });
-        if self.busy_move.is_none() {
-            self.move_failed |= self.status_is_error;
-        }
-        // An older error that is still shown stays marked as one.
-        self.status_is_error |= was_error && self.status == status;
     }
 
     /// Tries a move again when its time has come. Not under a dialog, or while a picture is
@@ -126,6 +129,7 @@ impl NoteCraftApp {
     fn reparent(&mut self, mut reparent: Reparent, last: bool) -> Option<Reparent> {
         self.save_now();
         if self.is_dirty() {
+            self.move_failed = true;
             return None;
         }
         let (path, command) = (reparent.path.as_path(), reparent.command);
@@ -136,17 +140,18 @@ impl NoteCraftApp {
                 return Some(reparent);
             }
             self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
+            self.move_failed = true;
             return None;
         }
+        if reparent.pages.is_none() {
+            let [page, other] = now;
+            let [page_shown, other_shown] = pages_shown(self.session.tree(), path, command);
+            reparent.pages = Some([page.or(page_shown), other.or(other_shown)]);
+        }
+        // A page without an id could be another one the next time.
+        let last = last || reparent.pages.as_ref().is_some_and(|pages| pages.contains(&None));
         let editor_path = self.editor.as_ref().map(|editor| editor.dir.clone());
-        let Some(moved) = self.try_move(command, &params(&[("path", &path_str(path))]), last) else {
-            if reparent.pages.is_none() {
-                let shown = pages_shown(self.session.tree(), path, command);
-                let [page, other] = now;
-                reparent.pages = Some([page.or(shown[0].clone()), other.or(shown[1].clone())]);
-            }
-            return Some(reparent);
-        };
+        let Some(moved) = self.try_move(command, &params(&[("path", &path_str(path))]), last) else { return Some(reparent) };
         let Some(Output::Path(new_path)) = moved else { return None };
         self.nav.relocate(path, &new_path);
         let remap = |candidate: &Path| candidate.strip_prefix(path).map_or_else(|_| candidate.to_path_buf(), |suffix| new_path.join(suffix));
@@ -303,6 +308,46 @@ mod tests {
             let body = notecraft_store::page::load_page(&sample.md_page).expect("page").body;
             assert!(body.contains("typed while it waited"));
         }
+    }
+
+    #[test]
+    fn what_was_typed_just_before_a_page_is_deleted_is_in_the_bin() {
+        let (_t, sample, mut h) = window("delete-typed");
+        h.state_mut().open_path(&path_str(&sample.md_page));
+        let type_in = |h: &mut H, words: &str, title: Option<&str>| {
+            let ed = h.state_mut().editor.as_mut().expect("open");
+            ed.body.push_str(&format!("\n\n{words}\n"));
+            ed.dirty_since = Some(Instant::now());
+            if let Some(title) = title {
+                ed.title_buf = title.into();
+            }
+        };
+        type_in(&mut h, "typed before the question", Some("A new title"));
+        h.state_mut().review_delete(sample.md_page.clone(), "a page".into(), 1);
+        let Some(Dialog::Delete { targets, .. }) = h.state_mut().dialog.take() else { panic!("asked") };
+        type_in(&mut h, "typed after it", None);
+        h.state_mut().delete_reviewed(&targets, false);
+        until_moved(&mut h);
+        assert!(!h.state().status_is_error, "{}", h.state().status);
+        let bin = notecraft_store::recycle::list(&sample.notebook).expect("bin");
+        assert_eq!(bin[0].title, "A new title");
+        let back = notecraft_store::recycle::restore(&sample.notebook, &bin[0].id).expect("restored");
+        let body = notecraft_store::page::load_page(&back).expect("page").body;
+        assert!(body.contains("typed before the question") && body.contains("typed after it"), "{body}");
+    }
+
+    #[test]
+    fn a_failed_move_is_told_and_keeps_the_window_open_when_the_page_is_read_again_too() {
+        let (_t, sample, mut h) = window("failed-and-read-again");
+        h.state_mut().open_path(&path_str(&sample.md_page));
+        h.step();
+        let file = page_file(&sample.md_page).expect("page").1;
+        let words = std::fs::read_to_string(&file).expect("page");
+        std::fs::write(&file, format!("{words}\n\nwritten by another program\n")).expect("page");
+        h.state_mut().start_move(Move::Restore { notebook: sample.notebook.clone(), id: "no such item".into() });
+        assert!(h.state().editor.as_ref().is_some_and(|ed| ed.body.contains("written by another program")), "read again");
+        assert!(h.state().status_is_error, "{}", h.state().status);
+        assert!(!h.state_mut().save_to_close());
     }
 
     #[test]

@@ -664,6 +664,11 @@ fn hold_modal_focus(first: &egui::Response, inside: &[&egui::Response]) {
     }
 }
 
+/// What the window says when a command failed.
+fn failure(e: &EngineError) -> String {
+    crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())])
+}
+
 fn params(pairs: &[(&str, &str)]) -> Params {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
@@ -5021,8 +5026,7 @@ impl NoteCraftApp {
     }
 
     fn fail(&mut self, e: &EngineError) {
-        self.status = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())]);
-        self.status_is_error = true;
+        self.complain(&failure(e));
     }
 
     fn run_recording(&mut self, id: &str, p: &Params) -> Result<Output, EngineError> {
