@@ -870,3 +870,35 @@ fn a_search_made_as_a_section_is_locked_does_not_show_a_page_just_moved_into_it(
     app.finish_search();
     assert!(app.hits.is_empty(), "{:?}", app.hits);
 }
+
+/// Issue #1101, with a page read away from the window: the one being left is still shown, and
+/// scrolled, until the other is in.
+#[test]
+fn coming_back_to_a_page_finds_it_scrolled_as_it_was_left() {
+    let (large, mut app) = large("large-scrolled");
+    let lines: String = (1..=80).map(|n| format!("line {n}\n\n")).collect();
+    for n in [0, 1] {
+        let file = large.page(n).join("index.md");
+        let text = std::fs::read_to_string(&file).expect("read");
+        std::fs::write(&file, format!("{text}\n{lines}")).expect("write");
+    }
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    w.until_opened();
+    w.app.scroll_to = Some(300.0);
+    let open = |w: &mut Bare, n: usize| {
+        w.app.open_path(&large.page(n).to_string_lossy());
+        w.until_opened();
+        for _ in 0..6 {
+            w.frame(Vec::new());
+        }
+        assert_eq!(w.app.current_page(), Some(large.page(n).as_path()));
+        w.app.page_offset_y
+    };
+    w.frame(Vec::new());
+    w.frame(Vec::new());
+    assert_eq!(w.app.page_offset_y, 300.0);
+    assert_eq!(open(&mut w, 1), 0.0, "a page not seen before opens at its top");
+    assert_eq!(open(&mut w, 0), 300.0, "and the first is where it was");
+    assert_eq!(open(&mut w, 1), 0.0);
+}

@@ -2655,6 +2655,14 @@ pub struct NoteCraftApp {
     /// How far down the page is scrolled, as last drawn, and where to scroll it in the next pass:
     /// a fling going down the page, or a zoom keeping the spot under the pointer.
     page_offset_y: f32,
+    /// How far down each page was scrolled when it was left this run, by page folder, so
+    /// coming back to a page puts it where it was (issue #1101).
+    page_scrolls: HashMap<PathBuf, f32>,
+    /// The page `page_offset_y` belongs to, and whether its live scroll area has drawn
+    /// since it was opened. A page left before it was drawn (Source view) keeps the
+    /// scroll place it already had instead of saving another page's offset.
+    scroll_page: Option<PathBuf>,
+    scroll_seen: bool,
     /// How far down the page could be scrolled, as last drawn.
     page_offset_max: f32,
     scroll_to: Option<f32>,
@@ -3094,6 +3102,9 @@ impl NoteCraftApp {
             open_soon: false,
             fling: crate::fling::Fling::default(),
             page_offset_y: 0.0,
+            page_scrolls: HashMap::new(),
+            scroll_page: None,
+            scroll_seen: false,
             page_offset_max: 0.0,
             scroll_to: None,
             zoom_anchor: None,
@@ -3572,7 +3583,8 @@ impl NoteCraftApp {
         let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, &value);
         self.page_marker_deadline = None;
         self.page_waiting_to_show = true;
-        // A new page starts at its top; the same page read again keeps where it is scrolled to.
+        // A page starts where it was left this run, or at its top (issue #1101); the same
+        // page read again keeps where it is scrolled to.
         if another_page && self.restore_scroll.is_none() {
             self.page_offset_y = 0.0;
         }
@@ -6542,9 +6554,31 @@ impl NoteCraftApp {
             if another_page {
                 self.canvas_pan = egui::Vec2::ZERO;
                 self.fling.stop();
-                if self.restore_scroll.is_none() {
-                    self.scroll_to = Some(0.0);
+                // The page being left keeps its scroll place for when it is opened again,
+                // and a page opened again goes back to its own (issue #1101). A page never
+                // scrolled this run, or left at its top, opens at its top.
+                if let Some(left) = self.scroll_page.take()
+                    && self.scroll_seen
+                {
+                    self.page_scrolls.insert(left, self.page_offset_y.max(0.0));
                 }
+                self.scroll_seen = false;
+                // A restoration still pending for the page being left does not follow to
+                // this one. The first page opened has no page being left, so the startup
+                // restoration for it stands.
+                if self.editor.is_some() {
+                    self.restore_scroll = None;
+                }
+                if self.restore_scroll.is_none() {
+                    match self.page_scrolls.get(dir).copied().filter(|y| *y > 0.0) {
+                        Some(y) => {
+                            self.scroll_to = None;
+                            self.restore_scroll = Some((y, 300));
+                        }
+                        None => self.scroll_to = Some(0.0),
+                    }
+                }
+                self.scroll_page = Some(dir.to_path_buf());
             }
             let blocks = opened.blocks;
             let old_sheets = blocks.iter().any(|b| matches!(b, notecraft_formats::Block::Image { src, .. } if crate::inkpad::is_old_sheet(src)));
@@ -18359,6 +18393,7 @@ impl NoteCraftApp {
                 }
                 scroll_now = Some(shown.state.offset().y);
                 self.page_offset_y = shown.state.offset().y;
+                self.scroll_seen = true;
                 self.page_offset_max = (shown.content_size.y - shown.inner_rect.height()).max(0.0);
                 // Zoomed with the pointer on the page: the spot that was under it is moved back
                 // under it, down by scrolling and sideways by the canvas when the page is wider
