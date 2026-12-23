@@ -75,8 +75,9 @@ pub fn paper_for(name: Option<&str>) -> Paper {
         Some("dots-medium") => Paper::Dots(RuleLines::DotsMedium),
         Some("dots-large") => Paper::Dots(RuleLines::DotsLarge),
         Some("dots-triangle") => Paper::Dots(RuleLines::DotsTriangle),
+        // A page given no lines says `none` in its file (#1106).
+        Some("none") | None => Paper::Plain,
         Some(_) => Paper::Ruled,
-        None => Paper::Plain,
     }
 }
 
@@ -266,6 +267,7 @@ mod tests {
     #[test]
     fn paper_names_preserve_the_saved_paper() {
         assert_eq!(paper_for(None), Paper::Plain);
+        assert_eq!(paper_for(Some("none")), Paper::Plain, "a page given no lines (#1106)");
         assert_eq!(paper_for(Some("college")), Paper::Ruled);
         for rules in RuleLines::DOTS {
             assert_eq!(paper_for(Some(rules.id())), Paper::Dots(rules));
