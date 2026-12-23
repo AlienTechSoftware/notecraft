@@ -23397,6 +23397,34 @@ fn one_backspace_removes_one_grapheme_in_each_page_caret_without_joining_blocks(
     assert_eq!(status["page"]["blocks"], json!(3), "a second press genuinely at the start still joins the blocks");
 }
 
+/// Backspace at the very start of a block joins it to the block above and leaves the caret at
+/// the join point, not at the end of the merged text.
+#[test]
+fn backspace_at_the_start_of_a_block_keeps_the_caret_at_the_join_point() {
+    let (_t, app, s) = sample_app("ui-backspace-join-caret");
+    notecraft_store::page::save_body(&s.md_page, "First line\n\nSecond line\n").expect("fixture");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+
+    ask(&mut h, "ui.caret", json!({"block": 1, "at": 0})).expect("caret at the start of the second paragraph");
+    settle(&mut h);
+    let before = ask(&mut h, "ui.inspect", json!({})).expect("inspect before");
+    assert_eq!(before.pointer("/page/caret/at").and_then(Value::as_u64), Some(0), "caret starts at the beginning: {before}");
+
+    ask(&mut h, "ui.key", json!({"key": "Backspace"})).expect("backspace");
+    settle(&mut h);
+    let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect after");
+    assert_eq!(after.pointer("/page/blocks").and_then(Value::as_u64), Some(1), "the paragraphs joined: {after}");
+    let caret = &after["page"]["caret"];
+    assert_eq!(caret["block"].as_u64(), Some(0), "the caret is in the joined paragraph: {caret}");
+    assert_eq!(
+        caret["at"].as_u64(),
+        Some("First line".chars().count() as u64),
+        "the caret stays at the join point, not at the end of the merged text: {caret}"
+    );
+}
+
 /// Issue #498: with the search box focused, Ctrl+V pastes into the search box, once, and
 /// never into the page, however the paste arrives.
 #[test]
