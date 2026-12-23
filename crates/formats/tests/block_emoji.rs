@@ -77,9 +77,8 @@ fn emoji_on_an_empty_paragraph_survive_a_box_round_trip() {
 
 #[test]
 fn consecutive_marker_only_paragraphs_survive_a_box_round_trip() {
-    // Two empty paragraphs in a row, each holding only its emoji: written as one marker
-    // line after another, so the reader must take the first marker as a whole block and
-    // not as the header of the second.
+    // Two empty paragraphs in a row, each holding only its emoji, are written
+    // with explicit empty bodies so each marker keeps its own block.
     let blocks = vec![Block::Paragraph(Vec::new(), emoji(&["\u{1F600}"])), Block::Paragraph(Vec::new(), emoji(&["\u{1F389}"]))];
     let layout = vec![Container::new(40.0, 20.0, 320.0, 2)];
     for format in [PageFormat::Cmgfm, PageFormat::Html] {
@@ -133,4 +132,20 @@ fn marked_hash_only_paragraph_is_not_an_empty_heading() {
             }
         }
     }
+}
+
+#[test]
+fn externally_edited_marker_with_extra_blanks_still_marks_the_following_paragraph() {
+    let marked = emoji(&["\u{1F600}"]);
+    let mut paragraph = markdown::parse("Following words")[0].clone();
+    paragraph.set_emoji(marked.clone());
+    let legacy = "<!-- nc-emoji: \u{1F600} -->\n\n\nFollowing words\n";
+    assert_eq!(markdown::parse(legacy), vec![paragraph]);
+    let blocks = vec![Block::Paragraph(Vec::new(), marked.clone()), markdown::parse("Following words")[0].clone()];
+    let written = render::blocks_to_markdown(&blocks);
+    assert!(written.contains("<!-- nc-empty-emoji-paragraph -->"));
+    assert_eq!(markdown::parse(&written), blocks);
+    let bridged = html::to_markdown(&render::blocks_to_html(&blocks));
+    assert!(bridged.contains("<!-- nc-empty-emoji-paragraph -->"));
+    assert_eq!(markdown::parse(&bridged), blocks);
 }
