@@ -586,7 +586,9 @@ impl Writer {
                     && let Some(start) = self.emoji_paragraph_start.take()
                     && self.out.get(start..).is_some_and(|body| body.trim().is_empty())
                 {
-                    // Add the empty paragraph's own blank line, not just the separator.
+                    // Give the marked empty paragraph an explicit body, so ordinary
+                    // whitespace in externally edited Markdown keeps its old meaning.
+                    self.push(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
                     self.push("\n");
                 }
                 if name == "blockquote" {
