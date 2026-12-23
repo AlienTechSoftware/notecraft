@@ -2817,8 +2817,10 @@ pub struct NoteCraftApp {
     /// The File screen, when it is open, and which of its pages.
     backstage: Option<&'static str>,
     /// The cloud folders found on this computer and when they were looked for (issue #730).
+    #[cfg(not(target_arch = "wasm32"))]
     cloud_cache: Option<(Instant, Vec<notecraft_store::cloud::CloudFolder>)>,
     /// The look for cloud folders under way on a worker thread, if any.
+    #[cfg(not(target_arch = "wasm32"))]
     cloud_scan: Option<Receiver<Vec<notecraft_store::cloud::CloudFolder>>>,
     /// File > Save a Copy as it is being filled in (issue #301).
     copy_choice: backstage::CopyChoice,
@@ -3183,7 +3185,9 @@ impl NoteCraftApp {
             keyboard_paste_requested: false,
             keyboard_paste_plain: false,
             backstage: None,
+            #[cfg(not(target_arch = "wasm32"))]
             cloud_cache: None,
+            #[cfg(not(target_arch = "wasm32"))]
             cloud_scan: None,
             copy_choice: backstage::CopyChoice::default(),
             account_choice: backstage::AccountChoice::default(),
@@ -9846,6 +9850,13 @@ impl NoteCraftApp {
         self.open_notebooks_from_folder(picked);
     }
 
+    /// The browser has no access to desktop cloud folders. In particular, do not enter
+    /// the desktop channel wait: `recv_timeout` needs a standard clock unavailable on Wasm.
+    #[cfg(target_arch = "wasm32")]
+    fn cloud_folders(&mut self, _ctx: &egui::Context) -> Vec<notecraft_store::cloud::CloudFolder> {
+        Vec::new()
+    }
+
     /// The cloud folders on this computer (issue #730), looked for again after a few seconds so a
     /// provider's app installed while NoteCraft runs shows up without a restart.
     ///
@@ -9854,6 +9865,7 @@ impl NoteCraftApp {
     /// answer, which would freeze the window. The very first look is waited for once, briefly,
     /// so the File screen does not flash "no cloud folder found"; every other frame only checks
     /// whether the worker is done, and the worker asks for a frame when it is.
+    #[cfg(not(target_arch = "wasm32"))]
     fn cloud_folders(&mut self, ctx: &egui::Context) -> Vec<notecraft_store::cloud::CloudFolder> {
         let mut wait = Duration::ZERO;
         let fresh = self.cloud_cache.as_ref().is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(10));
@@ -9864,10 +9876,6 @@ impl NoteCraftApp {
                 let _ = tx.send(notecraft_store::cloud::detect(&notecraft_store::cloud::Env::current()));
                 ctx.request_repaint();
             };
-            // A browser has no threads to spare and no cloud folders to find: it looks at once.
-            #[cfg(target_arch = "wasm32")]
-            look();
-            #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(look);
             self.cloud_scan = Some(rx);
             if self.cloud_cache.is_none() {
