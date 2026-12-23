@@ -949,7 +949,7 @@ shift
     /// path; anything else is refused before a password is asked for.
     pub(crate) fn verified_root_args(command: &[OsString], targets: &[crate::queue::Target]) -> Result<Vec<OsString>, String> {
         let words: Option<Vec<&str>> = command.iter().map(|w| w.to_str()).collect();
-        if !words.is_some_and(|words| VERIFIED_COMMANDS.iter().any(|allowed| *allowed == words.as_slice())) {
+        if !words.is_some_and(|words| VERIFIED_COMMANDS.contains(&words.as_slice())) {
             return Err("that isn't a system installer command".into());
         }
         if targets.is_empty() {
