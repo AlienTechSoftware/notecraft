@@ -161,11 +161,8 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
         if plan.skipped.is_empty() {
             return Err(format!("no matching notes were found in {}", options.source.display()));
         }
-        return Err(format!(
-            "no matching notes were found in {}; {} folders were nested too deeply to import",
-            options.source.display(),
-            plan.skipped.len()
-        ));
+        let omissions = plan.skipped.iter().map(|skip| format!("{}: {}", skip.label, skip.reason)).collect::<Vec<_>>().join("; ");
+        return Err(format!("no matching notes were found in {}; {omissions}", options.source.display()));
     }
     report.skipped.append(&mut plan.skipped);
 
@@ -410,6 +407,10 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             let mut nodes = Vec::new();
             if let Some(child_ids) = children_by_parent.get(fid) {
                 for cid in child_ids {
+                    // A promoted self-parent is the notebook itself, not one of its children.
+                    if cid == fid {
+                        continue;
+                    }
                     if let Some(node) = build_folder_node(
                         cid,
                         data,
@@ -530,26 +531,50 @@ fn unreached_roots(data: &ArchiveIndex, children_by_parent: &HashMap<String, Vec
     roots
 }
 
-/// How many notes sit in a folder and everything under it. Iterative, and each
-/// folder counts once, so a cycle cannot make it loop.
+/// Count matching notes below an omitted folder. Keep only the suffix of the
+/// ancestor-title text that could complete a filter, so very deep chains do not
+/// build an unbounded path string at each step.
 fn count_subtree_notes(
     fid: &str,
+    data: &ArchiveIndex,
     children_by_parent: &HashMap<String, Vec<String>>,
     notes_by_folder: &HashMap<String, Vec<JoplinNote>>,
+    only: &[String],
+    ancestor_match_text: &str,
     ancestors: &[String],
 ) -> usize {
+    let filters: Vec<_> = only.iter().map(|w| w.to_lowercase()).collect();
+    let limit = filters.iter().map(String::len).max().unwrap_or(0);
+    let matches = |text: &str| filters.is_empty() || filters.iter().any(|w| text.contains(w));
+    let suffix = |text: &str| {
+        let mut start = text.len().saturating_sub(limit);
+        while !text.is_char_boundary(start) {
+            start += 1;
+        }
+        text[start..].to_owned()
+    };
+    let initial = ancestor_match_text.to_lowercase();
     // A long cycle may reach the depth cap before the back edge. The omitted
     // count must not follow that edge into folders already planned above it.
     let mut seen: HashSet<String> = ancestors.iter().cloned().collect();
-    let mut stack = vec![fid.to_string()];
+    let mut stack = vec![(fid.to_string(), matches(&initial), suffix(&initial))];
     let mut total = 0;
-    while let Some(id) = stack.pop() {
+    while let Some((id, inherited_match, tail)) = stack.pop() {
         if !seen.insert(id.clone()) {
             continue;
         }
-        total += notes_by_folder.get(&id).map_or(0, Vec::len);
+        let Some(folder) = data.folders.get(&id) else { continue };
+        let (matched, tail) = if inherited_match {
+            (true, String::new())
+        } else {
+            let combined = format!("{tail} {}", clean_title(&folder.title, "Section").to_lowercase());
+            (matches(&combined), suffix(&combined))
+        };
+        if let Some(notes) = notes_by_folder.get(&id) {
+            total += notes.iter().filter(|n| matched || matches(&n.title.to_lowercase())).count();
+        }
         if let Some(children) = children_by_parent.get(&id) {
-            stack.extend(children.iter().cloned());
+            stack.extend(children.iter().cloned().map(|child| (child, matched, tail.clone())));
         }
     }
     total
@@ -570,7 +595,7 @@ fn build_folder_node(
     let folder = data.folders.get(fid)?;
     let title = clean_title(&folder.title, "Section");
     if depth > MAX_FOLDER_DEPTH {
-        let left_out = count_subtree_notes(fid, children_by_parent, notes_by_folder, ancestors);
+        let left_out = count_subtree_notes(fid, data, children_by_parent, notes_by_folder, only, ancestor_match_text, ancestors);
         let reason =
             if left_out == 1 { "nested too deeply, 1 note left out".to_string() } else { format!("nested too deeply, {left_out} notes left out") };
         if left_out > 0 {
