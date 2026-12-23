@@ -15,6 +15,8 @@
 //! underlined by a checker that is not there. A language whose script is not written with spaces
 //! between words (Chinese, Japanese, Thai) has no spelling check at all ([`Status::NotChecked`]).
 
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+
 mod hunspell;
 mod paragraphs;
 mod suggestions;
