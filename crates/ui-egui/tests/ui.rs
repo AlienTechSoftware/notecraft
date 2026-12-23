@@ -1716,7 +1716,7 @@ fn interface_language_choice_is_saved_and_restored_in_a_new_app() {
 /// Issue #253: someone asked for a log may be on an old build that does not have the option they
 /// were told about. File > About and File > Options say which version is running and have a
 /// "Check for updates" button. Nothing is fetched or opened until it is pressed, so the test
-/// does not press it: what pressing does is covered by the tests in `update.rs`.
+/// does not press it: what pressing does is covered by the shared update prompt's tests.
 #[test]
 fn about_and_options_show_the_version_and_an_update_button() {
     use notecraft_ui_egui::backstage::VERSION;
