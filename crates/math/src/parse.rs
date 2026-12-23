@@ -56,9 +56,13 @@ pub fn parse(src: &str) -> Node {
 /// `MAX_LEN` characters, or nesting past `MAX_DEPTH`. A cut formula is still laid out, but
 /// the caller can show that part of it is missing instead of losing it silently.
 pub(crate) fn parse_reporting_cut(src: &str) -> (Node, bool) {
-    parse_at(src, 0)
+    // The root row is the first level, so `depth` counts it the way the groups and operands
+    // under it are counted: a chain of `MAX_DEPTH` levels, the root included, is the most.
+    parse_at(src, 1)
 }
 
+/// Parses a row that sits at `depth` levels; the groups, operands and index rows inside it
+/// count on from there against `MAX_DEPTH`.
 fn parse_at(src: &str, depth: usize) -> (Node, bool) {
     let cut = src.chars().count() > MAX_LEN;
     let chars: Vec<char> = src.chars().take(MAX_LEN).collect();
@@ -396,12 +400,14 @@ impl Parser {
                         s.push(c);
                     }
                     // The index is parsed at this depth, not from zero, so nested
-                    // `\sqrt[\sqrt[...]]` indexes count against the same cap.
-                    if self.depth >= MAX_DEPTH {
+                    // `\sqrt[\sqrt[...]]` indexes count against the same cap. The sqrt is one
+                    // level and its index row is the next, so the index starts two levels down,
+                    // and it is cut once the sqrt's own level has reached the cap.
+                    if self.depth + 1 >= MAX_DEPTH {
                         self.cut = true;
                         Some(Box::new(Node::Row(Vec::new())))
                     } else {
-                        let (index, cut) = parse_at(&s, self.depth + 1);
+                        let (index, cut) = parse_at(&s, self.depth + 2);
                         self.cut |= cut;
                         Some(Box::new(index))
                     }
