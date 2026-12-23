@@ -431,101 +431,26 @@ fn with_html_alt(tag: &str, text: &str) -> String {
     format!("{head} alt=\"{value}\"{tail}")
 }
 
-/// One CommonMark image: where its alt text sits in the body, and its target.
-struct MarkdownImage {
-    alt_start: usize,
-    alt_end: usize,
-    target: String,
-    quoted_terminal: bool,
-    marker_start: usize,
-    target_end: usize,
-}
-
-/// Every `![alt](target)` in the body, in order. The alt text ends at the first `](` that is not
-/// escaped, so a link like `[name](assets/a.png)` is never mistaken for an image. An image with no
-/// closing `)` on its line is skipped.
-fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
-    let mut out = Vec::new();
-    // Reuse the page's reference scanner to exclude literal code spans, fenced blocks,
-    // escaped punctuation and comments. Only an actual destination range may be edited.
-    let references: HashSet<_> =
-        notecraft_formats::references::in_text(notecraft_model::PageFormat::Cmgfm, body).into_iter().map(|r| (r.range.start, r.range.end)).collect();
-    let mut i = 0;
-    while let Some(rel) = body[i..].find("![") {
-        // An image inside a link's label (an attachment card's icon) is not the picture's own alt text.
-        if body[..i + rel].ends_with('[') || !body[..i + rel].bytes().rev().take_while(|&b| b == b'\\').count().is_multiple_of(2) {
-            i += rel + 2;
-            continue;
-        }
-        let start = i + rel + 2;
-        let mut j = start;
-        let mut alt_end = None;
-        while j < body.len() {
-            let rest = &body[j..];
-            if rest.starts_with('\\') {
-                j += rest.chars().nth(1).map_or(1, char::len_utf8) + 1;
-                continue;
-            }
-            if rest.starts_with("](") {
-                alt_end = Some(j);
-                break;
-            }
-            j += rest.chars().next().map_or(1, char::len_utf8);
-        }
-        let Some(alt_end) = alt_end else {
-            i = start;
-            continue;
-        };
-        let target_start = alt_end + 2;
-        match body[target_start..].find(')') {
-            Some(close) if !body[target_start..target_start + close].contains('\n') => {
-                let target_end = target_start + close;
-                let raw = &body[target_start..target_end];
-                let terminal_run = notecraft_formats::markdown::has_quoted_terminal_alt(&body[start..alt_end]);
-                let Some((target, quoted_terminal)) = notecraft_formats::markdown::image_destination(raw, terminal_run) else {
-                    i = target_end + 1;
-                    continue;
-                };
-                let source_start = target_start + raw.len() - raw.trim_start().len();
-                let source_end = source_start + target.len();
-                if !references.contains(&(source_start, source_end)) {
-                    i = target_end + 1;
-                    continue;
-                }
-                // Replace the suffix after the real source, including any old padding.
-                let marker_start = source_end;
-                let target = target.to_string();
-                out.push(MarkdownImage { alt_start: start, alt_end, target, quoted_terminal, marker_start, target_end });
-                i = target_end + 1;
-            }
-            _ => i = start,
-        }
-    }
-    out
-}
-
-/// The `(alt, target)` of every CommonMark image in the body.
+/// The `(alt, target)` of each rendered CommonMark image, excluding attachment icons.
 fn markdown_images(body: &str) -> Vec<(String, String)> {
-    markdown_images_at(body)
-        .into_iter()
-        .map(|img| (notecraft_formats::markdown::unescape_alt(&body[img.alt_start..img.alt_end], img.quoted_terminal), img.target))
-        .collect()
+    notecraft_formats::markdown::image_sources(body).into_iter().map(|img| (img.alt, img.target)).collect()
 }
 
-/// Replaces the alt of every image whose target is `target`. Edits by exact span, from the end of the
-/// body backwards, so a link or another image in the same line is left as it is. Returns the body
-/// and whether an image was found.
+/// Edit the actual rendered image's source span, never a raw bracket lookalike.
+/// Source offsets come from the same inline and block parser that renders the page.
 fn set_markdown_alt(body: &str, target: &str, text: &str) -> (String, bool) {
     let normalized = text.trim().replace(['\n', '\r'], " ");
-    let escaped = notecraft_formats::render::escape_alt(&normalized);
-    let marker = if normalized.ends_with('\\') { notecraft_formats::render::ALT_ESCAPE_MARKER } else { "" };
+    let image = notecraft_formats::render::markdown_image(&normalized, target);
     let mut out = body.to_string();
     let mut found = false;
-    for img in markdown_images_at(body).into_iter().rev() {
+    for img in notecraft_formats::markdown::image_sources(body).into_iter().rev() {
         if img.target == target {
-            // Edit the suffix first, as it is after the alt; offsets stay valid.
-            out.replace_range(img.marker_start..img.target_end, marker);
-            out.replace_range(img.alt_start..img.alt_end, &escaped);
+            if img.table_cell {
+                // A table quotes backslashes and pipes around the entire inline source.
+                out.replace_range(img.range, &image.replace('\\', "\\\\").replace('|', "\\|"));
+            } else {
+                out.replace_range(img.range, &image);
+            }
             found = true;
         }
     }
@@ -804,6 +729,31 @@ mod tests {
         assert!(found);
         assert_eq!(edited, format!("{code}\n![new](assets/a.png)\n"));
         assert_eq!(markdown_images(&body), vec![("real".into(), "assets/a.png".into())]);
+    }
+
+    #[test]
+    fn edits_only_actual_image_spans_and_preserves_the_rest_of_the_page() {
+        let body = "---\r\n\r\n`![` then text ![real](assets/a.png) `code`\r\n\r\n---\r\n";
+        let (edited, found) = set_markdown_alt(body, "assets/a.png", "a`b");
+        assert!(found);
+        assert_eq!(edited, body.replace("![real]", "![a`b]"));
+        assert_eq!(markdown_images(&edited), vec![("a`b".into(), "assets/a.png".into())]);
+        let (again, found) = set_markdown_alt(&edited, "assets/a.png", "again");
+        assert!(found);
+        assert_eq!(again, body.replace("![real]", "![again]"));
+        let unicode = "# 🐇 ![猫](assets/a.png)\r\n\r\n> ![pic](assets/a.png)\r\n\r\n- **![bold](assets/a.png)**\r\n";
+        let (updated, found) = set_markdown_alt(unicode, "assets/a.png", "雪");
+        assert!(found);
+        assert_eq!(updated, unicode.replace("![猫]", "![雪]").replace("![pic]", "![雪]").replace("![bold]", "![雪]"));
+        let table = "| ![old](assets/a.png) |\n| --- |\n| `![example](assets/a.png)` |\n";
+        let description = "pipe | a\\";
+        let (updated, found) = set_markdown_alt(table, "assets/a.png", description);
+        assert!(found);
+        assert_eq!(markdown_images(&updated), vec![(description.into(), "assets/a.png".into())]);
+        assert!(updated.contains("`![example](assets/a.png)`"));
+        let (again, found) = set_markdown_alt(&updated, "assets/a.png", "again");
+        assert!(found);
+        assert_eq!(again, table.replace("![old]", "![again]"));
     }
 
     #[test]
