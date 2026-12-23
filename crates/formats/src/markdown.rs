@@ -853,9 +853,7 @@ pub fn parse(src: &str) -> Vec<Block> {
         } else if let Some(img_block) = try_parse_img_block(line) {
             out.push(img_block);
             i += 1;
-        } else if t.starts_with('#')
-            && t.chars().take_while(|&c| c == '#').count() <= 6
-            && (line.trim_start().trim_start_matches('#').starts_with(' ') || (!pending.is_empty() && t.chars().all(|c| c == '#')))
+        } else if t.starts_with('#') && t.chars().take_while(|&c| c == '#').count() <= 6 && line.trim_start().trim_start_matches('#').starts_with(' ')
         {
             let level = t.chars().take_while(|&c| c == '#').count();
             let rest = t.trim_start_matches('#').trim();
