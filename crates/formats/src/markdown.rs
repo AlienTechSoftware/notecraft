@@ -150,7 +150,7 @@ struct Style {
 /// Parses inline Markdown into styled spans.
 pub fn parse_inline(text: &str) -> Vec<Span> {
     let chars: Vec<char> = text.chars().collect();
-    inline(&chars, Style::default(), None, 0, false)
+    inline(&chars, Style::default(), None, 0, false, 0, None)
 }
 
 const MAX_DEPTH: usize = 8;
@@ -174,22 +174,21 @@ fn find(chars: &[char], from: usize, pat: &[char]) -> Option<usize> {
     None
 }
 
-/// Where the run of exactly `run` backticks that closes a code span starts, looking from
-/// `from`. A longer or shorter run is part of the code.
-fn closing_ticks(chars: &[char], from: usize, run: usize) -> Option<usize> {
-    let mut i = from;
+/// Index whole run starts by length. A closing delimiter must have exactly the
+/// opener's length; repeated unmatched runs must not scan the rest of the input.
+fn tick_runs(chars: &[char]) -> std::collections::HashMap<usize, Vec<usize>> {
+    let mut runs = std::collections::HashMap::<usize, Vec<usize>>::new();
+    let mut i = 0;
     while i < chars.len() {
         if chars[i] == '`' {
             let len = chars[i..].iter().take_while(|&&c| c == '`').count();
-            if len == run {
-                return Some(i);
-            }
+            runs.entry(len).or_default().push(i);
             i += len;
         } else {
             i += 1;
         }
     }
-    None
+    runs
 }
 
 fn slice(chars: &[char], a: usize, b: usize) -> &[char] {
@@ -385,10 +384,34 @@ fn inline_tag_close(chars: &[char], start: usize, open: &[char], close: &[char])
     None
 }
 
-fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_breaks: bool) -> Vec<Span> {
+/// A rendered Markdown image's exact source range, excluding linked attachment icons.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ImageSource {
+    pub range: std::ops::Range<usize>,
+    pub alt: String,
+    pub target: String,
+    pub table_cell: bool,
+}
+
+struct InlineImage {
+    chars: std::ops::Range<usize>,
+    alt: String,
+    target: String,
+}
+
+fn inline(
+    chars: &[char],
+    st: Style,
+    link: Option<String>,
+    depth: usize,
+    cell_breaks: bool,
+    offset: usize,
+    mut trace: Option<&mut Vec<InlineImage>>,
+) -> Vec<Span> {
     // Every bracket's match, worked out once: a `[` that never closes used to rescan to the
     // end of the line, so a long run of them took quadratic time.
     let closes = bracket_closes(chars);
+    let ticks = tick_runs(chars);
     let mut out = Vec::new();
     let mut buf = String::new();
     let mut i = 0;
@@ -423,7 +446,15 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
             if found.highlight.is_some() {
                 sized.highlight = found.highlight;
             }
-            out.extend(inline(slice(chars, content_start, content_end), sized, link.clone(), depth + 1, cell_breaks));
+            out.extend(inline(
+                slice(chars, content_start, content_end),
+                sized,
+                link.clone(),
+                depth + 1,
+                cell_breaks,
+                offset + content_start,
+                trace.as_deref_mut(),
+            ));
             i = content_end + "</span>".chars().count();
             continue;
         }
@@ -444,7 +475,15 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                     } else {
                         inner.underline = true;
                     }
-                    out.extend(inline(slice(chars, i + open_len, end), inner, link.clone(), depth + 1, cell_breaks));
+                    out.extend(inline(
+                        slice(chars, i + open_len, end),
+                        inner,
+                        link.clone(),
+                        depth + 1,
+                        cell_breaks,
+                        offset + i + open_len,
+                        trace.as_deref_mut(),
+                    ));
                     i = end + closing.len();
                     continue;
                 }
@@ -462,7 +501,7 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                 // exactly as many, so a backtick inside it is code (issue #107). A run with no
                 // partner is literal text.
                 let run = chars[i..].iter().take_while(|&&c| c == '`').count();
-                if let Some(end) = closing_ticks(chars, i + run, run) {
+                if let Some(end) = ticks.get(&run).and_then(|starts| starts.get(starts.partition_point(|&at| at < i + run))).copied() {
                     push_text(&mut out, &mut buf, &st, &link);
                     let code: String = slice(chars, i + run, end).iter().collect();
                     // One space each side is padding when both are there, as CommonMark has it,
@@ -501,7 +540,7 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                 if let Some(end) = find(chars, i + 3, &['*', '*', '*']) {
                     push_text(&mut out, &mut buf, &st, &link);
                     let inner = Style { bold: true, italic: true, ..st.clone() };
-                    out.extend(inline(slice(chars, i + 3, end), inner, link.clone(), depth + 1, cell_breaks));
+                    out.extend(inline(slice(chars, i + 3, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 3, trace.as_deref_mut()));
                     i = end + 3;
                 }
             }
@@ -516,7 +555,15 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                         } else {
                             inner.strike = true;
                         }
-                        out.extend(inline(slice(chars, i + 2, end), inner, link.clone(), depth + 1, cell_breaks));
+                        out.extend(inline(
+                            slice(chars, i + 2, end),
+                            inner,
+                            link.clone(),
+                            depth + 1,
+                            cell_breaks,
+                            offset + i + 2,
+                            trace.as_deref_mut(),
+                        ));
                         i = end + 2;
                     }
                     _ => {
@@ -530,7 +577,7 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                     push_text(&mut out, &mut buf, &st, &link);
                     let mut inner = st.clone();
                     inner.italic = true;
-                    out.extend(inline(slice(chars, i + 1, end), inner, link.clone(), depth + 1, cell_breaks));
+                    out.extend(inline(slice(chars, i + 1, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 1, trace.as_deref_mut()));
                     i = end + 1;
                 }
                 _ => {
@@ -563,6 +610,11 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
             '!' if next == Some('[') => match parse_link(chars, i + 1, &closes, true) {
                 Some((alt, url, after, quoted_terminal)) => {
                     let alt = unescape_alt(&alt, quoted_terminal);
+                    if link.is_none()
+                        && let Some(hits) = trace.as_deref_mut()
+                    {
+                        hits.push(InlineImage { chars: offset + i..offset + after, alt: alt.clone(), target: url.clone() });
+                    }
                     push_text(&mut out, &mut buf, &st, &link);
                     // Preserve the surrounding link when an image is nested in one. This is
                     // how attachment cards (`[![icon](icon) name](file)`) retain their target.
@@ -589,7 +641,7 @@ fn inline(chars: &[char], st: Style, link: Option<String>, depth: usize, cell_br
                 Some((label, url, after, _)) => {
                     push_text(&mut out, &mut buf, &st, &link);
                     let label_chars: Vec<char> = label.chars().collect();
-                    out.extend(inline(&label_chars, st.clone(), Some(url), depth + 1, cell_breaks));
+                    out.extend(inline(&label_chars, st.clone(), Some(url), depth + 1, cell_breaks, 0, None));
                     i = after;
                 }
                 None => {
@@ -635,12 +687,6 @@ fn bracket_closes(chars: &[char]) -> Vec<Option<usize>> {
     closes
 }
 
-/// A newly quoted terminal run is nonempty and even (the writer doubles every slash).
-pub fn has_quoted_terminal_alt(alt: &str) -> bool {
-    let count = alt.bytes().rev().take_while(|&b| b == b'\\').count();
-    count > 0 && count.is_multiple_of(2)
-}
-
 /// Picture alt text as it was written between the brackets, with the quoting the writer
 /// puts round `[`, `]` and `\` taken off again. Any other backslash is left as it stands.
 pub fn unescape_alt(alt: &str, quoted_terminal: bool) -> String {
@@ -678,10 +724,9 @@ pub fn unescape_alt(alt: &str, quoted_terminal: bool) -> String {
     out
 }
 
-/// The unescaped source portion and whether a terminal alt run was explicitly quoted.
-/// `raw` is the full text between the destination parentheses. The editor and asset
-/// scanner agree on padding, empty sources and the reserved title.
-pub fn image_destination(raw: &str, terminal_run: bool) -> Option<(&str, bool)> {
+/// The source portion and whether a terminal alt run was explicitly quoted.
+/// `raw` is the full text between the destination parentheses.
+fn image_destination(raw: &str, terminal_run: bool) -> Option<(&str, bool)> {
     let right = raw.trim_end();
     let (source, marked) = match right.strip_suffix(crate::render::ALT_ESCAPE_MARKER) {
         Some(source) if terminal_run => (source.trim_start(), true),
@@ -761,32 +806,82 @@ fn table_break(chars: &[char], at: usize) -> Option<(usize, &'static str)> {
         .find_map(|&(newline, tag)| chars.get(at..at + tag.len()).filter(|slice| slice.iter().copied().eq(tag.chars())).map(|_| (tag.len(), newline)))
 }
 
-fn parse_table_cell(text: &str) -> Vec<Span> {
-    inline(&text.chars().collect::<Vec<_>>(), Style::default(), None, 0, true)
+/// The inline renderer owns both the image recognition and its source positions.
+/// A joined paragraph may contain synthetic spaces outside an original source line;
+/// refuse to edit an image crossing one rather than guessing at a raw source range.
+fn traced_inline(text: &str, table_cell: bool, source: Option<(&mut Vec<ImageSource>, &[Option<std::ops::Range<usize>>])>) -> Vec<Span> {
+    let chars: Vec<char> = text.chars().collect();
+    let Some((images, positions)) = source else {
+        return inline(&chars, Style::default(), None, 0, table_cell, 0, None);
+    };
+    let mut hits = Vec::new();
+    let spans = inline(&chars, Style::default(), None, 0, table_cell, 0, Some(&mut hits));
+    for hit in hits {
+        let Some(mapped) = positions.get(hit.chars) else { continue };
+        let (Some(Some(first)), Some(Some(last))) = (mapped.first(), mapped.last()) else { continue };
+        // All original source characters, including an outer table escape, must be contiguous.
+        if mapped.windows(2).all(|pair| matches!((&pair[0], &pair[1]), (Some(a), Some(b)) if a.end == b.start)) {
+            images.push(ImageSource { range: first.start..last.end, alt: hit.alt, target: hit.target, table_cell });
+        }
+    }
+    spans
 }
 
-fn cells(line: &str) -> Vec<String> {
+fn inline_parts(src: &str, parts: &[&str], text: &str, trace: &mut Option<&mut Vec<ImageSource>>) -> Vec<Span> {
+    let Some(images) = trace.as_deref_mut() else { return parse_inline(text) };
+    let mut positions = Vec::new();
+    for (n, part) in parts.iter().enumerate() {
+        if n > 0 {
+            positions.push(None);
+        }
+        let base = part.as_ptr() as usize - src.as_ptr() as usize;
+        positions.extend(part.char_indices().map(|(at, ch)| Some(base + at..base + at + ch.len_utf8())));
+    }
+    traced_inline(text, false, Some((images, &positions)))
+}
+
+fn table_cell(cell: &str, positions: &[Option<std::ops::Range<usize>>], trace: &mut Option<&mut Vec<ImageSource>>) -> Vec<Span> {
+    let text = cell.trim();
+    let source = trace.as_deref_mut().map(|images| {
+        let leading_bytes = cell.len() - cell.trim_start().len();
+        let leading_chars = cell[..leading_bytes].chars().count();
+        let count = text.chars().count();
+        (images, &positions[leading_chars..leading_chars + count])
+    });
+    traced_inline(text, true, source)
+}
+
+fn cells(src: &str, line: &str, trace: &mut Option<&mut Vec<ImageSource>>) -> Vec<Vec<Span>> {
     let t = line.trim();
     let t = t.strip_prefix('|').unwrap_or(t);
     let border = t.ends_with('|') && t[..t.len() - 1].chars().rev().take_while(|c| *c == '\\').count() % 2 == 0;
     let t = if border { &t[..t.len() - 1] } else { t };
+    let base = t.as_ptr() as usize - src.as_ptr() as usize;
     let mut cells = Vec::new();
     let mut cell = String::new();
-    let mut chars = t.chars().peekable();
-    while let Some(c) = chars.next() {
+    let mut positions = Vec::new();
+    let mut chars = t.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
         // Table quoting is an outer layer, including inside code, maths and destinations.
-        if c == '\\' && chars.peek().is_some_and(|c| matches!(c, '\\' | '|')) {
-            if let Some(next) = chars.next() {
+        if c == '\\' && chars.peek().is_some_and(|(_, c)| matches!(c, '\\' | '|')) {
+            if let Some((next_at, next)) = chars.next() {
                 cell.push(next);
+                if trace.is_some() {
+                    positions.push(Some(base + at..base + next_at + next.len_utf8()));
+                }
             }
         } else if c == '|' {
-            cells.push(cell.trim().to_string());
+            cells.push(table_cell(&cell, &positions, trace));
             cell.clear();
+            positions.clear();
         } else {
             cell.push(c);
+            if trace.is_some() {
+                positions.push(Some(base + at..base + at + c.len_utf8()));
+            }
         }
     }
-    cells.push(cell.trim().to_string());
+    cells.push(table_cell(&cell, &positions, trace));
     cells
 }
 
@@ -865,8 +960,24 @@ pub fn emoji_marker(line: &str) -> Option<Vec<String>> {
 
 /// Parses a Markdown page body into blocks. Never panics.
 pub fn parse(src: &str) -> Vec<Block> {
-    let text = src.replace("\r\n", "\n");
-    let lines: Vec<&str> = text.split('\n').collect();
+    parse_body(src, None)
+}
+
+/// Source positions of rendered inline Markdown images in an already extracted page body.
+/// Raw HTML image tags and linked attachment icons are not Markdown alt edit targets.
+pub fn image_sources(src: &str) -> Vec<ImageSource> {
+    let mut images = Vec::new();
+    parse_body(src, Some(&mut images));
+    images
+}
+
+fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block> {
+    // Keep the original byte positions instead of allocating a CRLF-normalized copy.
+    let mut lines: Vec<&str> = src.split('\n').collect();
+    let preceding = lines.len().saturating_sub(1);
+    for line in &mut lines[..preceding] {
+        *line = line.strip_suffix('\r').unwrap_or(line);
+    }
     let mut out: Vec<Block> = Vec::new();
     // The indentation of each list item still open above the current line (issue #998).
     let mut list_indents: Vec<usize> = Vec::new();
@@ -924,7 +1035,11 @@ pub fn parse(src: &str) -> Vec<Block> {
         } else if t.starts_with('#') && t.trim_start_matches('#').starts_with(' ') && t.chars().take_while(|&c| c == '#').count() <= 6 {
             let level = t.chars().take_while(|&c| c == '#').count();
             let rest = t.trim_start_matches('#').trim();
-            out.push(Block::Heading { level: u8::try_from(level).unwrap_or(6), spans: parse_inline(rest), emoji: Vec::new() });
+            out.push(Block::Heading {
+                level: u8::try_from(level).unwrap_or(6),
+                spans: inline_parts(src, &[rest], rest, &mut trace),
+                emoji: Vec::new(),
+            });
             i += 1;
         } else if t.len() >= 3 && (t.chars().all(|c| c == '-') || t.chars().all(|c| c == '*') || t.chars().all(|c| c == '_')) {
             out.push(Block::Rule(Vec::new()));
@@ -932,16 +1047,17 @@ pub fn parse(src: &str) -> Vec<Block> {
         } else if t.starts_with('>') {
             let mut parts = Vec::new();
             while i < lines.len() && lines.get(i).is_some_and(|l| l.trim_start().starts_with('>')) {
-                parts.push(lines.get(i).copied().unwrap_or("").trim_start().trim_start_matches('>').trim().to_string());
+                parts.push(lines.get(i).copied().unwrap_or("").trim_start().trim_start_matches('>').trim());
                 i += 1;
             }
-            out.push(Block::Quote(parse_inline(&parts.join(" ")), Vec::new()));
+            let joined = parts.join(" ");
+            out.push(Block::Quote(inline_parts(src, &parts, &joined, &mut trace), Vec::new()));
         } else if line.contains('|') && lines.get(i + 1).is_some_and(|l| is_table_separator(l)) {
-            let head: Vec<Vec<Span>> = cells(line).iter().map(|c| parse_table_cell(c)).collect();
+            let head = cells(src, line, &mut trace);
             i += 2;
             let mut rows = Vec::new();
             while i < lines.len() && lines.get(i).is_some_and(|l| l.contains('|') && !l.trim().is_empty()) {
-                rows.push(cells(lines.get(i).copied().unwrap_or("")).iter().map(|c| parse_table_cell(c)).collect());
+                rows.push(cells(src, lines.get(i).copied().unwrap_or(""), &mut trace));
                 i += 1;
             }
             out.push(Block::Table { head, rows, emoji: Vec::new() });
@@ -966,17 +1082,25 @@ pub fn parse(src: &str) -> Vec<Block> {
             }
             let level = list_indents.len();
             list_indents.push(indent);
-            out.push(Block::Item { ordered, number, task, depth: level, spans: parse_inline(rest), emoji: Vec::new(), style });
+            out.push(Block::Item {
+                ordered,
+                number,
+                task,
+                depth: level,
+                spans: inline_parts(src, &[rest], rest, &mut trace),
+                emoji: Vec::new(),
+                style,
+            });
             i += 1;
         } else {
-            let mut parts = vec![t.to_string()];
+            let mut parts = vec![t];
             i += 1;
             while i < lines.len() {
                 let next = lines.get(i).copied().unwrap_or("");
                 if next.trim().is_empty() || starts_block(next) || (next.contains('|') && lines.get(i + 1).is_some_and(|l| is_table_separator(l))) {
                     break;
                 }
-                parts.push(next.trim().to_string());
+                parts.push(next.trim());
                 i += 1;
             }
             let joined = parts.join(" ");
@@ -990,7 +1114,7 @@ pub fn parse(src: &str) -> Vec<Block> {
                 out.push(drawing);
                 continue;
             }
-            let spans = parse_inline(&joined);
+            let spans = inline_parts(src, &parts, &joined, &mut trace);
             // A line that is only an image becomes an image block.
             if let [only] = spans.as_slice()
                 && let Some(src) = &only.image
@@ -1214,6 +1338,20 @@ mod tests {
         let spans = parse_inline("![x \\ y](assets/x.png)");
         let picture = spans.iter().find(|s| s.image.is_some()).expect("the backslash picture");
         assert_eq!(picture.text, "x \\ y", "an ordinary backslash is kept as it stands");
+    }
+
+    #[test]
+    fn many_distinct_unmatched_ticks_do_not_hide_a_real_image() {
+        let mut source = String::from("x");
+        for n in 1..=2_000 {
+            source.push(' ');
+            source.extend(std::iter::repeat_n('`', n));
+        }
+        source.push_str(" ![end](assets/end.png)");
+        let images = image_sources(&source);
+        assert_eq!(images.len(), 1);
+        assert_eq!(&source[images[0].range.clone()], "![end](assets/end.png)");
+        assert_eq!(images[0].target, "assets/end.png");
     }
 
     #[test]
