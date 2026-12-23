@@ -84,12 +84,15 @@ impl fmt::Display for JoplinReport {
         }
         if !self.skipped.is_empty() {
             writeln!(f, "  skipped: {}", self.skipped.len())?;
-            let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
+            let mut reasons: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
             for s in &self.skipped {
-                *reasons.entry(s.reason.as_str()).or_default() += 1;
+                reasons.entry(s.reason.as_str()).or_default().push(&s.label);
             }
-            for (reason, n) in reasons {
-                writeln!(f, "    {n} x {reason}")?;
+            for (reason, labels) in reasons {
+                writeln!(f, "    {} x {reason}", labels.len())?;
+                for label in labels {
+                    writeln!(f, "      - {label}")?;
+                }
             }
         }
         write!(f, "  took {:.1} s", self.elapsed.as_secs_f64())
@@ -330,6 +333,8 @@ fn parse_kv_line(line: &str) -> Option<(&str, &str)> {
 struct PlannedNotebook {
     title: String,
     nodes: Vec<PlannedNode>,
+    /// Matching notes omitted at the depth cap; never replace an existing notebook with this plan.
+    incomplete: bool,
 }
 
 enum PlannedNode {
@@ -381,6 +386,7 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
     // Folders no root can reach, such as a parent cycle, would otherwise be dropped
     // with their notes and no word in the report. Treat them as top-level folders.
     let mut top_folders = children_by_parent.get("").cloned().unwrap_or_default();
+    let ordinary_roots = top_folders.len();
     top_folders.extend(unreached_roots(data, &children_by_parent));
 
     if let Some(nb_title) = &options.notebook {
@@ -397,11 +403,13 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
         if !filtered_orphans.is_empty() {
             nodes.push(PlannedNode::Section { title: "Notes".to_string(), notes: filtered_orphans });
         }
-        if !nodes.is_empty() {
-            notebooks.push(PlannedNotebook { title: clean_title(nb_title, "Joplin import"), nodes });
+        if !nodes.is_empty() || !skipped.is_empty() {
+            notebooks.push(PlannedNotebook { title: clean_title(nb_title, "Joplin import"), nodes, incomplete: !skipped.is_empty() });
         }
     } else {
-        for fid in &top_folders {
+        let mut recovered = Vec::new();
+        for (root_index, fid) in top_folders.iter().enumerate() {
+            let skipped_before = skipped.len();
             let Some(folder) = data.folders.get(fid) else { continue };
             let nb_title = clean_title(&folder.title, "Joplin notebook");
             let mut nodes = Vec::new();
@@ -436,8 +444,16 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             if !direct.is_empty() {
                 nodes.push(PlannedNode::Section { title: "Notes".to_string(), notes: direct });
             }
-            if !nodes.is_empty() {
-                notebooks.push(PlannedNotebook { title: nb_title, nodes });
+            let incomplete = skipped.len() != skipped_before;
+            // An omitted-only notebook still reserves its legacy title; otherwise a later
+            // colliding root can accidentally replace the earlier root on a rerun.
+            if !nodes.is_empty() || incomplete {
+                let nb = PlannedNotebook { title: nb_title, nodes, incomplete };
+                if root_index < ordinary_roots {
+                    notebooks.push(nb);
+                } else {
+                    recovered.push(nb);
+                }
             }
         }
         if !orphan_notes.is_empty() {
@@ -446,10 +462,16 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             let filtered: Vec<JoplinNote> =
                 orphan_notes.into_iter().filter(|n| matches_only(&options.only, &n.title) || matches_only(&options.only, &nb_title)).collect();
             if !filtered.is_empty() {
-                notebooks
-                    .push(PlannedNotebook { title: nb_title, nodes: vec![PlannedNode::Section { title: "Notes".to_string(), notes: filtered }] });
+                notebooks.push(PlannedNotebook {
+                    title: nb_title,
+                    nodes: vec![PlannedNode::Section { title: "Notes".to_string(), notes: filtered }],
+                    incomplete: false,
+                });
             }
         }
+        // The merge-base plan assigned names to ordinary roots and the unattached-note
+        // fallback first. Newly recovered folders must not steal any of those titles.
+        notebooks.extend(recovered);
     }
 
     // Ensure every planned notebook in this run has a distinct title within MAX_TITLE
@@ -469,6 +491,8 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
         nb.title = candidate;
     }
 
+    // Reserve titles above, but do not produce empty notebook folders for omitted-only plans.
+    notebooks.retain(|nb| !nb.nodes.is_empty());
     let total_notes = notebooks.iter().map(|nb| count_notes(&nb.nodes)).sum();
     Plan { notebooks, total_notes, skipped }
 }
@@ -668,6 +692,15 @@ fn import_notebook(
         return Ok(());
     }
 
+    if existing_path.is_some() && options.existing == Existing::Replace && nb.incomplete {
+        report.skipped.push(Skipped {
+            label: nb.title.clone(),
+            reason: "replacement withheld because matching notes are nested too deeply; original kept".to_string(),
+            file: None,
+        });
+        return Ok(());
+    }
+
     if options.dry_run {
         report.notebooks_made += 1;
         dry_run_nodes(&nb.nodes, note_index, total_notes, report, progress);
@@ -682,13 +715,17 @@ fn import_notebook(
     let write_res = write_nodes(options, settings, &nb_dir, &nb.nodes, index, archive_file, note_index, total_notes, &mut nb_report, progress);
 
     if let Err(err) = write_res {
-        let _ = ops::delete_node(&options.dest, &nb_dir);
+        if let Err(cleanup) = ops::delete_node(&options.dest, &nb_dir) {
+            return Err(format!("{err}; could not remove partial notebook at {}: {cleanup}", nb_dir.display()));
+        }
         return Err(err);
     }
 
     if nb_report.cancelled {
-        let _ = ops::delete_node(&options.dest, &nb_dir);
         report.cancelled = true;
+        if let Err(cleanup) = ops::delete_node(&options.dest, &nb_dir) {
+            return Err(format!("cancelled; could not remove partial notebook at {}: {cleanup}", nb_dir.display()));
+        }
         return Ok(());
     }
 
