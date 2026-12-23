@@ -1454,10 +1454,20 @@ fn session(t: &TempDir) -> Session {
     Session::new(&t.path().join("notebooks"), settings).expect("session")
 }
 
+/// The sample pages, made a moment before they are read. To the folder watcher a page as new as
+/// that has changed since: it would tell the window so in the middle of a test, and the extra
+/// frame made `Harness::run` fail now and then.
+fn settled_sample(s: &mut Session) -> Sample {
+    let sample = create_sample(s, Some(LOGO_PNG)).expect("sample");
+    std::thread::sleep(Duration::from_millis(20));
+    s.refresh();
+    sample
+}
+
 fn sample_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -1467,7 +1477,7 @@ fn sample_app_with_ui_language(label: &str, language: &str) -> (TempDir, NoteCra
     let t = TempDir::new(label);
     let mut s = session(&t);
     s.settings.set("ui_language", language).expect("test UI language");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -1516,7 +1526,7 @@ fn split_sample_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
     s.settings.set("split_panes", "true").expect("split test setting");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -2129,7 +2139,7 @@ fn ar_xb_can_be_selected_saved_and_restored_from_the_language_picker() {
 fn pressure_availability_is_detected_from_input_not_tab_selection() {
     let t = TempDir::new("ui-pressure-modes");
     let mut s = pressure_session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     app.open_path(&sample.md_page.to_string_lossy());
@@ -4945,7 +4955,7 @@ fn ink_is_written_a_moment_after_the_pen_lifts_and_before_another_page_opens() {
 fn blocks_keep_their_place_on_the_page_at_every_zoom_and_with_the_pen() {
     let t = TempDir::new("ui-zoom-places");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     let mut body = String::from("Words before the pictures\n\n");
     for n in 1..=6 {
@@ -5045,7 +5055,7 @@ fn a_click_on_blank_paper_starts_writing_under_the_pointer_when_zoomed() {
 fn holding_the_pen_does_not_slow_the_page_down_frame_by_frame() {
     let t = TempDir::new("ui-pen-lists");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     s.attach_bytes(&path, "one.png", LOGO_PNG).expect("picture");
     s.attach_bytes(&path, "two.png", LOGO_PNG).expect("picture");
@@ -5434,7 +5444,7 @@ fn the_canvas_matches_between_formats_at_each_zoom() {
             let render = |format: PageFormat| {
                 let t = TempDir::new("ui-page-canvas-parity");
                 let mut s = session(&t);
-                let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+                let sample = settled_sample(&mut s);
                 let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
                 let title = if name == "empty" {
                     "Notes"
@@ -6653,7 +6663,7 @@ fn every_tool_on_the_rack_can_be_picked_up() {
 fn the_rack_can_be_arranged_and_is_remembered() {
     let t = TempDir::new("ui-rack-edit");
     let mut sess = session(&t);
-    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let s = settled_sample(&mut sess);
     let mut app = NoteCraftApp::new(sess);
     app.set_redact_paths(true);
     app.open_path(&s.md_page.to_string_lossy());
@@ -6744,7 +6754,7 @@ fn add_to_pencil_case(h: &mut Harness<'_, NoteCraftApp>, control: &str) {
 fn pens_erasers_and_commands_go_in_the_pencil_case_and_are_remembered() {
     let t = TempDir::new("ui-pencil-case");
     let mut sess = session(&t);
-    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let s = settled_sample(&mut sess);
     let mut app = NoteCraftApp::new(sess);
     app.set_redact_paths(true);
     app.open_path(&s.md_page.to_string_lossy());
@@ -7174,7 +7184,7 @@ fn a_full_pencil_case_fits_the_window_and_refuses_one_more() {
     let _pixel_test = support::gui::pixel_test();
     let t = TempDir::new("ui-pencil-case-full");
     let mut sess = session(&t);
-    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let s = settled_sample(&mut sess);
     let pens: Vec<String> = (0..47).map(|n| format!("pen=pen:#{:02x}2020:30", n * 5)).collect();
     sess.settings.set("pencil_case", &pens.join("|")).expect("a nearly full case");
     sess.settings.set("pencil_case_shown", "true").expect("out");
@@ -12728,7 +12738,7 @@ fn welcome_banner_resizes_through_one_inward_drag_and_stays_selected() {
 fn a_picture_resize_keeps_the_last_move_and_wins_over_an_adjacent_box() {
     let t = TempDir::new("ui-picture-adjacent-resize");
     let mut session = session(&t);
-    let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut session);
     let path = sample.md_page.to_string_lossy();
     let body = "<img src=\"assets/koala.png\" alt=\"banner\" width=\"400\" height=\"200\">\n\nA paragraph in the next box.\n";
     session.run("page.save", &params(&[("path", &path), ("body", body)])).expect("page");
@@ -12816,7 +12826,7 @@ fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
             }
             let t = TempDir::new("ui-picture-handle-first-movement");
             let mut s = session(&t);
-            let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+            let sample = settled_sample(&mut s);
             let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
             let path = page.to_string_lossy().into_owned();
             s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
@@ -12939,7 +12949,7 @@ fn a_picture_in_a_shared_box_is_moved_by_dragging_it() {
             let what = format!("{format:?}, arranged={arranged}");
             let t = TempDir::new("ui-picture-shared-box-move");
             let mut s = session(&t);
-            let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+            let sample = settled_sample(&mut s);
             let page = if format == PageFormat::Html { sample.html_page.clone() } else { sample.md_page.clone() };
             let path = page.to_string_lossy().into_owned();
             s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
@@ -13122,7 +13132,7 @@ fn picture_text_page(
 ) -> (TempDir, PathBuf, Harness<'static, NoteCraftApp>) {
     let t = TempDir::new(label);
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let page = sample.html_page.clone();
     let path = page.to_string_lossy().into_owned();
     let mut body = String::from("<p>Receipts</p>");
@@ -13267,7 +13277,7 @@ fn a_picture_is_taken_out_of_its_box_from_its_menu() {
         let what = format!("{format:?}");
         let t = TempDir::new("ui-picture-take-out");
         let mut s = session(&t);
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         let page = if format == PageFormat::Html { sample.html_page.clone() } else { sample.md_page.clone() };
         let path = page.to_string_lossy().into_owned();
         s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
@@ -13333,7 +13343,7 @@ fn a_picture_is_taken_out_of_its_box_from_its_menu() {
 fn a_printout_is_taken_out_of_its_box_where_it_stands() {
     let t = TempDir::new("ui-printout-take-out");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     s.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
     s.attach_bytes(&path, "a.pdf.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>").expect("card");
@@ -13370,7 +13380,7 @@ fn a_printout_is_taken_out_of_its_box_where_it_stands() {
 fn take_out_of_box_takes_out_the_copy_that_was_right_clicked() {
     let t = TempDir::new("ui-picture-take-out-copy");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
     let img = "<img src=\"assets/picture.png\" alt=\"picture\" width=\"200\" height=\"100\">";
@@ -13407,7 +13417,7 @@ fn a_printout_moves_as_one_and_undo_puts_it_back() {
         let what = format!("shared={shared}");
         let t = TempDir::new("ui-printout-moves-whole");
         let mut s = session(&t);
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         let path = sample.md_page.to_string_lossy().into_owned();
         s.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
         s.attach_bytes(&path, "a.pdf.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>").expect("card");
@@ -18238,7 +18248,7 @@ fn snapping_app(label: &str, rules: &str, snap: bool) -> (TempDir, NoteCraftApp,
     let mut s = session(&t);
     s.settings.set("rule_lines", rules).expect("paper setting");
     s.settings.set("snap_to_grid", if snap { "true" } else { "false" }).expect("snap setting");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -19406,7 +19416,7 @@ fn the_trackpad_switch_follows_the_shown_page_and_the_rack() {
 fn an_add_the_full_rack_turns_down_leaves_the_pen_to_the_trackpad() {
     let t = TempDir::new("ui-auto-pen-full-rack");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let full: Vec<notecraft_ink::rack::Nib> =
         (0..notecraft_ink::rack::MAX_NIBS).map(|_| notecraft_ink::rack::new_nib(notecraft_ink::Tool::Pen)).collect();
     s.settings.set("pen_rack", &notecraft_ink::rack::write(&full)).expect("a full rack");
@@ -21830,7 +21840,7 @@ fn view_paper_and_zoom_are_reachable_by_keyboard_when_narrow_and_long() {
     let t = TempDir::new("ui-view-keyboard-narrow");
     let mut s = session(&t);
     s.settings.set("ui_language", "en-XA").expect("pseudo-locale");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1000.0, 820.0));
     h.state_mut().open_path(&sample.md_page.to_string_lossy());
     settle(&mut h);
@@ -21946,7 +21956,7 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
         if language != "en" {
             s.settings.set("ui_language", language).expect("pseudo-locale");
         }
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         let mut app = NoteCraftApp::new(s);
         app.set_theme(LIGHT);
         let mut h = Harness::builder()
@@ -22102,7 +22112,7 @@ fn deleting_a_tool_asks_first_and_its_properties_open_from_the_keyboard() {
 fn the_pressure_control_names_its_state_and_explains_it_on_request() {
     let t = TempDir::new("ui-pressure-control");
     let mut s = pressure_session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.open_path(&sample.md_page.to_string_lossy());
     let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 820.0));
@@ -22797,7 +22807,7 @@ fn long_page_title_stays_clear_of_the_band_controls_at_1280_and_150_percent() {
     for scale in [1.0_f32, 1.5] {
         let t = TempDir::new("ui-title-band");
         let mut s = session(&t);
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         s.run("node.title", &params(&[("path", sample.html_page.to_str().expect("utf8")), ("title", long)])).expect("rename");
         let mut app = NoteCraftApp::new(s);
         app.set_redact_paths(true);
@@ -27463,7 +27473,7 @@ fn a_printout_can_be_pinned_and_made_editable_from_the_page_menu() {
     for format in [PageFormat::Html, PageFormat::Cmgfm] {
         let t = TempDir::new("ui-printout-background");
         let mut session = session(&t);
-        let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut session);
         let page = if format == PageFormat::Html { &sample.html_page } else { &sample.md_page };
         let path = page.to_string_lossy().into_owned();
         session.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
@@ -28254,7 +28264,7 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
         let render = |format| {
             let temp = TempDir::new("ui-transcript-parity");
             let mut session = session(&temp);
-            let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("pages");
+            let sample = settled_sample(&mut session);
             let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
             let path = page.to_str().expect("page path");
             session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title");
@@ -29296,7 +29306,7 @@ fn tablet_taps_the_words_but_not_the_picture_in_a_mixed_paragraph() {
     use notecraft_ui_egui::preview::{RenderedImage, rendered_images_id};
     let t = TempDir::new("tablet-mixed-paragraph");
     let mut session = session(&t);
-    let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut session);
     let path = sample.md_page.to_string_lossy().into_owned();
     session.attach_bytes(&path, "mixed.png", LOGO_PNG).expect("picture");
     let body = "Words before ![picture](assets/mixed.png) and after.\n";
@@ -30035,7 +30045,7 @@ fn basic_text_ends_in_a_column_of_page_setup_and_more() {
 fn pens_travel_with_the_notebooks_folder() {
     let t = TempDir::new("ui-pens-travel");
     let mut desk = session(&t);
-    let sample = create_sample(&mut desk, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut desk);
     let root = desk.root().to_path_buf();
     let mine = vec![
         notecraft_ink::rack::Nib::new(notecraft_ink::Tool::FountainPen, notecraft_ink::Rgb(0x8c, 0x12, 0x12), 44),
