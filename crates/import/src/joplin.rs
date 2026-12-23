@@ -33,6 +33,7 @@ use std::time::{Duration, Instant};
 /// skipped. This also bounds every walk over the planned tree, which recurses per level.
 const MAX_FOLDER_DEPTH: usize = 64;
 const RECOVERED_ROOT_MARKER: &str = ".notecraft-joplin-recovered";
+const PARTIAL_NOTEBOOK_MARKER: &str = ".notecraft-joplin-partial";
 
 #[derive(Clone, Debug)]
 pub struct JoplinOptions {
@@ -179,7 +180,7 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
     };
 
     // Snapshot pre-existing notebooks before creating any new ones in this run.
-    let pre_existing: HashMap<String, PathBuf> = plan
+    let pre_existing: HashMap<String, ExistingNotebook> = plan
         .notebooks
         .iter()
         .filter_map(|nb| {
@@ -189,7 +190,10 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
                     read_node(path).is_some_and(|n| n.kind == NodeKind::Notebook && n.title == nb.title) && owns_recovered_root(path, id)
                 })
             });
-            matched.or_else(|| child_by_title(&options.dest, &nb.title, NodeKind::Notebook)).map(|p| (key, p))
+            matched.or_else(|| child_by_title(&options.dest, &nb.title, NodeKind::Notebook)).and_then(|path| {
+                let node = read_node(&path)?;
+                Some((key, ExistingNotebook { path, id: node.id }))
+            })
         })
         .collect();
 
@@ -199,21 +203,12 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
             report.cancelled = true;
             break;
         }
-        let existing_path = pre_existing.get(&nb.title.to_lowercase()).map(PathBuf::as_path);
+        let existing = pre_existing.get(&nb.title.to_lowercase());
         // One notebook failing must not stop the archive or drop the report of the
         // notebooks that already imported: record it as skipped and carry on.
-        if let Err(err) = import_notebook(
-            options,
-            &settings,
-            nb,
-            existing_path,
-            &index,
-            archive_file.as_mut(),
-            &mut note_index,
-            plan.total_notes,
-            &mut report,
-            progress,
-        ) {
+        if let Err(err) =
+            import_notebook(options, &settings, nb, existing, &index, archive_file.as_mut(), &mut note_index, plan.total_notes, &mut report, progress)
+        {
             report.skipped.push(Skipped { label: nb.title.clone(), reason: format!("could not be imported: {err}"), file: None });
         }
     }
@@ -690,9 +685,36 @@ fn count_notes(nodes: &[PlannedNode]) -> usize {
         .sum()
 }
 
+struct ExistingNotebook {
+    path: PathBuf,
+    id: String,
+}
+
+fn marker_equals(path: &Path, marker: &str, expected: &str) -> bool {
+    let mut value = String::new();
+    File::open(path.join(marker)).and_then(|file| file.take(expected.len() as u64 + 1).read_to_string(&mut value)).is_ok() && value == expected
+}
+
+fn partial_marker(state: &str, title: &str) -> String {
+    format!("{state}\n{title}")
+}
+
+fn write_partial_marker(path: &Path, state: &str, title: &str) -> Result<(), String> {
+    page::write_atomic(&path.join(PARTIAL_NOTEBOOK_MARKER), &partial_marker(state, title))
+        .map_err(|err| format!("could not record partial import at {}; recover or remove it before retrying: {err}", path.display()))
+}
+
+fn find_partial_notebook(dest: &Path, nb: &PlannedNotebook) -> Option<PathBuf> {
+    let ready = partial_marker("ready", &nb.title);
+    let truncated = partial_marker("truncated", &nb.title);
+    child_dirs(dest).into_iter().find(|dir| {
+        read_node(dir).is_some_and(|n| n.kind == NodeKind::Notebook && n.title.starts_with("Joplin partial "))
+            && (marker_equals(dir, PARTIAL_NOTEBOOK_MARKER, &ready) || (nb.incomplete && marker_equals(dir, PARTIAL_NOTEBOOK_MARKER, &truncated)))
+    })
+}
+
 fn owns_recovered_root(path: &Path, root: &str) -> bool {
-    let mut owner = String::new();
-    File::open(path.join(RECOVERED_ROOT_MARKER)).and_then(|file| file.take(root.len() as u64 + 1).read_to_string(&mut owner)).is_ok() && owner == root
+    marker_equals(path, RECOVERED_ROOT_MARKER, root)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -700,7 +722,7 @@ fn import_notebook(
     options: &JoplinOptions,
     settings: &Settings,
     nb: &PlannedNotebook,
-    existing_path: Option<&Path>,
+    existing: Option<&ExistingNotebook>,
     index: &ArchiveIndex,
     archive_file: Option<&mut File>,
     note_index: &mut usize,
@@ -708,6 +730,7 @@ fn import_notebook(
     report: &mut JoplinReport,
     progress: &mut dyn FnMut(&JoplinEvent),
 ) -> Result<(), String> {
+    let existing_path = existing.map(|notebook| notebook.path.as_path());
     // A recovered root did not participate in title matching before this feature.
     // A title collision alone cannot establish ownership. Keep is an explicit
     // request to import beside the existing notebook; never silently skip or replace it.
@@ -716,6 +739,14 @@ fn import_notebook(
         && !owns_recovered_root(existing, root)
     {
         return Err("recovered source folder has the same title as an unrelated notebook; use Keep or a different destination".to_string());
+    }
+
+    // A previous complete-but-unpublished or same-title truncated copy is
+    // recoverable, not a benign Skip. Keep explicitly requests another copy.
+    if options.existing != Existing::Keep
+        && let Some(partial) = find_partial_notebook(&options.dest, nb)
+    {
+        return Err(format!("a previous partial import is retained at {}; recover or remove it before retrying, or use Keep", partial.display()));
     }
 
     if existing_path.is_some() && options.existing == Existing::Skip {
@@ -766,6 +797,7 @@ fn import_notebook(
     }
 
     if nb.incomplete {
+        write_partial_marker(&nb_dir, "truncated", &nb.title)?;
         // Salvage the in-limit notes, but a later complete import must not match
         // this notebook by the finished title.
         report.skipped.push(Skipped {
@@ -774,18 +806,33 @@ fn import_notebook(
             file: None,
         });
     } else {
+        // Record a completed but not-yet-published copy, so a failed title write
+        // or retirement cannot cause an unintentional duplicate on retry.
+        write_partial_marker(&nb_dir, "ready", &nb.title)?;
         if let Some(root) = &nb.recovered_root {
             page::write_atomic(&nb_dir.join(RECOVERED_ROOT_MARKER), root)
                 .map_err(|e| format!("could not record recovered notebook identity at {}: {e}", nb_dir.display()))?;
         }
-        ops::set_title(&nb_dir, &nb.title).map_err(|e| format!("could not publish completed notebook at {}: {e}", nb_dir.display()))?;
+        // Do not retire whichever notebook happens to occupy the path after
+        // a lengthy write. Revalidate the original instance and recovered ID.
+        if let Some(orig) = existing
+            && options.existing == Existing::Replace
+            && (!read_node(&orig.path).is_some_and(|node| node.kind == NodeKind::Notebook && node.id == orig.id)
+                || nb.recovered_root.as_deref().is_some_and(|root| !owns_recovered_root(&orig.path, root)))
+        {
+            return Err(format!("original notebook changed during import; completed replacement retained at {}", nb_dir.display()));
+        }
+        ops::set_title(&nb_dir, &nb.title)
+            .map_err(|e| format!("could not publish completed notebook at {}; recover it before retrying: {e}", nb_dir.display()))?;
 
-        if let Some(orig) = existing_path
+        if let Some(orig) = existing
             && options.existing == Existing::Replace
         {
+            let id = &orig.id;
+            let orig = orig.path.as_path();
             // Keep the completed replacement available if retiring the original fails.
             // Avoid another normal-title match on a later Skip.
-            if let Err(err) = ops::delete_node(&options.dest, orig) {
+            if let Err(err) = ops::delete_node_if_id(&options.dest, orig, id) {
                 return Err(match ops::set_title(&nb_dir, &pending_title) {
                     Ok(()) => format!("could not retire original notebook: {err}; replacement retained at {}", nb_dir.display()),
                     Err(rename) => format!(
@@ -794,9 +841,13 @@ fn import_notebook(
                     ),
                 });
             }
+            // A completed published notebook no longer needs its recovery marker.
+            let _ = fs::remove_file(nb_dir.join(PARTIAL_NOTEBOOK_MARKER));
             if nb_dir != orig && !orig.exists() {
                 let _ = fs::rename(&nb_dir, orig);
             }
+        } else {
+            let _ = fs::remove_file(nb_dir.join(PARTIAL_NOTEBOOK_MARKER));
         }
     }
 
