@@ -31229,8 +31229,9 @@ fn a_line_clicked_into_gets_no_frame_around_it() {
 }
 
 /// The same, on the window's picture: a line clicked into gets no faint line above or below it.
-/// The rows just above and below the line, across the column, are the same pixels before the
-/// click and after it (the box's own edges are further out, and the caret is inside the line).
+/// No row just above or below the line changes across the column when the caret arrives. A few
+/// pixels may: the caret, the box's own sides (shown while the caret is in the box) and the
+/// edges of the words; a line drawn across the column changes most of a row.
 #[test]
 fn a_line_clicked_into_draws_no_line_above_or_below_it() {
     fn words<'a>(shape: &'a egui::Shape, text: &str) -> Option<&'a egui::epaint::TextShape> {
@@ -31259,23 +31260,12 @@ fn a_line_clicked_into_draws_no_line_above_or_below_it() {
         let after = support::gui::render(&mut h).expect("render");
         let scale = h.ctx.pixels_per_point();
         let px = |v: f32| (v * scale).round() as u32;
-        // Four points above the line's top and below its bottom: where the frame ran.
-        let rows = (px(line.top() - 4.0)..px(line.top())).chain(px(line.bottom())..px(line.bottom() + 8.0));
-        let mut changed = Vec::new();
-        for y in rows {
-            for x in px(column.min + 2.0)..px(column.max - 2.0) {
-                if before.get_pixel(x, y) != after.get_pixel(x, y) {
-                    changed.push((x, y));
-                }
-            }
-        }
-        assert!(
-            changed.is_empty(),
-            "{}: {} pixels above or below the line changed, from {:?} to {:?}",
-            theme.label(),
-            changed.len(),
-            changed.first(),
-            changed.last()
-        );
+        // Five points above the line's top and below its bottom: where the frame ran.
+        let (left, right) = (px(column.min), px(column.max));
+        let rows = (px(line.top() - 5.0)..=px(line.top())).chain(px(line.bottom())..=px(line.bottom() + 8.0));
+        let counts: Vec<(u32, usize)> =
+            rows.map(|y| (y, (left..right).filter(|x| before.get_pixel(*x, y) != after.get_pixel(*x, y)).count())).collect();
+        let lines: Vec<_> = counts.iter().filter(|(_, n)| *n * 4 > (right - left) as usize).collect();
+        assert!(lines.is_empty(), "{}: a line is drawn above or below the line being written: {lines:?} of {counts:?}", theme.label());
     }
 }
