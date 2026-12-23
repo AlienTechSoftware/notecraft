@@ -84,30 +84,32 @@ fn open_or_locked(section: &Path) -> State {
 
 /// Whether `dir` is or holds a section that may have readable content of a protected one: it is
 /// unlocked, or part way through locking or unlocking, which [`state`] calls locked. The mark is
-/// the last thing to go when a section is locked. Asked of the disk as it is now, and what cannot
-/// be looked at counts as readable. A mark left behind in a section with no password and no sealed
+/// the last thing to go when a section is locked. Every folder is looked at, as it is on disk now
+/// and whatever it says it is: one put there by hand, or whose file is damaged, counts too. So
+/// does what cannot be looked at. Only the app's own folders are left out, the many old versions
+/// of pages among them, and pages' attachments. A mark left behind in a section with no password and no sealed
 /// file says nothing.
 pub(crate) fn may_be_open_in(dir: &Path) -> bool {
-    let absent = |dir: &Path, name: &str| matches!(fs::symlink_metadata(dir.join(name)), Err(e) if e.kind() == std::io::ErrorKind::NotFound);
-    let info = read_node(dir);
-    if !absent(dir, OPEN_MARK) && !(info.as_ref().is_some_and(|n| n.protected.is_none()) && absent(dir, SEALED)) {
+    use std::io::ErrorKind::NotFound;
+    let absent = |name: &str| matches!(fs::symlink_metadata(dir.join(name)), Err(e) if e.kind() == NotFound);
+    if !absent(OPEN_MARK) && !(read_node(dir).is_some_and(|n| n.protected.is_none()) && absent(SEALED)) {
         return true;
     }
-    let kind = info.map(|n| n.kind);
-    if kind == Some(NodeKind::Page) {
+    if dir.file_name().is_some_and(|name| name == ".notecraft" || (name == "assets" && absent("_node.toml"))) {
         return false;
     }
-    let Ok(mut entries) = fs::read_dir(dir) else { return true };
-    entries.any(|entry| {
-        let within = |e: fs::DirEntry| {
-            let path = e.path();
-            // A section has pages, often many, so they are not read. A group whose file does not
-            // say its kind is taken for a section too: a mark right below it is seen all the same.
-            let open = || if kind == Some(NodeKind::Section) { !absent(&path, OPEN_MARK) } else { may_be_open_in(&path) };
-            Ok(e.file_type()?.is_dir() && open())
-        };
-        entry.and_then(within).unwrap_or(true)
-    })
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) => return e.kind() != NotFound,
+    };
+    for entry in entries {
+        match entry.and_then(|e| Ok(e.file_type()?.is_dir().then(|| e.path()))) {
+            Ok(Some(folder)) if may_be_open_in(&folder) => return true,
+            Err(e) if e.kind() != NotFound => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 /// The protected section `path` is in, or is: the nearest folder at or above it that is one.

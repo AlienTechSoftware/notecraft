@@ -252,7 +252,20 @@ mod tests {
             fs::write(group.join("_node.toml"), changed).expect("group");
             assert!(delete(&notebook, &group).is_err(), "readable pages may be below {kind}");
         }
-        fs::write(group.join("_node.toml"), node).expect("group");
+        fs::write(group.join("_node.toml"), &node).expect("group");
+        // Or when it is further down, in a group in that one, or put in a page by hand.
+        let inner = crate::ops::create_node(&group, "Inner", NodeKind::SectionGroup, None, &settings).expect("inner group");
+        let page = crate::ops::create_node(&notebook, "Page", NodeKind::Page, None, &settings).expect("page");
+        for (holder, item) in [(&inner, &group), (&page, &page)] {
+            let below = holder.join("section");
+            fs::rename(&section, &below).expect("section moved by hand");
+            if item == &group {
+                fs::write(group.join("_node.toml"), "title = \"Group\"\n").expect("group");
+            }
+            assert!(delete(&notebook, item).is_err(), "readable pages are below {}", item.display());
+            fs::write(group.join("_node.toml"), &node).expect("group");
+            fs::rename(&below, &section).expect("section moved back");
+        }
         // And when the section cannot say what it is.
         fs::rename(section.join("_node.toml"), temp.path().join("aside")).expect("node file away");
         assert!(delete(&notebook, &group).is_err(), "it may be a protected one");

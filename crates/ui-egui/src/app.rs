@@ -132,6 +132,8 @@ type PageRead = Result<notecraft_store::page::OpenedPage, notecraft_store::Store
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/busy_moves.rs"]
+mod busy_moves;
 #[path = "app/calculator.rs"]
 mod calculator;
 #[path = "app/customize_ribbon.rs"]
@@ -2459,6 +2461,10 @@ pub struct NoteCraftApp {
     /// Printouts being made: the job, the page's format, and whether its printed pages go on new
     /// pages of their own (issue #572).
     printouts: Vec<(crate::printout::Job, PageFormat, PrintoutKind)>,
+    /// A page being deleted, restored or put elsewhere whose folder was busy.
+    busy_move: Option<busy_moves::Waiting>,
+    /// Such a move failed in this frame.
+    move_failed: bool,
     /// Android: the page last told to the activity as the one a drop from another app is for
     /// (none while no page has the window); unset until the first frame tells it.
     #[cfg(target_os = "android")]
@@ -2983,6 +2989,8 @@ impl NoteCraftApp {
             author_name,
             hide_authors,
             printouts: Vec::new(),
+            busy_move: None,
+            move_failed: false,
             #[cfg(target_os = "android")]
             android_drop_page: None,
             print_folder: None,
@@ -3548,8 +3556,9 @@ impl NoteCraftApp {
             self.end_recording_now();
             self.playback = None;
         }
+        let moved = self.finish_moves();
         self.save_now();
-        let can_close = !self.is_dirty() && !self.page_conflict;
+        let can_close = moved && !self.is_dirty() && !self.page_conflict;
         // Nothing this window unlocked is left readable once it is gone (issue #523).
         self.lock_all_sections();
         // The microphone is never left open behind a closed window (issue #300).
@@ -4871,10 +4880,14 @@ impl NoteCraftApp {
             || self.pad.as_ref().is_some_and(|p| p.dirty)
     }
 
-    /// Whether a list or a search is still being read away from the window's thread, so that a test
-    /// can wait for it however long a busy machine takes.
+    /// Whether a list or a search is still being read away from the window's thread, or a page is
+    /// still to be moved, so that a test can wait for it however long a busy machine takes.
     pub fn is_finding(&self) -> bool {
-        self.search_coming.is_some() || self.tags_coming.is_some() || self.recent_coming.is_some() || self.authors_coming.is_some()
+        self.busy_move.is_some()
+            || self.search_coming.is_some()
+            || self.tags_coming.is_some()
+            || self.recent_coming.is_some()
+            || self.authors_coming.is_some()
     }
 
     /// Where the page's words were drawn last frame. Its ink is measured from the top
@@ -5054,12 +5067,22 @@ impl NoteCraftApp {
     }
 
     fn run(&mut self, id: &str, p: &Params) -> Option<Output> {
+        let result = self.run_command(id, p);
+        self.report(id, result)
+    }
+
+    fn run_command(&mut self, id: &str, p: &Params) -> Result<Output, EngineError> {
         self.take_saves(true);
         let result = self.run_recording(id, p);
         self.after_template_command(id);
         // A command may have written, replaced or removed a picture or an attachment: what the
         // window kept about files is let go, so the page shows the change at once.
         crate::fscache::forget_page_files();
+        result
+    }
+
+    /// What a command gave, or `None` once its error is shown.
+    fn report(&mut self, id: &str, result: Result<Output, EngineError>) -> Option<Output> {
         match result {
             Ok(output) => Some(output),
             Err(e) => {
@@ -5071,23 +5094,6 @@ impl NoteCraftApp {
                 self.check_page_changes();
                 None
             }
-        }
-    }
-
-    fn reparent_page(&mut self, path: &Path, command: &str) {
-        self.save_now();
-        if self.is_dirty() {
-            return;
-        }
-        let editor_path = self.editor.as_ref().map(|editor| editor.dir.clone());
-        let Some(Output::Path(new_path)) = self.run(command, &params(&[("path", &path_str(path))])) else { return };
-        self.nav.relocate(path, &new_path);
-        let remap = |candidate: &Path| candidate.strip_prefix(path).map_or_else(|_| candidate.to_path_buf(), |suffix| new_path.join(suffix));
-        self.open = self.open.iter().map(|branch| remap(branch)).collect();
-        self.selected = self.selected.as_deref().map(remap);
-        if let Some(editor_path) = editor_path.filter(|editor_path| editor_path.starts_with(path)) {
-            let relocated = remap(&editor_path);
-            self.open_page_inner(&relocated);
         }
     }
 
@@ -19028,6 +19034,7 @@ impl NoteCraftApp {
         }
         let mut keep = true;
         let mut chosen: Option<(Picked, PathBuf)> = None;
+        let mut restoring: Option<(PathBuf, String)> = None;
         let mut next = dialog;
         match &mut next {
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -21368,13 +21375,7 @@ impl NoteCraftApp {
                         });
                     });
                 if let Some(id) = restore {
-                    if self.run("recycle.restore", &params(&[("notebook", &path_str(notebook)), ("id", &id)])).is_some() {
-                        self.say(crate::tl_id!("ui.restored_to_the_original_location"));
-                        // The list is refreshed in place: whatever else is in the bin stays in view.
-                        let notebook = notebook.clone();
-                        keep = false;
-                        self.open_recycle_bin(notebook, None);
-                    }
+                    restoring = Some((notebook.clone(), id));
                 } else if let Some((id, title)) = purge {
                     next = Dialog::PurgeRecycleItem { notebook: notebook.clone(), id, title };
                 }
@@ -21546,6 +21547,9 @@ impl NoteCraftApp {
         }
         if keep {
             self.dialog = Some(next);
+        }
+        if let Some((notebook, id)) = restoring {
+            self.start_move(busy_moves::Move::Restore { notebook, id });
         }
         if let Some((then, path)) = chosen {
             self.picked(then, path);
@@ -22206,6 +22210,7 @@ impl NoteCraftApp {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
+        self.move_failed = false;
         crate::date_formats::set_display(ui.ctx(), &self.date_formats);
         if self.backstage != Some("Options") {
             crate::date_formats::discard_draft(ui.ctx());
@@ -22599,6 +22604,7 @@ impl NoteCraftApp {
             // A print still comes in while File is open, and the printer's state comes back.
             self.take_prints(ctx);
             self.poll_printouts(ctx);
+            self.poll_moves(ctx);
             self.frame_edges(ctx);
             #[cfg(feature = "voice")]
             self.show_voice(ctx);
@@ -22705,6 +22711,7 @@ impl NoteCraftApp {
         }
         self.take_prints(ctx);
         self.poll_printouts(ctx);
+        self.poll_moves(ctx);
         self.take_saves(false);
         #[cfg(feature = "voice")]
         self.show_voice(ctx);
@@ -27619,6 +27626,7 @@ mod page_open_tests {
             assert!(std::time::Instant::now() < deadline, "the delete confirmation did not close");
             h.step();
         }
+        h.state_mut().finish_moves();
         assert!(
             h.state().dialog.is_none(),
             "unexpected dialog after deletion: status={:?}; alert={:?}; protected page exists={}, ordinary page exists={}",
