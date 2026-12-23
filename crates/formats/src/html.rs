@@ -80,6 +80,41 @@ pub fn meta(text: &str, name: &str) -> Option<String> {
     text.get(start..start + end).map(unescape)
 }
 
+const HEAD_END: &str = "</head>";
+
+/// Where the head of a page ends in its bytes, `</head>` included. `None` when it is not there. One
+/// written in a comment or in the value of an attribute does not end it.
+pub fn head_end(bytes: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        at += bytes.get(at..)?.iter().position(|b| *b == b'<')?;
+        let rest = bytes.get(at..)?;
+        if rest.starts_with(HEAD_END.as_bytes()) {
+            return Some(at + HEAD_END.len());
+        }
+        at += if rest.starts_with(b"<!--") {
+            2 + rest.get(2..)?.windows(3).position(|w| w == b"-->")? + 3
+        } else if rest.get(1).is_some_and(u8::is_ascii_alphabetic) {
+            let mut quote = None;
+            1 + rest.iter().position(|b| {
+                match (quote, b) {
+                    (None, b'"' | b'\'') => quote = Some(*b),
+                    (Some(q), b) if q == *b => quote = None,
+                    _ => {}
+                }
+                quote.is_none() && *b == b'>'
+            })?
+        } else {
+            1
+        };
+    }
+}
+
+/// The page up to the end of its head, or all of it when it has none.
+pub fn head(text: &str) -> &str {
+    head_end(text.as_bytes()).and_then(|end| text.get(..end)).unwrap_or(text)
+}
+
 /// The text of `<title>...</title>`.
 pub fn title(text: &str) -> Option<String> {
     between(text, "<title>", "</title>").map(|t| unescape(&t))
@@ -878,6 +913,20 @@ mod tests {
         let out = replace_inner(PAGE, "<p>new</p>");
         assert!(out.contains("<title>A &amp; B</title>"));
         assert_eq!(inner(&out), "<p>new</p>");
+    }
+
+    #[test]
+    fn the_head_ends_at_its_own_closing_tag() {
+        for before in
+            ["<!-- </head> -->", "<!--></head>-->", "<meta name=\"x\" content=\"</head> it's\">", "<meta name='x' content='</head> \"'>", "1 < 2 "]
+        {
+            let page = format!("<head>{before}<title>Plan</title></head><body></body>");
+            let expected = if before == "<!--></head>-->" { "<head><!--></head>" } else { page.strip_suffix("<body></body>").expect("body") };
+            assert_eq!(head(&page), expected);
+            assert_eq!(head_end(page.as_bytes()), Some(expected.len()));
+        }
+        assert_eq!(head_end(b"<head><!-- </head>"), None, "the rest of the comment is still to be read");
+        assert_eq!(head("<p>no head</p>"), "<p>no head</p>");
     }
 
     #[test]
