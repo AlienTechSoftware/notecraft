@@ -478,9 +478,10 @@ fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
                 let target_end = target_start + close;
                 let raw = &body[target_start..target_end];
                 let marker = notecraft_formats::render::ALT_ESCAPE_MARKER;
-                let quoted_terminal = raw.ends_with(marker);
-                let marker_start = if quoted_terminal { target_end - marker.len() } else { target_end };
-                let target = body[target_start..marker_start].to_string();
+                let trimmed = raw.trim_end();
+                let quoted_terminal = trimmed.ends_with(marker) && notecraft_formats::markdown::has_quoted_terminal_alt(&body[start..alt_end]);
+                let marker_start = target_start + if quoted_terminal { trimmed.len() - marker.len() } else { trimmed.len() };
+                let target = body[target_start..marker_start].trim().to_string();
                 out.push(MarkdownImage { alt_start: start, alt_end, target, quoted_terminal, marker_start, target_end });
                 i = target_end + 1;
             }
@@ -756,6 +757,21 @@ mod tests {
                 "{body}"
             );
         }
+    }
+
+    #[test]
+    fn marked_destination_with_padding_matches_the_editor() {
+        let t = TempDir::new("assets-md-marked-padding");
+        let page = markdown_page(&t, r#"![a\\]( assets/a.png "nc-alt-v1" )"#);
+        let format = notecraft_model::PageFormat::Cmgfm;
+        let original = crate::page::load_page(&page).expect("load").body;
+        assert_eq!(alt_texts(&original, format), vec![("a.png".into(), "a\\".into())]);
+        set_alt_text(&page, "a.png", "changed").expect("writes");
+        let body = crate::page::load_page(&page).expect("load").body;
+        assert_eq!(alt_texts(&body, format), vec![("a.png".into(), "changed".into())]);
+        assert!(!body.contains(notecraft_formats::render::ALT_ESCAPE_MARKER));
+        let alias = r#"![plain](assets/a.png "nc-alt-v1")"#;
+        assert!(!set_markdown_alt(alias, "assets/a.png", "wrong file").1);
     }
 
     #[test]
