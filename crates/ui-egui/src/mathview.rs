@@ -343,9 +343,10 @@ mod tests {
         let key = |name: &str| (name.to_string(), 0, true);
         let mut cache: Cache =
             [(key("old"), entry(1)), (key("older"), entry(2)), (key("live"), entry(9)), (key("live too"), entry(10))].into_iter().collect();
-        make_room(&mut cache, 10, 3);
-        assert_eq!(cache.len(), 3);
+        make_room(&mut cache, 10, 4);
+        assert_eq!(cache.len(), 3, "one stale layout went, leaving room for the one about to be inserted");
         assert!(!cache.contains_key(&key("old")), "the oldest stale layout went first");
+        assert!(cache.contains_key(&key("older")), "a stale layout newer than the one dropped stays while there is room");
         assert!(cache.contains_key(&key("live")) && cache.contains_key(&key("live too")), "this frame's and last frame's layouts stay");
         // Everything live: the cache grows past the limit rather than dropping the page.
         make_room(&mut cache, 10, 1);
