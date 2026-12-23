@@ -515,11 +515,13 @@ impl Session {
         self.running = true;
         let result = guarded(|| (spec.run)(self, params));
         self.running = false;
-        let result = result?;
         if spec.changes_tree {
-            // A command that does not say what it did may have done anything.
-            self.touched.all |= result.is_ok() && !self.touched.told;
-        } else {
+            // A command that does not say what it did may have done anything. A
+            // tree-changing command is not atomic either: it can write to disk and
+            // then fail (or panic), so after a failure the whole tree is read again
+            // whatever it said it touched.
+            self.touched.all |= !self.touched.told || result.as_ref().map_or(true, |r| r.is_err());
+        } else if result.is_ok() {
             // Beyond so many, reading everything again costs less than looking each up.
             const MANY: usize = 1_000;
             if self.given.len() < MANY {
@@ -528,7 +530,7 @@ impl Session {
                 self.given_many = true;
             }
         }
-        result
+        result?
     }
 
     /// Reads the tree again as far as the command just run changed it. The writer is not held: a
@@ -626,5 +628,25 @@ mod tests {
         let r: Result<(), EngineError> = guarded(|| panic!("{}", String::from("formatted")));
         assert!(matches!(r, Err(EngineError::Panicked(m)) if m == "formatted"));
         assert_eq!(guarded(|| 7).ok(), Some(7));
+    }
+
+    /// A tree-changing command can write to disk and then fail, so the cached tree
+    /// is refreshed after a failure too. The notebook made on disk behind the
+    /// session's back stands in for such a partial write.
+    #[test]
+    fn a_failed_tree_changing_command_still_refreshes_the_tree() {
+        let t = notecraft_store::testing::TempDir::new("session-failed-refresh");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let root = t.path().join("notebooks");
+        let mut session = Session::new(&root, settings).expect("session");
+        assert!(session.tree().is_empty(), "nothing is listed yet");
+
+        notecraft_store::ops::create_notebook(&root, "Work", None, &session.settings).expect("notebook on disk");
+        assert!(session.tree().is_empty(), "the cached tree has not caught up");
+
+        // notebook.create changes the tree and fails here for want of a name.
+        let result = session.run("notebook.create", &crate::commands::Params::new());
+        assert!(result.is_err(), "the command failed");
+        assert!(session.tree().iter().any(|n| n.path.ends_with("work")), "the tree reflects the disk after the failure");
     }
 }
