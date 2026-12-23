@@ -1,0 +1,2539 @@
+@plural	Move "{title}" and everything inside it ({n} item) to this notebook's recycle bin?|Move "{title}" and everything inside it ({n} items) to this notebook's recycle bin?	Siirretäänkö ”{title}” ja kaikki sen sisältö ({n} kohde) tämän muistikirjan roskakoriin?|Siirretäänkö ”{title}” ja kaikki sen sisältö ({n} kohdetta) tämän muistikirjan roskakoriin?
+@plural	{n} item|{n} items	{n} kohde|{n} kohdetta
+@plural	{n} notebook opened|{n} notebooks opened	{n} muistikirja avattu|{n} muistikirjaa avattu
+@plural	{n} notebook|{n} notebooks	{n} muistikirja|{n} muistikirjaa
+@plural	{n} stroke|{n} strokes	{n} veto|{n} vetoa
+@plural	Locked {n} section.|Locked {n} sections.	{n} osio lukittu.|{n} osiota lukittu.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} tallenteella ei ole ajastettua litterointia, joten sen sanoja ei haeta.|{n} tallenteella ei ole ajastettua litterointia, joten niiden sanoja ei haeta.
+@id	language.name	Suomi
+@id	product.about	NoteCraft on puhtaasti Rustilla toteutettu projekti, jota kehitetään avoimesti alkuperäisestä, itsenäisesti kirjoitetusta koodista ja julkisesta dokumentaatiosta. Sen tavoitteena on yhdistää OneNoten tuttu järjestys paikallisiin, siirrettäviin tiedostoihin, joita voit tarkastella, varmuuskopioida ja synkronoida valitsemillasi palveluilla ja työkaluilla.
+@id	product.long_description	NoteCraft on avoimen lähdekoodin, puhtaalta pöydältä (clean room) toteutettu uusi versio OneNoten muistikirjakokemuksesta. Se säilyttää muistikirjat, osiot, sivut, kuvat ja liitteet tavallisina kansioina ja tiedostoina laitteellasi. Voit itse valita, miten synkronoit ja varmuuskopioit ne jo luotettavilla työkaluilla, ilman NoteCraft-palvelinta tai -tiliä.
+@id	product.short_description	NoteCraft on avoimen lähdekoodin, puhtaalta pöydältä (clean room) toteutettu uusi versio OneNoten muistikirjakokemuksesta, joka perustuu paikallisiin tiedostoihin. Pidä muistiinpanosi laitteellasi ja synkronoi tai varmuuskopioi ne valitsemillasi työkaluilla.
+@id	product.tagline	Puhtaalta pöydältä toteutettu OneNote-vastine paikallisille tiedostoille ja synkronoinnille omilla ehdoillasi.
+@id	ui.a_bullet_list	Luettelomerkitty luettelo
+@id	ui.a_column_left_of_the_caret_s	Sarake kohdistimen sarakkeen vasemmalle puolelle
+@id	ui.a_column_right_of_the_caret_s	Sarake kohdistimen sarakkeen oikealle puolelle
+@id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	Kopio menee tämän sivun kansioon, joten muistikirja kuljettaa sen mukanaan kaikkialle.
+@id	ui.a_direction_goes_on_a_paragraph_of_text	Suunta asetetaan tekstikappaleelle
+@id	ui.a_file_copied_in_or_linked_where_it_is	Tiedosto: kopioituna tai linkitettynä nykyiseen sijaintiinsa
+@id	ui.a_link	Linkki
+@id	ui.a_link_to_a_page_or_an_address	Linkki sivulle tai osoitteeseen
+@id	ui.a_link_to_paste_into_another_page	Linkki liitettäväksi toiselle sivulle
+@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-kaavio lähdekoodinaan säilytettynä
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Uusi muistikirja on kansio kohteessa {folder}, ja sen sisällä on yksi osio ja yksi sivu.
+@id	ui.a_new_page_in_this_section	Uusi sivu tähän osioon
+@id	ui.a_new_section_in_the_chosen_notebook	Uusi osio valittuun muistikirjaan
+@id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Uusi laskentataulukko sivun viereen, avataan GridCraftissa
+@id	ui.a_numbered_list	Numeroitu luettelo
+@id	ui.a_page_here	Sivu tähän
+@id	ui.a_row_above_the_caret_s	Rivi kohdistimen rivin yläpuolelle
+@id	ui.a_row_below_the_caret_s	Rivi kohdistimen rivin alapuolelle
+@id	ui.a_table_keeps_its_heading_row_and_at_least_one_column	Taulukossa säilyy otsikkorivi ja vähintään yksi sarake
+@id	ui.a_table_pick_its_size	Taulukko: valitse koko
+@id	ui.a_tag_goes_on_a_line_of_text	Tunniste asetetaan tekstiriville
+@id	ui.a_to_do_box_on_this_line_ctrl_1	Tehtäväruutu tälle riville (Ctrl+1)
+@id	ui.a_tour_of_notecraft_shown_on_its_own_pages_it_is_add_96221451f0	NoteCraftin esittely omilla sivuillaan. Se lisätään tyhjään muistikirjakansioon ensimmäisellä käynnistyskerralla; tämä lisää sen uudelleen tai avaa sen, jos se on yhä täällä.
+@id	ui.about_notecraft	Tietoja NoteCraftista
+@id	ui.accent_accent	Korostusväri: {accent}
+@id	ui.accept	Hyväksy
+@id	ui.add	Lisää
+@id	ui.add_a_blank_paragraph_at_the_caret	Lisää tyhjä kappale kohdistimen kohdalle
+@id	ui.add_a_page_here	Lisää sivu tähän
+@id	ui.add_a_sub_page	Lisää alisivu
+@id	ui.add_another_tool	Lisää toinen {tool}
+@id	ui.add_file	Lisää tiedosto
+@id	ui.add_file_to_this_page	Lisää tiedosto tälle sivulle
+@id	ui.add_inside_this_kind	Lisää tämän sisään ({kind})
+@id	ui.add_name	Lisää {name}
+@id	ui.add_name_left_more	Lisää {name} ({left} jäljellä)
+@id	ui.add_page	Lisää sivu
+@id	ui.add_the_welcome_notebook	Lisää tervetulomuistikirja
+@id	ui.add_tool	Lisää {tool}
+@id	ui.added_a_link_to_name_at_the_end_of_the_page	Linkki kohteeseen {name} lisättiin sivun loppuun
+@id	ui.added_a_tool	Lisättiin {tool}
+@id	ui.address	Osoite
+@id	ui.all_backups	Kaikki varmuuskopiot
+@id	ui.android_no_file_picker	Android ei vielä pysty näyttämään tätä tiedostovalintaikkunaa. Muistikirjat ovat kansiossa Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android ei ole vielä päästänyt NoteCraftia puhelimen jaettuun tallennustilaan, joten vain NoteCraftin omia kansioita voi lukea. Salli ”Kaikkien tiedostojen käyttö”, niin voit avata muistikirjoja mistä tahansa, esimerkiksi synkronoidusta kansiosta.
+@id	ui.browse_allow_access	Salli käyttö…
+@id	ui.browse_empty	Täällä ei ole mitään.
+@id	ui.browse_place_notebooks	Muistikirjat
+@id	ui.browse_place_other	Tallennustila: {name}
+@id	ui.browse_place_phone	Puhelimen tallennustila
+@id	ui.browse_unreadable	Tätä kansiota ei voi lukea: {error}
+@id	ui.browse_up	Ylös
+@id	ui.browse_use_this_folder	Käytä tätä kansiota
+@id	ui.show_the_whole_message	Näytä koko viesti
+@id	ui.back_up_automatically	Varmuuskopioi automaattisesti
+@id	ui.back_up_now	Varmuuskopioi nyt
+@id	ui.backed_up_n_notebooks	Varmuuskopioitiin {n} muistikirja(a).
+@id	ui.backed_up_n_notebooks_failed	Varmuuskopioitiin {n} muistikirja(a). Joitakin ei voitu varmuuskopioida: {why}
+@id	ui.backed_up_old_ones_not_removed	Varmuuskopioitiin {n} muistikirja(a), mutta vanhoja varmuuskopioita ei voitu poistaa: {why}
+@id	ui.backing_up	Varmuuskopioidaan...
+@id	ui.backup_choose_a_folder_first	Valitse ensin kansio varmuuskopioille. Mitään ei varmuuskopioida ennen sitä.
+@id	ui.backup_detail	{when}. Sivuja: {pages}. Koko: {size}.
+@id	ui.backup_every_hours	Näin monen tunnin välein:
+@id	ui.backup_folder	Varmuuskopioiden sijainti
+@id	ui.backup_keep	Säilytettäviä varmuuskopioita muistikirjaa kohden:
+@id	ui.backup_page_not_saved	Avoinna olevaa sivua ei voitu tallentaa, joten mitään ei varmuuskopioitu. Tallenna sivu ja varmuuskopioi sitten uudelleen.
+@id	ui.backup_restored_a_copy	Kopio palautettiin: {path}
+@id	ui.backups	Varmuuskopiot
+@id	ui.backups_back_to_info	Takaisin tietoihin
+@id	ui.backups_explainer	Varmuuskopio on kopio koko muistikirjasta: sen sivut kummassakin muodossa, niiden tiedostot, muste ja tallennetut versiot. Varmuuskopiot menevät valitsemaasi kansioon, ja vanhimmat poistetaan, kun niitä on enemmän kuin säilytät. Palautus tekee kopion muistiinpanojesi viereen. Se ei koskaan kirjoita niiden päälle.
+@id	ui.backup_settings	Varmuuskopioinnin asetukset
+@id	ui.backups_in_this_folder	Varmuuskopiot tässä kansiossa
+@id	ui.backups_info_explainer	Säilytä päivättyjä kopioita muistikirjoistasi valitsemassasi kansiossa ja kopioi niistä sivuja tai osioita takaisin.
+@id	ui.backups_not_in_the_browser	Varmuuskopiot tehdään työpöytäsovelluksella. Selaimessa voit säilyttää muistiinpanosi Vie-toiminnolla.
+@id	ui.block_emoji_clear_search	Tyhjennä
+@id	ui.block_emoji_no_matches	Ei vastaavia emojeja.
+@id	ui.block_emoji_search	Hae emojeja
+@id	ui.choose_the_backup_folder	Valitse varmuuskopioiden kansio
+@id	ui.look_inside_title	Katso kohteen {title} sisältöä
+@id	ui.open_backups	Avaa varmuuskopiot
+@id	ui.restore_a_copy	Palauta kopio
+@id	ui.restore_a_copy_explainer	Palauta kopio -toiminto palauttaa sivun, osion tai ryhmän muistikirjaan, josta se on peräisin, viimeiseksi sen entiseen kohtaan. Nykyistä sisältöä ei muuteta. Osion tai ryhmän otsikkoon lisätään varmuuskopion päivämäärä.
+@id	ui.restore_a_copy_of_title	Kopioi {title} takaisin muistikirjaan
+@id	ui.restore_as_a_new_notebook	Palauta uutena muistikirjana
+@id	ui.choose_the_folder_for_the_task	Valitse kansio tehtävätiedostolle
+@id	ui.follow_up_task	Seurantatehtävä
+@id	ui.follow_up_task_due	Määräpäivä
+@id	ui.follow_up_task_explainer	Tehtävä menee tehtäväluetteloosi kalenteritehtävätiedostona (.ics), jossa on linkki takaisin tälle sivulle. NoteCraft ei kirjaudu mihinkään eikä lähetä mitään. Tarkista se ensin. Sivua ja sen tehtävätunnisteita ei muuteta.
+@id	ui.follow_up_task_tip	Tee valituista sanoista tehtävä, jolla on määräpäivä ja linkki takaisin tälle sivulle. Näet sen ennen kuin se menee minnekään.
+@id	ui.follow_up_task_title	Seurantatehtävä
+@id	ui.task_due	Määräpäivä
+@id	ui.task_due_custom	Valitse päivä...
+@id	ui.task_due_next_week	Ensi viikolla
+@id	ui.task_due_no_date	Ei päivämäärää
+@id	ui.task_due_not_a_day	Kirjoita päivä muodossa vuosi-kuukausi-päivä, esimerkiksi 2026-12-04, tai jätä tyhjäksi, jos päivämäärää ei ole.
+@id	ui.task_due_this_week	Tällä viikolla
+@id	ui.task_due_today	Tänään
+@id	ui.task_due_tomorrow	Huomenna
+@id	ui.task_link_back	Linkki takaisin tälle sivulle
+@id	ui.task_notes	Muistiinpanot
+@id	ui.task_open_in_task_list	Avaa tehtäväluettelossa
+@id	ui.task_opened_in_task_list	Tehtävä avattiin tehtäväluettelossasi. Säilytä se tallentamalla siellä.
+@id	ui.task_save_file	Tallenna tiedostona...
+@id	ui.task_saved_in_path	Tehtävätiedosto tallennettiin: {path}
+@id	ui.task_saved_not_opened	Tehtävätiedosto tallennettiin ({path}), mutta sitä ei voitu avata: {why}
+@id	ui.task_title	Tehtävä
+@id	ui.the_line_changed_put_the_link_in_again	Rivi muuttui; lisää linkki uudelleen
+@id	ui.select_words_in_one_line_for_a_link	Valitse linkkiä varten sanoja yhdeltä riviltä
+@id	ui.that_address_cannot_be_used_for_a_link	Tätä osoitetta ei voi käyttää linkissä
+@id	ui.remove_link	Poista linkki
+@id	ui.text_to_display	Näytettävä teksti
+@id	ui.alignment	Tasaus
+@id	ui.alignment_and_direction	Tasaus ja suunta
+@id	ui.alignment_and_which_way_this_paragraph_reads	Tasaus ja tämän kappaleen lukusuunta
+@id	ui.all_of_them_live_in_folder	Ne kaikki ovat kansiossa {folder}
+@id	ui.always_on_top	Aina päällimmäisenä
+@id	ui.an_equation_written_in_tex_pick_one_to_start_from	TeX-muodossa kirjoitettu yhtälö: valitse pohja
+@id	ui.app_preferences_reset_restart_notecraft_to_apply_every_default	Sovelluksen asetukset palautettiin. Käynnistä NoteCraft uudelleen, jotta kaikki oletukset tulevat voimaan.
+@id	ui.appearance	Ulkoasu
+@id	ui.append_link	Lisää linkki loppuun
+@id	ui.application_preferences	Sovelluksen asetukset
+@id	ui.arrow	Nuoli
+@id	ui.attach_the_file	Liitä tiedosto
+@id	ui.attachment_icon_missing	Liitteen kuvake puuttuu
+@id	ui.attachment_not_linked	Liitettä ei ole linkitetty
+@id	ui.attachment_recovery	Liitteiden palautus
+@id	ui.authors	Tekijät
+@id	ui.auto	Automaattinen
+@id	ui.automatic_system_language	Automaattinen (järjestelmän kieli)
+@id	ui.back	Takaisin
+@id	ui.back_to_the_notebook	Takaisin muistikirjaan
+@id	ui.back_to_the_page_before_alt_left	Takaisin edelliselle sivulle (Alt+Vasen)
+@id	ui.basic_text	Perusteksti
+@id	ui.font_size	Fonttikoko
+@id	ui.font_size_box	Fonttikoko
+@id	ui.font_family	Fonttiperhe
+@id	ui.font_family_box	Fontin nimi
+@id	ui.recent_fonts	Viimeksi käytetyt fontit
+@id	ui.all_fonts	Kaikki fontit
+@id	ui.font_missing	Tätä fonttia ei ole asennettu. Sivulla näytetään varafontti.
+@id	ui.font_add_none	Fonttia ei lisätty.
+@id	ui.script_latin	Latinalainen
+@id	ui.script_greek	Kreikkalainen
+@id	ui.script_cyrillic	Kyrillinen
+@id	ui.script_arabic	Arabialainen
+@id	ui.script_hebrew	Heprealainen
+@id	ui.script_devanagari	Devanagari
+@id	ui.script_thai	Thai
+@id	ui.script_han	Kiina
+@id	ui.script_kana	Japani
+@id	ui.script_hangul	Korea
+@id	ui.script_other	Muut kirjoitusjärjestelmät
+@id	ui.add_font	Lisää fontti…
+@id	ui.add_font_dialog_title	Valitse lisättävät fonttitiedostot
+@id	ui.font_files_filter	Fonttitiedostot
+@id	ui.pick_date	Valitse päivämäärä
+@id	ui.pick_time	Valitse kellonaika
+@id	ui.am	ap.
+@id	ui.pm	ip.
+@id	ui.pick_date_and_time	Valitse päivämäärä ja kellonaika
+@id	ui.there_are_no_backups_yet	Tässä kansiossa ei ole vielä varmuuskopioita.
+@id	ui.this_backup_has_no_sections_or_pages	Tässä varmuuskopiossa ei ole osioita eikä sivuja.
+@id	ui.title_as_it_was_on_when	{title} sellaisena kuin se oli {when}
+@id	ui.today	Tänään
+@id	ui.month_1	tammikuu
+@id	ui.month_2	helmikuu
+@id	ui.month_3	maaliskuu
+@id	ui.month_4	huhtikuu
+@id	ui.month_5	toukokuu
+@id	ui.month_6	kesäkuu
+@id	ui.month_7	heinäkuu
+@id	ui.month_8	elokuu
+@id	ui.month_9	syyskuu
+@id	ui.month_10	lokakuu
+@id	ui.month_11	marraskuu
+@id	ui.month_12	joulukuu
+@id	ui.weekday_short_0	su
+@id	ui.weekday_short_1	ma
+@id	ui.weekday_short_2	ti
+@id	ui.weekday_short_3	ke
+@id	ui.weekday_short_4	to
+@id	ui.weekday_short_5	pe
+@id	ui.weekday_short_6	la
+@id	ui.loading_fonts	Ladataan fontteja...
+@id	ui.page_on_its_way	Avataan sivua ”{page}”: sen tiedostoja tulee vielä synkronoidusta kansiosta.
+@id	ui.loading_picture	Ladataan kuvaa...
+@id	ui.mixed	Sekalainen
+@id	ui.font_catalog_unavailable	Asennettuja fontteja ei voitu luetella tällä laitteella.
+@id	ui.underline	Alleviivaus
+@id	ui.subscript	Alaindeksi
+@id	ui.superscript	Yläindeksi
+@id	ui.inline_mark_whole_line	Tämä muotoilu ei ole vielä käytettävissä tälle valinnalle tai kohdistimen sijainnille. Valitse sen sijaan koko rivi.
+@id	ui.fonts_unavailable	Näitä fontteja ei voitu ladata, joten näytetään varafontit: {fonts}
+@id	ui.select_text_before_changing_font_size	Valitse teksti ennen fonttikoon muuttamista.
+@id	ui.black	musta
+@id	ui.blue	sininen
+@id	ui.blue_2	Sininen
+@id	ui.bold	Lihavointi
+@id	ui.bold_ctrl_b	Lihavointi (Ctrl+B)
+@id	ui.both_as_the_page_s_own_stamp_is_written	Molemmat, sivun oman leiman mukaisesti
+@id	ui.browse_for_a_notebook	Selaa muistikirjaa…
+@id	ui.browse_notebooks_in_folder_or_choose_another_folder	Selaa muistikirjoja kansiossa {folder} tai valitse toinen kansio.
+@id	ui.brush_pen	Sivellinkynä
+@id	ui.built_with	Tehty käyttäen
+@id	ui.code_and_licence	Koodi ja lisenssi
+@id	ui.bullets	Luettelomerkit
+@id	ui.cancel	Peruuta
+@id	ui.cancel_import	Peruuta tuonti
+@id	ui.cannot_open_gridcraft_error	GridCraftia ei voi avata: {error}
+@id	ui.cannot_open_the_table_in_gridcraft_error	Taulukkoa ei voi avata GridCraftissa: {error}
+@id	ui.cannot_read_the_picture_error	Kuvaa ei voi lukea: {error}
+@id	ui.cannot_save_the_pasted_picture_error	Liitettyä kuvaa ei voi tallentaa: {error}
+@id	ui.cannot_write_name_error	Kohdetta {name} ei voi kirjoittaa: {error}
+@id	ui.cannot_write_the_drawing_error	Piirrosta ei voi kirjoittaa: {error}
+@id	ui.cannot_write_the_picture_error	Kuvaa ei voi kirjoittaa: {error}
+@id	ui.cannot_write_this_page_s_ink	Tämän sivun mustetta ei voi kirjoittaa
+@id	ui.choose_a_custom_ink_colour	Valitse mukautettu musteen väri
+@id	ui.choose_a_file_to_attach	Valitse liitettävä tiedosto
+@id	ui.choose_a_file_to_import	Valitse tuotava tiedosto
+@id	ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0	Valitse paikallisen tiedonkeruun taso. Lokitus on julkaisuversioissa oletuksena pois päältä.
+@id	ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f	Valitse muistikirja, muistikirjakansio tai tyhjä kansio uudelle muistikirjalle
+@id	ui.choose_a_onenote_notebook_folder	Valitse OneNote-muistikirjan kansio
+@id	ui.choose_a_pdf_or_office_document_to_print_out	Valitse tulostettava PDF- tai Office-asiakirja
+@id	ui.choose_a_picture	Valitse kuva
+@id	ui.choose_a_section_to_see_its_pages	Valitse osio nähdäksesi sen sivut.
+@id	ui.choose_a_symbol_to_insert_at_the_caret	Valitse symboli lisättäväksi kohdistimen kohdalle
+@id	ui.choose_how_to_insert_a_picture	Valitse, miten kuva lisätään
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Valitse, mitä NoteCraft tallentaa paikallisesti. Mitään ei ladata automaattisesti verkkoon.
+@id	ui.chosen_for_this_page	valittu tälle sivulle
+@id	ui.circle	Ympyrä
+@id	ui.missing_script_glyphs	Kaikki merkit eivät ehkä näy. Tarkista fonttituki kirjoitusjärjestelmille {scripts}.
+@id	ui.clear_telemetry_scope	Vain tämän kansion tiedostot poistetaan. Muualle tallennetut ZIP-tiedostot säilyvät.
+@id	ui.check_folder_access	Tarkista kansion käyttöoikeus ja yritä uudelleen.
+@id	ui.clear_formatting	Poista muotoilu
+@id	ui.clear_formatting_2	Poista muotoilu
+@id	ui.clear_telemetry	Tyhjennä telemetria
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	Napsauta vetoa poimiaksesi sen ja siirrä, venytä tai poista se sitten
+@id	ui.click_in_a_table_first	Napsauta ensin taulukkoa
+@id	ui.click_in_the_page_first	Napsauta ensin sivua
+@id	ui.click_in_the_page_first_then_use_the_ribbon	Napsauta ensin sivua ja käytä sitten valintanauhaa
+@id	ui.click_in_the_table_first	Napsauta ensin taulukkoa
+@id	ui.clipboard	Leikepöytä
+@id	ui.close	Sulje
+@id	ui.close_notebook	Sulje muistikirja
+@id	ui.close_the_find_bar_escape	Sulje hakupalkki (Esc)
+@id	ui.close_the_source_pane	Sulje lähdekoodiruutu
+@id	ui.cloud_import_is_not_implemented_yet	Tuontia pilvestä ei ole vielä toteutettu.
+@id	ui.code_2	Koodi
+@id	ui.code_in_one_line	Koodi yhdellä rivillä
+@id	ui.collapse	Kutista
+@id	ui.collapse_all	Kutista kaikki
+@id	ui.collapse_subpages	Kutista alisivut
+@id	ui.collapse_the_ribbon_ctrl_f1	Kutista valintanauha (Ctrl+F1)
+@id	ui.college	College
+@id	ui.college_ruled	College-viivoitus
+@id	ui.colour	Väri
+@id	ui.colour_hex	{colour} {hex}
+@id	ui.colour_removed	Väri poistettu
+@id	ui.colour_set_to_colour	Väriksi asetettiin {colour}
+@id	ui.colours	Värit
+@id	ui.columns_x_rows_table	Taulukko {columns} x {rows}
+@id	ui.commonmark_gfm	CommonMark + GFM
+@id	ui.contact	Yhteystiedot
+@id	ui.convert	Muunna
+@id	ui.convert_to_gridcraft_2	Muunna\nGridCraftiksi
+@id	ui.convert_to_gridcraft_gridcraft_is_not_installed	Muunna GridCraftiksi: GridCraftia ei ole asennettu
+@id	ui.copied	Kopioitu
+@id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopioi tiedoston ja lisää yhden kuvan kutakin tulostettua sivua kohden.
+@id	ui.copy	Kopioi
+@id	ui.copy_the_code	Kopioi koodi
+@id	ui.change_language	Kieli: {language}, vaihda kieltä
+@id	ui.find_a_language	Etsi kieli
+@id	ui.other_language	Käytä kieltä ”{name}”
+@id	ui.line_numbers	Rivinumerot
+@id	ui.wrap_long_lines	Rivitä pitkät rivit
+@id	ui.change_the_code_language	Vaihda koodin kieltä
+@id	ui.copy_full_path	Kopioi koko polku
+@id	ui.copy_link_to_page	Kopioi linkki sivuun
+@id	ui.copy_the_selection	Kopioi valinta
+@id	ui.could_not_attach_name_before_rendering_its_pages	Kohdetta {name} ei voitu liittää ennen sen sivujen hahmontamista
+@id	ui.could_not_attach_name_to_this_page	Kohdetta {name} ei voitu liittää tälle sivulle.
+@id	ui.could_not_complete_the_action_error	Toimintoa ei voitu suorittaa loppuun: {error}
+@id	ui.could_not_import_the_notebook_error	Muistikirjaa ei voitu tuoda: {error}
+@id	ui.could_not_open_the_containing_folder_error	Sisältävää kansiota ei voitu avata: {error}
+@id	ui.could_not_open_the_file_error	Tiedostoa ei voitu avata: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	Kohteen {name} kuvaketta ei voitu korjata: {error}
+@id	ui.could_not_reset_app_preferences_error	Sovelluksen asetuksia ei voitu palauttaa: {error}
+@id	ui.could_not_restore_the_link_for_name_error	Kohteen {name} linkkiä ei voitu palauttaa: {error}
+@id	ui.could_not_save_the_interface_language_error	Käyttöliittymän kieltä ei voitu tallentaa: {error}
+@id	ui.could_not_save_the_interface_size_error	Käyttöliittymän kokoa ei voitu tallentaa: {error}
+@id	ui.could_not_store_printout_page_page_error	Tulosteen sivua {page} ei voitu tallentaa: {error}
+@id	ui.count_deleted	{count} · {deleted}
+@id	ui.count_items_colour_colour	{count} kohdetta, väri {colour}
+@id	ui.create	Luo
+@id	ui.created	Luotu
+@id	ui.critical	Kriittinen
+@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V liittää sivulle
+@id	ui.ctrl_y_puts_it_back	Ctrl+Y palauttaa sen
+@id	ui.ctrl_z_takes_back_the_last_change	Ctrl+Z kumoaa viimeisimmän muutoksen
+@id	ui.current_session_id	Nykyinen istunto: {id}
+@id	ui.custom	mukautettu
+@id	ui.customize_quick_access_toolbar	Mukauta pikatyökaluriviä
+@id	ui.cut	Leikkaa
+@id	ui.cut_2	leikkaa
+@id	ui.cut_the_selection	Leikkaa valinta
+@id	ui.dark	Tumma
+@id	ui.data	Tiedot
+@id	ui.date	Päivämäärä
+@id	ui.date_time_2	Päivämäärä ja\nkellonaika
+@id	ui.debug	virheenkorjaus
+@id	ui.decrease_indentation	Vähennä sisennystä
+@id	ui.decrease_indentation_shift_tab	Vähennä sisennystä (Vaihto+Sarkain)
+@id	ui.default	Oletus
+@id	ui.default_format	Oletusmuoto
+@id	ui.default_format_for_pages_below	Alla olevien sivujen oletusmuoto
+@id	ui.definition	Määritelmä
+@id	ui.delete	Poista
+@id	ui.delete_assets_name_from_this_page_s_folder	Poistetaanko ”assets/{name}” tämän sivun kansiosta?
+@id	ui.delete_columns_2	Poista\nsarakkeita
+@id	ui.delete_ellipsis	Poista...
+@id	ui.delete_file	Poista tiedosto
+@id	ui.delete_ink	Poista muste
+@id	ui.delete_ink_tip	Poista valittu muste
+@id	ui.pen_properties	Kynän ominaisuudet
+@id	ui.pen_properties_tip	Muuta valitun musteen väriä ja paksuutta
+@id	ui.delete_notebook	Poista muistikirja
+@id	ui.delete_notebook_2	Poista muistikirja...
+@id	ui.delete_notebook_title_and_everything_inside_it	Poistetaanko muistikirja ”{title}” ja kaikki sen sisältö?
+@id	ui.delete_permanently	Poista pysyvästi
+@id	ui.delete_rows_2	Poista\nrivejä
+@id	ui.delete_tool	Poista työkalu
+@id	ui.delete_tool_2	Poista {tool}
+@id	ui.deleted_notebook	Muistikirja poistettiin
+@id	ui.deleted_notebook_path	Muistikirja {path} poistettiin
+@id	ui.deny	Hylkää
+@id	ui.diagram	Kaavio
+@id	ui.diamond	Vinoneliö
+@id	ui.direction_from_the_words	Suunta sanojen mukaan
+@id	ui.discovering_sections	Etsitään osioita…
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	Älä varoita samankaltaisista liiteongelmista uudelleen tämän istunnon aikana
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Älä varoita samankaltaisista puuttuvista kuvakkeista uudelleen tämän istunnon aikana
+@id	ui.do_not_warn_again_for_this_file_type_this_session	Älä varoita tästä tiedostotyypistä uudelleen tämän istunnon aikana
+@id	ui.dock_to_desktop	Telakoi työpöytään
+@id	ui.don_t_show_this_again_in_this_session	Älä näytä tätä uudelleen tämän istunnon aikana
+@id	ui.don_t_show_this_ever	Älä näytä tätä koskaan
+@id	ui.draw	Piirrä
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	Piirrä silmukka musteen ympärille poimiaksesi sen
+@id	ui.draw_here_2	Piirrä\ntähän
+@id	ui.drawing	Piirretään...
+@id	ui.drawing_saved_count_strokes	Piirros tallennettu, {count} vetoa
+@id	ui.drawing_tools	Piirtotyökalut
+@id	ui.drop_a_file_onto_the_page_to_add_it	Lisää tiedosto pudottamalla se sivulle
+@id	ui.edit	Muokkaa
+@id	ui.editing	Muokataan...
+@id	ui.egui_and_eframe	egui ja eframe
+@id	ui.ellipse	Ellipsi
+@id	ui.email	Sähköposti
+@id	ui.english	English
+@id	ui.equation	Yhtälö
+@id	ui.equation_name	Yhtälö: {name}
+@id	ui.eraser	Pyyhekumi
+@id	ui.error	virhe
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	Joka viides viiva on hieman vahvempi laskemisen helpottamiseksi.
+@id	ui.every_line_of_this_page_decides_for_itself	Tämän sivun jokainen rivi päättää itse
+@id	ui.every_paragraph_decides_for_itself	Jokainen kappale päättää itse
+@id	ui.expand	Laajenna
+@id	ui.expand_all	Laajenna kaikki
+@id	ui.expand_subpages	Laajenna alisivut
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Vie tallentaa nykyisen istunnon ZIP-tiedostona valitsemaasi paikkaan. Istuntokansio säilyy levyllä, kunnes tyhjennät telemetrian.
+@id	ui.export_current_session_zip	Vie nykyinen istunto ZIP-tiedostona
+@id	ui.export_telemetry_zip	Vie telemetria ZIP-tiedostona
+@id	ui.eyedropper	Pipetti
+@id	ui.eyedropper_not_built	Pipettiä ei ole vielä toteutettu
+@id	ui.file	Tiedosto
+@id	ui.file_attachment_2	Tiedoston\nliite
+@id	ui.file_options	Tiedoston asetukset
+@id	ui.file_printout_2	Tiedoston\ntuloste
+@id	ui.files	Tiedostot
+@id	ui.files_in_this_page	TÄMÄN SIVUN TIEDOSTOT
+@id	ui.find	Etsi
+@id	ui.find_in_this_file	Etsi tästä tiedostosta
+@id	ui.find_tags	Etsi tunnisteita
+@id	ui.find_tags_3	Etsi\ntunnisteita
+@id	ui.fit_the_page_to_the_available_width	Sovita sivu käytettävissä olevaan leveyteen
+@id	ui.folder_folder	Kansio: {folder}
+@id	ui.follow_the_system_light_or_dark_setting	Noudata järjestelmän vaalea- tai tummatila-asetusta
+@id	ui.format	Muotoile
+@id	ui.format_background_2	Muotoile\ntausta
+@id	ui.format_for_this_page	Tämän sivun muoto
+@id	ui.format_painter	Muotoilusivellin
+@id	ui.click_in_the_words_whose_formatting_to_copy	Napsauta sanoja, joiden muotoilu kopioidaan
+@id	ui.pick_the_words_to_give_that_formatting	Valitse sanat, joille muotoilu annetaan
+@id	ui.format_painter_keeps_painting_until_escape	Muotoilusivellin jatkaa, kunnes painat Esc
+@id	ui.format_painter_put_down	Muotoilusivellin laskettiin pois
+@id	ui.format_painter_tip	Kopioi kohdistimen kohdan muotoilu seuraaviin valitsemiisi sanoihin. Kaksoisnapsauta, niin voit jatkaa, kunnes painat Esc.
+@id	ui.forward	Eteenpäin
+@id	ui.forward_to_the_page_after_alt_right	Eteenpäin seuraavalle sivulle (Alt+Oikea)
+@id	ui.fountain_pen	Täytekynä
+@id	ui.from_camera	Kamerasta
+@id	ui.from_online	Verkosta
+@id	ui.full_page	Koko sivu
+@id	ui.full_page_view_2	Koko sivun\nnäkymä
+@id	ui.full_path_copied	Koko polku kopioitu
+@id	ui.give_the_page_the_whole_window	Anna sivulle koko ikkuna
+@id	ui.gray	Harmaa
+@id	ui.green	Vihreä
+@id	ui.green_2	vihreä
+@id	ui.grey	harmaa
+@id	ui.gridcraft_is_not_installed	GridCraftia ei ole asennettu
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraftia ei ole asennettu: lisää sen sijaan taulukon sivulle
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraftia ei ole asennettu, joten sen sijaan lisättiin taulukko. Taulukko > Muunna GridCraftiksi siirtää sen, kun GridCraft on asennettu.
+@id	ui.help	Ohje
+@id	ui.hide	Piilota
+@id	ui.hide_everything_but_the_page	Piilota kaikki paitsi sivu
+@id	ui.hide_page_title	Piilota sivun otsikko
+@id	ui.hide_the_page_source	Piilota sivun lähdekoodi
+@id	ui.hide_the_page_title	Piilota sivun otsikko
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	Kohdista ruudut sivun ruudukkoon, kun siirrät tai muutat niiden kokoa. Pidä Alt painettuna sijoittaaksesi vapaasti.
+@id	ui.snap_to_grid	Kohdista ruudukkoon
+@id	ui.sort_ascending_2	Lajittele\nnousevasti
+@id	ui.sort_descending_2	Lajittele\nlaskevasti
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	Lajittele rivit kohdistimen sarakkeen mukaan, A–Ö ja 1–9. Otsikko pysyy ylimpänä.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	Lajittele rivit kohdistimen sarakkeen mukaan, Ö–A ja 9–1. Otsikko pysyy ylimpänä.
+@id	ui.the_rows_are_already_in_that_order	Rivit ovat jo tässä järjestyksessä
+@id	ui.highlight	Korosta
+@id	ui.highlighter	Korostuskynä
+@id	ui.history	Historia
+@id	ui.home	Aloitus
+@id	ui.html_3	HTML
+@id	ui.html_4	html
+@id	ui.idea_3	Idea
+@id	ui.images	Kuvat
+@id	ui.immersive_reader	Syventävä lukuohjelma
+@id	ui.import_file	Tuo tiedosto
+@id	ui.import_from_the_cloud	Tuo pilvestä
+@id	ui.import_notebook_folder	Tuo muistikirjakansio
+@id	ui.import_title	Tuo
+@id	ui.import_notebook_folder_ellipsis	Tuo muistikirjakansio…
+@id	ui.import_file_ellipsis	Tuo tiedosto…
+@id	ui.import_obsidian_vault	Tuo Obsidian-holvi
+@id	ui.import_obsidian_vault_ellipsis	Tuo Obsidian-holvi…
+@id	ui.choose_an_obsidian_vault_folder	Valitse Obsidian-holvin kansio
+@id	ui.importing_obsidian_vault	Tuodaan Obsidian-holvia
+@id	ui.reading_the_vault	Luetaan holvia…
+@id	ui.index_of_total_notes	{index}/{total} muistiinpanoa
+@id	ui.finding_notes	Etsitään muistiinpanoja…
+@id	ui.important	Tärkeä
+@id	ui.importing	Tuodaan…
+@id	ui.importing_onenote	Tuodaan OneNotesta
+@id	ui.increase_indentation	Suurenna sisennystä
+@id	ui.increase_indentation_tab	Suurenna sisennystä (Sarkain)
+@id	ui.index_of_total_sections	{index}/{total} osiota
+@id	ui.info	tiedot
+@id	ui.inherit_notebook_section_or_global_setting	Peri (muistikirjan, osion tai yleinen asetus)
+@id	ui.input_mode	Syöttötila
+@id	ui.insert	Lisää
+@id	ui.insert_a_common_symbol	Lisää yleinen symboli
+@id	ui.insert_column_left_2	Lisää sarake\nvasemmalle
+@id	ui.insert_column_right_2	Lisää sarake\noikealle
+@id	ui.insert_printout	Lisää tuloste
+@id	ui.insert_row_above_2	Lisää rivi\nyläpuolelle
+@id	ui.insert_row_below_2	Lisää rivi\nalapuolelle
+@id	ui.insert_space_2	Lisää\ntilaa
+@id	ui.insert_symbol	Lisää symboli
+@id	ui.insert_table_not_built	Lisää taulukko... (ei toteutettu)
+@id	ui.insert_the_picture	Lisää kuva
+@id	ui.insert_the_recording	Lisää tallenne
+@id	ui.insert_the_video	Lisää video
+@id	ui.inserted_name_and_count_printout_pages	Lisättiin {name} ja {count} tulosteen sivua
+@id	ui.interface_language	Käyttöliittymän kieli
+@id	ui.interface_language_language	Käyttöliittymän kieli: {language}
+@id	ui.interface_size	Käyttöliittymän koko
+@id	ui.interface_size_hint	Suurentaa tai pienentää valintanauhaa, valikoita ja sivua tällä näytöllä.
+@id	ui.interface_size_percent	{percent} %
+@id	ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f	Ongelmat, tiekartta ja dokumentaatio löytyvät kaikki sieltä. Mikään NoteCraftissa ei ota itsestään yhteyttä siihen tai mihinkään muuhun palveluun.
+@id	ui.it_is_listed_so_the_page_s_folder_is_not_a_secret	Se näytetään, jotta sivun kansio ei ole salaisuus.
+@id	ui.italic	Kursivointi
+@id	ui.italic_ctrl_i	Kursivointi (Ctrl+I)
+@id	ui.json	JSON
+@id	ui.justification_goes_on_a_paragraph_of_text	Tasaus asetetaan tekstikappaleelle
+@id	ui.keep_this_window_above_the_others	Pidä tämä ikkuna muiden päällä
+@id	ui.kept_the_original_drawing_file_path	Tämän sivun piirrostiedostossa oli viivoja, joita NoteCraft ei voi muokata. Alkuperäinen tiedosto säilytetään nimellä {path}.
+@id	ui.label	nimiö
+@id	ui.label_not_built_yet	{label}: ei vielä toteutettu
+@id	ui.label_nothing_to_action	{label}: ei mitään toiminnolle {action}
+@id	ui.language_click_to_change_it	{language}. Vaihda napsauttamalla.
+@id	ui.large	Suuri
+@id	ui.large_squares	Suuret ruudut
+@id	ui.laser_pointer	Laserosoitin
+@id	ui.lasso_select	Lasso-\nvalinta
+@id	ui.layout	Asettelu
+@id	ui.leave_it	Jätä ennalleen
+@id	ui.left_to_right	Vasemmalta oikealle
+@id	ui.level	Taso:
+@id	ui.diagnostics_level_none	Ei mitään
+@id	ui.diagnostics_level_usage	Käyttö
+@id	ui.diagnostics_level_warning	Varoitus
+@id	ui.diagnostics_level_error	Virhe
+@id	ui.diagnostics_level_debug	Virheenkorjaus
+@id	ui.licence	Lisenssi
+@id	ui.light	Vaalea
+@id	ui.light_or_dark_and_the_accent_colour	Vaalea tai tumma sekä korostusväri
+@id	ui.line	Viiva
+@id	ui.lines_or_squares_behind_the_page_as_on_paper	Viivoja tai ruutuja sivun taustalla kuin paperilla
+@id	ui.link	Linkki
+@id	ui.link_to_the_file_where_it_is	Linkitä tiedostoon nykyisessä sijainnissaan
+@id	ui.link_to_title_copied	Linkki sivuun ”{title}” kopioitu
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	{name} linkitettiin nykyiseen sijaintiinsa; tiedostoa ei kopioitu
+@id	ui.links	Linkit
+@id	ui.live_captions	Livetekstitys
+@id	ui.local_collection_level	Paikallisen tiedonkeruun taso
+@id	ui.local_diagnostics	Paikallinen diagnostiikka
+@id	ui.local_diagnostics_and_usage	Paikallinen diagnostiikka ja käyttö
+@id	ui.logging_folder_folder	Lokikansio: {folder}
+@id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	Lokit ja telemetria pysyvät tällä laitteella. NoteCraft ei lähetä niitä automaattisesti.
+@id	ui.magenta	Magenta
+@id	ui.make_subpage	Tee alisivu
+@id	ui.make_the_page_larger	Suurenna sivua
+@id	ui.make_the_page_smaller	Pienennä sivua
+@id	ui.making_a_printout_of_name	Tehdään tulostetta kohteesta {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Tehdään tulostetta kohteesta {name}: sivu {done}/{total}
+@id	ui.markdown	Markdown
+@id	ui.match_case	Sama kirjainkoko
+@id	ui.math	Matematiikka
+@id	ui.maximize	Suurenna
+@id	ui.md_2	md
+@id	ui.media	Media
+@id	ui.medium	Keskikokoinen
+@id	ui.medium_squares	Keskikokoiset ruudut
+@id	ui.meeting_details	Kokouksen tiedot
+@id	ui.meeting_details_3	Kokouksen\ntiedot
+@id	ui.meetings	Kokoukset
+@id	ui.merge	Yhdistä
+@id	ui.mermaid	Mermaid
+@id	ui.mint	minttu
+@id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT tai Apache-2.0, valintasi mukaan. Koala-kuvitus ei kuulu sen piiriin; katso ATTRIBUTION.md.
+@id	ui.mode	Tila
+@id	ui.modify_tool	Muokkaa työkalua
+@id	ui.more	Lisää...
+@id	ui.more_2	Lisää
+@id	ui.more_colours	Lisää värejä...
+@id	ui.more_styles	Lisää tyylejä
+@id	ui.more_tags	Lisää tunnisteita
+@id	ui.move_down	Siirrä alas
+@id	ui.move_left	Siirrä vasemmalle
+@id	ui.move_right	Siirrä oikealle
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	Siirretäänkö ”{title}” ja kaikki sen sisältö ({n} kohde) tämän muistikirjan roskakoriin?|Siirretäänkö ”{title}” ja kaikki sen sisältö ({n} kohdetta) tämän muistikirjan roskakoriin?
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	Siirretäänkö valitut sivut ja kaikki niiden sisältö tämän muistikirjan roskakoriin? Sivuja: {n}
+@id	ui.move_to_recycle_bin	Siirrä roskakoriin
+@id	ui.move_up	Siirrä ylös
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	Siirrettiin {moved} vetoa tämän sivun vanhasta piirroksesta itse sivulle
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	Siirrettiin {moved} vetoa sivulle; {left} vanhaa piirrostiedostoa ei voitu poistaa
+@id	ui.moved_to_the_notebook_recycle_bin	Siirretty muistikirjan roskakoriin
+@id	ui.n_item_n_items	{n} kohde|{n} kohdetta
+@id	ui.n_notebook_n_notebooks	{n} muistikirja|{n} muistikirjaa
+@id	ui.n_notebook_opened_n_notebooks_opened	{n} muistikirja avattu|{n} muistikirjaa avattu
+@id	ui.n_stroke_n_strokes	{n} veto|{n} vetoa
+@id	ui.name_2	Nimi
+@id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} ei ole vielä toteutettu. Katso tiekartasta, mitä on tulossa.
+@id	ui.name_is_now_a_file_in_this_page_s_folder	{name} on nyt tiedosto tämän sivun kansiossa
+@id	ui.name_is_open_in_gridcraft	{name} on avoinna GridCraftissa
+@id	ui.name_not_used_by_the_page	{name}: sivu ei käytä
+@id	ui.narrow	Kapea
+@id	ui.narrow_ruled	Kapea viivoitus
+@id	ui.new_gridcraft_spreadsheet	Uusi GridCraft-laskentataulukko
+@id	ui.new_gridcraft_spreadsheet_not_installed	Uusi GridCraft-laskentataulukko (ei asennettu)
+@id	ui.new_notebook	Uusi muistikirja
+@id	ui.new_notebook_2	Uusi muistikirja...
+@id	ui.new_page	Uusi sivu
+@id	ui.new_section_button	+ Uusi osio
+@id	ui.new_page_button	+ Uusi sivu
+@id	ui.new_page_2	Uusi sivu...
+@id	ui.new_page_cmd_n	Uusi sivu (Cmd+N)
+@id	ui.new_page_ctrl_n	Uusi sivu (Ctrl+N)
+@id	ui.new_pages	Uudet sivut:
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	Uudet sivut käyttävät muotoa {format}, ellei muistikirja tai osio määrää toisin
+@id	ui.new_quick_note	Uusi pikamuistiinpano
+@id	ui.new_window	Uusi ikkuna
+@id	ui.next	Seuraava
+@id	ui.next_match_enter_f3	Seuraava osuma (Enter, F3)
+@id	ui.no	ei
+@id	ui.no_colour	Ei väriä
+@id	ui.no_generated_preview_icon_is_available	Luotua esikatselukuvaketta ei ole saatavilla.
+@id	ui.no_lines_behind_the_page	Ei viivoja sivun taustalla
+@id	ui.no_name_beside_this_page_hand_the_table_over_first	Kohdetta {name} ei ole tämän sivun vieressä: siirrä taulukko ensin
+@id	ui.no_notebooks_yet_use_new_notebook	Ei vielä muistikirjoja. Valitse ”Uusi muistikirja”.
+@id	ui.no_pages_in_this_section_yet	Tässä osiossa ei ole vielä sivuja.
+@id	ui.no_pages_match	Ei vastaavia sivuja.
+@id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	Ei vielä tallennettuja versioita. NoteCraft säilyttää kopion, kun sivu muuttuu.
+@id	ui.none	Ei mitään
+@id	ui.normal_view	Normaali\nnäkymä
+@id	ui.not_built	Ei toteutettu
+@id	ui.not_built_2	ei toteutettu
+@id	ui.not_built_yet	Ei vielä toteutettu
+@id	ui.not_drawn_why	Ei piirretty: {why}
+@id	ui.not_used_by_the_page	sivu ei käytä
+@id	ui.remove_unused_files	Poista käyttämättömät tiedostot
+@id	ui.the_page_no_longer_uses_these_files_count	Sivu ei enää käytä näitä tiedostoja ({count}). Poistetaanko ne sen kansiosta?
+@id	ui.unused_files_are_removed_from_disk	Ne poistetaan levyltä: Kumoa ei palauta niitä, eikä sivun vanhempi versio, jossa ne näkyivät, näytä niitä enää.
+@id	ui.unused_files_deleted_count	Käyttämättömiä tiedostoja poistettu: {count}
+@id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Muistiinpanot ja järjestely puhtaalla Rustilla. Muistiinpanosi ovat tavallisia kansioita ja tiedostoja.
+@id	ui.notebook	Muistikirja
+@id	ui.notebook_closed_its_files_are_still_on_disk	Muistikirja suljettu; sen tiedostot ovat yhä levyllä
+@id	ui.notebook_created	Muistikirja luotu
+@id	ui.notebook_information	Muistikirjan tiedot
+@id	ui.notebook_recycle_bin_2	Muistikirjan roskakori
+@id	ui.notebook_recycle_bin_3	Muistikirjan\nroskakori
+@id	ui.notebooks_2	MUISTIKIRJAT
+@id	ui.save_the_page_before_locking_it	Tallenna sivu ennen sen lukitsemista
+@id	ui.page_is_read_only	Tämä sivu on lukittu vain luku -tilaan
+@id	ui.lock_read_only	Lukitse vain luku -tilaan
+@id	ui.unlock_read_only	Avaa lukitus
+@id	ui.page_locked_read_only	Sivu lukittu vain luku -tilaan
+@id	ui.page_unlocked	Sivun lukitus avattu
+@id	ui.page_unlocked_reopen_to_edit	Sivun lukitus avattu. Avaa sivu uudelleen muokataksesi sitä.
+@id	ui.notebook_details	Muistikirjan tiedot
+@id	ui.notebooks_and_pages_in_their_own_columns	Muistikirjat ja sivut omissa sarakkeissaan
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Muistikirjat ja osiot yhdessä sarakkeessa, sivut seuraavassa
+@id	ui.notebooks_folder_folder	Muistikirjakansio: {folder}
+@id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
+@id	ui.notebooks_you_open_will_appear_here	Avaamasi muistikirjat näkyvät tässä.
+@id	ui.notecraft	NoteCraft
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft löysi liitteen, johon tämä sivu ei viittaa:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft löysi liitteen, jolta puuttuu sen luotu kuvake:
+@id	ui.notecraft_ruled	NoteCraft-viivoitus
+@id	ui.notecraft_squares	NoteCraft-ruudut
+@id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	Muistiinpanot tavallisina kansioina. Aloita avaamalla sivu tai luomalla muistikirja.
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	Kohteessa {path} ei ole mitään: linkki osoittaa sivuun tai tiedostoon, jota ei ole olemassa
+@id	ui.nothing_here_can_show_this_kind_of_file	Mikään täällä ei pysty näyttämään tämäntyyppistä tiedostoa.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	Mitään ei kopioida. Linkki katkeaa, jos tiedosto siirretään.
+@id	ui.nothing_to_redo	Ei mitään tehtävää uudelleen
+@id	ui.nothing_to_undo	Ei mitään kumottavaa
+@id	ui.numbering	Numerointi
+@id	ui.off	EI KÄYTÖSSÄ
+@id	ui.off_2	ei käytössä
+@id	ui.office_document	Office-asiakirja
+@id	ui.office_text_inspection	Office-tekstin tarkastus
+@id	ui.ok	OK
+@id	ui.one_tree_of_notebooks	Yksi muistikirjapuu
+@id	ui.only_a_list_item_can_be_indented	Vain luettelon kohdetta voi sisentää
+@id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Avaa se vain, jos luotat tiedostoon ja sen luojaan.
+@id	ui.open	Avaa
+@id	ui.open_a_folder	Avaa kansio...
+@id	ui.open_a_notebook	Avaa muistikirja
+@id	ui.open_a_page_first	Avaa ensin sivu
+@id	ui.open_a_page_first_then_drop_files_onto_it	Avaa ensin sivu ja pudota sitten tiedostot sille.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Toistaiseksi tähän voi pudottaa muista sovelluksista vain kuvia.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft sulkeutui viimeisintä sivua näyttäessään, joten sitä ei avattu uudelleen. Yritä uudelleen avaamalla se osiostaan.
+@id	ui.open_attachment	Avaa liite
+@id	ui.open_every_level	Avaa kaikki tasot
+@id	ui.open_folder	Avaa kansio
+@id	ui.open_in_folder	Avaa kansiossa
+@id	ui.open_name	Avaa {name}
+@id	ui.open_telemetry_folder	Avaa telemetriakansio
+@id	ui.open_the_artcraft_discord	Avaa ArtCraftin Discord
+@id	ui.open_this_notebook	Avaa tämä muistikirja
+@id	ui.open_using_shell	Avaa komentotulkilla
+@id	ui.open_with_associated_app	Avaa liitetyllä sovelluksella
+@id	ui.opened	Avattu
+@id	ui.opened_path	Avattiin {path}
+@id	ui.opened_path_it_has_no_pages_yet	Avattiin {path}; siinä ei ole vielä sivuja
+@id	ui.opened_the_containing_folder	Sisältävä kansio avattiin
+@id	ui.opened_url_in_the_browser	{url} avattiin selaimessa
+@id	ui.opened_using_the_associated_application	Avattiin liitetyllä sovelluksella
+@id	ui.opening_path	Avataan {path}
+@id	ui.options	Asetukset
+@id	ui.orange	Oranssi
+@id	ui.page	Sivu
+@id	ui.page_colour	Sivun väri
+@id	ui.page_direction_from_the_words	Sivun suunta sanojen mukaan
+@id	ui.page_format	Sivun muoto
+@id	ui.page_left_to_right	Sivu vasemmalta oikealle
+@id	ui.page_right_to_left	Sivu oikealta vasemmalle
+@id	ui.page_setup	Sivun asetukset
+@id	ui.page_source	Sivun lähdekoodi
+@id	ui.page_versions_2	Sivun versiot
+@id	ui.page_versions_4	Sivun\nversiot
+@id	ui.page_width	Sivun leveys
+@id	ui.pages	Sivut
+@id	ui.paper_behind_the_page	{paper} sivun taustalla
+@id	ui.paper_size	Paperikoko
+@id	ui.para	Kpl
+@id	ui.paragraph_direction_from_the_words	Kappaleen suunta sanojen mukaan
+@id	ui.paragraph_left_to_right	Kappale vasemmalta oikealle
+@id	ui.paragraph_right_to_left	Kappale oikealta vasemmalle
+@id	ui.paragraph_selected	Kappale valittu
+@id	ui.paste	Liitä
+@id	ui.pasted	Liitetty
+@id	ui.pasted_a_picture_width_by_height	Liitettiin kuva, {width} × {height}
+@id	ui.pasted_formatted_content	Muotoiltu sisältö liitettiin
+@id	ui.path_opened_as_an_empty_notebook	{path} avattiin tyhjänä muistikirjana
+@id	ui.pdf_and_office_documents	PDF- ja Office-asiakirjat
+@id	ui.pdf_document	PDF-asiakirja
+@id	ui.pdf_text_inspection	PDF-tekstin tarkastus
+@id	ui.pen	Kynä
+@id	ui.pencil	Lyijykynä
+@id	ui.permanently_delete	Poistetaanko pysyvästi?
+@id	ui.permanently_delete_title_and_everything_inside_it	Poistetaanko ”{title}” ja kaikki sen sisältö pysyvästi?
+@id	ui.permanently_deleted	Poistettu pysyvästi
+@id	ui.phone_number	Puhelinnumero
+@id	ui.pick_a_pdf_or_office_document_and_insert_its_pages_as_pictures	Valitse PDF- tai Office-asiakirja ja lisää sen sivut kuvina
+@id	ui.pick_the_caret_s_column	Valitse kohdistimen sarake
+@id	ui.pick_the_caret_s_row	Valitse kohdistimen rivi
+@id	ui.pick_the_whole_table	Valitse koko taulukko
+@id	ui.picture_from_a_file	Kuva tiedostosta
+@id	ui.pictures	Kuvat
+@id	ui.plain	Pelkkä
+@id	ui.plain_text	Pelkkä teksti
+@id	ui.pressure_sensitivity_now_of_100	Paineherkkyys {now}/100
+@id	ui.pressure_sensitivity_tip	Kuinka herkästi kynä reagoi paineeseen: suuremmalla arvolla kevyt käsi jättää enemmän mustetta
+@id	ui.pressure_sensitivity_unavailable	Paineherkkyys ei käytettävissä
+@id	ui.pressure_unavailable_tip_linux	Tähän ikkunaan ei ole vielä tullut kynän painelukemia. Käytä Linuxissa paineherkkää piirtopöytää Wayland-istunnossa.
+@id	ui.pressure_unavailable_tip_other	Tähän ikkunaan ei ole vielä tullut kynän painelukemia. Käytä paineherkkää kynää.
+@id	ui.pressure_unavailable_tip_windows	Tähän ikkunaan ei ole vielä tullut kynän painelukemia. Käytä paineherkkää kynää, ja ota Windows Ink käyttöön.
+@id	ui.previous	Edellinen
+@id	ui.previous_match_shift_enter	Edellinen osuma (Vaihto+Enter)
+@id	ui.printout_is_available_for_pdf_and_office_documents	Tuloste on käytettävissä PDF- ja Office-asiakirjoille.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	Yksityisyys on tärkein prioriteettimme. Kaikki lokit ja telemetria pysyvät tällä laitteella. NoteCraft ei koskaan lähetä niitä automaattisesti.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	Yksityisyys on tärkein prioriteettimme. Lokit ja telemetria pysyvät tällä laitteella. NoteCraft ei lähetä niitä meille.
+@id	ui.promote_subpage	Ylennä alisivu
+@id	ui.purple	Violetti
+@id	ui.put_a_sheet_to_draw_on_into_the_page	Lisää sivulle piirtoarkki
+@id	ui.put_another_tool_on_the_rack	Lisää telineeseen toinen työkalu
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	Palauta osoitin sanoihin ja kohdistimeen
+@id	ui.put_what_the_spreadsheet_holds_back_into_this_table	Palauta laskentataulukon sisältö takaisin tähän taulukkoon
+@id	ui.question	Kysymys
+@id	ui.quote_2	Lainaus
+@id	ui.quote_this_paragraph	Lainaa tämä kappale
+@id	ui.read_back_from_it_2	Lue takaisin\nsiitä
+@id	ui.read_back_rows_rows_and_columns_columns	Luettiin takaisin {rows} riviä ja {columns} saraketta
+@id	ui.read_only	vain luku
+@id	ui.ready_2	Valmis
+@id	ui.recently_opened	Viimeksi avatut
+@id	ui.recording	Tallenne
+@id	ui.rectangle	Suorakulmio
+@id	ui.red	punainen
+@id	ui.red_2	Punainen
+@id	ui.redo	Tee uudelleen
+@id	ui.redo_ctrl_y	Tee uudelleen (Ctrl+Y)
+@id	ui.remember_for_later	Muista myöhemmin
+@id	ui.remove_from_list	Poista luettelosta
+@id	ui.remove_this_tool_from_the_rack	Poista tämä työkalu telineestä
+@id	ui.removed_notebook_from_the_known_notebooks_list	Muistikirja poistettiin tunnettujen muistikirjojen luettelosta
+@id	ui.rename	Nimeä uudelleen
+@id	ui.rename_ellipsis	Nimeä uudelleen...
+@id	ui.it_is_in_place_now	Se on nyt kohteessa {place}
+@id	ui.move_or_copy_title_to	Siirrä tai kopioi ”{title}” kohteeseen:
+@id	ui.moved	Siirretty
+@id	ui.move	Siirrä
+@id	ui.move_or_copy	Siirrä tai kopioi
+@id	ui.move_or_copy_ellipsis	Siirrä tai kopioi...
+@id	ui.renamed	Nimetty uudelleen
+@id	ui.rendered_svg_preview	Hahmonnettu SVG-esikatselu
+@id	ui.repair_icon	Korjaa kuvake
+@id	ui.repaired_the_attachment_icon_for_name	Kohteen {name} liitekuvake korjattiin
+@id	ui.replay	Toista
+@id	ui.reset_app_preferences	Palauta sovelluksen asetukset
+@id	ui.reset_app_preferences_2	Palauta sovelluksen asetukset…
+@id	ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults	Palautetaanko NoteCraftin tallennetut asetukset sisäänrakennettuihin oletusarvoihin?
+@id	ui.reset_preferences	Palauta asetukset
+@id	ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb	Palauta teemat, asettelu, valintanauhan valinnat ja muut tallennetut NoteCraftin asetukset oletusarvoihin.
+@id	ui.restore	Palauta
+@id	ui.restore_pages_sections_and_groups_removed_from_this_notebook	Palauta tästä muistikirjasta poistettuja sivuja, osioita ja ryhmiä
+@id	ui.restored_the_saved_page_version	Tallennettu sivun versio palautettiin
+@id	ui.restored_to_the_original_location	Palautettu alkuperäiseen sijaintiin
+@id	ui.right_to_left	Oikealta vasemmalle
+@id	ui.rounded	Pyöristetty
+@id	ui.rub_out_whatever_the_pointer_passes_over	Pyyhi kaikki, minkä yli osoitin kulkee
+@id	ui.rule_line_colour_not_built	Viivoituksen väri (ei toteutettu)
+@id	ui.ruled	Viivoitettu
+@id	ui.save_picture_as	Tallenna kuva nimellä...
+@id	ui.take_out_of_box	Ota pois ruudusta
+@id	ui.save_picture_2	Tallenna\nkuva
+@id	ui.saved	Tallennettu
+@id	ui.saved_copies_of_this_page	Tämän sivun tallennetut kopiot
+@id	ui.saved_picture_as_path	Kuva tallennettiin nimellä: {path}
+@id	ui.saved_the_drawing_as_a_picture_path	Piirros tallennettiin kuvana: {path}
+@id	ui.saved_time	Tallennettu {time}
+@id	ui.saving	Tallennetaan...
+@id	ui.search	Haku
+@id	ui.search_all_pages	Hae kaikilta sivuilta
+@id	ui.section	Osio
+@id	ui.section_group	Osioryhmä
+@id	ui.see_and_restore_saved_copies_of_this_page	Näytä ja palauta tämän sivun tallennettuja kopioita
+@id	ui.select	Valitse
+@id	ui.select_columns_2	Valitse\nsarakkeet
+@id	ui.select_rows_2	Valitse\nrivit
+@id	ui.select_some_words_first	Valitse ensin joitakin sanoja
+@id	ui.select_table_2	Valitse\ntaulukko
+@id	ui.selected_text_next_typing	Valittu teksti / seuraava kirjoitus
+@id	ui.selection	Valinta
+@id	ui.send_page	Lähetä sivu
+@id	ui.send_page_3	Lähetä\nsivu
+@id	ui.separate_pages	Erilliset sivut
+@id	ui.session_id_id	Istunnon tunnus: {id}
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	Aseta valitun tekstin tai seuraavaksi kirjoitettavan tekstin suunta
+@id	ui.shape	muoto
+@id	ui.shape_drag_on_the_page_to_draw_one	{shape}: piirrä vetämällä sivulla
+@id	ui.shapes	Muodot
+@id	ui.show	Näytä
+@id	ui.show_notebooks_folder	Näytä muistikirjakansio
+@id	ui.show_or_hide_the_notebooks_column	Näytä tai piilota muistikirjasarake
+@id	ui.show_the_code	Näytä koodi
+@id	ui.show_the_notebooks_again	Näytä muistikirjat uudelleen
+@id	ui.show_the_notebooks_folder	Näytä muistikirjakansio
+@id	ui.show_the_page_at_100	Näytä sivu 100 %:n koossa
+@id	ui.show_the_page_source	Näytä sivun lähdekoodi
+@id	ui.show_the_ribbon_ctrl_f1	Näytä valintanauha (Ctrl+F1)
+@id	ui.show_the_strokes	Näytä vedot
+@id	ui.size_kb	{size} kt
+@id	ui.size_pt	{size} pt
+@id	ui.small	Pieni
+@id	ui.small_squares	Pienet ruudut
+@id	ui.small_dots	Pienet pisteet
+@id	ui.medium_dots	Keskikokoiset pisteet
+@id	ui.large_dots	Suuret pisteet
+@id	ui.triangle_dots	Kolmiopisteet
+@id	ui.dot_grids	Pisteruudukot
+@id	ui.source	Lähde
+@id	ui.split	Jaa
+@id	ui.spreadsheet	Laskentataulukko
+@id	ui.square	Neliö
+@id	ui.squares	Ruudut
+@id	ui.standard	Vakio
+@id	ui.standard_ruled	Vakioviivoitus
+@id	ui.star	Tähti
+@id	ui.stencils	Sabluunat
+@id	ui.strike_through	Yliviivaa
+@id	ui.strikethrough	Yliviivaus
+@id	ui.styles	Tyylit
+@id	ui.styles_2	tyylit
+@id	ui.svg_source	SVG-lähdekoodi
+@id	ui.symbol	Symboli
+@id	ui.symbols	Symbolit
+@id	ui.table_3	Taulukko
+@id	ui.tables	Taulukot
+@id	ui.tabs_layout	Välilehtiasettelu
+@id	ui.tag_tag	Tunniste {tag}
+@id	ui.tags	Tunnisteet
+@id	ui.take_the_caret_s_column_out	Poista kohdistimen sarake
+@id	ui.take_the_caret_s_row_out	Poista kohdistimen rivi
+@id	ui.take_the_last_stroke_back	Peru viimeisin veto
+@id	ui.take_the_marks_off	Tyhjennä muotoilu
+@id	ui.teal_2	Sinivihreä
+@id	ui.text	Teksti
+@id	ui.text_122	█
+@id	ui.text_74	{} {}
+@id	ui.text_run_direction	Tekstin suunta
+@id	ui.thank_you_for_trying_notecraft	Kiitos, että kokeilit NoteCraftia!
+@id	ui.that_file_has_nothing_in_it_to_put_back	Tiedostossa ei ole mitään palautettavaa
+@id	ui.that_file_is_not_in_this_page_s_folder	Tiedosto ei ole tämän sivun kansiossa
+@id	ui.that_is_not_something_a_page_can_hold	Tätä ei voi lisätä sivulle
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	Linkki osoittaa muistikirjakansion ulkopuolelle, joten sitä ei avattu
+@id	ui.that_page_is_not_in_a_notebook_that_is_open	Sivu ei ole avoinna olevassa muistikirjassa
+@id	ui.the_attachment_returned_an_invalid_page_link	Liite palautti virheellisen sivulinkin
+@id	ui.the_built_in_default	sisäänrakennettu oletus
+@id	ui.the_code	Koodi
+@id	ui.the_diagnostics_folder_could_not_be_created_error	Diagnostiikkakansiota ei voitu luoda: {error}
+@id	ui.the_file_could_not_be_opened_error	Tiedostoa ei voitu avata: {error}
+@id	ui.the_file_is_gone	Tiedosto on poistunut
+@id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	Tiedosto poistetaan levyltä. Kumoaminen ei palauta tiedostoa.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	Tiedosto on tallessa. NoteCraft voi lisätä siihen linkin sivun loppuun.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	Tiedostoa ei liitetty: liitekomento palautti odottamattoman tuloksen.
+@id	ui.the_folder_could_not_be_opened_error	Kansiota ei voitu avata: {error}
+@id	ui.the_format_is_set_when_the_page_is_created	Muoto määräytyy, kun sivu luodaan
+@id	ui.the_global_setting	yleinen asetus
+@id	ui.the_last_tool_stays_on_the_rack	Viimeinen työkalu jää telineeseen
+@id	ui.the_notebook_could_not_be_deleted_error	Muistikirjaa ei voitu poistaa: {error}
+@id	ui.the_notebook_or_section_setting	muistikirjan tai osion asetus
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	Alkuperäinen tiedosto on yhä tallessa. NoteCraft voi luoda kuvakkeen uudelleen sen viereen.
+@id	ui.the_page_beside_the_notebooks	Sivu muistikirjojen vieressä
+@id	ui.the_page_is_colour	Sivun väri on {colour}
+@id	ui.the_page_is_the_theme_s_own_colour	Sivu on teeman omaa väriä
+@id	ui.the_page_source_beside_the_page	Sivun lähdekoodi sivun vieressä
+@id	ui.the_paper_and_colour_apply_to_this_page_only	Paperi ja väri koskevat vain tätä sivua.
+@id	ui.the_theme_could_not_be_saved_error	Teemaa ei voitu tallentaa: {error}
+@id	ui.the_time_now	Kellonaika nyt
+@id	ui.the_welcome_notebook	Tervetuloa-muistikirja
+@id	ui.the_whole_page_reads_left_to_right	Koko sivu luetaan vasemmalta oikealle
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Koko sivu luetaan oikealta vasemmalle (arabia, heprea)
+@id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Ikkuna piirretään näytönohjaimella. Kuvakkeet piirretään koodilla. Logo on ainoa kuva.
+@id	ui.theme	Teema
+@id	ui.theme_same_as_the_system	Sama kuin järjestelmässä
+@id	ui.accent_colour	Korostusväri
+@id	ui.theme_theme	Teema {theme}
+@id	ui.theme_theme_2	Teema: {theme}
+@id	ui.theme_theme_click_to_change_it	Teema {theme}. Vaihda napsauttamalla.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	Muistikirjoja ei ole vielä. Aloita uusi valitsemalla "Uusi".
+@id	ui.there_is_no_drawing_on_this_page	Tällä sivulla ei ole piirrosta
+@id	ui.there_is_no_earlier_page	Aiempaa sivua ei ole
+@id	ui.there_is_no_later_page	Myöhempää sivua ei ole
+@id	ui.there_is_no_room_on_the_rack_for_another_tool	Telineessä ei ole tilaa uudelle työkalulle
+@id	ui.there_is_no_stroke_to_take_back	Ei peruttavaa vetoa
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	Leikepöydällä ei ole liitettävää
+@id	ui.thickness	Paksuus
+@id	ui.this_cannot_be_undone	Tätä ei voi kumota.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Tätä ei voitu siirtää roskakoriin. Mitään ei poistettu.
+@id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Tämä ei poista muistikirjoja eikä sivuja. Tätä ei voi kumota.
+@id	ui.this_file_will_be_opened_by_its_associated_application	Tiedosto avataan siihen liitetyllä sovelluksella.
+@id	ui.this_is_the_first_page	Tämä on ensimmäinen sivu
+@id	ui.this_is_the_last_page	Tämä on viimeinen sivu
+@id	ui.this_notebook_s_recycle_bin_is_empty	Tämän muistikirjan roskakori on tyhjä.
+@id	ui.this_page	Tämä sivu
+@id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Sivulla on merkintäkieltä, jota NoteCraft ei vielä osaa muokata, joten se näytetään sellaisenaan.
+@id	ui.this_page_reads_left_to_right	Tämä sivu luetaan vasemmalta oikealle
+@id	ui.this_page_reads_right_to_left	Tämä sivu luetaan oikealta vasemmalle
+@id	ui.this_paragraph_decides_from_its_own_first_letter	Kappaleen suunta määräytyy sen ensimmäisestä kirjaimesta
+@id	ui.this_paragraph_fills_the_column	Kappale täyttää palstan
+@id	ui.this_paragraph_fills_the_column_stretched_hard	Kappale täyttää palstan, voimakkaasti venytettynä
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	Kappale täyttää palstan, kevyesti venytettynä
+@id	ui.this_paragraph_is_ragged_again	Kappale on taas liehureunainen
+@id	ui.this_paragraph_reads_left_to_right	Tämä kappale luetaan vasemmalta oikealle
+@id	ui.this_paragraph_reads_right_to_left	Tämä kappale luetaan oikealta vasemmalle
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	Tämä kappale luetaan oikealta vasemmalle (arabia, heprea)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	Kappale luetaan samaan suuntaan kuin sen sanat
+@id	ui.this_picture_cannot_be_shown_here	Kuvaa ei voi näyttää tässä.
+@id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	Tämä poistaa muistikirjan kansion levyltä, eikä sitä voi kumota.
+@id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	Tämä tekstinpätkä luetaan vasemmalta oikealle. Sekakielinen rivi piirretään yhä yhteen suuntaan; katso tiekartta
+@id	ui.this_run_reads_right_to_left_a_mixed_line_is_still_d_d2a74de074	Tämä tekstinpätkä luetaan oikealta vasemmalle. Sekakielinen rivi piirretään yhä yhteen suuntaan; katso tiekartta
+@id	ui.this_svg_cannot_be_rendered_here	Tätä SVG:tä ei voi näyttää tässä.
+@id	ui.this_window_behaves_like_the_others	Ikkuna käyttäytyy kuten muut
+@id	ui.this_window_stays_on_top	Ikkuna pysyy päällimmäisenä
+@id	ui.time	Aika
+@id	ui.time_stamp	Aikaleima
+@id	ui.title_2	Otsikko
+@id	ui.title_saved	Otsikko tallennettu
+@id	ui.title_the_folder_name_does_not_change	Otsikko (kansion nimi ei muutu)
+@id	ui.to_do_2	Tehtävä
+@id	ui.to_do_tag_2	Tehtävä-\ntunniste
+@id	ui.today_s_date	Tämän päivän päivämäärä
+@id	ui.toml	TOML
+@id	ui.took_it_off_the_rack	Poistettu telineestä
+@id	ui.took_the_last_stroke_back_count_left	Viimeisin veto peruttu; jäljellä {count}
+@id	ui.tool_colour	{tool} {colour}
+@id	ui.tools	Työkalut
+@id	ui.top	Ylös
+@id	ui.triangle	Kolmio
+@id	ui.type	Tyyppi
+@id	ui.undo	Kumoa
+@id	ui.undo_ctrl_z	Kumoa (Ctrl+Z)
+@id	ui.undo_stroke	Kumoa\nveto
+@id	ui.unread	Lukematon
+@id	ui.updated_the_welcome_notebook	Tervetuloa-muistikirja päivitetty
+@id	ui.use_notecraft_s_own_title_bar	Käytä NoteCraftin omaa otsikkopalkkia
+@id	ui.use_the_system_title_bar	Käytä järjestelmän otsikkopalkkia
+@id	ui.version_version_alpha	Versio {version} (alfa)
+@id	ui.very_large	Hyvin suuri
+@id	ui.very_large_squares	Hyvin suuret ruudut
+@id	ui.view	Näytä
+@id	ui.views	Näkymät
+@id	ui.warn	varoitus
+@id	ui.web_site_to_visit	Avattava verkkosivusto
+@id	ui.welcome_to_notecraft	Tervetuloa NoteCraftiin
+@id	ui.what_should_happen_to_this_file	Mitä tälle tiedostolle tehdään?
+@id	ui.what_to_add	Lisättävä sisältö
+@id	ui.wide	Leveä
+@id	ui.wide_ruled	Leveä viivoitus
+@id	ui.window	Ikkuna
+@id	ui.write_anywhere_on_the_page	Kirjoita mihin tahansa sivulle
+@id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	Tallenna piirros uudelleen ilman kynän mittaustietoja edelleen lähettämistä varten
+@id	ui.write_the_table_out_and_open_it_in_gridcraft	Kirjoita taulukko tiedostoon ja avaa se GridCraftissa
+@id	ui.xml_2	XML
+@id	ui.yaml	YAML
+@id	ui.yellow	Keltainen
+@id	ui.yellow_2	keltainen
+@id	ui.you_can_continue_working_while_the_import_runs	Voit jatkaa työskentelyä tuonnin aikana.
+@id	ui.you_can_restore_it_from_history	Voit palauttaa sen historiasta.
+@id	ui.zoom	Zoomaus
+@id	ui.zoom_in	Lähennä
+@id	ui.zoom_out	Loitonna
+@id	ui.zoom_to_100	Zoomaa 100 %:iin
+@id	ui.welcome_format_title	Valitse sivumuoto
+@id	ui.welcome_format_body	NoteCraft tallentaa jokaisen sivun HTML-muodossa (suositus) tai CommonMark + GFM Markdown -muodossa. Uudet sivut käyttävät tässä valitsemaasi muotoa. Voit vaihtaa sen myöhemmin.
+@id	ui.welcome_format_next	Seuraava
+@id	ui.welcome_notebook_prompt_format	Muoto: {format}.
+@id	ui.welcome_notebook_prompt_title	Lisätäänkö Tervetuloa-muistikirja?
+@id	ui.welcome_notebook_prompt_body	Lisää tämän version Tervetuloa-muistikirja muistikirjoihisi. Jos sellainen on jo olemassa, se poistetaan ja korvataan uudella kopiolla.
+@id	ui.welcome_notebook_replace_warning	Nykyiseen Tervetuloa-muistikirjaan tehdyt muutokset menetetään. Muut muistikirjat eivät muutu.
+@id	ui.welcome_notebook_add_yes	Kyllä, lisää
+@id	ui.welcome_notebook_add_no	Ei nyt
+@id	ui.welcome_notebook_action_failed	Tervetuloa-muistikirjaa ei voitu päivittää: {error}
+@id	ui.welcome_notebook_update_title	Päivitetäänkö Tervetuloa-muistikirja?
+@id	ui.welcome_notebook_update_body	Tässä versiossa on uusi Tervetuloa-muistikirja (versio {version}). Kopiotasi on muutettu, joten päivitys korvaa sen.
+@id	ui.welcome_notebook_update	Päivitä
+@id	ui.welcome_notebook_keep_mine	Säilytä oma
+@id	ui.welcome_wizard_back	Takaisin
+@id	ui.welcome_wizard_finish	Valmis
+@id	ui.minimize	Pienennä
+@id	ui.welcome_wizard_done_title	Tarkista valintasi
+@id	ui.skip_setup	Ohita asennus sulkemalla
+@id	ui.heading_level	Otsikko {level}
+@id	ui.active_session	Tämä istunto
+@id	ui.notes_as_files	Muistiinpanot tavallisina tiedostoina tavallisissa kansioissa.
+@id	ui.printed_images	Tulostetut sivut ovat kuvia. Saat haettavia HTML- tai Markdown-tiedostoja kohdasta Jaa ja vie.
+@id	ui.next_launch	Seuraava käynnistys
+@id	ui.kept_in_this_tab	Säilytetään tässä välilehdessä
+@id	ui.session_only_storage_notice	Vain istunnon ajan säilyvät muistiinpanot: muutokset katoavat, kun lataat välilehden uudelleen tai suljet sen.
+@id	ui.session_storage_guard_failed	Välilehden sulkemisvaroitusta ei voitu ottaa käyttöön. Kopioi muistiinpanosi ennen kuin lataat tämän välilehden uudelleen tai suljet sen.
+@id	ui.table_align_left	Tasaa\nvasemmalle
+@id	ui.table_align_left_tip	Tasaa teksti solun vasempaan reunaan
+@id	ui.table_align_center	Keskitä
+@id	ui.table_align_center_tip	Sijoita teksti solun keskelle
+@id	ui.table_align_right	Tasaa\noikealle
+@id	ui.table_align_right_tip	Tasaa teksti solun oikeaan reunaan
+@id	ui.table_shading	Sävytys
+@id	ui.table_shading_tip	Taustaväri valituille soluille
+@id	ui.list_the_tagged_notes_and_go_to_them	Luettele tunnisteelliset muistiinpanot ja siirry niihin
+@id	ui.tags_summary	Tunnisteiden yhteenveto
+@id	ui.close_the_tags_summary	Sulje tunnisteiden yhteenveto
+@id	ui.tags_look_in	Hae kohteesta
+@id	ui.tags_scope_this_page	Tämä sivu
+@id	ui.tags_scope_this_section	Tämä osio
+@id	ui.tags_scope_this_notebook	Tämä muistikirja
+@id	ui.tags_scope_all_notebooks	Kaikki muistikirjat
+@id	ui.tags_only_unchecked_to_do_items	Vain tekemättömät tehtävät
+@id	ui.refresh	Päivitä
+@id	ui.look_again_for_tagged_notes	Hae tunnisteellisia muistiinpanoja uudelleen
+@id	ui.no_tagged_notes_here	Täällä ei ole tunnisteellisia muistiinpanoja.
+@id	ui.tags_empty_line	(tyhjä rivi)
+@id	ui.scroll_the_page_sideways	Vieritä sivua sivuttain
+@id	ui.collect_all	Kokoa\nkaikki
+@id	ui.collect_all_tip	Kokoa sivulla erilleen ajautuneet ruudut ja muste takaisin yhteen
+@id	ui.page_templates	Sivu-\nmallit
+@id	ui.page_templates_tip	Aloita uusi sivu mallista tai tallenna tämä sivu malliksi
+@id	ui.page_templates_title	Sivumallit
+@id	ui.close_the_page_templates	Sulje sivumallit
+@id	ui.page_templates_hint	Lisää sivu tähän osioon napsauttamalla mallia.
+@id	ui.add_a_page_from_this_template	Lisää tähän osioon sivu tästä mallista
+@id	ui.no_saved_templates	Tallennettuja malleja ei vielä ole.
+@id	ui.save_current_page_as_a_template	Tallenna nykyinen sivu malliksi:
+@id	ui.template_name	Mallin nimi
+@id	ui.save_as_template	Tallenna malliksi
+@id	ui.page_from_template	Uusi sivu mallista {name}
+@id	ui.saved_as_template	Sivu tallennettu malliksi {name}
+@id	ui.open_a_section_first_for_a_template	Avaa ensin osio: uusi sivu lisätään siihen
+@id	ui.template_category_academic	Opiskelu
+@id	ui.template_category_blank	Tyhjä
+@id	ui.template_category_business	Liiketoiminta
+@id	ui.template_category_planners	Suunnittelijat
+@id	ui.template_category_mine	Omat mallit
+@id	ui.template_lecture_notes	Luentomuistiinpanot
+@id	ui.template_study_guide	Opiskeluopas
+@id	ui.template_college_ruled	Kapea viivoitus
+@id	ui.template_grid	Ruudukko
+@id	ui.template_meeting_notes	Kokousmuistiinpanot
+@id	ui.template_project_overview	Projektin yleiskatsaus
+@id	ui.template_to_do_list	Tehtäväluettelo
+@id	ui.template_weekly_planner	Viikkosuunnittelija
+@id	ui.insert_space_tip	Lisää tilaa vetämällä alaspäin sivulla tai poista tilaa vetämällä ylöspäin
+@id	ui.insert_space_how	Vedä alaspäin kohdassa, johon haluat lisää tilaa, tai ylöspäin poistaaksesi tilaa. Esc laskee työkalun käsistä.
+@id	ui.pen_keys_typing	Kirjoitus (Alt+0)
+@id	ui.pen_keys_picked	Kynä {number} (Alt+{number})
+@id	ui.redo_stroke	Tee veto\nuudelleen
+@id	ui.put_back_the_stroke_undo_stroke_took_back	Palauta veto, jonka Kumoa veto perui
+@id	ui.version_and_updates	Versio ja päivitykset
+@id	ui.you_are_running_version	Käytössäsi on NoteCraft {version}.
+@id	ui.check_for_updates	Tarkista päivitykset
+@id	ui.check_for_updates_hint	Tarkistaa GitHubista uudemman version aina, kun NoteCraft käynnistyy ja kun valitset Tarkista päivitykset. Lataa ja asentaa vain, kun valitset Päivitä ja käynnistä uudelleen.
+@id	ui.update_check_off_at_start	Älä tarkista päivityksiä käynnistyksen yhteydessä
+@id	ui.check_for_updates_when_notecraft_starts	Tarkista päivitykset, kun NoteCraft käynnistyy
+@id	ui.update_check_not_saved	Päivitysasetusta ei voitu tallentaa: {error}
+@id	ui.open_the_releases_page	Avaa julkaisusivu
+@id	ui.update_checking	Etsitään uudempaa versiota…
+@id	ui.update_up_to_date	NoteCraft on ajan tasalla. Uusin versio on {version}.
+@id	ui.update_downloading_of	Ladataan NoteCraft {version}: {done}/{total} Mt…
+@id	ui.update_downloading	Ladataan NoteCraft {version}: {done} Mt…
+@id	ui.update_verifying	Tarkistetaan NoteCraft {version} -latausta julkaistua tarkistussummaa vasten…
+@id	ui.update_restarting	NoteCraft {version} on valmis. NoteCraft sulkeutuu nyt asentaakseen sen ja käynnistyy sitten uudelleen.
+@id	ui.update_handed	NoteCraft {version} ladattiin ja avattiin järjestelmäsi ohjelmistoasentajassa.
+@id	ui.update_manual	NoteCraft {version} on julkaistu, mutta sitä ei voi asentaa tästä tällä tietokoneella. Lataa se julkaisusivulta.
+@id	ui.update_manual_this_build	Tämä koontiversio ei voi asentaa päivityksiä itse. Uusin versio löytyy julkaisusivulta.
+@id	ui.update_failed	Päivitys epäonnistui: {reason}
+@id	ui.panning_hand_2	Panorointi-\nkäsi
+@id	ui.drag_to_move_around_the_page	Liiku sivulla vetämällä
+@id	ui.insert_table	Lisää taulukko
+@id	ui.insert_table_2	Lisää taulukko…
+@id	ui.number_of_columns	Sarakkeiden määrä
+@id	ui.number_of_rows	Rivien määrä
+@id	ui.table_size_limits	Sarakkeet: 1–{columns}. Rivit: 1–{rows}.
+@id	ui.delete_table_2	Poista\ntaulukko
+@id	ui.take_the_whole_table_out	Poista koko taulukko
+@id	ui.put_the_caret_in_a_table_first	Siirrä kohdistin ensin taulukkoon
+@id	ui.deleted_the_table	Taulukko poistettu
+@id	ui.align_left_ctrl_l	Tasaa vasemmalle (Ctrl+L)
+@id	ui.center	Keskitä
+@id	ui.align_right_ctrl_r	Tasaa oikealle (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	Tasaus koskee kappaletta tai otsikkoa
+@id	ui.the_paragraph_follows_its_words_again	Kappale tasataan taas sanojen lukusuunnan mukaan
+@id	ui.aligned_left	Tasattu vasemmalle
+@id	ui.centred	Keskitetty
+@id	ui.aligned_right	Tasattu oikealle
+@id	ui.point_at_the_page_without_drawing_on_it	Osoita sivua piirtämättä siihen
+@id	ui.laser_pointer_put_down	Laserosoitin laskettu käsistä
+@id	ui.rule_line_colour	Viivoituksen väri
+@id	ui.automatic_rule_lines	Automaattiset viivat
+@id	ui.the_lines_are_colour	Sivun viivojen väri on {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	Sivun viivat ovat teeman omaa väriä
+@id	ui.colour_lines	Viivat: {colour}
+@id	ui.rotate_right_90	Kierrä oikealle 90°
+@id	ui.rotate_left_90	Kierrä vasemmalle 90°
+@id	ui.flip_horizontal	Käännä vaakasuunnassa
+@id	ui.flip_vertical	Käännä pystysuunnassa
+@id	ui.this_picture_cannot_be_turned_here	Tätä kuvaa ei voi kiertää eikä kääntää
+@id	ui.rotated_the_picture	Kuva kierretty
+@id	ui.flipped_the_picture	Kuva käännetty
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	Kuva kierretty. Sivun muste pysyy paikallaan
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	Kuva käännetty. Sivun muste pysyy paikallaan
+@id	ui.save_a_copy	Tallenna kopio
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Avaa ensin sivu: Tallenna kopio kopioi sen, sen osion tai sen muistikirjan.
+@id	ui.what_to_copy	Kopioitava kohde
+@id	ui.this_section	Tämä osio
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Kopioi tähän kansioon
+@id	ui.folder	Kansio
+@id	ui.choose	Valitse…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	Kopio on oma kansionsa, jossa ovat sivutiedostot, kuvat ja muste mutta ei tallennettuja versioita eikä roskakoria. Alkuperäinen pysyy avoinna ja muuttumattomana.
+@id	ui.saved_a_copy_in_path	Kopio tallennettu kohteeseen {path}
+@id	ui.could_not_save_the_copy_why	Kopiota ei voitu tallentaa: {why}
+@id	ui.choose_the_folder_for_the_copy	Valitse kansio kopiolle
+@id	ui.this_notebook	Tämä muistikirja
+@id	ui.save_the_copy	Tallenna kopio
+@id	ui.next_unread_2	Seuraava\nlukematon
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Siirry seuraavalle sivulle, joka on muuttunut viimeisen lukukertasi jälkeen
+@id	ui.mark_as_read_2	Merkitse\nluetuksi
+@id	ui.mark_as_unread_2	Merkitse\nlukemattomaksi
+@id	ui.mark_this_page_as_read	Merkitse tämä sivu luetuksi
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Merkitse tämä sivu lukemattomaksi, jotta palaat siihen
+@id	ui.there_are_no_unread_pages	Lukemattomia sivuja ei ole.
+@id	ui.marked_as_read	Merkitty luetuksi
+@id	ui.marked_as_unread	Merkitty lukemattomaksi
+@id	ui.title_unread	{title}, lukematon
+@id	ui.recent_edits_2	Viimeisimmät\nmuokkaukset
+@id	ui.see_the_pages_changed_lately	Näytä viime aikoina muuttuneet sivut
+@id	ui.recent_edits	Viimeisimmät muokkaukset
+@id	ui.all_open_notebooks	Kaikki avoimet muistikirjat
+@id	ui.filter_by_title_section_or_notebook	Suodata otsikon, osion tai muistikirjan mukaan
+@id	ui.no_pages_were_changed_in_this_time	Tänä aikana ei muutettu yhtään sivua.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Sivu ei tallenna omaa aikaleimaa: tämä on hetki, jolloin sen tiedostoa viimeksi muutettiin.
+@id	ui.last_7_days	Viimeiset 7 päivää
+@id	ui.last_30_days	Viimeiset 30 päivää
+@id	ui.all_time	Koko ajalta
+@id	ui.untitled_page	Nimetön sivu
+@id	ui.place_separator	›
+@id	ui.filter	Suodata
+@id	ui.version_saved_when	Versio tallennettu {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	Vanhempi versio, vain luku. Sivu ei muutu, ellet palauta versiota.
+@id	ui.this_version	Tämä versio
+@id	ui.compare_with_the_page	Vertaa sivuun
+@id	ui.page_version_comparison_truncated	Kustakin versiosta verrataan vain ensimmäiset 4 000 ei-tyhjää riviä. Alempana voi olla muutoksia.
+@id	ui.this_version_has_the_same_words_as_the_page	Tässä versiossa on samat sanat kuin sivulla.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	Merkillä − merkityt rivit ovat vain tässä versiossa; merkillä + merkityt rivit ovat vain nykyisellä sivulla.
+@id	ui.restore_this_version	Palauta tämä versio
+@id	ui.back_to_the_list	Takaisin luetteloon
+@id	ui.preview	Esikatselu
+@id	ui.cannot_open_that_version_error	Versiota ei voi avata: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	Arkki, jolle sivu on kirjoitettu: sen koko, suunta ja reunukset
+@id	ui.size	Koko
+@id	ui.auto_the_page_grows_with_what_is_on_it	Automaattinen (sivu kasvaa sisällön mukaan)
+@id	ui.custom_size	Mukautettu koko
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	Automaattisella sivulla ei ole reunoja. Valitse koko, niin näet arkin ja sen reunukset.
+@id	ui.width_mm	Leveys (mm)
+@id	ui.height_mm	Korkeus (mm)
+@id	ui.orientation	Suunta
+@id	ui.portrait	Pysty
+@id	ui.landscape	Vaaka
+@id	ui.margins_mm	Reunukset (mm)
+@id	ui.top_margin_mm	Ylä
+@id	ui.bottom_margin_mm	Ala
+@id	ui.left_margin_mm	Vasen
+@id	ui.right_margin_mm	Oikea
+@id	ui.restore_default_margins	Palauta oletusreunukset
+@id	ui.the_page_is_written_on_size_turn	Sivun koko on {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	Sivu on automaattinen: se kasvaa sisällön mukaan
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	Arkistokortti (3 x 5 in)
+@id	ui.index_card_4_x_6_in	Arkistokortti (4 x 6 in)
+@id	ui.index_card_5_x_8_in	Arkistokortti (5 x 8 in)
+@id	ui.customize_tags	Mukauta tunnisteita...
+@id	ui.customize_tags_title	Mukauta tunnisteita
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Luo omia tunnisteita, joilla kullakin on nimi, symboli ja väri
+@id	ui.custom_tags_none_yet	Sinulla ei ole vielä omia tunnisteita.
+@id	ui.custom_tags_explained	Omat tunnisteesi säilytetään asetuksissa, ja ne toimivat kaikissa muistikirjoissa. Kun nimeät tunnisteen uudelleen, se säilyy kaikilla riveillä, joilla se on. Kun poistat tunnisteen, rivit jäävät ennalleen merkkisanoineen, joten saman tunnisteen luominen uudelleen palauttaa sen.
+@id	ui.tag_name	Tunnisteen nimi
+@id	ui.tag_symbol_for_name	Symboli: {name}
+@id	ui.tag_colour_for_name	Väri: {name}
+@id	ui.move_name_up	Siirrä {name} ylös
+@id	ui.move_name_down	Siirrä {name} alas
+@id	ui.remove_name	Poista {name}
+@id	ui.new_tag_name	Uuden tunnisteen nimi
+@id	ui.add_tag	Lisää tunniste
+@id	ui.tag_name_added	Tunniste {name} lisätty
+@id	ui.tag_name_removed	Tunniste {name} poistettu; sen sisältäneiden rivien sanat säilyvät
+@id	ui.the_word_written_in_the_page	Sivulle kirjoitettu sana
+@id	ui.could_not_save_your_tags_error	Tunnisteita ei voitu tallentaa: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Poimi väri sivun musteesta
+@id	ui.no_ink_here	Tässä ei ole mustetta
+@id	ui.the_pen_takes_colour	Kynän väriksi tulee {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Pipetti laskettu käsistä; kynä on ennallaan
+@id	ui.show_more_of_the_ribbon_to_the_left	Näytä lisää valintanauhaa vasemmalle
+@id	ui.show_more_of_the_ribbon_to_the_right	Näytä lisää valintanauhaa oikealle
+@id	ui.paragraph_spacing_options	Kappaleväliasetukset…
+@id	ui.paragraph_spacing	Kappaleväli
+@id	ui.space_before_points	Väli ennen (pistettä)
+@id	ui.space_after_points	Väli jälkeen (pistettä)
+@id	ui.least_line_height_points	Riviväli vähintään (pistettä)
+@id	ui.spacing_mixed	Vaihteleva
+@id	ui.spacing_reset	Palauta
+@id	ui.spacing_limits	Kukin arvo on kokonaisluku pisteinä väliltä 0–{max}. Jätä kenttä tyhjäksi, niin kunkin kappaleen nykyinen arvo säilyy.
+@id	ui.spacing_goes_on_text	Välistys koskee kappaletta, otsikkoa, luettelokohdetta tai lainausta
+@id	ui.paragraph_spacing_set	Kappaleväli asetettu
+@id	ui.reading_the_onenote_files	Luetaan OneNote-tiedostoja…
+@id	ui.the_import_stopped_unexpectedly	Tuonti pysähtyi odottamatta
+@id	ui.portable_export_title	Siirrettävä vienti ja jakaminen
+@id	ui.portable_export_explanation	Tarkista siirrettävä muistikirjakansio, jossa ovat valittu sisältö, sen resurssit ja linkitetyt paikalliset sivut. Valmistelu ei koskaan lähetä tietoja eikä muuta lähdettä.
+@id	ui.portable_share_fallback	Järjestelmän jakotoimintoa ei ole vielä integroitu. Tallenna vienti ja jaa sitten koko kansio haluamallasi sovelluksella. Paikallinen polku ei anna etäkäyttöoikeutta. Tiliä ei tarvita.
+@id	ui.export_check_before_writing	Tarkista ennen kirjoittamista
+@id	ui.portable_open_page	Avaa sivu valitaksesi sen sivun, osion tai muistikirjan.
+@id	ui.portable_original_formats	Muoto: alkuperäiset HTML- / CMGFM-tiedostot ilman muunnosta. Tämä on vientitilannevedos, ei Tallenna kopio tai Tulosta. OneNote- ja PDF-vientiä ei tarjota tässä.
+@id	ui.portable_download_destination	Kohde: selaimesi latauskansio. Tarkistetut tiedostot pakataan ZIP-tiedostoksi. Pura koko kansio ennen kuin avaat sen NoteCraftissa.
+@id	ui.portable_destination	Viennin kohdekansio
+@id	ui.portable_no_overwrite	Luodaan uusi vientikansio. Olemassa olevia tiedostoja ei koskaan korvata. Tallennetut versiot, roskakorit ja mallit jätetään pois.
+@id	ui.portable_review	Tarkista vienti
+@id	ui.portable_cancel	Peruuta vienti
+@id	ui.portable_review_summary	{title} | Sivuja: {pages} | Tiedostoja: {files} | Tavuja: {bytes}
+@id	ui.portable_dependencies	Mukana on linkitettyä sisältöä valitun alueen ulkopuolelta. Tarkista nämä lisätiedostot ennen vientiä:
+@id	ui.portable_external_links	Ulkoiset linkit säilytetään. Niiden sisältöä ei ladata, ja ne voivat vaatia verkkoyhteyden tai toisen sovelluksen:
+@id	ui.portable_included_files	Mukana olevat tiedostot
+@id	ui.portable_page_contents	Sivun tekstin esikatselu
+@id	ui.portable_review_snapshot	Kirjoitus käyttää tätä tarkistettua tilannevedosta, myös tallentamatonta sivutekstiä. Tarkista uudelleen, jos haluat mukaan myöhemmät muokkaukset. Jaa kaikki viedyt tiedostot yhdessä.
+@id	ui.portable_write	Kirjoita tarkistettu vienti
+@id	ui.portable_download_ready	Tarkistettu arkisto annettiin selaimelle ladattavaksi.
+@id	ui.portable_saved	Vienti tallennettu kohteeseen {path}
+@id	ui.portable_no_snapshot	Tarkista vienti ennen sen kirjoittamista.
+@id	ui.portable_send_hint	Tarkista tämän sivun siirrettävä kopio ennen jakamista
+@id	ui.export_step_what	Mitä viedään
+@id	ui.export_step_where	Minne se tallennetaan
+@id	ui.export_step_review	Tarkista ja kirjoita
+@id	ui.ink_help_2	Musteen\nohje
+@id	ui.ink_help_tip	Avaa Tervetuloa-muistikirjan sivu käsinkirjoituksesta ja piirtämisestä
+@id	ui.ink_help_missing	Piirtämisen ohje on Tervetuloa-muistikirjassa, joka ei ole auki. Lisää se uudelleen ensikäytön kehotteesta tai avaa sen kansio valikosta Tiedosto > Avaa.
+@id	ui.online_video_2	Verkko-\nvideo
+@id	ui.online_video_tip	Lisää sivulle linkki verkossa olevaan videoon
+@id	ui.online_video_title	Verkkovideo
+@id	ui.online_video_address	Videon osoite
+@id	ui.online_video_line	Video ({site}): {address}
+@id	ui.online_video_explain	Sivulle tallennetaan linkki. Mitään ei ladata ennen kuin napsautat sitä, ja silloin se avautuu selaimessasi.
+@id	ui.online_video_bad_address	Liitä verkossa olevan videon osoite, joka alkaa https://
+@id	ui.online_video_inserted	Linkki videoon lisätty.
+@id	ui.ruler_2	Viivain
+@id	ui.ruler_tip	Aseta viivain sivulle: sen reunaa pitkin piirretty muste tulee suoraksi. Siirrä viivainta vetämällä, kierrä sitä vetämällä pyöreästä kahvasta tai painamalla [ ja ] (Shiftin kanssa 15 astetta). Poista se painamalla uudelleen.
+@id	ui.reader_focus_off	Pois
+@id	ui.reader_focus_one	1 rivi
+@id	ui.reader_focus_three	3 riviä
+@id	ui.reader_focus_five	5 riviä
+@id	ui.reader_picture_without_description	Kuva (ei kuvausta)
+@id	ui.reader_picture_alt	Kuva: {alt}
+@id	ui.reader_handwriting_not_shown	Sivulla on käsinkirjoitusta, jota lukuohjelma ei näytä. Näet sen sulkemalla lukuohjelman.
+@id	ui.reader_text_size	Tekstin koko
+@id	ui.reader_smaller	Pienempi
+@id	ui.reader_larger	Suurempi
+@id	ui.reader_smaller_text	Pienennä tekstiä
+@id	ui.reader_larger_text	Suurenna tekstiä
+@id	ui.reader_line_spacing	Riviväli
+@id	ui.reader_less	Vähemmän
+@id	ui.reader_more	Enemmän
+@id	ui.reader_less_space	Vähemmän tilaa rivien väliin
+@id	ui.reader_more_space	Enemmän tilaa rivien väliin
+@id	ui.reader_line_focus	Rivikohdistus
+@id	ui.reader_close	Sulje
+@id	ui.reader_close_tip	Takaisin sivulle (Escape)
+@id	ui.reader_read_aloud_not_available	Ylä- ja alanuoli siirtävät rivikohdistusta. Ääneen lukemista ei ole vielä toteutettu: NoteCraftilla ei ole puhepalvelua millään alustalla.
+@id	ui.immersive_reader_tip	Lue sivu suurella, pelkistetyllä tekstillä ja rivikohdistuksella. Sivu ei muutu.
+@id	ui.reader_open_a_page	Avaa sivu lukeaksesi sen Syventävässä lukuohjelmassa.
+@id	ui.automatic_shapes_2	Automaattiset\nmuodot
+@id	ui.automatic_shapes_tip	Kun käytössä, käsin piirretty viiva, suorakulmio, ellipsi tai kolmio piirretään siistiksi, kun kynä nostetaan. Kumoa palauttaa piirtämäsi.
+@id	ui.automatic_shapes_on	Automaattiset muodot on käytössä: viivat, suorakulmiot, ellipsit ja kolmiot piirretään siisteiksi.
+@id	ui.automatic_shapes_off	Automaattiset muodot ei ole käytössä.
+@id	ui.auto_switch	Vaihda työkaluja kynällä ja kosketuslevyllä
+@id	ui.auto_switch_off	Automaattinen vaihto ei ole käytössä: työkalut vaihtuvat vain, kun valitset ne.
+@id	ui.auto_switch_not_saved	Valintaa vaihtaa työkaluja kynällä ja kosketuslevyllä ei tallennettu: {error}
+@id	ui.auto_switch_on	Automaattinen vaihto on käytössä: kynä ottaa kynän käteen, ja kirjoittaminen tai kosketuslevy laskee sen.
+@id	ui.auto_switch_tip	Kun käytössä, sivuun koskeva kynä ottaa käteen viimeksi käytetyn kynän, ja kirjoittaminen tai kosketuslevyn napsautus laskee sen taas.
+@id	ui.draw_with_touch	Piirrä kosketuksella
+@id	ui.draw_with_touch_off	Piirrä kosketuksella ei ole käytössä: sormi siirtää sivua, ja vain kynä piirtää.
+@id	ui.draw_with_touch_on	Piirrä kosketuksella on käytössä: sormi piirtää kädessä olevalla työkalulla.
+@id	ui.draw_with_touch_tip	Kun käytössä, sormi piirtää kädessä olevalla työkalulla. Kun pois käytöstä, sormi siirtää sivua ja vain kynä piirtää, joten näytöllä lepäävä käsi ei jätä mustetta.
+@id	ui.recognised_line	Piirretty suorana viivana. Kumoa palauttaa piirtämäsi.
+@id	ui.recognised_rectangle	Piirretty suorakulmiona. Kumoa palauttaa piirtämäsi.
+@id	ui.recognised_ellipse	Piirretty ellipsinä. Kumoa palauttaa piirtämäsi.
+@id	ui.recognised_triangle	Piirretty kolmiona. Kumoa palauttaa piirtämäsi.
+@id	ui.ink_replay_2	Musteen\ntoisto
+@id	ui.ink_replay_tip	Piirrä sivun muste uudelleen veto vedolta piirtojärjestyksessä. Sivu ei muutu.
+@id	ui.ink_replay_title	Musteen toisto
+@id	ui.replay_restart	Aloita alusta
+@id	ui.replay_previous	Edellinen veto
+@id	ui.replay_previous_tip	Yksi veto taaksepäin
+@id	ui.replay_pause	Tauko
+@id	ui.replay_pause_tip	Tauko (välilyönti)
+@id	ui.replay_play	Toista
+@id	ui.replay_play_tip	Toista (välilyönti)
+@id	ui.replay_next	Seuraava veto
+@id	ui.replay_next_tip	Yksi veto eteenpäin
+@id	ui.replay_speed	Nopeus {speed}x
+@id	ui.replay_speed_tip	Vaihda nopeutta: 0,5x, 1x, 2x, 4x
+@id	ui.replay_count	{shown}/{total} vetoa
+@id	ui.replay_close_tip	Lopeta toisto ja palaa sivulle (Escape)
+@id	ui.replay_order_note	Vedot toistetaan piirtojärjestyksessä tasaisella nopeudella: NoteCraft tallentaa järjestyksen, ei ajankohtia.
+@id	ui.replay_nothing_to_replay	Tällä sivulla ei ole toistettavaa mustetta.
+@id	ui.tabs_layout_tip	Näytä tämän muistikirjan osiot värillisinä välilehtinä sivun yläreunassa. Puunäkymä säilyy sivupaneelissa.
+@id	ui.tabs_layout_on	Osiot näytetään välilehtinä sivun yläpuolella.
+@id	ui.tabs_layout_off	Osiot näytetään vain puunäkymässä.
+@id	ui.section_group_tab	{name} (ryhmä)
+@id	ui.this_group_has_no_sections	Tässä ryhmässä ei ole osioita.
+@id	ui.this_section_has_no_pages_yet	Tässä osiossa ei ole vielä sivuja.
+@id	ui.colour_dark_red	Tummanpunainen
+@id	ui.colour_red	Punainen
+@id	ui.colour_orange	Oranssi
+@id	ui.colour_yellow	Keltainen
+@id	ui.colour_light_green	Vaaleanvihreä
+@id	ui.colour_green	Vihreä
+@id	ui.colour_light_blue	Vaaleansininen
+@id	ui.colour_blue	Sininen
+@id	ui.colour_dark_blue	Tummansininen
+@id	ui.colour_purple	Violetti
+@id	ui.colour_bright_green	Kirkkaanvihreä
+@id	ui.colour_turquoise	Turkoosi
+@id	ui.colour_pink	Vaaleanpunainen
+@id	ui.colour_gray	Harmaa
+@id	ui.font_colour	Fontin väri
+@id	ui.font_colour_tip	Väritä valitut sanat tai seuraavaksi kirjoittamasi teksti
+@id	ui.text_highlight_colour	Tekstin korostusväri
+@id	ui.text_highlight_colour_tip	Merkitse valitut sanat tai seuraavaksi kirjoittamasi teksti korostusvärillä
+@id	ui.automatic_colour	Automaattinen
+@id	ui.notebooks_folder	Muistikirjakansio
+@id	ui.notebooks_folder_hint	Valitsemassasi kansiossa jo olevat muistikirjat avautuvat nyt. Uudet muistikirjat tallennetaan sinne seuraavasta käynnistyksestä alkaen. Mitään ei siirretä.
+@id	ui.change_notebooks_folder	Vaihda muistikirjakansio...
+@id	ui.use_the_default_notebooks_folder	Käytä oletuskansiota
+@id	ui.choose_the_notebooks_folder	Valitse muistikirjakansio
+@id	ui.could_not_save_the_notebooks_folder_error	Muistikirjakansiota ei voitu tallentaa: {error}
+@id	ui.notebooks_folder_current	NoteCraft tallentaa uudet muistikirjat kansioon {folder}.
+@id	ui.window_native_only	Lisämuistiinpanoikkunat ovat käytettävissä työpöytäsovelluksessa. Avaa tässä selaimessa tai mobiilisovelluksessa sen sijaan toinen välilehti tai sivu.
+@id	ui.window_conflict_title	Sivua on muutettu muualla
+@id	ui.window_conflict_detail	Tallentamattomat muutoksesi ovat yhä tallessa. Säilytä ne uutena sivuna tai hylkää ne ja lataa uudempi sivu. Ratkaise tämä ennen ikkunan sulkemista.
+@id	ui.window_keep_copy	Säilytä muokkaukseni uutena sivuna
+@id	ui.window_reload	Hylkää muokkaukseni ja lataa uudelleen
+@id	ui.window_quick_title	Pikamuistiinpanot - NoteCraft
+@id	ui.window_new_tip	Avaa nykyinen sivu toisessa ikkunassa (Ctrl+M)
+@id	ui.window_quick_tip	Luo pysyvä pikamuistiinpano (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	Tämä muistiinpanoikkuna ei ole käytettävissä piirtosäikeessä.
+@id	ui.notebooks_folder_changed	Muistikirjakansio on nyt {folder}.
+@id	ui.could_not_open_the_notebooks_folder_error	Muistikirjakansiota ei voitu avata: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Toinen ohjelma muutti tätä sivua. Lataa se uudelleen ja sanele sitten uudestaan.
+@id	voice.at_the_end_of_the_page_24302b0e	sivun loppuun
+@id	voice.at_your_cursor_e3b613bb	kohdistimen kohtaan
+@id	voice.browse_c1b20f52	Selaa…
+@id	voice.cannot_create_the_voice_cache_error_05777284	Puhevälimuistia ei voi luoda: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	Paikallista asetuskansiota ei löydy.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	Mikrofoniasetuksia ei voi avata: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	Sivua ei voi lukea levyltä. Lataa se uudelleen ja sanele sitten uudestaan.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	Sivun lähdekoodia ei voi lukea: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	Puhevälimuistin sijaintia ei voi selvittää: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	Saneluasetuksia ei voi tallentaa: {error}
+@id	voice.check_your_setup_b61b421a	Tarkista asetukset
+@id	voice.chinese_15dc1886	kiina
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Valitse kohdistimen paikka kappaleen sanojen joukosta, muotoilumerkkien ulkopuolelta.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Valitse kohdistimen paikka muotoilumerkkien ulkopuolelta.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Valitse kappale ennen lisäämistä.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Valitse ennen sanelua kappale, jossa ei ole tekstinsisäistä koodia tai yhtälöitä.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	Valitse ohjelma ja malli viimeistelläksesi.
+@id	voice.choose_a_speech_model_f18c2ce5	Valitse puhemalli
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	Valitse puheentunnistin ja malli aloittaaksesi sanelun.
+@id	voice.choose_whisper_cli_db09c1c2	Valitse whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Napsauta kohtaa, johon sanat lisätään, ja valitse Lisää uudelleen.
+@id	voice.detect_automatically_25a36033	Tunnista automaattisesti
+@id	voice.dictate_3eaff69c	Sanele
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Sanele kohdistimen kohtaan tai sivun loppuun
+@id	voice.dictated_words_8c96e44a	Saneltu teksti
+@id	voice.dictation_2a7fe421	Sanelu
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	Sanelu tukee tällä hetkellä kappaleita, otsikoita, lainauksia ja luettelotekstiä.
+@id	voice.dictation_discarded_2159761f	Sanelu hylätty.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Sanelu lisätty. Ctrl+Z peruu sen.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	Sanelu toimii tällä tietokoneella whisper.cpp:n avulla. Valitse sen whisper-cli-ohjelma ja lataamasi puhemalli. NoteCraft ei koskaan lataa niitä eikä lähetä ääntä mihinkään.
+@id	voice.dictation_setup_6be1e51d	Saneluasetukset…
+@id	voice.dictation_setup_b70a0aa8	Saneluasetukset
+@id	voice.discard_36fff63c	Hylkää
+@id	voice.dismiss_70afe9ef	Ohita
+@id	voice.done_e9b450d1	Valmis
+@id	voice.done_editing_b4938456	Muokkaus valmis
+@id	voice.dutch_334a85f1	hollanti
+@id	voice.enter_or_shortcut_25ef81f2	Enter tai {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	Lopeta sanelu
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Lopeta sanelu (Enter). Esc peruuttaa.
+@id	voice.finishing_90218af7	Viimeistellään…
+@id	voice.found_bbba8413	Löytyi
+@id	voice.french_44389f6a	ranska
+@id	voice.german_da91388c	saksa
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Kuulin sinut. Kovin ääni: {decibels} dB.
+@id	voice.insert_here_1fe34d33	Lisää tähän
+@id	voice.insert_on_this_page_f7f93d5b	Lisää tälle sivulle
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Lisää tai hylkää saneltu teksti ensin
+@id	voice.italian_485b57ad	italia
+@id	voice.japanese_9239c22d	japani
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	Pidä asetuskansio muistikirjojen ulkopuolella ennen sanelun käyttöönottoa.
+@id	voice.korean_dec66c5b	korea
+@id	voice.language_89b86ab0	Kieli
+@id	voice.listening_dc353487	Kuunnellaan
+@id	voice.loading_the_model_45a4f448	Ladataan mallia…
+@id	voice.microphone_24280537	Mikrofoni
+@id	voice.microphone_level_7b9bf79a	Mikrofonin taso
+@id	voice.microphone_settings_2a04af24	Mikrofoniasetukset
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	Mallit, joiden nimi päättyy .en, ymmärtävät vain englantia.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	Mikrofonista ei tullut ääntä. Tarkista valittu mikrofoni ja järjestelmän mikrofonilupa.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	Mikrofonista ei ole vielä kuulunut ääntä. Tarkista, että oikea mikrofoni on valittu eikä se ole mykistetty.
+@id	voice.no_speech_was_recognized_7ff9a913	Puhetta ei tunnistettu.
+@id	voice.not_found_475c8486	Ei löytynyt
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft ei kuule mikrofoniasi. Tarkista, että se on liitetty eikä mykistetty, että oikea mikrofoni on valittu saneluasetuksissa ja että {system} sallii työpöytäsovellusten käyttää sitä.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft ei voinut tallentaa sivua, joten se ei vielä lisää siihen sanelua.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Avaa sivu, johon sanelet.
+@id	voice.open_system_microphone_settings_11e3ebb5	Avaa järjestelmän {system} mikrofoniasetukset
+@id	voice.page_view_6a49efac	Sivunäkymä
+@id	voice.portuguese_23882c57	portugali
+@id	voice.preview_going_place_2eeaa180	Esikatselu, lisätään {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Valmis lisättäväksi {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	Tunnistus kesti liian kauan. Pienempi malli, kuten base tai tiny, on nopeampi.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Tunnistusohjelma (whisper-cli)
+@id	voice.refresh_56e3badc	Päivitä
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Avaa sovellus uudelleen aloittaaksesi uuden kohdesarjan.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Palaa sivunäkymään ennen sanelua.
+@id	voice.say_something_9aa1505d	Sano jotain…
+@id	voice.shortcut_e2012dea	Pikanäppäin
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	Näytä sanat tarkistettavaksi ennen lisäämistä
+@id	voice.spanish_8df7f1b3	espanja
+@id	voice.speech_model_3c5f0bfe	Puhemalli
+@id	voice.starting_the_microphone_26a22bd2	Käynnistetään mikrofonia…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	Palaa sivunäkymään sanellaksesi.
+@id	voice.system_default_9d8d3808	Järjestelmän oletus
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Aloita painamalla {shortcut} ja lopeta painamalla uudelleen, tai pidä sitä painettuna puhuessasi.
+@id	voice.test_microphone_49e76fed	Testaa mikrofoni
+@id	voice.test_recognizer_f042c45f	Testaa tunnistin
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	Tietokone ei pysynyt tallennuksen tahdissa. Yritä uudelleen; raskaiden sovellusten sulkeminen auttaa, jos ongelma toistuu.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	Näytetty luonnos ei ole hyväksytty versio. Tarkista se uudelleen ennen lisäämistä.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	Mikrofoni lähettää ääntä, mutta se on hiljaista. Tarkista mykistyskytkimet ja että oikea mikrofoni on valittu.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	Sivu muuttui puhuessasi. Napsauta kohtaa, johon sanat lisätään, ja valitse Lisää uudelleen.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	Sivu tai kohdistin muuttui, joten sanat lisättiin kohdistimen nykyiseen kohtaan. Ctrl+Z peruu ne.
+@id	voice.the_page_closed_fc708395	Sivu suljettiin.
+@id	voice.the_paragraph_closed_868b6d17	Kappale suljettiin.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	Tunnistin ja malli toimivat.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	Puheentunnistinta ei ole määritetty oikein. Tarkista ohjelma ja malli saneluasetuksista.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	Puheentunnistin, malli, kieli, mikrofoni ja pikanäppäin, joilla sanelet sivuille.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	Puhevälimuisti sijaitsee muistikirjassa. Valitse paikallinen asetuskansio muistikirjojen ulkopuolelta.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	Teksti on yli 64 KiB. Lyhennä sitä ennen lisäämistä.
+@id	voice.there_are_no_words_to_insert_d397d6a5	Lisättäviä sanoja ei ole.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Nämä sanat olivat sivulle "{title}"
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Nämä sanat olivat sivulle "{title}". Lisää ne tähän valitsemalla Lisää tälle sivulle.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Näistä sanoista tulisi sivun tunniste. Muokkaa tunnistemerkkiä ennen lisäämistä.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	Tässä kohdistimen kohdassa olemassa oleva teksti ei säily. Lisää sanat loppuun napsauttamalla sivun alapuolelle.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Tämä sivumuoto ei vielä pysty säilyttämään näitä sanoja sellaisinaan. Muokkaa luonnoksen välimerkkejä tai kopioi luonnos ennen sen hylkäämistä.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Sivu on tässä vain luku -tilassa, joten sanelu ei voi kirjoittaa siihen.
+@id	voice.try_again_042c862e	Yritä uudelleen
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Yritä uudelleen hieman lähempänä mikrofonia.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Mistä saat whisper-clin ja mallin
+@id	voice.your_system_3a1356ff	järjestelmäsi
+@id	voice.layout_would_shift	Tämä lisäys siirtäisi kappaleen tai taulukon asettelua. Lisää yksi rivi tai lisää sanat loppuun napsauttamalla sivun alapuolelle.
+@id	voice.target_changed_review_required	Sivu tai kohdistin muuttui. Tarkista sanat ja valitse Lisää käyttääksesi nykyistä kohtaa.
+@id	voice.multiline_needs_line_end	Useita rivejä varten kohdistimen on oltava kappaleen lopussa. Siirry sinne tai lisää sanat loppuun napsauttamalla sivun alapuolelle.
+@id	ui.merge_cells	Yhdistä\nsolut
+@id	ui.merge_cells_tip	Yhdistä valitut solut yhdeksi soluksi. Niiden sanat säilyvät lukujärjestyksessä.
+@id	ui.split_cells	Jaa\nsolut
+@id	ui.split_cells_tip	Jaa yhdistetty solu, jossa kohdistin on, takaisin soluiksi. Sen sanat jäävät ensimmäiseen soluun.
+@id	ui.pick_two_or_more_cells_to_merge	Valitse yhdistettäväksi vähintään kaksi solua: vedä ensin niiden yli.
+@id	ui.these_cells_cannot_be_merged	Näitä soluja ei voi yhdistää.
+@id	ui.the_cells_are_merged	Solut on yhdistetty.
+@id	ui.this_cell_is_not_merged	Tämä solu ei ole yhdistetty solu.
+@id	ui.the_merged_cell_is_split	Yhdistetty solu on jaettu.
+@id	ui.account	Tili
+@id	ui.account_signed_out	Et ole kirjautunut sisään, eikä sinun tarvitse olla.
+@id	ui.account_no_account_needed	NoteCraft ei tarvitse tiliä. Muistikirjasi ovat kansioita tällä tietokoneella, ja kaikki toimii ilman kirjautumista.
+@id	ui.account_no_online_services	Tämä koontiversio ei muodosta yhteyttä mihinkään verkkopalveluun: lisättäviä, yhdistettäviä tai uloskirjattavia tilejä ei ole. Verkkomuistikirjoja ei ole vielä toteutettu.
+@id	ui.your_name_on_your_changes	Nimesi muutoksissasi
+@id	ui.your_name_on_your_changes_hint	Kun tähän on tallennettu nimi, jokainen tästä eteenpäin muuttamasi sivu merkitsee sen muistiin, joten Historia > Etsi tekijän mukaan löytää sivusi. Nimi säilytetään tämän tietokoneen asetuksissa ja kirjoitetaan muuttamiisi sivuihin, joten sivun kopiossa se kulkee mukana. Aiemmin muutetut sivut säilyttävät aiemmat tietonsa.
+@id	ui.your_name	Nimi
+@id	ui.keep_this_name	Säilytä tämä nimi
+@id	ui.keep_no_name	Älä säilytä nimeä
+@id	ui.your_changes_are_marked_name	Muutoksesi merkitään nimellä {name}.
+@id	ui.your_changes_are_marked_with_no_name	Muutoksiasi ei merkitä nimellä.
+@id	ui.find_by_author	Etsi tekijän\nmukaan
+@id	ui.find_by_author_tip	Luettele kunkin henkilön muuttamat sivut
+@id	ui.hide_authors	Piilota\ntekijät
+@id	ui.hide_authors_tip	Piilota sivun muuttajat sivun otsikon alta. Nimet säilyvät sivulla.
+@id	ui.who_changed_a_page_is_hidden	Sivun muuttajat on piilotettu. Sivut säilyttävät nimet edelleen.
+@id	ui.who_changed_a_page_is_shown_under_its_title	Sivun muuttajat näytetään sen otsikon alla.
+@id	ui.find_by_author_title	Etsi tekijän mukaan
+@id	ui.find_by_author_hint	Sivu merkitsee muistiin jokaisen henkilön nimen, joka on tallentanut siihen muutoksen kohdassa Tiedosto > Tili säilytetyllä nimellä. Valitse nimi nähdäksesi kyseisen henkilön sivut.
+@id	ui.no_page_keeps_a_name_yet	Mikään avoimien muistikirjojen sivu ei vielä sisällä nimeä. Tallenna nimi kohdassa Tiedosto > Tili, niin siitä eteenpäin muuttamasi sivut sisältävät sen.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Tuntematon tekijä ({n})
+@id	ui.unknown_author_tip	Sivut, joita yksikään nimellinen tallennus ei ole muuttanut: kirjoitettu ennen nimien tallentamista, tuotu tai muutettu toisella ohjelmalla.
+@id	ui.pages_changed_by_name	Sivut, joita {name} on muuttanut
+@id	ui.pages_whose_author_is_unknown	Sivut, joiden tekijä on tuntematon
+@id	ui.back_to_the_names	Takaisin nimiin
+@id	ui.changed_by_names	Muuttaneet: {names}
+@id	ui.changed_by_names_last_by_name	Muuttaneet: {names}; viimeksi {name}
+@id	ui.stickers	Tarrat
+@id	ui.stickers_tip	Lisää sivulle tarra
+@id	ui.stickers_gallery	Tarrat
+@id	ui.sticker_star	Tähtitarra
+@id	ui.sticker_heart	Sydäntarra
+@id	ui.sticker_check	Valintamerkkitarra
+@id	ui.sticker_smile	Hymynaamatarra
+@id	ui.sticker_sun	Aurinkotarra
+@id	ui.sticker_lightbulb	Hehkulampputarra
+@id	ui.sticker_warning	Varoitustarra
+@id	ui.sticker_question	Kysymystarra
+@id	ui.sticker_flower	Kukkatarra
+@id	ui.sticker_trophy	Pokaalitarra
+@id	ui.sticker_rainbow	Sateenkaaritarra
+@id	ui.sticker_pin	Nastatarra
+@id	ui.cannot_add_the_sticker_error	Tarraa ei voi lisätä: {error}
+@id	ui.added_the_name_sticker	Lisätty: {name}.
+@id	ui.meeting_details_tip	Lisää sivulle kokouksen tiedot kalenteritiedostosta
+@id	ui.meeting_details_title	Kokouksen tiedot
+@id	ui.meetings_from_file	Kokoukset kalenteritiedostosta {file}
+@id	ui.meeting_details_privacy	NoteCraft vain lukee tämän tiedoston. Se ei muodosta yhteyttä mihinkään kalenteripalveluun eikä lähetä mitään minnekään.
+@id	ui.previous_day	Edellinen päivä
+@id	ui.next_day	Seuraava päivä
+@id	ui.no_meetings_on_this_day	Tälle päivälle ei ole kokouksia.
+@id	ui.meeting_details_preview	Sivulle lisätään:
+@id	ui.insert_meeting_details	Lisää tiedot
+@id	ui.choose_another_calendar_file	Valitse toinen kalenteritiedosto
+@id	ui.choose_a_calendar_file	Valitse kalenteritiedosto
+@id	ui.calendar_files	Kalenteritiedostot
+@id	ui.meeting_details_added	Kokouksen tiedot on lisätty sivulle.
+@id	ui.meeting_file_too_large	Kalenteritiedosto on liian suuri luettavaksi.
+@id	ui.meeting_file_has_no_events	Tiedostossa ei ole tapahtumia, joita NoteCraft osaa lukea. Onko se iCalendar (.ics) -tiedosto?
+@id	ui.meeting_file_unreadable_error	Kalenteritiedostoa ei voi lukea: {error}
+@id	ui.meeting_to	–
+@id	ui.meeting_with_no_title	Nimetön kokous
+@id	ui.meeting_when	Milloin
+@id	ui.meeting_where	Missä
+@id	ui.meeting_link	Linkki
+@id	ui.meeting_organizer	Järjestäjä
+@id	ui.meeting_participants	Osallistujat
+@id	ui.meeting_recurrence	Toistuu
+@id	ui.meeting_repeats	Kyllä, tämä on yksi sen kokouksista
+@id	ui.meeting_repeats_not_followed	Kyllä, tavalla jota NoteCraft ei osaa esittää; tämä on sen ensimmäinen kokous
+@id	ui.meeting_agenda	Asialista
+@id	ui.dock_to_desktop_tip	Tee ikkunasta kapea palsta näytön reunaan muiden ikkunoiden päälle, jotta voit tehdä muistiinpanoja niiden vieressä. Uusi painallus palauttaa sen.
+@id	ui.the_window_is_docked	Kiinnitetty näytön oikeaan reunaan. Muita ikkunoita ei siirretä sivuun; Kiinnitä työpöytään -toiminto uudelleen palauttaa ikkunan.
+@id	ui.the_window_is_undocked	Ikkuna on palautettu ennalleen.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	Näytön kokoa ei tiedetä, joten ikkunaa ei voi kiinnittää.
+@id	ui.back_to_notes	Takaisin muistiinpanoihin
+@id	ui.recycle_bin_explainer	Poistamasi sivut, osiot ja osioryhmät odottavat täällä. Palauta kohde, niin se palaa alkuperäiseen paikkaansa.
+@id	ui.recycle_bin_deleted_from	Poistettu {when} kohteesta {place}
+@id	ui.recycle_bin_deleted_at	Poistettu {when}
+@id	ui.delete_permanently_ellipsis	Poista pysyvästi...
+@id	ui.add_page_empty_hint	Aloita uusi sivu valitsemalla yllä Lisää sivu.
+@id	ui.search_scope_all_notebooks	Haetaan kaikista muistikirjoista. Enter avaa valitun sivun; ylä- ja alanuoli valitsevat.
+@id	ui.all_sections	Kaikki osiot
+@id	ui.reset_zoom	Palauta zoomaus
+@id	ui.new_version_title	NoteCraft {version} on saatavilla
+@id	ui.new_version_body	Käytössäsi on NoteCraft {current}. Uusin versio löytyy julkaisusivulta.
+@id	ui.new_version_open_releases	Avaa julkaisusivu
+@id	ui.new_version_later	Myöhemmin
+@id	ui.update_prompt.available	{app} {version} on saatavilla uusimmilla ominaisuuksilla ja virhekorjauksilla.
+@id	ui.update_prompt.newest_available	{app} {version} on uusin saatavilla oleva versio.
+@id	ui.update_prompt.by_developer	tekijä: {developer}
+@id	ui.update_prompt.version_change	v{from} → {to}
+@id	ui.update_prompt.whats_new	Uutta
+@id	ui.update_prompt.download	Lataa
+@id	ui.update_prompt.later	Myöhemmin
+@id	ui.update_prompt.dismiss	Ohita
+@id	ui.update_prompt.all_releases	Kaikki julkaisut löytyvät osoitteesta {url}
+@id	ui.update_prompt.update	Päivitä
+@id	ui.update_prompt.restart_to_update	Päivitä käynnistämällä uudelleen
+@id	ui.update_prompt.update_and_restart	Päivitä ja käynnistä uudelleen
+@id	ui.update_prompt.downloading	Ladataan ja asennetaan päivitystä…
+@id	ui.update_prompt.close	Sulje
+@id	ui.appearance_and_language	Ulkoasu ja kieli
+@id	ui.notebook_storage	Muistikirjojen tallennus
+@id	ui.local_notebook	Paikallinen muistikirja
+@id	ui.expand_navigation_node	Laajenna {title}
+@id	ui.collapse_navigation_node	Kutista {title}
+@id	ui.find_in_current_note	Etsi nykyisestä muistiinpanosta
+@id	ui.find_on_this_page	Etsi tältä sivulta
+@id	ui.search_prompt	Etsi muistiinpanoja kirjoittamalla.
+@id	ui.copy_text_from_picture	Kopioi teksti kuvasta
+@id	ui.copy_text_from_this_printout_page	Kopioi teksti tulosteen tältä sivulta
+@id	ui.copy_text_from_all_printout_pages	Kopioi teksti tulosteen kaikilta sivuilta
+@id	ui.copy_text	Kopioi teksti
+@id	ui.choose_the_models_folder	Valitse mallikansio
+@id	ui.picture_text_reading	Luetaan kuvan tekstiä...
+@id	ui.picture_text_reading_page_of	Luetaan sivun {done}/{total} tekstiä...
+@id	ui.picture_text_review	Tarkista teksti, muokkaa sitä halutessasi ja kopioi se.
+@id	ui.picture_text_none_found	Kuvasta ei löytynyt tekstiä.
+@id	ui.picture_text_none_in_printout	Tulosteesta ei löytynyt tekstiä.
+@id	ui.picture_text_not_set_up	Tekstintunnistusta ei ole määritetty. Se toimii tällä tietokoneella kahdella mallitiedostolla, text-detection.onnx ja text-recognition.onnx. Valitse kansio, jossa ne ovat. Mitään ei ladata verkkoon.
+@id	ui.picture_text_failed	Tekstiä ei voitu lukea: {error}
+@id	ui.picture_text_reading_stopped	lukeminen keskeytyi ennen valmistumista
+@id	ui.picture_text_language	Lukee latinalaisin aakkosin painettua tekstiä, kuten englantia, ranskaa tai espanjaa. Kuvasi pysyvät ennallaan.
+@id	ui.picture_text_copied	Teksti on leikepöydällä.
+@id	ui.picture_text_models_folder_incomplete	Kansiossa ei ole tiedostoja text-detection.onnx ja text-recognition.onnx.
+@id	ui.image_text_detect	Tunnista teksti
+@id	ui.image_text_hide	Piilota tunnistettu teksti
+@id	ui.image_text_none_yet	Tästä kuvasta ei ole vielä luettu tekstiä.
+@id	ui.image_text_models_not_set	Määritä ensin tekstintunnistusmallit: valitse OCR-mallien kansio kohdassa Kopioi teksti kuvasta.
+@id	ui.image_text_detect_first	Lue teksti ensin: valitse tälle kuvalle Tunnista teksti.
+@id	ui.save_ocr_file	Tallenna tämä OCR-tiedosto
+@id	ui.image_text_convert_text	Muunna tekstiksi
+@id	ui.image_text_convert_equation	Muunna yhtälöksi
+@id	ui.image_text_convert_permanent	(!) Muunna pysyvästi
+@id	ui.image_text_why_page_format	Edellyttää päätöstä sivumuodosta: sivu ei vielä tallenna tekstimuunnosta.
+@id	ui.image_text_why_equation_model	Edellyttää kaavamallia: sellaista ei ole vielä valittu.
+@id	ui.choose_the_ocr_models_folder	Valitse kansio, jossa tekstintunnistusmallit ovat
+@id	ui.picture_text_copy_failed	Tekstiä ei voitu kopioida leikepöydälle: {error}
+@id	ui.print	Tulosta
+@id	ui.print_what	Tulostettava
+@id	ui.print_this_page	Tämä sivu
+@id	ui.print_this_section	Tämän osion kaikki sivut
+@id	ui.print_paper	Paperi
+@id	ui.print_portrait	Pysty
+@id	ui.print_landscape	Vaaka
+@id	ui.print_margins_mm	Reunukset (mm)
+@id	ui.print_top	Ylä
+@id	ui.print_right	Oikea
+@id	ui.print_bottom	Ala
+@id	ui.print_left	Vasen
+@id	ui.print_fit_width	Sovita paperin leveyteen
+@id	ui.print_printer	Tulostin
+@id	ui.print_default_printer	Oletustulostin
+@id	ui.print_no_printers	Tulostimia ei löytynyt. Voit silti tallentaa PDF:n.
+@id	ui.print_copies	Kopiot
+@id	ui.print_drawing	Asetellaan sivua...
+@id	ui.print_drawing_page_of	Asetellaan sivua {done}/{total}...
+@id	ui.print_drawing_stopped	asettelu keskeytyi ennen valmistumista
+@id	ui.print_failed	Sivua ei voitu asetella: {error}
+@id	ui.print_preview	Tulostuksen esikatselu
+@id	ui.print_previous_sheet	Edellinen arkki
+@id	ui.print_next_sheet	Seuraava arkki
+@id	ui.print_sheet_of	Arkki {sheet}/{total}
+@id	ui.print_cut_off	Muistiinpano on paperia leveämpi. Oikean reunuksen yli menevää osaa ei tulosteta. Tulosta kaikki ottamalla käyttöön Sovita paperin leveyteen.
+@id	ui.print_send	Tulosta
+@id	ui.print_sending	Lähetetään tulostimeen...
+@id	ui.print_sent	Lähetetty tulostimeen.
+@id	ui.print_send_failed	Tulostin ei ottanut työtä vastaan: {error}
+@id	ui.print_save_as_pdf	Tallenna PDF:nä
+@id	ui.print_saved_pdf	PDF tallennettu nimellä {path}.
+@id	ui.print_could_not_save_pdf	PDF:ää ei voitu tallentaa: {error}
+@id	ui.print_save_first	Sivua ei voitu tallentaa, joten sitä ei tulostettu.
+@id	ui.print_default_printer_named	Oletustulostin ({name})
+@id	ui.print_finding_printers	Etsitään tulostimia...
+@id	ui.print_sides	Puolet
+@id	ui.print_sides_as_set	Tulostimen asetusten mukaan
+@id	ui.print_one_sided	Yksipuolinen
+@id	ui.print_two_sided_long_edge	Kaksipuolinen, pitkä reuna
+@id	ui.print_two_sided_short_edge	Kaksipuolinen, lyhyt reuna
+@id	ui.print_fit_printer_paper	Pienennä tulostimen paperiin, jos siinä ei ole tätä kokoa
+@id	ui.print_sending_sheet_of	Lähetetään arkkia {sheet}/{total} tulostimeen...
+@id	ui.print_job_stopped	tulostustyö keskeytyi ennen valmistumista
+@id	ui.zoom_out_tip	Pienennä sivua (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Suurenna sivua (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	Sivun nykyinen zoomaus; valitse toinen
+@id	ui.page_colour_tip	Sivun taustaväri
+@id	ui.rule_lines	Viivoitus
+@id	ui.custom_paper_mm	Mukautettu, {w} x {h} mm
+@id	ui.full_page_off_tip	Anna sivulle koko ikkuna (F11). Sivu pysyy samana; vain muistikirjat ja sivut piilotetaan.
+@id	ui.full_page_on_tip	Tuo muistikirjat ja sivut takaisin (F11)
+@id	ui.zoom_level	Zoomaustaso
+@id	ui.modify_named_tool	Muokkaa työkalua {tool}
+@id	ui.thickness_now	Paksuus: {size}
+@id	ui.colour_now	Väri: {colour}
+@id	ui.delete_tool_confirm	Poistetaanko tämä työkalu telineestä? Sen vedot sivuilla säilyvät.
+@id	ui.keep_tool	Säilytä työkalu
+@id	ui.keep_tool_tip	Jätä työkalu telineeseen
+@id	ui.delete_tool_ellipsis	Poista työkalu...
+@id	ui.pressure_why	Miksi?
+@id	ui.pressure_on	Paineherkkyys käytössä
+@id	ui.pressure_off	Paineherkkyys pois
+@id	ui.dark_grey	tummanharmaa
+@id	ui.mid_grey	keskiharmaa
+@id	ui.light_grey	vaaleanharmaa
+@id	ui.pale_grey	haalea harmaa
+@id	ui.white	valkoinen
+@id	ui.dark_red	tummanpunainen
+@id	ui.amber	meripihka
+@id	ui.pale_yellow	haalea keltainen
+@id	ui.dark_green	tummanvihreä
+@id	ui.light_green	vaaleanvihreä
+@id	ui.teal	sinivihreä
+@id	ui.aqua	akvamariini
+@id	ui.navy	laivastonsininen
+@id	ui.sky_blue	taivaansininen
+@id	ui.light_blue	vaaleansininen
+@id	ui.violet	violetti
+@id	ui.plum	luumu
+@id	ui.pink	vaaleanpunainen
+@id	ui.light_pink	haalea vaaleanpunainen
+@id	ui.brown	ruskea
+@id	ui.tan	kellanruskea
+@id	ui.orange_2	oranssi
+@id	ui.purple_2	purppura
+@id	ui.magenta_2	magenta
+@id	ui.current_page	Nykyinen sivu
+@id	ui.saved_version	Tallennettu versio
+@id	ui.saved_when	Tallennettu {when}
+@id	ui.the_page_as_it_is_now	Sivu nykyisellään
+@id	ui.current_page_explainer	Tämä on sivu nykyisellään. Valitse luettelosta tallennettu versio, niin voit lukea sen täällä ja verrata sitä sivuun.
+@id	ui.saved_version_when	Tallennettu versio, {when}
+@id	ui.return_to_page	Palaa sivulle
+@id	ui.stamp_tip_example	{what}. Lisää: {example}
+@id	ui.date_and_time	Päivämäärä ja aika
+@id	ui.this_picture	Tämä kuva
+@id	ui.select_note_container	Valitse muistiinpanosäilö
+@id	ui.this_box	Tämä ruutu
+@id	ui.lock_page_named	Lukitse ”{title}” vain luku -tilaan
+@id	ui.unlock_page_named	Avaa lukitus: ”{title}”
+@id	ui.name_options	{name}: asetukset
+@id	ui.insert_a_picture_from	Lisää kuva lähteestä
+@id	ui.start_from_an_equation	Aloita kaavasta
+@id	ui.font_mixed_tip	Valituissa sanoissa on useampi kuin yksi fontti tai koko
+@id	ui.font_default_tip	Käytetään sivun omaa fonttia ja kokoa
+@id	ui.paragraph_row	Kappale
+@id	ui.add_the_first_page	Lisää ensimmäinen sivu
+@id	ui.the_page_title_is_hidden	Sivun otsikko on piilotettu. Näytä se poistamalla valinta kohdasta Näytä > Piilota sivun otsikko.
+@id	ui.notebooks_switch	Vaihda muistikirjaa
+@id	ui.notebooks_switch_hint	Valitse nuolinäppäimillä ylös ja alas, avaa Enterillä, pysy Escapella.
+@id	ui.copy_link_to_notebook	Kopioi linkki muistikirjaan
+@id	ui.copy_link_to_section_group	Kopioi linkki osioryhmään
+@id	ui.copy_link_to_section	Kopioi linkki osioon
+@id	ui.paste_options	Liittämistapa
+@id	ui.keep_source_formatting	Säilytä lähteen muotoilu
+@id	ui.keep_text_only	Säilytä vain teksti
+@id	ui.pasted_as_text	Liitetty tekstinä
+@id	ui.it_is_at_the_top_of_its_box	Se on jo ruutunsa ylimpänä.
+@id	ui.it_is_at_the_bottom_of_its_box	Se on jo ruutunsa alimpana.
+@id	ui.page_cut_paste_it	”{title}” leikattu. Liitä se sivulle tai osioon.
+@id	ui.page_copied_paste_it	”{title}” kopioitu. Liitä se sivulle tai osioon.
+@id	ui.the_page_held_is_no_longer_there	Leikattua tai kopioitua sivua ei enää ole.
+@id	ui.a_page_cannot_go_inside_itself	Sivua ei voi liittää itsensä sisään.
+@id	ui.paste_page	Liitä sivu
+@id	ui.the_copy_is_last_in_the_section	Kopio tehtiin osion viimeiseksi: sitä ei voitu sijoittaa kyseisen sivun perään.
+@id	ui.this_section_group	Tämä osioryhmä
+@id	ui.this_section_group_name	Tämä osioryhmä ({name})
+@id	ui.sort_by	Lajitteluperuste
+@id	ui.sort_best_match	Paras vastaavuus
+@id	ui.sort_page_title	Sivun otsikko
+@id	ui.sort_recently_changed	Viimeksi muutettu
+@id	ui.the_note_container_is_selected	Muistiinpanosäilö on valittu. Ctrl+A uudelleen valitsee koko sivun.
+@id	ui.the_whole_page_is_selected	Koko sivu on valittu.
+@id	ui.this_page_has_one_note_container	Tällä sivulla on yksi muistiinpanosäilö.
+@id	ui.this_is_the_last_note_container	Tämä on sivun viimeinen muistiinpanosäilö.
+@id	ui.this_is_the_first_note_container	Tämä on sivun ensimmäinen muistiinpanosäilö.
+@id	ui.that_note_container_has_nothing_to_write_in	Tuossa muistiinpanosäilössä ei ole mitään, mihin kirjoittaa.
+@id	ui.print_the_page_ctrl_p	Tulosta sivu (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Katso, miltä sivu näyttää tulostettuna
+@id	ui.tags_group_by	Ryhmittelyperuste
+@id	ui.tags_group_tag_name	Tunnisteen nimi
+@id	ui.tags_group_section	Osio
+@id	ui.tags_group_page	Sivu
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Luo yhteenvetosivu
+@id	ui.create_summary_page_hint	Kirjoita tässä luetellut rivit uudelle sivulle tähän osioon, kukin linkitettynä takaisin omalle sivulleen
+@id	ui.open_a_section_for_the_summary_page	Avaa ensin osio: yhteenvetosivu luodaan sinne.
+@id	ui.tags_summary_page_title	Tunnisteiden yhteenveto
+@id	ui.summary_page_created	Yhteenvetosivu on luotu, ja jokaisella rivillä on linkki takaisin sen sivulle.
+@id	ui.up_to_name	Ylös: {name}
+@id	ui.this_section_group_has_no_sections_yet	Tässä osioryhmässä ei ole vielä osioita.
+@id	ui.no_sections_in_this_group_yet	Tässä ryhmässä ei ole vielä osioita.
+@id	ui.add_the_first_section	Lisää ensimmäinen osio
+@id	ui.page_list_on_right	Sivuluettelo oikealla
+@id	ui.page_list_on_right_tip	Näytä välilehtiasettelussa sivuluettelo sivun oikealla puolella vasemman sijaan
+@id	ui.page_list_on_the_right	Sivuluettelo on sivun oikealla puolella.
+@id	ui.page_list_on_the_left	Sivuluettelo on sivun vasemmalla puolella.
+@id	ui.quick_notes	Pikamuistiinpanot
+@id	ui.quick_notes_row_hint	Osio, johon pikamuistiinpanosi tallennetaan
+@id	ui.no_quick_notes_yet	Ei vielä pikamuistiinpanoja. Tekemäsi pikamuistiinpanot säilytetään täällä.
+@id	ui.quick_notes_section	Pikamuistiinpanojen osio
+@id	ui.quick_notes_notebook	Pikamuistiinpanojen muistikirja
+@id	ui.quick_notes_go_to	Uudet pikamuistiinpanot tallennetaan kohteeseen {place}.
+@id	ui.quick_notes_go_to_the_default	Uudet pikamuistiinpanot tallennetaan pikamuistiinpanojen muistikirjaan.
+@id	ui.quick_notes_section_missing	Pikamuistiinpanoille valittua osiota ei enää ole. Valitse toinen kohdassa Tiedosto > Asetukset.
+@id	ui.quick_notes_section_hint	Jo tehdyt pikamuistiinpanot pysyvät siellä, minne ne tallennettiin.
+@id	ui.quick_notes_need_a_section	Pikamuistiinpanot tallennetaan osioon: valitse jokin luetelluista osioista.
+@id	ui.open_quick_notes	Avaa pikamuistiinpanot
+@id	ui.always_use_a_template	Käytä aina mallia
+@id	ui.no_default_template	Ei mallia: tyhjät sivut
+@id	ui.section_template_missing_short	Malli, jota ei enää ole
+@id	ui.template_for_new_pages	Tämän osion uusien sivujen malli
+@id	ui.always_use_a_template_hint	Lisää sivu ja Ctrl+N aloittavat täällä tästä mallista. Osiossa jo olevia sivuja ei muuteta.
+@id	ui.section_template_is_gone	Uusi sivu: mallia, josta tämän osion sivut aloitetaan, ei enää ole, joten sivu on tyhjä.
+@id	ui.new_pages_here_start_from	Tämän osion uudet sivut aloitetaan mallista {name}.
+@id	ui.new_pages_here_start_blank	Tämän osion uudet sivut aloitetaan tyhjinä.
+@id	ui.pages_picked	Poimittuja sivuja: {count}. Siirrä tai Kopioi käsittelee ne yhdessä; pelkkä napsautus laskee ne pois.
+@id	ui.no_pages_picked	Ei poimittuja sivuja.
+@id	ui.move_or_copy_pages_to	Siirrä tai kopioi {count} poimittua sivua kohteeseen:
+@id	ui.pages_moved	Sivuja siirretty: {count}.
+@id	ui.pages_copied	Sivuja kopioitu: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	Tai linkitä kohtaan muistikirjoissasi:
+@id	ui.find_a_notebook_section_or_page	Etsi muistikirja, osio tai sivu
+@id	ui.more_places_type_to_narrow	Lisää kohteita: rajaa luetteloa kirjoittamalla nimeä pidemmälle.
+@id	ui.no_place_has_those_words	Missään muistikirjassa, osiossa tai sivulla ei ole noita sanoja.
+@id	ui.pin_results	Kiinnitä tulokset
+@id	ui.pin_results_hint	Pidä nämä tulokset sivun vieressä, kun avaat niitä
+@id	ui.search_results	Hakutulokset
+@id	ui.close_the_pinned_results	Sulje kiinnitetyt tulokset
+@id	ui.pinned_results_about	”{query}” kohteessa {scope}: {count} löytyi
+@id	ui.image_text_read_failed	Kuvien tekstiä ei voitu lukea. Yritä uudelleen.
+@id	ui.eraser_stroke	Vedon pyyhekumi
+@id	ui.eraser_small	Pieni pyyhekumi
+@id	ui.eraser_medium	Keskikokoinen pyyhekumi
+@id	ui.eraser_large	Suuri pyyhekumi
+@id	ui.eraser_now	Pyyhekumi: {eraser}
+@id	ui.eraser_options	Pyyhekumin asetukset
+@id	ui.eraser_chosen	{eraser} käytössä.
+@id	ui.rotate_ink	Kierrä
+@id	ui.rotate_ink_tip	Kierrä tai peilaa poimittu muste
+@id	ui.ink_restyled	Poimittu muste käyttää nyt valittua kynää.
+@id	ui.ink_turned	Poimittu muste on kierretty.
+@id	ui.group	Ryhmitä
+@id	ui.group_tip	Yhdistä poimitut ruudut ja muste yhdeksi ryhmäksi, joka poimitaan ja siirretään yhtenä
+@id	ui.grouped	Ryhmitetty: yhden poimiminen poimii ne kaikki.
+@id	ui.pick_up_two_things_to_group	Poimi kaksi tai useampia ruutuja tai vetoja ryhmitettäväksi.
+@id	ui.ungroup	Pura ryhmitys
+@id	ui.ungroup_tip	Poista poimittu ryhmästään, niin että kukin osa poimitaan taas erikseen
+@id	ui.ungrouped	Ne eivät ole enää ryhmitettyjä.
+@id	ui.pick_up_ink_first	Poimi ensin mustetta valinnalla tai lassovalinnalla.
+@id	ui.new_docked_window	Uusi telakoitu ikkuna
+@id	ui.new_docked_window_tip	Avaa tämä sivu toiseen ikkunaan, joka telakoidaan näytön reunaan, ja jätä tämä ikkuna ennalleen
+@id	ui.merge_into_another_section	Yhdistä toiseen osioon…
+@id	ui.merge_section	Yhdistä osio
+@id	ui.merge_section_into	Yhdistä osion {title} sivut kohteeseen:
+@id	ui.merge_section_note	Ne sijoitetaan siellä olevien sivujen perään omassa järjestyksessään, ja {title} poistetaan sen jälkeen. Kopio sen aiemmasta tilasta siirtyy roskakoriin.
+@id	ui.section_merged	{title} yhdistetty kohteeseen {place}. Sivuja siirretty: {count}.
+@id	ui.find_no_matches	Ei osumia tällä sivulla
+@id	ui.find_count	{current}/{count}
+@id	ui.find_on_page_hint	Etsittävät sanat
+@id	ui.find_on_page_field	Etsi sivulta:
+@id	ui.find_previous	Edellinen osuma
+@id	ui.find_previous_tip	Tätä edeltävä löydetty kohta (Shift+F3)
+@id	ui.find_next	Seuraava osuma
+@id	ui.find_next_tip	Seuraava löydetty kohta (F3)
+@id	ui.find_close	Sulje haku
+@id	ui.find_close_tip	Sulje hakupalkki ja palaa sivulle (Escape)
+@id	ui.discard_ocr_edits	Hylkää tämän OCR-tiedoston tallentamattomat muokkaukset
+@id	ui.image_text_why_web	Tekstin lukeminen kuvista ei ole vielä käytettävissä selainversiossa.
+@id	ui.ribbon_display_options	Valintanauhan näyttöasetukset
+@id	ui.ribbon_more_commands	Lisää komentoja
+@id	ui.classic_ribbon	Perinteinen valintanauha
+@id	ui.simplified_ribbon	Yksinkertaistettu valintanauha
+@id	ui.full_screen_mode	Koko näytön tila
+@id	ui.show_tabs_only	Näytä vain välilehdet
+@id	ui.always_show_ribbon	Näytä valintanauha aina
+@id	ui.hide_quick_access_toolbar	Piilota pikatyökalurivi
+@id	ui.show_quick_access_toolbar	Näytä pikatyökalurivi
+@id	ui.merge_formatting	Yhdistä muotoilu
+@id	ui.pasted_merged	Liitetty sivun omilla fonteilla ja väreillä.
+@id	ui.version_words_only	vain sanat
+@id	ui.version_with_files	muste ja tiedostot: {count}
+@id	ui.scratch_out	Pyyhi mustetta yliviivauseleellä
+@id	ui.scratch_out_tip	Vedä nopeasti edestakaisin piirtämäsi musteen yli pyyhkiäksesi sen. Töherrys kohtaan, jossa ei ole mustetta, tai töherrys, joka ei selvästi ole yliviivaus, jää musteeksi.
+@id	ui.low_latency_drawing	Matalan viiveen piirto
+@id	ui.low_latency_drawing_desc	Poistaa pystytahdistuksen käytöstä, jolloin muste seuraa kynää tarkemmin ja osoitin liikkuu sulavasti joillakin näytöillä. Kuva saattaa repeillä. Tulee voimaan, kun NoteCraft käynnistetään seuraavan kerran.
+@id	ui.applies_at_the_next_start	Tulee voimaan, kun NoteCraft käynnistetään seuraavan kerran
+@id	ui.centre_the_page	Keskitä sivu
+@id	ui.centre_the_page_tip	Leveässä ikkunassa sivu on keskellä. Poista tämä käytöstä, niin sivu alkaa läheltä vasenta reunaa. Sivu, jolla on paperikoko, pysyy keskitettynä.
+@id	ui.fit_the_date_box	Sovita päivämääräruutu
+@id	ui.fit_the_date_box_tip	Uuden sivun päivämääräruutu on päivämääränsä korkuinen kuten mikä tahansa muu ruutu sen sijaan, että siinä olisi kaksikymmentä tyhjää riviä. Aloita uusi ruutu napsauttamalla sen alapuolelle.
+@id	ui.centre_the_page_desc	Pidä sivu leveän ikkunan keskellä.
+@id	ui.show_note_containers_desc	Näytä ruudun reunat, kun työskentelet siinä.
+@id	ui.outline_new_boxes_desc	Näytä uuden ruudun reunat heti, kun napsautat paperia.
+@id	ui.fit_the_date_box_desc	Uuden sivun päivämääräruutu on vain päivämääränsä korkuinen.
+@id	ui.new_page_size_desc	Olemassa olevat sivut säilyttävät oman kokonsa.
+@id	ui.auto_switch_desc	Sivun koskettaminen kynällä ottaa sen käyttöön; kirjoittaminen näppäimistöllä laskee sen pois.
+@id	ui.scratch_out_desc	Pyyhi mustetta vetämällä edestakaisin sen yli.
+@id	ui.outline_new_boxes	Näytä uusien ruutujen reunat
+@id	ui.outline_new_boxes_tip	Paperin napsauttaminen näyttää uuden ruudun reunat ja kahvan heti. Poista tämä käytöstä, niin näet vain kohdistimen, kunnes kirjoitat jotain.
+@id	ui.show_note_containers	Näytä muistiinpanosäilöt sivuilla
+@id	ui.show_note_containers_tip	Ruudun reunat ja siirtokaistale näkyvät, kun osoitin tai kohdistin on ruudussa. Poista tämä käytöstä, niin näet vain sanat kuten paperilla.
+@id	ui.scratch_out_on	Yliviivaus musteen päällä pyyhkii sen nyt.
+@id	ui.scratch_out_off	Yliviivaus on nyt mustetta siinä missä muukin.
+@id	ui.change_page_date	Muuta päivämäärää ja aikaa…
+@id	ui.page_date_title	Päivämäärä ja aika
+@id	ui.page_date_show_date	Näytä päivämäärä
+@id	ui.page_date_show_time	Näytä aika
+@id	ui.page_date_day	Päivä
+@id	ui.page_date_month	Kuukausi
+@id	ui.page_date_year	Vuosi
+@id	ui.page_date_hour	Tunti
+@id	ui.page_date_minute	Minuutti
+@id	ui.page_date_none	Ei kumpaakaan: otsikon alapuolinen rivi poistetaan.
+@id	ui.page_date_removed	Otsikon alapuolinen päivämäärä ja aika on poistettu.
+@id	ui.page_date_changed	Otsikon alapuolinen päivämäärä ja aika on muutettu.
+@id	ui.the_page_changed_try_again	Sivu muuttui; yritä uudelleen.
+@id	ui.review	Tarkista
+@id	ui.accessibility	Helppokäyttöisyys
+@id	ui.check_accessibility	Tarkista helppokäyttöisyys
+@id	ui.check_accessibility_tip	Luettele, mihin tällä sivulla näytönlukuohjelma tai näppäimistö voisi kompastua, ja siirry kuhunkin
+@id	ui.a11y_picture_without_description	Kuvalla ei ole kuvausta
+@id	ui.a11y_picture_without_description_how	Kuvaile kuva napsauttamalla sitä hiiren kakkospainikkeella ja valitsemalla Vaihtoehtoinen teksti.
+@id	ui.a11y_unclear_link	Linkki ei kerro, mihin se vie
+@id	ui.a11y_unclear_link_how	Kirjoita sen sijaan sanat, jotka nimeävät kohteen, kuten sivun tai sivuston.
+@id	ui.a11y_empty_heading	Otsikossa ei ole sanoja
+@id	ui.a11y_empty_heading_how	Kirjoita otsikko tai muuta rivi tavalliseksi tekstiksi.
+@id	ui.a11y_skipped_heading_level	Otsikko ohittaa tason
+@id	ui.a11y_skipped_heading_level_how	Käytä seuraavaa alempaa otsikkotasoa, jotta sivun jäsennyksessä ei ole aukkoja.
+@id	ui.a11y_table_without_header	Taulukon otsikkorivi on tyhjä
+@id	ui.a11y_table_without_header_how	Nimeä jokainen sarake taulukon ensimmäisellä rivillä.
+@id	ui.a11y_none	Tältä sivulta ei löytynyt mitään.
+@id	ui.a11y_count	Löytyi tältä sivulta: {count}
+@id	ui.a11y_go_to	Siirry
+@id	ui.printout_page_title	{name}, sivu {page}/{count}
+@id	ui.printout_from	Lähde: {name}, sivu {page}/{count}
+@id	ui.printout_pages_failed	sivua ei voitu luoda
+@id	ui.printout_pages_failed_error	Tiedoston {name} tulostetta ei sijoitettu uusille sivuille, eikä mitään muutettu: {error}
+@id	ui.printout_pages_made	Jokainen tiedoston {name} sivu on nyt oma sivunsa. Sivuja luotu: {count}
+@id	ui.insert_printout_on_new_pages	Lisää tuloste uusille sivuille
+@id	ui.insert_printout_on_new_pages_tip	Kopioi tiedoston ja sijoittaa jokaisen tulostetun sivun omalle uudelle sivulleen tämän jälkeen järjestyksessä.
+@id	ui.more_tabs	Lisää välilehtiä
+@id	ui.colour_black	Musta
+@id	ui.theme_colors	Teeman värit
+@id	ui.standard_colors	Vakiovärit
+@id	ui.colour_standard_tab	Vakio
+@id	ui.colour_custom_tab	Mukautettu
+@id	ui.highlight_colors	Korostusvärit
+@id	ui.colour_teal	Sinivihreä
+@id	ui.colour_violet	Violetti
+@id	ui.colour_dark_yellow	Tummankeltainen
+@id	ui.colour_gray50	Harmaa 50 %
+@id	ui.colour_gray25	Harmaa 25 %
+@id	ui.colour_white	Valkoinen
+@id	ui.colour_new	Uusi
+@id	ui.colour_current	Nykyinen
+@id	ui.colours_title	Värit
+@id	ui.colours_label	Värit:
+@id	ui.colour_model	Värimalli:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	Punainen:
+@id	ui.colour_green_field	Vihreä:
+@id	ui.colour_blue_field	Sininen:
+@id	ui.colour_hex_field	Heksa:
+@id	ui.new_page_font	Uuden sivun fontti
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	Käyttöliittymän fontti
+@id	ui.new_page_size	Uuden sivun tekstikoko
+@id	ui.new_page_size_tip	Käytetään tekstiin, jonka kirjoitat uudelle sivulle. Olemassa olevat sivut säilyttävät oman kokonsa.
+@id	ui.template_pale_yellow_page	Haalean keltainen sivu
+@id	ui.template_mint_page	Mintunvihreä sivu
+@id	ui.template_sky_blue_page	Taivaansininen sivu
+@id	ui.template_pink_page	Vaaleanpunainen sivu
+@id	ui.template_grey_page	Harmaa sivu
+@id	ui.template_category_decorative	Koristeelliset
+@id	ui.template_leaves_page	Lehdet
+@id	ui.template_butterflies_page	Perhoset
+@id	ui.template_cats_page	Kissat
+@id	ui.template_dogs_page	Koirat
+@id	ui.template_bows_page	Rusetit
+@id	ui.set_picture_as_background	Aseta kuva taustaksi
+@id	ui.template_leaves_rtl_page	Lehdet (RTL)
+@id	ui.template_cats_rtl_page	Kissat (RTL)
+@id	ui.template_butterflies_rtl_page	Perhoset (RTL)
+@id	ui.picture_background_needs_own_box	Siirrä kuva tai tuloste omaan ruutuunsa ennen sen kiinnittämistä
+@id	ui.make_background_editable	Tee kohteesta {name} muokattava
+@id	ui.bullet_library	Luettelomerkkikirjasto
+@id	ui.numbering_library	Numerointikirjasto
+@id	ui.list_none	Ei mitään
+@id	ui.template_arabesque_page	Arabeski
+@id	ui.template_arabesque_edge_ltr_page	Arabeskireunus
+@id	ui.template_arabesque_edge_rtl_page	Arabeskireunus (RTL)
+@id	ui.proofing	Oikoluku
+@id	ui.proofing_add_dictionaries	Lisää sanakirjoja…
+@id	ui.proofing_add_dictionaries_tip	Avaa kansio, josta NoteCraft etsii myös Hunspell-sanakirjoja (.aff ja .dic) ja MyThes-synonyymisanastoja (th_*.dat)
+@id	ui.proofing_automatic	Automaattinen
+@id	ui.proofing_automatic_is	Automaattinen: {language}
+@id	ui.proofing_dictionaries_folder	Sijoita sanakirjat kansioon {folder}
+@id	ui.proofing_dictionaries_opened	Avattiin {folder}. Sinne sijoitetut sanakirjat löytyvät, kun kielet luetellaan seuraavan kerran.
+@id	ui.proofing_language	Kieli
+@id	ui.proofing_language_tip	Valitse kieli, jolla oikeinkirjoitus tarkistetaan, riippumatta NoteCraftin omasta kielestä
+@id	ui.proofing_language_chosen	Oikeinkirjoitus tarkistetaan kielellä {language}
+@id	ui.proofing_languages_looking	Etsitään sanakirjoja…
+@id	ui.proofing_no_dictionaries	Tästä tietokoneesta ei löytynyt sanakirjoja.
+@id	ui.spelling	Oikeinkirjoitus
+@id	ui.spelling_tip	Tarkista tämän sivun oikeinkirjoitus ja käy läpi väärin kirjoitetut sanat (F7)
+@id	ui.spelling_add	Lisää sanakirjaan
+@id	ui.spelling_add_tip	Lisää tämä sana omaan sanakirjaasi, jotta sitä ei enää koskaan merkitä
+@id	ui.spelling_added	{word} lisätty sanakirjaasi
+@id	ui.spelling_cannot_add	Sanaa ei voitu lisätä sanakirjaasi
+@id	ui.spelling_change	Muuta
+@id	ui.spelling_change_tip	Korvaa tämä sana ensimmäisellä ehdotuksella
+@id	ui.spelling_change_all	Muuta kaikki
+@id	ui.spelling_change_all_tip	Korvaa tämä sana ensimmäisellä ehdotuksella kaikkialla sivulla
+@id	ui.spelling_change_to	Muuta {word} muotoon {with}
+@id	ui.spelling_changed	{word} muutettu muotoon {with}
+@id	ui.spelling_changed_all	{word} muutettu muotoon {with} {count} kohdassa
+@id	ui.spelling_close_tip	Sulje oikeinkirjoitusruutu
+@id	ui.spelling_count	Väärin kirjoitettuja sanoja (kieli {language}): {count}
+@id	ui.spelling_dictionary_unreadable	Sanakirjaa ei voitu lukea: {why}
+@id	ui.spelling_from_dictionary	Tarkistettu tämän tietokoneen sanakirjalla (kieli {language})
+@id	ui.spelling_from_native	Tarkistettu oikolukuohjelmalla {checker} (kieli {language})
+@id	ui.spelling_go_to_word	Siirry sanaan {word}
+@id	ui.spelling_how_to_add	Lisää kieli järjestelmän asetuksissa tai sijoita sen Hunspell-sanakirja sanakirjakansioosi.
+@id	ui.spelling_ignore	Ohita
+@id	ui.spelling_ignore_tip	Jätä tämä sana rauhaan kaikkialla, kunnes NoteCraft suljetaan
+@id	ui.spelling_ignored	Ohitetaan {word}
+@id	ui.spelling_no_dictionary	Tässä tietokoneessa ei ole sanakirjaa kielelle {language}, joten oikeinkirjoitusta ei tarkisteta.
+@id	ui.spelling_no_suggestions	Ei ehdotuksia
+@id	ui.spelling_none	Oikeinkirjoitusvirheitä ei löytynyt (kieli {language}).
+@id	ui.spelling_not_checked	Oikeinkirjoitusta ei tarkisteta kielelle {language}, jossa sanojen välissä ei ole välilyöntejä.
+@id	ui.spelling_not_in_dictionary	Ei sanakirjassa:
+@id	ui.spelling_other_script	Muilla kirjoitusjärjestelmillä kirjoitettuja sanoja, joita ei tarkisteta kieltä {language} vasten: {count}
+@id	ui.spelling_page_locked	Tätä sivua ei voi muuttaa tässä
+@id	ui.spelling_suggestions	Ehdotukset:
+@id	ui.spelling_word_moved	Sana on muuttunut tarkistuksen jälkeen; tarkista uudelleen
+@id	ui.thesaurus	Synonyymisanasto
+@id	ui.thesaurus_tip	Etsi muita sanoja kohdistimen kohdalla olevalle sanalle (Shift+F7)
+@id	ui.thesaurus_close_tip	Sulje synonyymisanasto
+@id	ui.thesaurus_found	{word}: {count} merkitystä
+@id	ui.thesaurus_how_to_add	Sijoita kielen MyThes-synonyymisanasto (th_*_v2.dat) sanakirjakansioosi.
+@id	ui.thesaurus_insert	Lisää
+@id	ui.thesaurus_insert_word	Lisää {word} sivulla olevan sanan tilalle
+@id	ui.thesaurus_look_up	Hae
+@id	ui.thesaurus_look_up_word	Hae {word}
+@id	ui.thesaurus_none	Tässä tietokoneessa ei ole synonyymisanastoa kielelle {language}.
+@id	ui.thesaurus_nothing	Sanalle {word} ei löytynyt mitään
+@id	ui.thesaurus_put_caret	Vie kohdistin sanaan tai kirjoita sana yläpuolelle.
+@id	ui.thesaurus_unreadable	Synonyymisanastoa ei voitu lukea: {why}
+@id	ui.thesaurus_word	Sana
+@id	transcribe.title	Litteroi
+@id	transcribe.tip	Tarkista paikallisesta äänestä tehty litterointi ja lisää se sivulle
+@id	transcribe.local_requirements	NoteCraft sisältää Whisperin ja sen puhemallin. Enintään 64 MiB:n WAV-, FLAC-, MP3- ja Ogg-tiedostot pysyvät tällä laitteella.
+@id	transcribe.bundle_missing	Tästä NoteCraft-kopiosta puuttuvat offline-litteroinnin tiedostot. Käytä täydellistä työpöytäpakettia.
+@id	transcribe.page_audio	Tälle sivulle liitetty ääni
+@id	transcribe.no_audio	Tällä sivulla ei ole tuettuja ääniliitteitä.
+@id	transcribe.browse_audio	Valitse äänitiedosto
+@id	transcribe.audio_files	Äänitiedostot
+@id	transcribe.language	Kieli (auto tai kielikoodi)
+@id	transcribe.start	Aloita litterointi
+@id	transcribe.choose_audio	Valitse ensin tallenne.
+@id	transcribe.preparing	Valmistellaan paikallista tunnistinta ja ääntä...
+@id	transcribe.recognizing	Litteroidaan ääntä paikallisesti...
+@id	transcribe.review	Tarkista jaksot ennen lisäämistä. Voit korjata sanoja tässä.
+@id	transcribe.time_unavailable	Aikaleima ei käytettävissä
+@id	transcribe.editable_page	Avaa muokattava sivu lisätäksesi litteroinnin.
+@id	transcribe.desktop_required	Äänitallenteiden litterointi on käytettävissä paketoidussa työpöytäsovelluksessa.
+@id	transcribe.no_transcript	Lisättävää litterointia ei ole.
+@id	transcribe.invalid_path	Tallenteen polkua ei voitu lukea.
+@id	transcribe.page_changed	Kohdesivu muuttui. Avaa sen muokattava näkymä lisätäksesi litteroinnin.
+@id	transcribe.inserted	Litterointi lisätty lähdeäänen kanssa.
+@id	ui.copy_link_to_paragraph	Kopioi linkki kappaleeseen
+@id	ui.link_to_paragraph_copied	Linkki kappaleeseen kopioitu
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	Linkitetty kappale ei ole enää tällä sivulla. Sivu on avattu alusta.
+@id	ui.notes_group	Muistiinpanot
+@id	ui.linked_notes	Linkitetyt muistiinpanot
+@id	ui.linked_notes_tip	Kirjoita muistiinpanoja, jotka liittyvät lukemaasi verkkosivuun, tiedostoon tai sivuun, ja avaa lähde myöhemmin uudelleen
+@id	ui.linked_notes_no_source	Kirjoita tai liitä ensin verkko-osoite, tiedosto tai NoteCraft-linkki.
+@id	ui.linked_notes_no_such_file	Tiedostoa ei ole tässä tietokoneessa.
+@id	ui.linked_notes_no_such_page	NoteCraft-linkki ei johda avoimen muistikirjan sivulle.
+@id	ui.linked_notes_started	Linkitetyt muistiinpanot aloitettu: kirjoittamasi linkitetään kohteeseen {source}
+@id	ui.linked_notes_stopped	Linkitetyt muistiinpanot lopetettu
+@id	ui.linked_notes_choose_file	Valitse tiedosto, jota muistiinpanosi koskevat
+@id	ui.linked_notes_linking_to	Linkitetään muistiinpanot kohteeseen {source}
+@id	ui.linked_notes_stop	Lopeta linkitettyjen muistiinpanojen tekeminen
+@id	ui.linked_notes_about	Valitse, mitä luet. Kun linkitetyt muistiinpanot ovat käynnissä, jokainen kirjoittamasi kappale linkitetään siihen, joten voit avata sen uudelleen täältä.
+@id	ui.linked_notes_source_hint	Verkko-osoite, tiedosto tai NoteCraft-linkki
+@id	ui.linked_notes_source	Lähde
+@id	ui.linked_notes_browse	Selaa tiedostoa…
+@id	ui.linked_notes_start	Aloita linkitettyjen muistiinpanojen tekeminen
+@id	ui.linked_notes_on_this_page	Tämän sivun linkitetyt muistiinpanot
+@id	ui.linked_notes_none	Mitään tämän sivun kappaletta ei ole linkitetty lähteeseen.
+@id	ui.linked_notes_open_source	Avaa {source}
+@id	ui.linked_notes_open	Avaa lähde
+@id	ui.linked_notes_unlink	Poista linkki
+@id	ui.section_lock_save_first	Tämän osion avointa sivua ei voitu tallentaa, joten osiota ei lukittu.
+@id	ui.section_lock_failed	Osiota ei voitu lukita.
+@id	ui.section_protected	Osio on suojattu salasanalla ja lukittu.
+@id	ui.section_wrong_password	Salasana ei ole oikein. Salasanoissa kirjainkoolla on merkitystä.
+@id	ui.section_unlocked	Osion lukitus on avattu.
+@id	ui.section_password_changed	Osion salasana on vaihdettu.
+@id	ui.section_password_removed	Osion salasana on poistettu.
+@id	ui.section_password_no_section	Avaa ensin osio.
+@id	ui.sections_locked_after_idle	Suojatut osiot lukittiin, kun toimintaa ei ollut hetkeen.
+@id	ui.password_protect_section	Suojaa tämä osio salasanalla
+@id	ui.password_protect_about	Kaikki osion sisältö suojataan tällä salasanalla. Kun osio on lukittu, sen sivuja, kuvia ja aiempia versioita ei voi lukea missään tällä tietokoneella, varmuuskopioissa eikä haussa.
+@id	ui.change_section_password	Vaihda salasana
+@id	ui.change_section_password_about	Anna nykyinen salasana ja sitten uusi kahdesti.
+@id	ui.remove_section_password	Poista salasana
+@id	ui.remove_section_password_about	Osion lukitus avataan ja se säilytetään tavallisena osiona, jonka voi lukea ilman salasanaa.
+@id	ui.lock_section_left_open	Lukitse suojattu osio
+@id	ui.lock_section_left_open_about	Tämä osio jäi lukitsematta, kun NoteCraft viimeksi suljettiin. Lukitse se uudelleen antamalla sen salasana.
+@id	ui.section_password	Salasana
+@id	ui.confirm_section_password	Vahvista salasana
+@id	ui.old_section_password	Nykyinen salasana
+@id	ui.new_section_password	Uusi salasana
+@id	ui.section_password_cannot_be_recovered	Unohdettua salasanaa ei voi palauttaa, eikä osiota voi avata ilman sitä.
+@id	ui.section_password_empty	Anna salasana.
+@id	ui.section_passwords_differ	Salasanat eivät täsmää.
+@id	ui.this_section_is_password_protected	Tämä osio on suojattu salasanalla.
+@id	ui.unlock_section	Avaa lukitus
+@id	ui.password_protect_this_section_ellipsis	Suojaa tämä osio salasanalla…
+@id	ui.lock_section	Lukitse osio
+@id	ui.change_password_ellipsis	Vaihda salasana…
+@id	ui.remove_password_ellipsis	Poista salasana…
+@id	ui.deleted_for_good_in_a_protected_section	Tällä osiolla on salasana, joten siitä poistettu poistetaan lopullisesti eikä sitä säilytetä roskakorissa.
+@id	ui.section_password_button	Salasana
+@id	ui.section_password_tip	Suojaa avoin osio salasanalla tai vaihda sen salasana.
+@id	ui.lock_all_sections	Lukitse kaikki
+@id	ui.lock_all_sections_tip	Lukitse jokainen salasanalla suojattu osio, jonka lukitus on auki.
+@id	ui.sections_locked_n	{n} osio lukittu.|{n} osiota lukittu.
+@id	ui.review_section_group	Osio
+@id	ui.search_spoken_words	Puhutut sanat
+@id	ui.search_spoken_words_tip	Hae myös tallenteissa ja videoissa sanottuja sanoja kohdassa Lisää > Litteroi hyväksytyistä litteroinneista. Pois käytöstä, kunnes otetaan käyttöön.
+@id	ui.spoken_words_heading	Sanottu tallenteissa
+@id	ui.spoken_result_tip	Avaa sivu riviltä, joka sanottiin kohdassa {time} tallenteessa {recording}
+@id	ui.spoken_result_opened	Sanottu kohdassa {time} tallenteessa {recording}. Tallenteen linkki on litteroinnin yläpuolella.
+@id	ui.recordings_not_searchable_n	{n} tallenteella ei ole ajastettua litterointia, joten sen sanoja ei haeta.|{n} tallenteella ei ole ajastettua litterointia, joten niiden sanoja ei haeta.
+@id	ui.customize_the_ribbon_ellipsis	Mukauta valintanauhaa…
+@id	ui.customize_the_ribbon_hint	Kokoa eniten käyttämäsi komennot ryhmiksi ja sijoita ne valitsemillesi välilehdille.
+@id	ui.customize_the_ribbon	Mukauta valintanauhaa
+@id	ui.customize_the_ribbon_about	Omat ryhmäsi tulevat välilehden omien ryhmien jälkeen. Jokainen painike toimii kuten valintanauhan vastaava oma painike. Mikään ei muutu, ennen kuin tallennat.
+@id	ui.ribbon_groups_saved	Valintanauhan ryhmät on tallennettu.
+@id	ui.no_custom_groups_yet	Ei vielä omia ryhmiä.
+@id	ui.custom_group_commands_below	Näytä tämän ryhmän komennot alla
+@id	ui.custom_group_name	Ryhmän nimi
+@id	ui.custom_group_shown	Näkyvissä
+@id	ui.remove_custom_group	Poista tämä ryhmä
+@id	ui.new_custom_group	Uusi ryhmä
+@id	ui.new_group_name	Uusi ryhmä
+@id	ui.commands_in_group	Ryhmän {name} komennot
+@id	ui.remove_command	Poista tämä komento
+@id	ui.add_a_command	Lisää komento…
+@id	ui.reset_ribbon_groups	Palauta
+@id	ui.reset_ribbon_groups_tip	Poista kaikki omat ryhmäsi: valintanauha alkuperäisessä muodossaan.
+@id	ribbon_custom.paste	Liitä
+@id	ribbon_custom.paste_text_only	Säilytä vain teksti
+@id	ribbon_custom.clear_formatting	Poista muotoilu
+@id	ribbon_custom.find_tags	Etsi tunnisteita
+@id	ribbon_custom.meeting_details	Kokouksen tiedot
+@id	ribbon_custom.insert_table	Lisää taulukko
+@id	ribbon_custom.add_file	Tiedosto
+@id	ribbon_custom.add_picture	Kuva
+@id	ribbon_custom.add_printout	Tuloste
+@id	ribbon_custom.symbols	Symboli
+@id	ribbon_custom.insert_space	Lisää tilaa
+@id	ribbon_custom.spelling	Oikeinkirjoitus
+@id	ribbon_custom.thesaurus	Synonyymisanasto
+@id	ribbon_custom.check_accessibility	Tarkista helppokäyttöisyys
+@id	ribbon_custom.page_versions	Sivun versiot
+@id	ribbon_custom.recent_edits	Viimeisimmät muokkaukset
+@id	ribbon_custom.next_unread	Seuraava lukematon
+@id	ribbon_custom.find_by_author	Etsi tekijän mukaan
+@id	ribbon_custom.recycle_bin	Roskakori
+@id	ribbon_custom.quick_note	Pikamuistiinpano
+@id	ribbon_custom.new_window	Uusi ikkuna
+@id	ribbon_custom.dock_to_desktop	Telakoi työpöytään
+@id	ribbon_custom.always_on_top	Aina päällimmäisenä
+@id	ribbon_custom.full_page	Koko sivun näkymä
+@id	ribbon_custom.immersive_reader	Syventävä lukuohjelma
+@id	ribbon_custom.page_templates	Sivumallit
+@id	ribbon_custom.send_page	Lähetä sivu
+@id	ui.save_custom_groups	Tallenna
+@id	ui.live_captions_tip	Näytä tekstitys siitä, mitä mikrofoni kuulee, tunnistettuna tällä tietokoneella. Mitään ei säilytetä, ellet lisää sitä.
+@id	ui.captions_desktop_required	Livetekstitys vaatii työpöytäsovelluksen: selain- ja Android-versiot eivät voi avata mikrofonia.
+@id	ui.captions_no_recogniser	Puheentunnistinta ei ole määritetty. Tekstitys käyttää NoteCraftin mukana tulevaa Whisper-ohjelmaa tai saneluasetuksissa valittua ohjelmaa.
+@id	ui.captions_nothing_to_insert	Lisättävää tekstitystä ei vielä ole.
+@id	ui.captions_finishing	Mikrofoni suljettu. Viimeistellään viimeisiä sanoja…
+@id	ui.captions_microphone_closed	Mikrofoni suljettu
+@id	ui.captions_opening_microphone	Avataan mikrofonia…
+@id	ui.captions_closing_microphone	Suljetaan mikrofonia…
+@id	ui.captions_listening	Kuunnellaan mikrofonia
+@id	ui.captions_start	Aloita
+@id	ui.captions_start_tip	Avaa valittu mikrofoni ja tekstitä, mitä se kuulee
+@id	ui.captions_stop	Lopeta
+@id	ui.captions_stop_tip	Sulje mikrofoni nyt
+@id	ui.captions_default_microphone	Oletusmikrofoni
+@id	ui.captions_close_tip	Sulje tekstitys: mikrofoni suljetaan ja tekstitys poistuu
+@id	ui.captions_clear	Tyhjennä
+@id	ui.captions_copy	Kopioi
+@id	ui.captions_insert	Lisää sivulle
+@id	ui.captions_insert_tip	Sijoita tekstitys sivulle kohdistimen kohtaan pelkkänä tekstinä
+@id	ui.captions_scope	Tekstitys tulee vain mikrofonista: NoteCraftin tai muiden sovellusten toistamaa ääntä ei tekstitetä. Sanat tunnistetaan tällä tietokoneella, ei palvelussa, eikä niitä säilytetä, ellet lisää niitä.
+@id	ui.captions_problem	Tekstitys pysähtyi: {problem}
+@id	ui.captions_set_up_recognition	Määritä puheentunnistus…
+@id	ui.captions_microphone_privacy	Mikrofonin tietosuoja-asetukset…
+@id	ui.captions_press_start	Tekstitä mikrofonin kuulema painamalla Aloita.
+@id	ui.captions_words_appear	Sanat näkyvät muutama sekunti sen jälkeen, kun ne on sanottu.
+@id	ui.captions_copied	Tekstitys on kopioitu.
+@id	ui.preview_supported_types	Sivut näytetään PDF-tiedostoista sekä DOCX-, XLSX- ja PPTX-tiedostoista, kun LibreOffice on asennettu.
+@id	ui.document_preview	Sivut
+@id	ui.read_only_text_extraction	Asiakirjasta poimittu vain luku -teksti.
+@id	ui.preview_missing_file	tiedosto ei ole sivun kansiossa
+@id	ui.preview_stopped	esikatselu pysähtyi ennen kuin se valmistui
+@id	ui.preview_preparing	Valmistellaan asiakirjaa…
+@id	ui.preview_rendering	Muodostetaan sivua {done}/{total}…
+@id	ui.preview_cancel	Peruuta
+@id	ui.preview_cancelled	Esikatselu pysäytettiin.
+@id	ui.preview_try_again	Yritä uudelleen
+@id	ui.preview_failed	Tätä asiakirjaa ei voi näyttää: {why}
+@id	ui.preview_fallback	Sen teksti on tekstivälilehdellä, tai avaa se siihen liitetyllä sovelluksella.
+@id	ui.preview_previous_page	Edellinen sivu
+@id	ui.preview_next_page	Seuraava sivu
+@id	ui.preview_page_of	Sivu {page}/{pages}
+@id	ui.preview_first_pages	Näytetään ensimmäiset {shown}/{total} sivua.
+@id	ui.preview_zoom_out	Loitonna
+@id	ui.preview_zoom_in	Lähennä
+@id	ui.preview_fit_width	Sovita leveyteen
+@id	ui.screen_clipping	Näyttöleike
+@id	ui.screen_clipping_tip	Valitse näytön alue ja lisää siitä kuva sivulle
+@id	ui.screen_clip_an_area	Leikkaa näytön alue
+@id	ui.screen_clip_capture_command	Kaappauskomento...
+@id	ui.screen_clip_desktop_required	Näyttöleike vaatii NoteCraft-työpöytäsovelluksen. Ota tässä kuvakaappaus järjestelmän omalla työkalulla ja liitä se sivulle Ctrl+V:llä.
+@id	ui.screen_clip_bad_command	Tässä komennossa on sulkematon lainausmerkki.
+@id	ui.screen_clip_no_tool	NoteCraft ei löytänyt tästä tietokoneesta näytönkaappaustyökalua. Asenna GNOME Screenshot, Spectacle, grim ja slurp, Flameshot, maim tai scrot, tai kirjoita kaappauskomento alle.
+@id	ui.screen_clip_stopped	Näytönkaappaus pysähtyi ennen kuin se valmistui.
+@id	ui.screen_clip_cannot_run	Ohjelmaa {program} ei voi suorittaa: {error}
+@id	ui.screen_clip_too_large	Leike on liian suuri sivulle lisättäväksi.
+@id	ui.screen_clip_not_a_picture	Kaappaustyökalu ei tallentanut kuvaa: {error}
+@id	ui.screen_clip_pick_an_area	Valitse leikattava näytön alue. Peruuta painamalla kaappaustyökalussa Escape.
+@id	ui.screen_clip_cancelled	Näyttöleike peruutettu. Sivua ei muutettu.
+@id	ui.screen_clip_timed_out	Mitään ei leikattu kahdessa minuutissa. Sivua ei muutettu.
+@id	ui.screen_clip_nothing	Aluetta ei valittu. Sivua ei muutettu.
+@id	ui.screen_clip_page_changed	Sivu muuttui näytön leikkaamisen aikana, joten leikettä ei lisätty.
+@id	ui.screen_clip_alt	Näyttöleike
+@id	ui.screen_clip_inserted	Näyttöleike lisätty ({width} × {height})
+@id	ui.screen_clip_waiting_for_clipboard	Odotetaan leikettä. Valitse näytön alue tai paina Peruuta.
+@id	ui.screen_clip_command_label	Kaappauskomento
+@id	ui.screen_clip_system_tool	Jätä tyhjäksi, niin käytetään tämän tietokoneen omaa työkalua: {command}
+@id	ui.screen_clip_no_system_tool	Tässä tietokoneessa ei ole NoteCraftin tuntemaa kaappaustyökalua, joten komento tarvitaan.
+@id	ui.screen_clip_command_explain	Sijoita {file} kohtaan, johon komento tallentaa kuvansa; NoteCraft lukee sen, kun komento päättyy. Ilman {file}-merkintää NoteCraft odottaa, että komento vie kuvan leikepöydälle.
+@id	ui.screen_clip_save	Tallenna
+@id	ui.screen_clip_save_and_clip	Tallenna ja leikkaa
+@id	ui.screen_clip_command_saved	Kaappauskomento tallennettu.
+@id	ui.playback_pause	Tauko
+@id	ui.playback_play	Toista
+@id	ui.playing_recording	Toistetaan {name} kohdasta {time}
+@id	ui.record_audio	Tallenna\nääni
+@id	ui.record_audio_tip	Tallenna mikrofonista tiedostoon tämän sivun viereen
+@id	ui.record_video	Tallenna video
+@id	ui.record_video_now	Tallenna video kamerasta
+@id	ui.record_video_tip	Tallenna kamerasta tiedostoon tämän sivun viereen
+@id	ui.recording_audio_already	Ääntä tallennetaan jo. Lopeta se ensin.
+@id	ui.recording_audio_now	Tallennetaan ääntä
+@id	ui.recording_audio_started	Tallennetaan ääntä. Nyt kirjoittamasi muistiinpanot linkitetään tähän tallenteen kohtaan.
+@id	ui.recording_cannot_play	Tätä tallennetta ei voi toistaa tässä: {error}
+@id	ui.recording_cannot_start	Tallennusta ei voitu aloittaa: {error}
+@id	ui.recording_desktop_required	Tallentaminen vaatii NoteCraft-työpöytäsovelluksen. Tallenna tässä laitteen omalla sovelluksella ja liitä tiedosto sitten sivulle.
+@id	ui.recording_missing	Tallenne, jonka aikana tämä muistiinpano kirjoitettiin, ei ole enää sivun vieressä.
+@id	ui.recording_needs_an_editable_page	Avaa sivu, jota voit muokata, tallentaaksesi siihen.
+@id	ui.recording_nothing	mitään ei tallennettu
+@id	ui.recording_nothing_kept	Mitään ei tallennettu, joten sivua ei muutettu: {error}
+@id	ui.recording_opening_microphone	Avataan mikrofonia
+@id	ui.recording_pause	Tauko
+@id	ui.recording_paused	Tauolla
+@id	ui.recording_resume	Jatka
+@id	ui.recording_saved	Tallennettu {length} tiedostoon {name}
+@id	ui.recording_saved_page_changed	Tallennettu tiedostoon {name} sen sivun viereen. Sivu ei ole enää auki, joten linkkiä ei lisätty.
+@id	ui.recording_saving	Tallennetaan tallennetta
+@id	ui.recording_stop	Lopeta
+@id	ui.recording_stopped_by_error	Tallennus pysähtyi: {error}. Sitä ennen tallennettu {length} säilytetään ja linkitetään sivulle.
+@id	ui.recording_title	Tallenne
+@id	ui.recording_untitled	Tallenne
+@id	ui.recording_video_already	Videota tallennetaan jo. Lopeta se ensin.
+@id	ui.recording_video_now	Tallennetaan videota
+@id	ui.recording_video_started	Tallennetaan videota. Nyt kirjoittamasi muistiinpanot linkitetään tähän tallenteen kohtaan.
+@id	ui.video_bad_command	Tässä komennossa on sulkematon lainausmerkki.
+@id	ui.video_cannot_run	Ohjelmaa {program} ei voi suorittaa: {error}
+@id	ui.video_command_explain	Jätä tyhjäksi, niin käytetään FFmpegiä tämän tietokoneen kameran ja mikrofonin kanssa. Sijoita {file} kohtaan, johon komento tallentaa videon; NoteCraft pysäyttää komennon, kun painat Lopeta.
+@id	ui.video_command_label	Tallennuskomento
+@id	ui.video_command_needs_file	Komennossa on oltava {file} kohdassa, johon se tallentaa videon.
+@id	ui.video_command_save	Tallenna
+@id	ui.video_command_save_and_record	Tallenna ja aloita tallennus
+@id	ui.video_command_saved	Tallennuskomento tallennettu.
+@id	ui.video_join_failed	FFmpeg ei voinut yhdistää tallennettuja osia.
+@id	ui.video_no_camera	Kameraa ei löytynyt.
+@id	ui.online_picture_title	Kuva verkosta
+@id	ui.online_picture_address	Kuvan verkko-osoite
+@id	ui.online_picture_bad_address	Tämä ei ole verkko-osoite, josta kuva voi tulla. Se alkaa https:// ja nimeää sivuston.
+@id	ui.online_picture_explain	NoteCraft hakee kuvan kerran, kun painat Lisää, ja säilyttää kopion sivun vieressä, joten sivu aukeaa jatkossa myös offline-tilassa.
+@id	ui.online_picture_fetching	Haetaan kuvaa...
+@id	ui.online_picture_failed	Kuvaa ei voitu hakea: {why}
+@id	ui.online_picture_not_a_picture	Osoite ei ole kuva, jonka NoteCraft voi näyttää (PNG, JPEG, GIF, WebP, BMP, SVG tai JPEG XL).
+@id	ui.online_picture_too_large	Kuva on suurempi kuin 40 Mt, joten sitä ei lisätty.
+@id	ui.camera_picture_taking	Otetaan kuvaa kameralla...
+@id	ui.camera_picture_no_ffmpeg	Kamerasta-toiminto ottaa kuvan FFmpegillä, jota ei ole asennettu. Asenna FFmpeg tai ota kuva kamerasovelluksella ja käytä toimintoa Tiedostosta.
+@id	ui.camera_picture_failed	Kamera ei ottanut kuvaa: {why}
+@id	ui.picture_on_its_way	Kuvaa lisätään jo sivulle.
+@id	ui.picture_not_inserted	Kuvaa ei lisätty.
+@id	ui.picture_source_desktop_required	Ota tai tallenna kuva tässä laitteen omilla sovelluksilla ja valitse sitten Kuvat > Tiedostosta.
+@id	ui.translate	Käännä
+@id	ui.translate_tip	Käännä valitut sanat tai koko sivu toiselle kielelle. Mitään ei lähetetä, ennen kuin valitset käännöspalvelun ja painat Käännä.
+@id	ui.translate_selection	Käännä valinta
+@id	ui.translate_page	Käännä sivu
+@id	ui.translate_title_selection	Käännä valitut sanat
+@id	ui.translate_title_paragraph	Käännä tämä kappale
+@id	ui.translate_title_page	Käännä tämä sivu
+@id	ui.translate_into	Kohdekieli
+@id	ui.translate_service	Käännöspalvelu
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Avain, jos palvelu vaatii sellaisen
+@id	ui.translate_no_service	NoteCraftilla ei ole omaa käännöspalvelua. Kirjoita LibreTranslaten tapaan toimivan palvelun osoite: julkisen tai itse ylläpitämäsi.
+@id	ui.translate_service_bad	Tähän osoitteeseen ei voi lähettää sanoja. Käytä https://-osoitetta tai http://-osoitetta tämän tietokoneen palvelulle.
+@id	ui.translate_will_send	Käännä-painike lähettää nämä sanat palvelimelle {host} eikä minnekään muualle. Mitään ei muuteta, ennen kuin valitset, mitä käännökselle tehdään.
+@id	ui.translate_send	Lähetä palvelimelle {host} ja käännä
+@id	ui.translate_busy	Käännetään...
+@id	ui.translate_preview	Käännös
+@id	ui.translate_replace	Korvaa valinta
+@id	ui.translate_insert_below	Lisää alle
+@id	ui.translate_copy	Kopioi
+@id	ui.translate_make_page	Luo käännetty sivu
+@id	ui.translate_page_note	Sivusta tehdään kopio tähän osioon valitulla kielellä. Tämä sivu pysyy ennallaan.
+@id	ui.translate_nothing	Tässä ei ole käännettäviä sanoja.
+@id	ui.translate_service_said	Käännöspalvelu vastasi: {why}
+@id	ui.translate_service_odd_answer	Käännöspalvelu vastasi jollakin muulla kuin käännöksellä.
+@id	ui.translate_service_unreached	Käännöspalveluun ei saatu yhteyttä: {why}
+@id	ui.translate_desktop_required	Kääntäminen on käytettävissä NoteCraftin työpöytäversiossa.
+@id	ui.translate_page_made	Luotiin ”{title}”, sivun käännetty kopio.
+@id	ui.translate_copied	Käännös on leikepöydällä.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	Korvaa kappale
+@id	ui.translation_group	Käännös
+@id	ui.video_player	Video
+@id	ui.video_player_waits	Toista video tässä painamalla Toista. Mitään ei lueta sitä ennen.
+@id	ui.video_player_web_waits	Toista video palvelimelta {host} tässä painamalla Toista. Mitään ei haeta sitä ennen.
+@id	ui.video_player_position	Videon kohta. Siirry toiseen hetkeen vetämällä.
+@id	ui.video_player_silent	Ei ääntä: videossa ei ole ääntä, tai FFmpegin mukana tulevaa FFplayta ei löytynyt.
+@id	ui.video_player_outside	Avaa NoteCraftin ulkopuolella
+@id	ui.video_player_needs_ffmpeg	Videon toistaminen NoteCraftissa vaatii FFmpegin, jota ei ole asennettu. Asenna FFmpeg tai avaa video NoteCraftin ulkopuolella.
+@id	ui.video_player_unreadable	FFmpeg ei pystynyt lukemaan tätä videota.
+@id	ui.video_no_recorder	NoteCraft tallentaa videota FFmpegillä, jota ei ole asennettu. Asenna FFmpeg tai kirjoita tallennuskomento alle.
+@id	ui.video_recorder_stopped	Videotallennin pysähtyi itsestään.
+@id	ui.video_recording_command	Tallennuskomento...
+@id	ui.ink_to_text	Muste tekstiksi
+@id	ui.ink_to_text_2	Muste\ntekstiksi
+@id	ui.ink_to_text_tip	Muunna poimimasi käsiala muokattavaksi tekstiksi. Tarkistat tekstin ensin; muste säilyy, kunnes lisäät tekstin.
+@id	ui.ink_to_text_insert	Lisää teksti
+@id	ui.ink_to_text_review	Tarkista teksti ja korjaa sitä tai kirjoita, mitä käsialassa lukee. Muste säilyy ennallaan, kunnes lisäät tekstin.
+@id	ui.ink_to_text_none_found	Tästä käsialasta ei tunnistettu tekstiä.
+@id	ui.ink_to_text_language	Lukee latinalaisilla aakkosilla kirjoitettua käsialaa, kuten englantia, ranskaa tai espanjaa, tällä tietokoneella. Mitään ei ladata verkkoon.
+@id	ui.ink_to_text_no_writing	Luettavaa käsialaa ei ole: korostuskynää ei lueta kirjoitukseksi.
+@id	ui.ink_to_text_pick_up_first	Poimi ensin käsiala valinnalla tai lassovalinnalla ja valitse sitten Muste tekstiksi.
+@id	ui.ink_to_text_inserted	Käsiala on nyt tekstiä. Kumoa palauttaa musteen.
+@id	ui.ink_to_text_cannot_draw	Käsialaa ei voitu valmistella luettavaksi: {error}
+@id	ui.ink_to_math	Muste matematiikaksi
+@id	ui.ink_to_math_2	Muste\nmatematiikaksi
+@id	ui.ink_to_math_tip	Muunna poimimasi käsin kirjoitettu kaava muokattavaksi kaavaksi. Tarkistat ja korjaat sen ensin; muste säilyy, kunnes lisäät sen.
+@id	ui.ink_to_math_insert	Lisää kaava
+@id	ui.ink_to_math_review	Tarkista TeX-muodossa kirjoitettu kaava ja korjaa väärin luetut symbolit, tai kirjoita se. Muste säilyy ennallaan, kunnes lisäät kaavan.
+@id	ui.ink_to_math_preview	Miltä se näyttää:
+@id	ui.ink_to_math_nothing_yet	Kirjoita kaava yläpuolelle nähdäksesi sen tässä.
+@id	ui.ink_to_math_inserted	Käsiala on nyt kaava. Kumoa palauttaa musteen.
+@id	ui.ink_to_math_language	Lukee käsin kirjoitettuja kirjaimia, numeroita ja merkkejä tällä tietokoneella. Kirjoita murtoluvut, juuret ja muut rakenteet TeX-muodossa. Mitään ei ladata verkkoon.
+@id	ui.attach_page_changed	Toinen sivu avattiin ennen kuin tiedosto lisättiin. Avaa sivu ja lisää tiedosto uudelleen.
+@id	ui.search_in_handwriting	Käsialassa: {words}
+@id	ui.browse_new_folder	Uusi kansio
+@id	ui.page_menu_date_and_time	Päivämäärä ja aika
+@id	ui.page_menu_attach_a_file	Liitä tiedosto
+@id	ui.date_format	Päivämäärän muoto
+@id	ui.time_format	Ajan muoto
+@id	ui.date_time_format_hint	Jätä kenttä tyhjäksi käyttääksesi oletusta. Päivämääräkoodit: %Y %y %m %d %e %A %a %B %b. Aikakoodit: %H %I %M %p. Prosenttimerkki: %%.
+@id	ui.between_the_date_and_the_time	Päivämäärän ja ajan välissä
+@id	ui.date_time_format_hint_bare	Kirjoita - %-merkin perään poistaaksesi luvun etunollan: %-d %-m %-y %-H %-I %-M. Päivämäärän ja ajan väliin tulee se, mitä kirjoitat, myös yksittäinen välilyönti; tyhjänä se on pilkku ja välilyönti.
+@id	ui.date_time_format_invalid	Virheellinen muoto
+@id	ui.date_time_format_save	Tallenna muodot
+@id	ui.date_time_formats	Päivämäärän ja ajan muodot
+@id	ui.save_pens_for_other_devices	Tallenna kynät muita laitteita varten
+@id	ui.load_saved_pens	Lataa tallennetut kynät
+@id	ui.saved_the_pens_to_the_notebooks_folder	Kynät tallennettiin muistikirjakansioon.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	Kynät ladattiin muistikirjakansiosta.
+@id	ui.the_pens_could_not_be_saved	Kyniä ei voitu tallentaa: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	Muistikirjakansioon ei ole tallennettu kyniä.
+@id	ui.the_saved_pens_could_not_be_read	Tallennettuja kyniä ei voitu lukea, joten omasi pysyvät ennallaan.
+@id	ui.save_pens_tip	Säilyttää kynäsi muistikirjakansiossa, jolloin synkronoitu kansio vie ne muille laitteillesi
+@id	ui.load_saved_pens_tip	Korvaa kynäsi muistikirjakansioon tallennetuilla
+@id	ui.cloud_storage	Pilvitallennus
+@id	ui.cloud_storage_explainer	Pilvikansiossa olevan muistikirjan synkronoi palveluntarjoajan oma sovellus, ja jokainen laite, jolla on sama kansio, voi avata sen. NoteCraft etsii OneDrivea, Google Drivea, Dropboxia, kDrivea, Nextcloudia, ownCloudia ja iCloud Drivea.
+@id	ui.no_cloud_folder_found	Tästä tietokoneesta ei löytynyt pilvikansiota. Asenna palveluntarjoajan työpöytäsovellus tai selaa mihin tahansa kansioon, jota synkronointityökalusi seuraa.
+@id	ui.new_notebook_in_name	Uusi muistikirja: {name}
+@id	ui.open_from_name	Avaa sijainnista {name}
+@id	ui.stored_in_name	Tallennettu: {name}
+@id	ui.cloud_notebooks_info	Pilvikansiossa (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) olevan muistikirjan synkronoi palveluntarjoajan sovellus. NoteCraft itse ei koskaan lataa mitään verkkoon.
+@id	ui.new_notebook_goes_in_folder	Muistikirja luodaan kansioon {folder}.
+@id	ui.send_to_notecraft	Lähetä NoteCraftiin
+@id	ui.print_to_notecraft	Tulosta NoteCraftiin
+@id	ui.always_ask_where_to_send	Kysy aina, minne lähetetään
+@id	ui.to_current_page	Nykyiselle sivulle
+@id	ui.to_new_page_in_current_section	Uudelle sivulle nykyisessä osiossa
+@id	ui.print_to_notecraft_section_missing	Tulosteille valittua osiota ei enää ole. NoteCraft kysyy jokaisen kohdalla, minne se lähetetään.
+@id	ui.print_to_notecraft_unavailable	Tulostaminen NoteCraftiin ei ole käytettävissä tällä laitteella.
+@id	ui.print_to_notecraft_folder	Tähän kansioon tulostetut asiakirjat siirtyvät NoteCraftiin: {folder}
+@id	ui.open_the_print_folder	Avaa tulostuskansio
+@id	ui.print_to_notecraft_hint	Voit myös tulostaa PDF:ksi missä tahansa ohjelmassa ja tallentaa PDF:n tähän kansioon.
+@id	ui.print_to_notecraft_saved	Tallennettu kohde, johon NoteCraftiin lähetetyt tulosteet menevät.
+@id	ui.select_location_in_notecraft	Valitse sijainti NoteCraftissa
+@id	ui.pick_a_location_in_notecraft_for	Valitse NoteCraftista sijainti kohteelle {title}:
+@id	ui.search_for_section_or_page_titles	Hae osioiden tai sivujen otsikoista
+@id	ui.location_title_in_place	{title} kohteessa {place}
+@id	ui.print_sent_to_notecraft	{title} lähetetty NoteCraftiin: {count} tulostettua sivua.
+@id	ui.print_not_sent_to_notecraft	Kohdetta {title} ei voitu lähettää NoteCraftiin: {error}. Asiakirja säilytetään kansiossa {folder}.
+@id	ui.print_to_notecraft_cancelled	Kohdetta {title} ei lähetetty NoteCraftiin.
+@id	ui.printer_looking	Etsitään Lähetä NoteCraftiin -tulostinta...
+@id	ui.printer_installed	Lähetä NoteCraftiin -tulostin on asennettu. Tulosta siihen mistä tahansa ohjelmasta.
+@id	ui.printer_missing	Lähetä NoteCraftiin -tulostinta ei ole asennettu.
+@id	ui.printer_installed_mac	Lähetä NoteCraftiin on jokaisen ohjelman Tulosta-valintaikkunan PDF-valikossa.
+@id	ui.printer_missing_mac	Lähetä NoteCraftiin ei ole Tulosta-valintaikkunan PDF-valikossa.
+@id	ui.printer_working	Määritetään Lähetä NoteCraftiin -toimintoa...
+@id	ui.printer_failed	Lähetä NoteCraftiin -toimintoa ei voitu määrittää: {error}
+@id	ui.add_the_printer	Lisää Lähetä NoteCraftiin -tulostin
+@id	ui.remove_the_printer	Poista Lähetä NoteCraftiin -tulostin
+@id	ui.add_to_the_pdf_menu	Lisää Lähetä NoteCraftiin PDF-valikkoon
+@id	ui.remove_from_the_pdf_menu	Poista Lähetä NoteCraftiin PDF-valikosta
+@id	ui.printer_hint_windows	Tulostimen lisääminen tai poistaminen vaatii järjestelmänvalvojan luvan. Kun siihen tulostetaan, NoteCraft käynnistyy, jos se ei ole käynnissä.
+@id	ui.printer_hint_mac	Sen valitseminen PDF-valikosta avaa NoteCraftin, jos se ei ole käynnissä.
+@id	ui.printer_hint_linux	Tulostimen lisääminen tai poistaminen vaatii järjestelmänvalvojan luvan. Deb- ja rpm-paketit lisäävät sen asennuksen yhteydessä. Kun siihen tulostetaan, NoteCraft käynnistyy, jos se ei ole käynnissä.
+@id	ui.printer_needs_permission	Järjestelmänvalvojan lupaa ei annettu.
+@id	ui.printer_added	Lähetä NoteCraftiin on valmis. Tulosta siihen mistä tahansa ohjelmasta.
+@id	ui.printer_removed	Lähetä NoteCraftiin poistettiin.
+@id	ui.options_general	Yleiset
+@id	ui.options_pages	Sivut
+@id	ui.options_pen_and_input	Kynä ja syöte
+@id	ui.options_notebooks	Muistikirjat
+@id	ui.options_updates	Päivitykset
+@id	ui.options_privacy	Tietosuoja ja diagnostiikka
+@id	ui.options_reset	Palauta
+@id	ui.language_and_region	Kieli ja alue
+@id	ui.display	Näyttö
+@id	ui.ribbon	Valintanauha
+@id	ui.page_layout	Sivun asettelu
+@id	ui.options_new_pages	Uudet sivut
+@id	ui.pen_and_touch	Kynä ja kosketus
+@id	ui.switch_on	Käytössä
+@id	ui.switch_off	Pois
+@id	ui.file_info	Tiedot
+@id	ui.file_share	Jaa
+@id	ui.file_export	Vie
+@id	ui.file_share_and_export	Jaa ja vie
+@id	ui.file_about	Tietoja
+@id	ui.pencil_case	Penaali
+@id	ui.pencil_case_2	Oma\npenaali
+@id	ui.pencil_case_tip	Kokoa oma penaali kynistä, muodoista, pyyhekumeista ja komennoista. Se kelluu sivun päällä ja pysyy esillä koko sivun näkymässä.
+@id	ui.add_to_pencil_case	Lisää penaaliin
+@id	ui.remove_from_pencil_case	Poista penaalista
+@id	ui.pencil_case_item	{item} (penaali)
+@id	ui.pencil_case_added	Lisätty penaaliin.
+@id	ui.pencil_case_has_it	Se on jo penaalissa.
+@id	ui.pencil_case_full	Penaali on täynnä. Poista ensin jotain.
+@id	ui.open_pencil_case	Avaa penaali
+@id	ui.fold_pencil_case	Taita penaali
+@id	ui.move_pencil_case	Siirrä penaalia
+@id	ui.hide_pencil_case	Pane penaali pois
+@id	ui.pencil_case_empty	Lisää kyniä, muotoja ja pyyhekumeja painamalla +.
+@id	ui.pencil_case_options	Penaalin asetukset
+@id	ui.pencil_case_fold_after_use	Taita työkalun valinnan jälkeen
+@id	ui.customize_pencil_case	Mukauta penaalia...
+@id	ui.customize_pencil_case_title	Mukauta penaalia
+@id	ui.customize_pencil_case_about	Vedä penaalin työkalut haluamaasi järjestykseen tai poista työkalu napsauttamalla sitä hiiren kakkospainikkeella. Lisää kaikenlaisia ja -värisiä kyniä, muotoja, pyyhekumeja ja komentoja alla olevilta välilehdiltä.
+@id	ui.pencil_case_add_tools	Lisää työkaluja penaaliin
+@id	ui.pencil_case_pens	Kynät
+@id	ui.pencil_case_erasers	Pyyhekumit
+@id	ui.pencil_case_commands	Komennot
+@id	ui.pen_kind	Kynän tyyppi
+@id	ui.line_type	Viivan tyyppi
+@id	ui.line_solid	Yhtenäinen
+@id	ui.line_dashed	Katkoviiva
+@id	ui.line_dotted	Pisteviiva
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Tasomuodot
+@id	ui.solid_shapes	Kappaleet
+@id	ui.add_pen_to_pencil_case	Lisää kynä penaaliin
+@id	ui.save_as_new_pen	Tallenna uutena kynänä
+@id	ui.more_commands_in_customize	Lisää komentoja...
+@id	ui.in_the_pencil_case	Penaalissa
+@id	ui.double_arrow	Kaksoisnuoli
+@id	ui.parallelogram	Suunnikas
+@id	ui.trapezoid	Puolisuunnikas
+@id	ui.pentagon	Viisikulmio
+@id	ui.hexagon	Kuusikulmio
+@id	ui.octagon	Kahdeksankulmio
+@id	ui.axes	Akselit
+@id	ui.axes_3d	3D-akselit
+@id	ui.cube	Kuutio
+@id	ui.cuboid	Suorakulmainen särmiö
+@id	ui.cylinder	Lieriö
+@id	ui.cone	Kartio
+@id	ui.sphere	Pallo
+@id	ui.triangular_prism	Kolmisivuinen prisma
+@id	ui.triangular_pyramid	Kolmisivuinen pyramidi
+@id	ui.square_pyramid	Neliöpohjainen pyramidi
+@id	ribbon_custom.lasso	Lassovalinta
+@id	ribbon_custom.panning_hand	Panorointikäsi
+@id	ribbon_custom.undo_stroke	Kumoa veto
+@id	ribbon_custom.redo_stroke	Tee veto uudelleen
+@id	ui.crop	Rajaa
+@id	ui.crop_title	Rajaa kuva
+@id	ui.crop_apply	Käytä
+@id	ui.crop_start_over	Aloita alusta
+@id	ui.crop_reset	Palauta rajaus
+@id	ui.crop_hint	Vedä kahvaa tai valintaa. Sarkain vaihtaa kahvaa. Nuolet siirtävät 1 px, Shift 10 px. Enter hyväksyy, Esc peruuttaa.
+@id	ui.crop_read_error	Kuvatiedostoa ei voitu lukea.
+@id	ui.crop_format	Rajaus tukee PNG-, JPEG-, GIF- ja WebP-kuvia.
+@id	ui.crop_changed	Kuva muuttui.
+@id	ui.crop_no_original	Alkuperäinen kuva ei ole käytettävissä.
+@id	ui.crop_restored	Alkuperäinen kuva palautettu
+@id	ui.crop_done	Kuva rajattu
+@id	ui.edit_styles	Muokkaa tyylejä...
+@id	ui.edit_styles_title	Muokkaa tyylejä
+@id	ui.style_preset_label	Esiasetus
+@id	ui.style_preset_default	Oletus
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Mukautettu
+@id	ui.save_preset	Tallenna esiasetus...
+@id	ui.delete_preset	Poista esiasetus
+@id	ui.apply_globally	Käytä kaikkialla
+@id	ui.apply_to_notebook	Käytä muistikirjaan
+@id	ui.use_global_styles	Käytä yleisiä
+@id	ui.reset_style	Palauta tyyli
+@id	ui.style_size	Koko
+@id	ui.theme_default	Teeman oletus
+@id	ui.style_preview	Esikatselu
+@id	ui.save_preset_title	Tallenna tyylin esiasetus
+@id	ui.preset_name	Esiasetuksen nimi
+@id	ui.save	Tallenna
+@id	ui.style_page_title	Sivun otsikko
+@id	ui.style_citation	Viite
+@id	ui.style_normal	Normaali
+@id	ui.style_numbered_code	Koodi rivinumeroineen

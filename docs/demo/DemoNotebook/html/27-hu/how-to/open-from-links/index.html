@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Oldal megnyitása hivatkozásból</title>
+<meta name="notecraft:id" content="18c12cfd3ce97bcb2db3">
+<meta name="notecraft:order" content="90">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<h2>Tervezett: a NoteCraftot megnyitó hivatkozások</h2>
+<p>A NoteCraft tervezett funkciója, hogy támogassa az olyan hivatkozásokat, amelyek egy adott jegyzetfüzet-oldalt nyitnak meg egy böngészőből, e-mailből, csevegésből vagy egy másik alkalmazásból. Az operációs rendszer a <code>notecraft:</code> hivatkozástípussal indítja majd el a NoteCraftot, és átadja neki a megnyitandó oldalt. Az operációs rendszertől és a böngészőtől függően előfordulhat, hogy az alkalmazás megnyitása előtt meg kell erősítened.</p>
+<p>Ez a funkció <b>még nem érhető el</b>. A NoteCraft jelenleg nem regisztrálja a <code>notecraft:</code> típust az operációs rendszerben, és nem kezeli a külső hivatkozásokat úgy, hogy a hozzájuk tartozó oldalra navigálna. Attól, hogy kimásolsz egy NoteCraft-oldalhivatkozást, ma még nem lehet megnyitni egy böngészőből.</p>
+<h2>Hogyan tervezzük a regisztrációt</h2>
+<ul>
+<li><b>Windows-telepítő:</b> regisztrálja a NoteCraftot a telepítéskor, és eltávolítja ezt a regisztrációt a NoteCraft eltávolításakor.</li>
+<li><b>Hordozható Windows ZIP:</b> külön <b>NoteCraft-hivatkozások regisztrálása</b> művelet, amelyet csak akkor futtatsz, ha úgy döntesz, és egy lehetőség a visszavonására. A ZIP kicsomagolása önmagában nem regisztrálja a hivatkozást.</li>
+<li><b>macOS:</b> a hivatkozástípus megadása a NoteCraft alkalmazáscsomagjában.</li>
+<li><b>Linux:</b> asztali alkalmazás-társítás telepítése a hivatkozástípushoz.</li>
+</ul>
+<p>A regisztráció csak azt mondja meg az operációs rendszernek, melyik alkalmazás fogadhat egy hivatkozást. A NoteCraftnak ezen felül meg kell találnia a megfelelő jegyzetfüzetet és oldalt, kezelnie kell a hivatkozásokat, amikor már fut, és világosan el kell magyaráznia, ha egy jegyzetfüzet vagy oldal nem található. Ez a kezelés is a tervezett funkció része.</p>
+<p><i>Ezt az oldalt egy MI-modell fordította. A javításokat szívesen fogadjuk.</i></p>
+</body>
+</html>

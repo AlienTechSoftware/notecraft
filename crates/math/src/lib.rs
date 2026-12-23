@@ -10,7 +10,10 @@
 //! `\prod`, `\int` with limits, `\left ... \right` delimiters, `\text`, and spacing
 //! commands. Not supported: matrices, aligned environments, accents, `\mathbb` and
 //! friends (their argument is shown as plain text), macros, and any package.
+//!
+//! `calc` is the inline calculator (issue #1077): it works out `2+3=` for the editor.
 
+pub mod calc;
 mod layout;
 mod parse;
 mod tex;

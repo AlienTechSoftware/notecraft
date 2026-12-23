@@ -2867,6 +2867,7 @@ fn gallery(
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(box_rect.min)
@@ -2969,6 +2970,7 @@ fn equation_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
         // Under the button, but kept inside the window: the button is far to the right.
         const WIDTH: f32 = 330.0;
         let at = egui::pos2(resp.rect.left().min(ui.ctx().content_rect().right() - WIDTH - 6.0).max(4.0), resp.rect.bottom());
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(at)
@@ -3034,6 +3036,7 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
         const COLUMNS: usize = 4;
         let width = CELL * COLUMNS as f32 + 24.0;
         let at = egui::pos2(resp.rect.left().min(ui.ctx().content_rect().right() - width - 6.0).max(4.0), resp.rect.bottom());
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(at)
@@ -3096,6 +3099,7 @@ fn align_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -3181,6 +3185,7 @@ fn run_direction_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -3241,14 +3246,16 @@ fn style_look(kind: &str, styles: Option<&notecraft_model::StyleSet>, t: &Tokens
 
 /// One line of the Styles gallery, drawn the way the style looks.
 // i18n-ui-text: label
+fn style_display_label(label: &str, kind: &str) -> String {
+    if kind == "codenumbers" {
+        return crate::tl_id!("ui.style_numbered_code").to_string();
+    }
+    notecraft_model::StyleKind::parse(kind).map(crate::editstyles::style_kind_label).unwrap_or_else(|| crate::tl!(label).to_string())
+}
+
 fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option<&notecraft_model::StyleSet>, t: &Tokens) -> egui::Response {
-    let heading;
-    let label = if let Some(level) = kind.strip_prefix('h').filter(|n| matches!(*n, "1" | "2" | "3" | "4" | "5" | "6")) {
-        heading = crate::i18n::format_message_id("ui.heading_level", &[("level", level)]);
-        heading.as_str()
-    } else {
-        crate::tl!(label)
-    };
+    let label = style_display_label(label, kind);
+    let label = label.as_str();
     let (size, color, bold, italics, family) = style_look(kind, styles, t);
     let mut text = egui::RichText::new(label).size(size).color(color);
     if bold {
@@ -3266,7 +3273,9 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option
         }
     }
     let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
-    let width = ui.available_width().max(130.0).min(galley.size().x + 16.0).max(130.0);
+    let bidi = crate::bidi::styled_line(ui, &galley);
+    let measured = bidi.as_ref().map_or_else(|| galley.size(), |line| line.size);
+    let width = ui.available_width().max(130.0).min(measured.x + 16.0).max(130.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 22.0), Sense::click());
     // The style the caret is in is boxed, as OneNote boxes it; the one under the pointer is shaded.
     if current {
@@ -3278,8 +3287,12 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option
     if resp.has_focus() {
         ui.painter().rect_stroke(rect.shrink(0.5), 3.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
     }
-    let at = egui::pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(at, galley, color);
+    let at = egui::pos2(rect.left() + 6.0, rect.center().y - measured.y / 2.0);
+    if let Some(line) = bidi {
+        line.paint(ui, at);
+    } else {
+        ui.painter().galley(at, galley, color);
+    }
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
@@ -3978,6 +3991,7 @@ fn shading_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         return;
     }
     let mut picked = false;
+    floating::note_list_open(ui.ctx());
     let area = egui::Area::new(open_id.with("area"))
         .order(egui::Order::Foreground)
         .fixed_pos(resp.rect.left_bottom())
@@ -4076,6 +4090,7 @@ fn table_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         cursor = Some((step(r, down), step(c, right)));
     }
     let mut picked = false;
+    floating::note_list_open(ui.ctx());
     let area = egui::Area::new(open_id.with("area"))
         .order(egui::Order::Foreground)
         .fixed_pos(resp.rect.left_bottom())
@@ -4371,6 +4386,7 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(open_id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -4531,6 +4547,7 @@ fn add_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     }
     if open {
         let mut picked = false;
+        floating::note_list_open(ui.ctx());
         let area = egui::Area::new(id.with("area"))
             .order(egui::Order::Foreground)
             .fixed_pos(resp.rect.left_bottom())
@@ -4953,6 +4970,7 @@ fn modify_tool(ui: &mut Ui, id: egui::Id, under: Rect, i: usize, nib: Nib, rack_
     let mut done = false;
     let more_colours_id = id.with("more-colours-open");
     let mut more_colours = ui.data(|d| d.get_temp::<bool>(more_colours_id)).unwrap_or(false);
+    floating::note_list_open(ui.ctx());
     let area = egui::Area::new(id.with("area"))
         .order(egui::Order::Foreground)
         .fixed_pos(under.left_bottom())
@@ -6093,6 +6111,45 @@ mod grid_line_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn built_in_style_labels_are_localized_without_changing_style_ids() {
+        crate::i18n::set_current("he");
+        let labels: Vec<_> = super::STYLES.iter().map(|(label, kind)| super::style_display_label(label, kind)).collect();
+        assert_eq!(
+            labels,
+            [
+                "כותרת \u{2068}1\u{2069}",
+                "כותרת \u{2068}2\u{2069}",
+                "כותרת \u{2068}3\u{2069}",
+                "כותרת \u{2068}4\u{2069}",
+                "כותרת \u{2068}5\u{2069}",
+                "כותרת \u{2068}6\u{2069}",
+                "כותרת הדף",
+                "מראה מקום",
+                "ציטוט",
+                "קוד",
+                "קוד ממוספר",
+                "רגיל"
+            ]
+        );
+        for (kind, expected) in [
+            (notecraft_model::StyleKind::PageTitle, "כותרת הדף"),
+            (notecraft_model::StyleKind::Citation, "מראה מקום"),
+            (notecraft_model::StyleKind::Normal, "רגיל"),
+        ] {
+            assert_eq!(crate::editstyles::style_kind_label(kind), expected);
+        }
+        crate::i18n::set_current("en");
+        for (label, kind) in super::STYLES {
+            let actual = super::style_display_label(label, kind);
+            if let Some(level) = kind.strip_prefix('h').filter(|n| matches!(*n, "1" | "2" | "3" | "4" | "5" | "6")) {
+                assert_eq!(actual, format!("Heading {level}"));
+            } else {
+                assert_eq!(actual, label);
+            }
+        }
+    }
+
     use super::*;
     use crate::theme::Theme;
 

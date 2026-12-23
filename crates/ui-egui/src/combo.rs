@@ -311,6 +311,7 @@ pub fn show(ui: &mut Ui, text: Color32, spec: Spec<'_>) -> Outcome {
         let by_script = !typing && !spec.sections.is_empty();
         // Names whose rows are on screen this frame; their fonts load after the list is drawn.
         let mut wanted: Vec<String> = Vec::new();
+        crate::floating::note_list_open(ui.ctx());
         let list = Area::new(spec.id.with("list")).order(Order::Foreground).fixed_pos(value_box.rect.left_bottom()).show(ui.ctx(), |ui| {
             // The family list takes the picker colours, so its text reads on the light list.
             if spec.preview {

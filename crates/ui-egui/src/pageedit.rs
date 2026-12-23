@@ -16,6 +16,7 @@ use egui::text::{CCursor, CharIndex, LayoutJob};
 use egui::{Key, Sense, Ui, vec2};
 use notecraft_formats::markdown::{Block, Span, parse_inline};
 use unicode_segmentation::GraphemeCursor;
+pub(crate) mod calculator;
 mod inline_edit;
 pub use inline_edit::InlineEdit;
 
@@ -126,6 +127,28 @@ impl Caret {
         }
         let len = self.text.chars().count();
         self.selection = (self.selection.0.min(len), self.selection.1.min(len));
+    }
+
+    /// Reads the caret's text again from its line, after a change from the ribbon rewrote it.
+    /// The view's head goes with its old text: what it leaves off is the line's own head now,
+    /// a tag typed by hand included (review of #1068).
+    pub fn reload(&mut self, block: &Block) {
+        self.text = caret_text(block);
+        if let Some(inline) = self.inline.as_mut() {
+            inline.forget_head();
+        }
+    }
+
+    /// Brings the view up to what was typed by writing it on a copy of its line. The view's
+    /// record of its real line is kept, since the copy is thrown away and the real line has
+    /// not changed (review of #1068).
+    fn write_on_copy(&mut self, block: &Block) {
+        let record = self.ensure_inline(block).head_record();
+        let mut scratch = block.clone();
+        self.write(&mut scratch);
+        if let Some(inline) = self.inline.as_mut() {
+            inline.keep_head_record(record);
+        }
     }
 
     pub fn parse(&self, block: &Block, text: &str) -> Vec<Span> {
@@ -390,7 +413,9 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     }
     let selected = |span: &Span, start: usize| {
         let len = if span.image.is_some() { 1 } else { span.text.chars().count() };
-        (start < range.end && start.saturating_add(len) > range.start && span.image.is_none() && !span.math && !span.text.is_empty(), len)
+        // Maths is atomic for marks, but a font size applies to the whole formula (#1070).
+        let formattable = span.image.is_none() && !span.text.is_empty() && (!span.math || matches!(format, InlineFormat::Size(_)));
+        (start < range.end && start.saturating_add(len) > range.start && formattable, len)
     };
     let active = |span: &Span| match &format {
         InlineFormat::Bold => span.bold,
@@ -430,7 +455,14 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     at = 0;
     for span in std::mem::take(spans) {
         let (hit, len) = selected(&span, at);
-        if hit {
+        if hit && span.math {
+            // Never split a formula: the size goes on the whole span (#1070).
+            let mut piece = span;
+            if let InlineFormat::Size(size) = &format {
+                piece.font_size = Some(*size);
+            }
+            output.push(piece);
+        } else if hit {
             let a = range.start.saturating_sub(at).min(len);
             let b = range.end.saturating_sub(at).min(len);
             let first = span.text.char_indices().nth(a).map_or(span.text.len(), |(i, _)| i);
@@ -467,10 +499,13 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     true
 }
 
-fn span_characters(spans: &[Span]) -> Option<Vec<(char, Span)>> {
+/// Every character with the style of its span. Maths is refused unless the caller only
+/// reads styles: a formula's characters map to its size (#1070), but formatting and
+/// painting must never rewrite inside one, so those paths keep refusing it.
+fn span_characters(spans: &[Span], include_math: bool) -> Option<Vec<(char, Span)>> {
     let mut result = Vec::new();
     for span in spans {
-        if span.image.is_some() || span.math {
+        if span.image.is_some() || (span.math && !include_math) {
             return None;
         }
         let style = Span { text: String::new(), ..span.clone() };
@@ -479,9 +514,9 @@ fn span_characters(spans: &[Span]) -> Option<Vec<(char, Span)>> {
     Some(result)
 }
 
-fn source_offset(text: &str, offset: usize, marker: char, original: &[(char, Span)]) -> Option<usize> {
+fn source_offset(text: &str, offset: usize, marker: char, original: &[(char, Span)], include_math: bool) -> Option<usize> {
     let (probe, _) = insert_at_caret(text, (offset, offset), &marker.to_string());
-    let mut characters = span_characters(&parse_inline(&probe))?;
+    let mut characters = span_characters(&parse_inline(&probe), include_math)?;
     let at = characters.iter().position(|(character, _)| *character == marker)?;
     characters.remove(at);
     (characters == original).then_some(at)
@@ -571,10 +606,9 @@ impl FontSelection {
             if span.text.is_empty() || span.image.is_some() {
                 continue;
             }
-            if span.code || span.math {
+            if span.code {
                 return Self::default();
             }
-            marks = Some(marks.map_or_else(|| Marks::of(span), |m| m.and(Marks::of(span))));
             fn add<T: PartialEq>(current: &mut FontValue<T>, value: Option<T>) {
                 match current {
                     FontValue::Unavailable => *current = FontValue::Value(value),
@@ -582,6 +616,12 @@ impl FontSelection {
                     _ => {}
                 }
             }
+            if span.math {
+                // A formula carries a font size (#1070); its marks and family are not the words'.
+                add(&mut result.size, span.font_size);
+                continue;
+            }
+            marks = Some(marks.map_or_else(|| Marks::of(span), |m| m.and(Marks::of(span))));
             add(&mut result.family, span.font_family.clone());
             add(&mut result.size, span.font_size);
             add(&mut result.colour, span.colour.clone());
@@ -598,17 +638,19 @@ pub fn selection_fonts(text: &str, selection: (usize, usize)) -> Option<FontSele
         return None;
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
-    let original = span_characters(&parse_inline(text))?;
+    // Maths counts here: a cross-block selection passes each block's whole text, and a
+    // formula in it must report its size instead of refusing the block (#1070).
+    let original = span_characters(&parse_inline(text), true)?;
     let lo = selection.0.min(selection.1);
     let hi = selection.0.max(selection.1);
-    let start = source_offset(text, lo, marker, &original)?;
+    let start = source_offset(text, lo, marker, &original, true)?;
     if lo == hi {
         let (probe, _) = insert_at_caret(text, (lo, lo), &marker.to_string());
         let spans = parse_inline(&probe);
         let span = spans.iter().find(|span| span.text.contains(marker))?;
         return Some(FontSelection::from_spans([span]));
     }
-    let end = source_offset(text, hi, marker, &original)?;
+    let end = source_offset(text, hi, marker, &original, true)?;
     if start >= end {
         return None;
     }
@@ -638,13 +680,16 @@ pub fn style_at(text: &str, selection: (usize, usize)) -> Option<Span> {
         return None;
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
-    let original = span_characters(&parse_inline(text))?;
+    let original = span_characters(&parse_inline(text), false)?;
     let lo = selection.0.min(selection.1);
     // A caret in the middle of markup (between the stars of `***Big***`) is at no character of
     // its own: the nearest place that is one, after it first, is.
     let len = text.chars().count();
     let at = (0..=len).find_map(|d| {
-        [lo.checked_add(d).filter(|p| *p <= len), lo.checked_sub(d)].into_iter().flatten().find_map(|p| source_offset(text, p, marker, &original))
+        [lo.checked_add(d).filter(|p| *p <= len), lo.checked_sub(d)]
+            .into_iter()
+            .flatten()
+            .find_map(|p| source_offset(text, p, marker, &original, false))
     })?;
     let from = if lo == selection.0.max(selection.1) && at > 0 { at - 1 } else { at };
     let (_, span) = original.get(from).or_else(|| original.last())?;
@@ -706,22 +751,22 @@ pub fn paint_source_selection(text: &str, selection: (usize, usize), style: &Spa
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
     let mut spans = parse_inline(text);
-    let original = span_characters(&spans)?;
-    let a = source_offset(text, selection.0.min(selection.1), marker, &original)?;
-    let b = source_offset(text, selection.0.max(selection.1), marker, &original)?;
+    let original = span_characters(&spans, false)?;
+    let a = source_offset(text, selection.0.min(selection.1), marker, &original, false)?;
+    let b = source_offset(text, selection.0.max(selection.1), marker, &original, false)?;
     if a >= b {
         return None;
     }
     if !paint_span_range(&mut spans, a..b, style) {
         return Some((text.to_string(), selection));
     }
-    let wanted = span_characters(&spans)?;
+    let wanted = span_characters(&spans, false)?;
     // The caret goes after the painted words, wherever the new markup puts them.
     insert_span_marker(&mut spans, b, marker, false)?;
     let marked = spans_to_editor(&spans);
     let end = marked[..marked.find(marker)?].chars().count();
     let result = marked.replace(marker, "");
-    if span_characters(&parse_inline(&result))? != wanted {
+    if span_characters(&parse_inline(&result), false)? != wanted {
         return None;
     }
     Some((result, (end, end)))
@@ -735,16 +780,16 @@ pub fn format_source_selection(text: &str, selection: (usize, usize), format: In
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
     let mut spans = parse_inline(text);
-    let original = span_characters(&spans)?;
-    let a = source_offset(text, selection.0.min(selection.1), marker, &original)?;
-    let b = source_offset(text, selection.0.max(selection.1), marker, &original)?;
+    let original = span_characters(&spans, false)?;
+    let a = source_offset(text, selection.0.min(selection.1), marker, &original, false)?;
+    let b = source_offset(text, selection.0.max(selection.1), marker, &original, false)?;
     if a >= b {
         return None;
     }
     if !format_span_range(&mut spans, a..b, format) {
         return Some((text.to_string(), selection));
     }
-    let wanted = span_characters(&spans)?;
+    let wanted = span_characters(&spans, false)?;
     let end_marker = ('\u{e000}'..='\u{f8ff}').find(|c| *c != marker && !text.contains(*c))?;
     insert_span_marker(&mut spans, b, end_marker, false)?;
     insert_span_marker(&mut spans, a, marker, true)?;
@@ -757,7 +802,7 @@ pub fn format_source_selection(text: &str, selection: (usize, usize), format: In
     let start = serialized[..start_byte].chars().count();
     let end = serialized[..end_byte].chars().count().saturating_sub(1);
     let result = serialized.replace([marker, end_marker], "");
-    if span_characters(&parse_inline(&result))? != wanted {
+    if span_characters(&parse_inline(&result), false)? != wanted {
         return None;
     }
     Some((result, if selection.0 <= selection.1 { (start, end) } else { (end, start) }))
@@ -1067,6 +1112,17 @@ pub fn split_code_line(blocks: &mut Vec<Block>, at: usize, line: usize, kind: &s
 /// Applies a block kind to each code line touched by a character selection.
 /// A collapsed selection targets the caret line; a non-empty selection includes
 /// the line containing its first and last selected characters.
+/// The caret's selection in `block` counted in the block's own text. The caret's view leaves
+/// off the front of the line a tag marker it draws as a mark (with any direction mark), so
+/// its offsets are shorter by that head; code split by line needs them in the code's text
+/// (review of #1068). When the view is not the end of the line's text, they are left as
+/// they are.
+pub fn caret_selection_in_source(block: &Block, caret: &Caret) -> (usize, usize) {
+    let source = block_text(block);
+    let head = if source.ends_with(caret.text.as_str()) { source.chars().count() - caret.text.chars().count() } else { 0 };
+    (caret.selection.0 + head, caret.selection.1 + head)
+}
+
 pub fn split_code_selection(blocks: &mut Vec<Block>, at: usize, selection: (usize, usize), kind: &str) -> bool {
     let Some(Block::Code { lang, text, emoji }) = blocks.get(at).cloned() else { return false };
     // Keep trailing empty lines. In the live editor, every trailing newline can
@@ -2174,9 +2230,6 @@ fn blink_phase(since: f64, on: f32, off: f32) -> (bool, f32) {
     if t < on { (true, on - t) } else { (false, total - t) }
 }
 
-/// A light frame around the block the caret is in, the way a container is outlined in
-/// OneNote, so it is plain which block is being written in and where it ends. Blocks that
-/// are only being read get nothing, so a page at rest stays quiet.
 /// The colour block `i`'s words are drawn in when it is finished (preview.rs): a heading's
 /// strong colour, the muted one of a quote and of the page's date stamp, and egui's text colour
 /// for the rest. The editor writes in the same colour, so a line keeps its colour when the caret
@@ -2385,18 +2438,6 @@ fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
     if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
         ui.add_space(4.0 * zoom);
     }
-}
-
-fn frame_block(ui: &Ui, top: f32, editing: bool, t: &Tokens, zoom: f32) {
-    if !editing {
-        return;
-    }
-    let bottom = ui.cursor().min.y;
-    let rect = egui::Rect::from_min_max(
-        egui::pos2(ui.max_rect().min.x - 6.0 * zoom, top - 3.0 * zoom),
-        egui::pos2(ui.max_rect().max.x + 6.0 * zoom, bottom + 1.0 * zoom),
-    );
-    ui.painter().rect_stroke(rect, 2.0 * zoom, egui::Stroke::new(1.0 * zoom, t.faint), egui::StrokeKind::Inside);
 }
 
 /// The text the caret writes in: the words of the block without the tag marker, because
@@ -2688,8 +2729,7 @@ pub fn autolink_typed(caret: &mut Caret, block: &Block) -> bool {
     }
     // Bring the spans up to what was typed, on a copy, so the link is made on the spans (as
     // the Link dialog makes it) and not by writing markup into the text.
-    let mut scratch = block.clone();
-    caret.write(&mut scratch);
+    caret.write_on_copy(block);
     let at = caret.selection.0;
     let Some((start, end, markup)) = autolink_typed_address(&caret.text, at) else {
         return false;
@@ -3091,8 +3131,8 @@ pub fn show_blocks(
         // The block `+` and its emoji belong to the box's frame controls, not the page content: the
         // box's top block draws its header above the frame (see `containers`), and no block in the
         // body draws one here. Their emoji data stays in the page.
-        // Where this block starts, so a frame can be drawn around it afterwards: the block
-        // the caret is in gets one, the way a container is outlined in OneNote.
+        // Where this block starts. The block the caret is in gets no frame around it: the
+        // caret alone shows where the words go, and a frame read as a stray border (#1092).
         let top = ui.cursor().min.y;
         let column = ui.max_rect().x_range();
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32, f32, f32)>>(block_tops_id()).push((i, top, column.min, column.max)));
@@ -3102,9 +3142,6 @@ pub fn show_blocks(
         if i > 0 && matches!(blocks.get(i - 1), Some(Block::Image { .. })) {
             ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32)>>(after_picture_tops_id()).push((i, top)));
         }
-        // Except the one blank line of a box just clicked into: there the cursor alone shows
-        // where the words will go, until the first is written.
-        let outlined = !(range.len() == 1 && crate::preview::is_blank(&block) && caret.as_ref().is_some_and(|c| c.block == i && c.text.is_empty()));
         if matches!(block, Block::Table { .. }) {
             if let Some(what) = table(ui, &block, i, caret, t, page, cols, &mut changed, zoom, true) {
                 action = Some(what);
@@ -3117,7 +3154,6 @@ pub fn show_blocks(
                 ui.scroll_to_rect(rect, Some(egui::Align::Center));
                 ui.data_mut(|d| d.get_temp_mut_or_default::<FindMarks>(id).reveal = None);
             }
-            frame_block(ui, top, editing, t, zoom);
             continue;
         }
         if editing && is_writable(&block) {
@@ -3261,7 +3297,6 @@ pub fn show_blocks(
                     ui.add_space(ui.spacing().item_spacing.y);
                 }
                 note_stamp(ui, blocks, i, top);
-                frame_block(ui, top, outlined, t, zoom);
                 room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
@@ -3761,7 +3796,6 @@ pub fn show_blocks(
                 ui.add_space(ui.spacing().item_spacing.y);
             }
             note_stamp(ui, blocks, i, top);
-            frame_block(ui, top, outlined, t, zoom);
             room_below(ui, &block, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         } else {
@@ -3955,7 +3989,6 @@ pub fn show_blocks(
                 ui.ctx().set_cursor_icon(if over_link { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
             }
             note_stamp(ui, blocks, i, top);
-            frame_block(ui, top, false, t, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         }
     }
@@ -6116,6 +6149,20 @@ mod tests {
     }
 
     #[test]
+    fn selection_fonts_report_a_formula_size_for_a_whole_block() {
+        // A cross-block selection reads each block's whole text (#1070): a sized formula
+        // beside plain words is Mixed, and an unsized one still reports, not Unavailable.
+        let mut spans = parse_inline("a $x^2$ z");
+        assert!(format_span_range(&mut spans, 2..3, InlineFormat::Size(28)));
+        let text = spans_to_editor(&spans);
+        let whole = selection_fonts(&text, (0, text.chars().count())).expect("whole block");
+        assert_eq!(whole.size, FontValue::Mixed);
+        let plain = "a $x^2$ z";
+        let whole = selection_fonts(plain, (0, plain.chars().count())).expect("whole block");
+        assert_eq!(whole.size, FontValue::Value(None));
+    }
+
+    #[test]
     fn partial_source_selection_formats_nested_mixed_unicode_without_losing_marks() {
         let text = "a **مرحبا** z";
         let (formatted, selection) = format_source_selection(text, (5, 8), InlineFormat::Underline).expect("safe selection");
@@ -6186,6 +6233,44 @@ mod tests {
         assert_eq!(spans.iter().find(|s| s.image.is_some()).and_then(|s| s.font_size), None);
         assert!(spans.iter().filter(|s| s.text == "a" || s.text == "b").all(|s| s.link.as_deref() == Some("target")));
         assert!(!format_span_range(&mut spans, 2..3, InlineFormat::Underline));
+    }
+
+    #[test]
+    fn sizing_a_formula_sizes_the_whole_span_and_round_trips() {
+        let mut spans = parse_inline("a $x^2$ z");
+        // A selection touching only part of the formula still sizes all of it (#1070).
+        assert!(format_span_range(&mut spans, 2..3, InlineFormat::Size(28)));
+        let maths: Vec<&Span> = spans.iter().filter(|s| s.math).collect();
+        assert_eq!(maths.len(), 1);
+        assert_eq!((maths[0].text.as_str(), maths[0].font_size), ("x^2", Some(28)));
+        assert!(spans.iter().filter(|s| !s.math).all(|s| s.font_size.is_none()));
+        assert_eq!(FontSelection::from_spans(maths.iter().copied()).size, FontValue::Value(Some(28)));
+        let original = vec![Block::Paragraph(spans, Vec::new())];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let body = to_body(format, &original);
+            assert_eq!(preview::blocks_for(format, &body), original, "{format:?}: {body}");
+        }
+    }
+
+    #[test]
+    fn sizing_adjacent_formulae_keeps_their_boundaries() {
+        // Two formulae side by side, then two ordinary runs: sizing all of them must not
+        // concatenate the formulae into one, while the words still merge into one run.
+        let spans = vec![
+            Span { text: "x".into(), math: true, ..Span::default() },
+            Span { text: "y".into(), math: true, ..Span::default() },
+            Span { text: "a".into(), ..Span::default() },
+            Span { text: "a".into(), ..Span::default() },
+        ];
+        let mut edit = InlineEdit::from_spans(&spans);
+        assert!(edit.format("", (0, 4), InlineFormat::Size(28)).is_some());
+        let maths: Vec<&Span> = edit.spans().iter().filter(|s| s.math).collect();
+        assert_eq!(maths.len(), 2);
+        assert_eq!((maths[0].text.as_str(), maths[0].font_size), ("x", Some(28)));
+        assert_eq!((maths[1].text.as_str(), maths[1].font_size), ("y", Some(28)));
+        let words: Vec<&Span> = edit.spans().iter().filter(|s| !s.math).collect();
+        assert_eq!(words.len(), 1);
+        assert_eq!((words[0].text.as_str(), words[0].font_size), ("aa", Some(28)));
     }
 
     #[test]
@@ -6314,6 +6399,291 @@ mod tests {
         assert_eq!(previous_writable_block(&blocks, 1, ""), Some(0));
         assert_eq!(next_writable_block(&blocks, 1, ""), Some(2));
         assert_eq!(next_whole_block_image(&blocks, 2, ""), None);
+    }
+
+    /// Issue #1068: the caret keeps one edit for its visit to a line and writes the line after
+    /// every key. A tagged line must keep exactly one marker however many times it is written,
+    /// and the caret's text must never take the marker in as words.
+    #[test]
+    fn a_tagged_line_keeps_one_marker_while_the_caret_writes_it_again_and_again() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        for tag in [Tag::Important, Tag::Question, Tag::Idea] {
+            // A tag put on an empty line, then words typed one key at a time.
+            let mut lines = vec![Block::Paragraph(Vec::new(), Vec::new())];
+            assert!(set_tag(&mut lines, 0, tag));
+            let mut caret = caret_on(&lines[0]);
+            assert_eq!(caret.text, "", "{tag:?}: the marker is not words");
+            for typed in ["q", "qw", "qwe"] {
+                caret.text = typed.to_string();
+                caret.write(&mut lines[0]);
+                assert_eq!(block_text(&lines[0]), format!("{}{typed}", tag.marker()), "{tag:?}");
+                assert_eq!(caret.text, typed, "{tag:?}: the caret's text stays the words");
+            }
+
+            // Words typed on a line that already carries the tag.
+            let mut lines = blocks(&format!("{}Words", tag.marker()));
+            let mut caret = caret_on(&lines[0]);
+            assert_eq!(caret.text, "Words");
+            for typed in ["Wordsq", "Wordsqw"] {
+                caret.text = typed.to_string();
+                caret.write(&mut lines[0]);
+                assert_eq!(block_text(&lines[0]), format!("{}{typed}", tag.marker()), "{tag:?}");
+                assert_eq!(caret.text, typed, "{tag:?}");
+            }
+        }
+    }
+
+    /// Code and an equation are source, not words with marks: Markdown typed into them through
+    /// the caret is kept as typed, key after key (a guard on the #1068 fix, which changed how
+    /// the caret writes a line).
+    #[test]
+    fn markdown_typed_into_code_or_an_equation_through_the_caret_stays_as_typed() {
+        for start in [Block::Code { lang: "rust".into(), text: "x".into(), emoji: Vec::new() }, Block::MathBlock("x".into(), Vec::new())] {
+            let mut block = start;
+            let mut caret =
+                Caret { block: 0, text: caret_text(&block), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            for typed in ["x**a**", "x**a**`b`", "x**a**`b`c"] {
+                caret.text = typed.to_string();
+                caret.write(&mut block);
+                assert_eq!(block_text(&block), typed, "{block:?}");
+                assert_eq!(caret.text, typed, "{block:?}: the caret keeps the source too");
+            }
+        }
+        // A code line that starts like a tag keeps that start when the caret writes it.
+        let mut block = Block::Code { lang: String::new(), text: "#idea hi".into(), emoji: Vec::new() };
+        let mut caret =
+            Caret { block: 0, text: caret_text(&block), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+        caret.text = format!("{}!", caret.text);
+        caret.write(&mut block);
+        assert_eq!(block_text(&block), "#idea hi!");
+    }
+
+    /// A direction mark in front of a tag stays in front of it when the caret writes the line,
+    /// in words and in code alike, and a write that changes nothing keeps the line's start
+    /// (review of #1068).
+    #[test]
+    fn the_caret_puts_back_exactly_what_it_left_out_of_a_line() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        // A right-to-left tagged line keeps its mark, key after key.
+        let mut line = blocks("\u{200F}#important \u{645}\u{631}").remove(0);
+        let mut caret = caret_on(&line);
+        assert_eq!(caret.text, "\u{645}\u{631}");
+        for typed in ["\u{645}\u{631}x", "\u{645}\u{631}xy"] {
+            caret.text = typed.to_string();
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), format!("\u{200F}#important {typed}"));
+        }
+        // So does a code line that starts with a mark and a tag-like word.
+        let mut code = Block::Code { lang: String::new(), text: "\u{200F}#idea hi".into(), emoji: Vec::new() };
+        let mut caret = caret_on(&code);
+        caret.text = "hi!".into();
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "\u{200F}#idea hi!");
+        // Writing the same words again, as leaving the line does, keeps the start too.
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "\u{200F}#idea hi!");
+        let mut fresh = caret_on(&code);
+        fresh.write(&mut code);
+        assert_eq!(block_text(&code), "\u{200F}#idea hi!", "a caret that changed nothing changes nothing");
+    }
+
+    /// A line read back from a page can hold only its tag, with no space after it. Words
+    /// typed there go after the marker and a space, and a write that changes nothing leaves
+    /// the line exactly as it was (review of #1068).
+    #[test]
+    fn words_typed_after_a_bare_tag_marker_are_kept_apart_from_it() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        let mut line = blocks("#important\n").remove(0);
+        assert_eq!(block_text(&line), "#important");
+        let mut caret = caret_on(&line);
+        assert_eq!(caret.text, "");
+        caret.write(&mut line);
+        assert_eq!(block_text(&line), "#important", "nothing typed, nothing changed");
+        for typed in ["q", "qw"] {
+            caret.text = typed.to_string();
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), format!("#important {typed}"));
+        }
+        let mut code = Block::Code { lang: String::new(), text: "#idea".into(), emoji: Vec::new() };
+        let mut caret = caret_on(&code);
+        caret.text = "x".into();
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "#idea x");
+    }
+
+    /// The ribbon can put a tag on the line the caret is in. The caret's next write keeps
+    /// it, in code as in words, because the caret reads the line's start again.
+    #[test]
+    fn a_tag_put_on_from_the_ribbon_survives_the_next_key() {
+        for start in [Block::Code { lang: String::new(), text: String::new(), emoji: Vec::new() }, Block::Paragraph(Vec::new(), Vec::new())] {
+            let mut lines = vec![start];
+            let mut caret =
+                Caret { block: 0, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            caret.text = "hi".into();
+            caret.write(&mut lines[0]);
+            // What the app does for the Important button.
+            assert!(set_tag(&mut lines, 0, Tag::Important));
+            caret.text = caret_text(&lines[0]);
+            assert_eq!(caret.text, "hi", "{:?}", lines[0]);
+            caret.text = "hi!".into();
+            caret.write(&mut lines[0]);
+            assert_eq!(block_text(&lines[0]), "#important hi!", "{:?}", lines[0]);
+        }
+    }
+
+    /// Words that look like a tag, typed by the person during one visit of the caret, stay
+    /// as they were typed, key after key: in words and in code alike. The caret only puts
+    /// back a tag it left off the line itself (review of #1068).
+    #[test]
+    fn a_tag_typed_by_hand_is_written_once() {
+        let caret_on = |block: &Block| Caret {
+            block: 0,
+            text: caret_text(block),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        let mut line = blocks("x").remove(0);
+        let mut caret = caret_on(&line);
+        for typed in ["#important hello", "#important hellox", "#important helloxy"] {
+            caret.text = typed.to_string();
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), typed);
+        }
+        let mut code = Block::Code { lang: String::new(), text: String::new(), emoji: Vec::new() };
+        let mut caret = caret_on(&code);
+        for typed in ["#", "#idea", "#idea ", "#idea x"] {
+            caret.text = typed.to_string();
+            caret.write(&mut code);
+            assert_eq!(block_text(&code), typed);
+            assert_eq!(caret.text, typed);
+        }
+        // The same at the start of a code line that already has words, and a write that
+        // changes nothing adds nothing.
+        let mut words_first = Block::Code { lang: String::new(), text: "abc".into(), emoji: Vec::new() };
+        let mut typing = caret_on(&words_first);
+        for typed in ["#idea abc", "#idea abcd", "#idea abcd"] {
+            typing.text = typed.to_string();
+            typing.write(&mut words_first);
+            assert_eq!(block_text(&words_first), typed);
+        }
+        // The next visit reads a real tag off the line and leaves it there.
+        let mut caret = caret_on(&code);
+        assert_eq!(caret.text, "x");
+        caret.text = "xy".into();
+        caret.write(&mut code);
+        assert_eq!(block_text(&code), "#idea xy");
+    }
+
+    /// A tag typed by hand at the start of a line is written once as typing goes on through
+    /// the app, whose link check writes each key on a copy of the line first (review of
+    /// #1068): the copy says nothing about what the view left off the real line.
+    #[test]
+    fn a_tag_typed_by_hand_stays_single_past_the_link_check() {
+        let mut line = blocks("hello").remove(0);
+        let mut caret =
+            Caret { block: 0, text: caret_text(&line), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+        for typed in ["#idea hello", "#idea hello!", "#idea hello!!"] {
+            caret.text = typed.to_string();
+            let end = typed.chars().count();
+            caret.selection = (end, end);
+            assert!(!autolink_typed(&mut caret, &line), "{typed}: no address here");
+            caret.write(&mut line);
+            assert_eq!(block_text(&line), typed);
+            assert_eq!(caret.text, typed);
+        }
+    }
+
+    /// The ribbon reads the caret's text again from a line it changed. A tag typed there by
+    /// hand is the line's own from then on, and stays on as typing goes on (review of #1068).
+    #[test]
+    fn a_typed_tag_stays_when_the_caret_reads_its_line_again() {
+        for kind in ["code", "h1", "quote"] {
+            let mut page = blocks("hello");
+            let mut caret =
+                Caret { block: 0, text: caret_text(&page[0]), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            caret.text = "#idea hello".into();
+            caret.write(&mut page[0]);
+            assert_eq!(block_text(&page[0]), "#idea hello", "{kind}");
+            assert!(set_kind(&mut page, 0, kind), "{kind}");
+            caret.reload(&page[0]);
+            assert_eq!(caret.text, caret_text(&page[0]), "{kind}");
+            assert_eq!(caret.text, "hello", "{kind}: the marker is the line's tag now");
+            caret.text = "!hello".into();
+            caret.write(&mut page[0]);
+            assert_eq!(block_text(&page[0]), "#idea !hello", "{kind}");
+            caret.text = "!hello!".into();
+            caret.write(&mut page[0]);
+            assert_eq!(block_text(&page[0]), "#idea !hello!", "{kind}");
+        }
+    }
+
+    /// A line changed under the caret (a tag put on from the ribbon) gets its new start
+    /// back on the next key, never the start the caret saw before (review of #1068).
+    #[test]
+    fn a_line_changed_under_the_caret_keeps_its_new_start() {
+        for start in [Block::Code { lang: String::new(), text: "#idea hi".into(), emoji: Vec::new() }, blocks("#idea hi").remove(0)] {
+            let mut lines = vec![start];
+            let mut caret =
+                Caret { block: 0, text: caret_text(&lines[0]), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+            caret.text = "hi!".into();
+            caret.write(&mut lines[0]);
+            assert_eq!(block_text(&lines[0]), "#idea hi!");
+            // Important replaces Idea from the ribbon, as the app does it.
+            assert!(set_tag(&mut lines, 0, Tag::Important));
+            caret.text = caret_text(&lines[0]);
+            caret.text.push('?');
+            caret.write(&mut lines[0]);
+            assert_eq!(block_text(&lines[0]), "#important hi!?", "{:?}", lines[0]);
+        }
+    }
+
+    /// Code lines picked by the caret are found in the code's own text, which starts with a
+    /// tag marker the caret's view leaves out (review of #1068).
+    #[test]
+    fn a_code_line_after_a_tagged_first_line_is_the_one_converted() {
+        let mut lines = vec![Block::Code { lang: String::new(), text: "#idea one\ntwo".into(), emoji: Vec::new() }];
+        let mut caret =
+            Caret { block: 0, text: caret_text(&lines[0]), focus: true, selection: (4, 4), place: None, cell: None, span: None, inline: None };
+        assert_eq!(caret.text, "one\ntwo");
+        caret.selection = (4, 4);
+        let selection = caret_selection_in_source(&lines[0], &caret);
+        assert_eq!(selection, (10, 10));
+        assert!(split_code_selection(&mut lines, 0, selection, "p"));
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(block_text(&lines[0]), "#idea one");
+        assert!(matches!(lines[1], Block::Paragraph(..)), "{lines:?}");
+        assert_eq!(block_text(&lines[1]), "two");
     }
 
     #[test]

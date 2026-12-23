@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	További jegyzetablakok az asztali alkalmazásban érhetők el. Ebben a böngészőben vagy mobilalkalmazásban inkább nyiss meg egy másik lapot vagy oldalt.
 @id	ui.window_conflict_title	Ez az oldal máshol megváltozott
 @id	ui.window_conflict_detail	A nem mentett módosításaid még itt vannak. Tartsd meg őket új oldalként, vagy dobd el őket, és töltsd be újra az újabb oldalt. Az ablak bezárása előtt oldd fel ezt az ütközést.
+@id	ui.window_export_ink_recovery	A tintarajz mentése helyreállítási képként
 @id	ui.window_keep_copy	A módosításaim megtartása új oldalként
 @id	ui.window_reload	A módosításaim elvetése és újratöltés
 @id	ui.window_quick_title	Gyorsjegyzetek - NoteCraft
@@ -2085,6 +2086,8 @@
 @id	ui.linked_notes_open	Forrás megnyitása
 @id	ui.linked_notes_unlink	Hivatkozás eltávolítása
 @id	ui.section_lock_save_first	A szakasz megnyitott oldalát nem sikerült menteni, ezért a szakasz nem lett zárolva.
+@id	ui.section_lock_discard_about	Folytathatja a szerkesztést, vagy elvetheti a nem mentett módosításokat, és zárolhatja a szakaszt az utoljára mentett tartalommal.
+@id	ui.section_lock_discard	Módosítások elvetése és zárolás
 @id	ui.section_lock_failed	A szakaszt nem sikerült zárolni.
 @id	ui.section_protected	A szakasz jelszóval védett és zárolva van.
 @id	ui.section_wrong_password	Ez a jelszó nem helyes. A jelszavakban számít a kis- és nagybetű.
@@ -2353,6 +2356,7 @@
 @id	ui.ink_to_text_pick_up_first	Előbb jelöld ki a kézírást a Kijelölés vagy a Lasszós kijelölés eszközzel, majd válaszd a Tintából szöveg lehetőséget.
 @id	ui.ink_to_text_inserted	A kézírás most már szöveg. A visszavonás visszahozza a tintát.
 @id	ui.ink_to_text_cannot_draw	A kézírást nem sikerült előkészíteni az olvasáshoz: {error}
+@id	ui.ink_conversion_partial_save	Az átalakítás mentése sikerült, de a kézírás nem frissült. Az eredeti tinta még nyitva van. Újrapróbálkozás előtt vonja vissza a műveletet, vagy mentsen helyreállítási másolatot. {error}
 @id	ui.ink_to_math	Tintából képlet
 @id	ui.ink_to_math_2	Tintából\nképlet
 @id	ui.ink_to_math_tip	A kijelölt kézzel írt egyenlet szerkeszthető egyenletté alakítása. Előbb ellenőrzöd és javítod; a tinta a beszúrásig megmarad.
@@ -2533,3 +2537,7 @@
 @id	ui.save_preset_title	Stílus-előbeállítás mentése
 @id	ui.preset_name	Előbeállítás neve
 @id	ui.save	Mentés
+@id	ui.style_page_title	Oldalcím
+@id	ui.style_citation	Hivatkozás
+@id	ui.style_normal	Normál
+@id	ui.style_numbered_code	Kód sorszámokkal

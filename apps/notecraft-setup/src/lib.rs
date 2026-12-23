@@ -223,13 +223,13 @@ fn validate_edition(payload: &Path, format: &str) -> io::Result<()> {
             let name = entry.file_name();
             let Some(name) = name.to_str() else { return false };
             let Some((number, language)) = name.split_once('-') else { return false };
-            matches!(number.parse::<u8>(), Ok(10..=26)) && language.len() == 2 && language.bytes().all(|byte| byte.is_ascii_lowercase())
+            matches!(number.parse::<u8>(), Ok(10..=27)) && language.len() == 2 && language.bytes().all(|byte| byte.is_ascii_lowercase())
         })
         .count();
-    if language_count != 17 {
+    if language_count != 18 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("the {format} User Assistance notebook has {language_count} language folders; expected 17"),
+            format!("the {format} User Assistance notebook has {language_count} language folders; expected 18"),
         ));
     }
     Ok(())
@@ -307,6 +307,7 @@ mod tests {
                 (24, "pl"),
                 (25, "pt"),
                 (26, "uk"),
+                (27, "hu"),
             ] {
                 fs::create_dir_all(variant.join(format!("{number}-{language}"))).expect("create language folder");
             }

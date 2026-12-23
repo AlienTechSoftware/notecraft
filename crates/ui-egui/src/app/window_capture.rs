@@ -98,15 +98,20 @@ impl NoteCraftApp {
 
     /// Finish the title after the body, since a matching first heading is also renamed.
     pub(super) fn save_pending_title(&mut self) {
-        let Some((dir, title, expected)) = self
+        let Some((dir, title, body, id)) = self
             .editor
             .as_ref()
             .filter(|ed| ed.title_buf.trim() != if ed.titled { ed.title.as_str() } else { "" })
-            .map(|ed| (ed.dir.clone(), ed.title_buf.trim().to_string(), ed.saved_body.clone()))
+            .map(|ed| (ed.dir.clone(), ed.title_buf.trim().to_string(), ed.saved_body.clone(), ed.page_id.clone()))
         else {
             return;
         };
-        match self.session.run_with_page("node.title", &params(&[("path", &path_str(&dir)), ("title", &title)]), &dir, &expected) {
+        match self.session.run_with_page(
+            "node.title",
+            &params(&[("path", &path_str(&dir)), ("title", &title)]),
+            &dir,
+            Expected { body: &body, id: Some(id.as_deref().unwrap_or_default()) },
+        ) {
             Ok((_, snapshot)) => {
                 if let Some(ed) = &mut self.editor {
                     ed.titled = !title.is_empty();
@@ -129,6 +134,8 @@ impl NoteCraftApp {
                     }
                 }
                 self.page_revision = snapshot.and_then(|s| s.revision);
+                // The watcher does not tell of this window's own writes.
+                self.search_feed.note(std::slice::from_ref(&dir));
             }
             Err(e) => self.fail(&e),
         }
@@ -158,9 +165,8 @@ impl NoteCraftApp {
         };
         let dir = ed.dir.clone();
         let revision = crate::windows::Revision::read(&dir);
-        if let Ok(now) = &revision
-            && self.page_revision.as_ref() == Some(now)
-        {
+        let as_read = revision.as_ref().is_ok_and(|now| self.page_revision.as_ref() == Some(now));
+        if as_read && !(std::mem::take(&mut self.page_touched) && Self::other_words_on_disk(ed)) {
             return;
         }
         let unavailable = match &revision {
@@ -187,10 +193,12 @@ impl NoteCraftApp {
                 self.editor = None;
                 self.pad = None;
                 self.page_revision = None;
+                self.forget_spelling();
             }
             return;
         }
         if let Ok(now) = revision
+            && !as_read
             && self.page_revision.as_ref().is_some_and(|old| old.same_page(&now))
             && self.pad.as_ref().is_some_and(crate::inkpad::Pad::matches_disk)
         {
@@ -201,8 +209,18 @@ impl NoteCraftApp {
         if self.is_dirty() {
             self.page_conflict = true;
         } else {
+            // Once this view has the new revision, the watcher takes the change for its own.
+            self.search_feed.note(std::slice::from_ref(&dir));
+            self.tree_changes.note(std::slice::from_ref(&dir));
             self.reload_clean_view(&dir);
         }
+    }
+
+    /// Whether the page's file holds another page than the one read, though its size and time are
+    /// the same: a sync tool can put a file there with the time it had elsewhere.
+    fn other_words_on_disk(ed: &Editor) -> bool {
+        notecraft_store::page::open_page(&ed.dir)
+            .is_ok_and(|now| now.page.body != ed.saved_body || now.page.title != ed.title || now.id != ed.page_id.as_deref().unwrap_or_default())
     }
 
     fn editor_matches_location(ed: &Editor) -> bool {
@@ -232,12 +250,15 @@ impl NoteCraftApp {
         found
     }
 
-    fn reload_clean_view(&mut self, dir: &Path) {
+    pub(super) fn reload_clean_view(&mut self, dir: &Path) {
         let zoom = self.zoom_percent;
         let pan = self.canvas_pan;
         let caret = self.editor.as_ref().and_then(|e| e.caret.clone());
         self.page_revision = None;
+        // Another page asked for meanwhile is still the one wanted.
+        let coming = self.opening.take();
         self.open_page_inner(dir);
+        self.opening = self.opening.take().or(coming);
         self.zoom_percent = zoom;
         self.canvas_pan = pan;
         if let Some(ed) = &mut self.editor {
@@ -282,6 +303,7 @@ impl NoteCraftApp {
     pub fn keep_conflicted_copy(&mut self) -> Result<PathBuf, String> {
         let dir = self.live_page_location().ok_or("the original page is no longer available")?;
         let parent = dir.parent().ok_or("the page has no section")?;
+        let ink = self.pad.as_ref().map(crate::inkpad::Pad::prepare_copy).transpose().map_err(|e| e.to_string())?;
         let Output::Path(copy) =
             self.session.run("node.copy", &params(&[("path", &path_str(&dir)), ("to", &path_str(parent))])).map_err(|e| e.to_string())?
         else {
@@ -290,11 +312,55 @@ impl NoteCraftApp {
         let Some(ed) = &mut self.editor else {
             return Err("no page is open".into());
         };
+        let partial = |step: &str, error: &dyn std::fmt::Display| {
+            format!("Could not finish the copy at {} ({step}): {error}. Your unsaved edits are still open.", copy.display())
+        };
+        // The copied source can contain someone else's newer words. Commit this editor's
+        // body, layout and title before putting its live drawing into the sibling. A refused
+        // body write must not mix this drawing with the source's words.
         let body = ed.body_to_save();
-        notecraft_store::page::save_body(&copy, &body).map_err(|e| e.to_string())?;
-        self.session.run("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())])).map_err(|e| e.to_string())?;
-        if let Some(pad) = &self.pad {
-            pad.save_copy_to(&copy).map_err(|e| e.to_string())?;
+        notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&ed.columns), Some(&ed.justified))
+            .map_err(|e| partial("saving page text and layout", &e))?;
+        let before_title = match ed.format {
+            PageFormat::Html => body.trim_matches('\n'),
+            PageFormat::Cmgfm => body.trim_start_matches('\n'),
+        };
+        // Guard the title command against a competing body save. Its receipt includes
+        // the intended heading rewrite, unlike this editor's pre-title body.
+        let (_, saved) = self
+            .session
+            .run_with_page("node.title", &params(&[("path", &path_str(&copy)), ("title", ed.title_buf.trim())]), &copy, before_title)
+            .map_err(|e| partial("saving page title", &e))?;
+        let saved = saved.ok_or_else(|| partial("checking saved page", &"the title write could not be verified"))?;
+        let stored_body = saved.body.as_str();
+        if notecraft_store::page::load_page(&copy).map_err(|e| partial("checking saved page", &e))?.body != stored_body {
+            return Err(partial("checking saved page", &"the copy's text changed"));
+        }
+        if let Some(ink) = ink {
+            ink.save_to(&copy).map_err(|e| partial("saving drawing", &e))?;
+        }
+        // The first drawing is deliberately unnamed in the live body until it reaches disk.
+        // Reconcile against the sibling's files without changing the conflicted editor.
+        let ink_files = std::mem::replace(&mut ed.ink_files, notecraft_store::page::ink_files(&copy));
+        let original = (ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.columns.clone(), ed.justified.clone(), ed.arranged);
+        if stored_body != before_title {
+            // Use the receipt as the source for reconciliation, or rebuilding from
+            // the live editor's blocks would silently undo the heading rename.
+            let (blocks, boxes) = notecraft_formats::boxes::read(ed.format, stored_body);
+            ed.body = saved.body.clone();
+            ed.blocks = blocks;
+            ed.arranged = boxes.is_some();
+            ed.boxes = boxes.unwrap_or_default();
+        }
+        let (changed, (cols, justified)) = Self::name_ink(ed);
+        let reconciled = changed.then(|| ed.body_to_save());
+        let cols = cols.then(|| ed.columns.clone());
+        let justified = justified.then(|| ed.justified.clone());
+        (ed.body, ed.blocks, ed.boxes, ed.columns, ed.justified, ed.arranged) = original;
+        ed.ink_files = ink_files;
+        if let Some(body) = reconciled {
+            notecraft_store::page::save_body_with_layout(&copy, &body, Some(stored_body), None, cols.as_ref(), justified.as_ref())
+                .map_err(|e| partial("saving drawing references", &e))?;
         }
         // The edits are in the copy now. Left marked unsaved here, they kept the copy from opening
         // (a page with unsaved edits is not left), and a later save of the ink would have written
@@ -348,6 +414,45 @@ impl NoteCraftApp {
         }
     }
 
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub(super) fn recovery_archive_page(&mut self) -> Result<PathBuf, &'static str> {
+        let changed = crate::tl_id!("ui.the_page_changed_try_again");
+        let protected = crate::tl_id!("ui.this_section_is_password_protected");
+        let ed = self.editor.as_ref().ok_or(changed)?;
+        // Missing ancestry is not evidence the old content was public: another view may
+        // have locked and moved the section. Never export content opened under protection.
+        if ed.opened_in_protected_section || notecraft_store::protect::section_of(&ed.dir).is_some() {
+            return Err(protected);
+        }
+        let id = ed.page_id.clone().ok_or(changed)?;
+        // Resolve a moved page by its unique ID, as with a sibling copy, and then
+        // check the new location independently. This ZIP is not password-protected.
+        let location = self.live_page_location().ok_or(changed)?;
+        let real_location = std::fs::canonicalize(&location).map_err(|_| changed)?;
+        if notecraft_store::protect::section_of(&location).is_some() || notecraft_store::protect::section_of(&real_location).is_some() {
+            return Err(protected);
+        }
+        if !notecraft_store::tree::read_node(&real_location).is_some_and(|node| node.kind == NodeKind::Page && id == node.id) {
+            return Err(changed);
+        }
+        Ok(real_location)
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub(super) fn export_ink_recovery(&mut self) {
+        // Check again on activation, since the source can move after the button is rendered.
+        if let Err(reason) = self.recovery_archive_page() {
+            self.complain(reason);
+            return;
+        }
+        let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
+        let folder = self.session.settings.path().with_file_name("ink-recovery");
+        match pad.export_recovery(&folder, &ed.title_buf, &ed.body_to_save()) {
+            Ok(path) => self.say(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &self.shown(&path))])),
+            Err(e) => self.complain(&crate::i18n::format_message_id("ui.could_not_save_the_copy_why", &[("why", &e.to_string())])),
+        }
+    }
+
     pub(super) fn conflict_screen(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.poll_control(&ctx);
@@ -372,11 +477,27 @@ impl NoteCraftApp {
                 self.status = e;
                 self.status_is_error = true;
             }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0) {
+                let unavailable = self.recovery_archive_page().err();
+                let can_export = unavailable.is_none();
+                let help = unavailable.unwrap_or_else(|| crate::tl_id!("ui.window_export_ink_recovery"));
+                if ui
+                    .add_enabled(can_export, egui::Button::new(crate::tl_id!("ui.save_a_copy")))
+                    .on_disabled_hover_text(help)
+                    .on_hover_text(help)
+                    .clicked()
+                {
+                    self.export_ink_recovery();
+                }
+            }
             if ui.button(crate::tl_id!("ui.window_reload")).clicked() {
                 self.reload_conflicted_page();
             }
             if self.status_is_error {
                 ui.label(egui::RichText::new(&self.status).color(self.tokens.warn));
+            } else if !self.status.is_empty() {
+                ui.label(&self.status);
             }
         });
     }

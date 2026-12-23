@@ -210,6 +210,21 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
+### Capturing flaky RTL pixel tests
+
+The RTL caret pixel test has an opt-in diagnostic capture hook. It is disabled unless
+`NOTECRAFT_CAPTURE_RTL` is set. Captures are written outside tracked source, for example:
+
+```powershell
+$dir = Join-Path $PWD 'target\rtl-capture'
+New-Item -ItemType Directory -Force $dir | Out-Null
+$env:NOTECRAFT_CAPTURE_RTL = $dir
+cargo test -p notecraft-ui-egui --test ui a_right_to_left_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives -- --exact
+```
+
+Inspect `before-caret.png` and `after-caret.png`. Remove the environment variable after
+diagnosis with `Remove-Item Env:NOTECRAFT_CAPTURE_RTL`. Do not commit the generated PNGs.
+
 ### OCR test and label lab
 
 `tools/ocr-lab` is a developer tool for OCR. It is never shipped and is not a default workspace
@@ -384,7 +399,9 @@ The GitHub workflow keeps the expensive checks separate so failures identify the
 phase. Desktop test builds use two compiler jobs on Linux, three on macOS and four on Windows.
 They reduce dev/test debug information to lower linker memory and disk pressure. Linux prints
 CPU count, memory and disk capacity before building. The Windows voice job also checks the
-default workspace while the instrumented tests build on the other Windows runner.
+default workspace while the instrumented tests build on the other Windows runners. Each platform
+runs its tests in parallel parts, listed in the build/test matrix;
+`.github/scripts/test-ci-parts.sh` checks that they run every test once.
 The test job may retry only errors that identify runner infrastructure pressure (`No space left
 on device`, linker I/O failure, `Bus error`, or signal 7 on Linux; on macOS, `hdiutil: attach
 failed - Resource temporarily unavailable` when the disk-image install test is the only failure,

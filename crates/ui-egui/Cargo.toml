@@ -43,7 +43,7 @@ serde_json = { workspace = true }
 zip = { workspace = true }
 # File > Print writes its PDF's pictures compressed (issue #168). Already in the build through zip.
 flate2 = "1"
-# File > Check for updates: release versions and the SHA-256 of a download (see `update.rs`).
+# Release and Welcome notebook versions (see `update.rs`); SHA-256 for screen clips and ink.
 semver = "1"
 sha2 = "0.10"
 unicode-segmentation = "1"
@@ -55,10 +55,8 @@ web-time = { workspace = true }
 craft-voice-runtime = { workspace = true }
 tempfile = "3"
 # Here, not with fontdb, because picturesource, translate and videoplay use it on every system but
-# the web and Android, FreeBSD included. On Linux, Windows and macOS, File > About > "Check for
-# updates" also uses it: it asks GitHub for the newest release, downloads the file for this
-# computer and checks it against the release's SHA-256 before running it. Elsewhere, FreeBSD
-# included, that button opens the releases page instead. Nothing is sent until a button is pressed.
+# the web and Android, FreeBSD included. Nothing is sent until a button is pressed. (File > Check
+# for updates is the shared craft-update prompt, which brings its own HTTP stack.)
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "json"] }
 
 [target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
@@ -69,6 +67,7 @@ eframe = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 clipboard-win = "5.4.1"
+same-file = "1.0.6"
 
 # The system file dialogs and the system clipboard. Android has neither through these crates:
 # its clipboard is a Java service and its folders are browsed in the window (see

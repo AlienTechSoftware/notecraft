@@ -556,7 +556,16 @@ mod tests {
         );
 
         drop(owner);
-        let _successor = claim_inbox(t.path()).expect("open ownership").expect("successor");
+        // Watchers poll for the next exclusive claim. In a parallel test process,
+        // a child starting up can briefly retain the lock handle until exec.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let _successor = loop {
+            if let Some(lock) = claim_inbox(t.path()).expect("open ownership") {
+                break lock;
+            }
+            assert!(std::time::Instant::now() < deadline, "successor never acquired the lock");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
         assert!(original.is_file() && !claimed.exists(), "an abandoned claim is returned for delivery");
     }
 

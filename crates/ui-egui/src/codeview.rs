@@ -941,11 +941,11 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
                         Some((drawing, _)) => {
                             // Drawn to fit, so a sheet the size of a page can be seen in
                             // the room the view has.
-                            let scale = (rect.width() / drawing.width.max(1.0)).min(rect.height() / drawing.height.max(1.0)).min(1.0);
+                            let (origin, scale) = fitted_ink_transform(rect, &drawing);
                             let painter = ui.painter().with_clip_rect(rect);
+                            let dark_page = crate::theme::luminance(t.editor) < crate::inkpad::DARK_PAGE;
                             for stroke in &drawing.strokes {
-                                let scaled = scale_stroke(stroke, scale);
-                                crate::inkpad::paint_stroke(&painter, rect.min, &scaled);
+                                crate::inkpad::paint_page_stroke(&painter, origin, stroke, scale, dark_page);
                             }
                         }
                         None => {
@@ -1130,15 +1130,11 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
     out
 }
 
-/// The same stroke at a different size, for drawing a whole sheet in a small space.
-fn scale_stroke(stroke: &notecraft_ink::Stroke, scale: f32) -> notecraft_ink::Stroke {
-    let mut out = notecraft_ink::Stroke::with_gain(stroke.tool, stroke.colour, (stroke.width * scale).max(0.4), stroke.gain);
-    out.brush_trim = stroke.brush_trim.map(|d| d * scale);
-    out.fountain_flipped = stroke.fountain_flipped;
-    for dab in &stroke.dabs {
-        out.add(notecraft_ink::Dab { x: dab.x * scale, y: dab.y * scale, pressure: dab.pressure });
-    }
-    out
+/// Fit the SVG view box in the preview while leaving the strokes in page coordinates.
+fn fitted_ink_transform(rect: Rect, drawing: &notecraft_ink::Drawing) -> (egui::Pos2, f32) {
+    let scale = (rect.width() / drawing.width.max(1.0)).min(rect.height() / drawing.height.max(1.0)).min(1.0);
+    let origin = rect.min - vec2(drawing.view_x, drawing.view_y) * scale;
+    (origin, scale)
 }
 
 /// One row of the list: the name, and what the file is.
@@ -1242,6 +1238,17 @@ mod tests {
         Class::Punct,
         Class::Meta,
     ];
+
+    #[test]
+    fn ink_preview_fits_an_offset_svg_view_box() {
+        let (drawing, _) = notecraft_ink::svg::read(r#"<svg viewBox="-80 20 300 200"></svg>"#).expect("drawing");
+        let rect = Rect::from_min_size(egui::pos2(10.0, 30.0), vec2(150.0, 120.0));
+        let (origin, scale) = fitted_ink_transform(rect, &drawing);
+        let project = |x, y| origin + vec2(x, y) * scale;
+        assert_eq!(scale, 0.5);
+        assert_eq!(project(-80.0, 20.0), rect.min);
+        assert_eq!(project(220.0, 220.0), rect.min + vec2(150.0, 100.0));
+    }
 
     /// Issue #898: every colour code is drawn in on a page meets WCAG AA (4.5:1) on the code
     /// background, in light and dark and every accent, and keeps the hue it starts from.

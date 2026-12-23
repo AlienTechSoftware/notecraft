@@ -1400,6 +1400,7 @@
 @id	ui.window_native_only	桌面应用支持更多笔记窗口。在此浏览器或移动应用中，请改为打开另一个标签页或页面。
 @id	ui.window_conflict_title	此页面已在别处更改
 @id	ui.window_conflict_detail	你未保存的更改仍在此处。可将其保留为新页面，或放弃更改并重新加载较新的页面。请在关闭窗口前解决此问题。
+@id	ui.window_export_ink_recovery	将墨迹绘图保存为恢复用图片
 @id	ui.window_keep_copy	将我的编辑保留为新页面
 @id	ui.window_reload	放弃我的编辑并重新加载
 @id	ui.window_quick_title	快速笔记 - NoteCraft
@@ -2096,6 +2097,8 @@
 @id	ui.linked_notes_open	打开来源
 @id	ui.linked_notes_unlink	删除链接
 @id	ui.section_lock_save_first	无法保存此章节中打开的页面，因此未锁定该章节。
+@id	ui.section_lock_discard_about	你可以继续编辑，也可以放弃未保存的更改并锁定分区，保留上次保存的内容。
+@id	ui.section_lock_discard	放弃更改并锁定
 @id	ui.section_lock_failed	无法锁定该章节。
 @id	ui.section_protected	该章节已受密码保护并已锁定。
 @id	ui.section_wrong_password	密码不正确。密码区分大小写。
@@ -2364,6 +2367,7 @@
 @id	ui.ink_to_text_pick_up_first	请先使用“选择”或“套索选择”选取手写内容，然后选择“墨迹转文本”。
 @id	ui.ink_to_text_inserted	手写内容现已转换为文本。撤销可恢复墨迹。
 @id	ui.ink_to_text_cannot_draw	无法准备手写内容以进行识别：{error}
+@id	ui.ink_conversion_partial_save	转换结果已保存，但手写笔迹未更新。原有笔迹仍处于打开状态。重试前，请撤销操作或保存恢复副本。{error}
 @id	ui.ink_to_math	墨迹转公式
 @id	ui.ink_to_math_2	墨迹转\n公式
 @id	ui.ink_to_math_tip	将你选取的手写公式转换为可编辑的公式。你会先检查并更正；在插入之前墨迹保持不变。
@@ -2533,3 +2537,7 @@
 @id	ui.save_preset_title	保存样式预设
 @id	ui.preset_name	预设名称
 @id	ui.save	保存
+@id	ui.style_page_title	页面标题
+@id	ui.style_citation	引证
+@id	ui.style_normal	正文
+@id	ui.style_numbered_code	带行号的代码

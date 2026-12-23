@@ -72,6 +72,39 @@ pub fn row_menu<R>(resp: &Response, add: impl FnOnce(&mut Ui) -> R) -> Option<eg
     shown
 }
 
+/// What `read` gave as the menu or dialog asking for it opened, kept for as long as it is asked
+/// for in every frame: a menu's rows must not read the disk each time they are drawn.
+pub fn on_opening<T: Clone + Send + Sync + 'static>(ctx: &egui::Context, id: Id, read: impl FnOnce() -> T) -> T {
+    let all = Id::new("read-on-opening").with(ctx.viewport_id());
+    let pass = ctx.cumulative_pass_nr();
+    let kept = ctx.data_mut(|d| {
+        let all = d.get_temp_mut_or_default::<Openings>(all);
+        // What was read for a menu or dialog that has closed since is let go of.
+        all.0.retain(|_, kept| pass.saturating_sub(kept.last) <= 1);
+        all.0.get(&id).and_then(|kept| kept.value.downcast_ref::<T>().cloned())
+    });
+    let value = kept.unwrap_or_else(read);
+    let kept = Opened { last: pass, value: std::sync::Arc::new(value.clone()) };
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Openings>(all).0.insert(id, kept));
+    value
+}
+
+/// What was read on opening, whatever it is, and the frame it was last asked for in.
+#[derive(Clone)]
+struct Opened {
+    last: u64,
+    value: std::sync::Arc<dyn std::any::Any + Send + Sync>,
+}
+
+/// All of them in one window.
+#[derive(Clone, Default)]
+struct Openings(std::collections::HashMap<Id, Opened>);
+
+/// Lets go of all that [`on_opening`] keeps: what is open reads it again.
+pub fn forget_openings(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.remove_by_type::<Openings>());
+}
+
 /// A round button, `size` points across, with one glyph in it: an opener such as a picture's (>). The
 /// corner radius is more than half the size, so it is a true circle at any size. `enabled` greys it.
 pub fn round_button(ui: &mut Ui, glyph: &str, size: f32, enabled: bool) -> Response {
@@ -115,11 +148,30 @@ pub fn button_menu<R>(opener: &Response, add: impl FnOnce(&mut Ui) -> R) -> Opti
 const POINT_MENU_ALIGNS: [egui::RectAlign; 4] =
     [egui::RectAlign::BOTTOM_START, egui::RectAlign::BOTTOM_END, egui::RectAlign::TOP_START, egui::RectAlign::TOP_END];
 
+fn list_open_id(ctx: &Context) -> Id {
+    Id::new(("hand-made-list-open", ctx.viewport_id()))
+}
+
+/// Says that a list or menu drawn here, and not by an egui popup that registers itself, is open in
+/// this pass. Everything that draws such a list calls it each time, so that keys meant for the
+/// list are not taken for the page's (issue #1081).
+pub fn note_list_open(ctx: &Context) {
+    let (id, pass) = (list_open_id(ctx), ctx.cumulative_pass_nr());
+    ctx.data_mut(|d| d.insert_temp(id, pass));
+}
+
+/// Whether such a list was open in this pass or the last one.
+pub fn list_open(ctx: &Context) -> bool {
+    let (id, pass) = (list_open_id(ctx), ctx.cumulative_pass_nr());
+    ctx.data(|d| d.get_temp::<u64>(id)).is_some_and(|open| pass.saturating_sub(open) <= 1)
+}
+
 /// A menu for something on the page (the page, a box, a picture), opened at `anchor`: where the
 /// right click fell, or, from the keyboard, the thing itself. It is an egui menu, so the arrow
 /// keys move between its rows, and it is kept inside the window by turning to open the other
 /// way near an edge. The caller decides when it opens and closes.
 pub fn point_menu<R>(ctx: &Context, id: Id, anchor: Rect, add: impl FnOnce(&mut Ui) -> R) -> Option<egui::InnerResponse<R>> {
+    note_list_open(ctx);
     egui::Popup::new(id, ctx.clone(), egui::PopupAnchor::ParentRect(anchor), egui::LayerId::new(Order::Foreground, id))
         .kind(egui::PopupKind::Menu)
         .open(true)
