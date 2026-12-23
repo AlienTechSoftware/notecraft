@@ -86,8 +86,8 @@ pub(crate) fn host_path_command(id: &str, p: &Params) -> bool {
     let given = |key: &str| p.get(key).is_some_and(|v| !v.trim().is_empty());
     match id {
         "notebook.create" => given("folder"),
-        "cloud.folders" | "export.write" | "backup.now" | "backup.list" | "backup.restore" | "calendar.events"
-        | "task.create" | "page.attach" | "page.transcript" | "notebook.open" | "notebook.close" => true,
+        "cloud.folders" | "export.write" | "backup.now" | "backup.list" | "backup.restore" | "calendar.events" | "task.create" | "page.attach"
+        | "page.transcript" | "notebook.open" | "notebook.close" => true,
         _ => false,
     }
 }
@@ -1953,10 +1953,14 @@ mod tests {
         let snap = listed[0].path.to_string_lossy().into_owned();
         let section = tree::child_dirs(&nb).into_iter().next().expect("first section");
         let name = section.file_name().expect("name").to_string_lossy().into_owned();
-        let copy = path_of(s.run_with_origin("backup.restore", &p(&[("backup", &snap), ("node", &name)]), crate::InvocationOrigin::LocalUi).expect("restore section"));
+        let copy = path_of(
+            s.run_with_origin("backup.restore", &p(&[("backup", &snap), ("node", &name)]), crate::InvocationOrigin::LocalUi)
+                .expect("restore section"),
+        );
         assert!(copy.starts_with(std::fs::canonicalize(&nb).expect("nb")));
         assert!(section.is_dir(), "the section that is there is not touched");
-        let restored = path_of(s.run_with_origin("backup.restore", &p(&[("backup", &snap)]), crate::InvocationOrigin::LocalUi).expect("restore notebook"));
+        let restored =
+            path_of(s.run_with_origin("backup.restore", &p(&[("backup", &snap)]), crate::InvocationOrigin::LocalUi).expect("restore notebook"));
         assert_eq!(tree::load_notebooks(s.root()).len(), 2, "the whole backup comes back beside the notebook");
         assert!(tree::read_node(&restored).expect("restored").title.starts_with("Work (backup "));
     }
@@ -1989,7 +1993,14 @@ mod tests {
         assert!(todo.url.is_empty() && todo.due.is_none());
         assert!(made(&mut s, &[("title", " ")]).is_err(), "a task needs a title");
         assert!(made(&mut s, &[("title", "x"), ("due", "next friday")]).is_err(), "a due day is a date");
-        assert!(s.run_with_origin("task.create", &p(&[("path", &section.to_string_lossy()), ("title", "x"), ("folder", &folder.to_string_lossy())]), crate::InvocationOrigin::LocalUi).is_err());
+        assert!(
+            s.run_with_origin(
+                "task.create",
+                &p(&[("path", &section.to_string_lossy()), ("title", "x"), ("folder", &folder.to_string_lossy())]),
+                crate::InvocationOrigin::LocalUi
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -2156,7 +2167,9 @@ mod tests {
         .expect("fixture");
         let before = std::fs::read(&file).expect("read");
         let f = file.to_string_lossy().to_string();
-        let out = text_of(s.run_with_origin("calendar.events", &p(&[("file", &f), ("day", "2026-11-23")]), crate::InvocationOrigin::LocalUi).expect("events"));
+        let out = text_of(
+            s.run_with_origin("calendar.events", &p(&[("file", &f), ("day", "2026-11-23")]), crate::InvocationOrigin::LocalUi).expect("events"),
+        );
         assert_eq!(out, "2026-11-23T09:15:00 Europe/Berlin\tStand-up\n2026-11-23T15:00:00Z\tReview");
         assert_eq!(std::fs::read(&file).expect("read"), before, "the file is only read");
         assert!(s.run_with_origin("calendar.events", &p(&[("file", &f), ("day", "23 Nov")]), crate::InvocationOrigin::LocalUi).is_err());
@@ -2352,7 +2365,9 @@ mod tests {
         assert_eq!(s.tree().len(), 1, "back to the one in the notebooks folder");
         assert!(made.is_dir(), "the folder is still there");
         // What is not a notebook is refused, and so is nothing at all.
-        assert!(s.run_with_origin("notebook.open", &p(&[("path", &t.path().join("away").to_string_lossy())]), crate::InvocationOrigin::LocalUi).is_err());
+        assert!(
+            s.run_with_origin("notebook.open", &p(&[("path", &t.path().join("away").to_string_lossy())]), crate::InvocationOrigin::LocalUi).is_err()
+        );
         assert!(s.run_with_origin("notebook.open", &p(&[("path", "no/such/folder")]), crate::InvocationOrigin::LocalUi).is_err());
     }
 
@@ -2609,9 +2624,10 @@ mod tests {
         let linked = std::os::unix::fs::symlink(&made, &link).is_ok();
         assert!(linked, "the link was made");
         let through_link = link.join("new-section-1").join("untitled-page");
-        let opened = s.run("open.page", &p(&[("path", &through_link.to_string_lossy())]));
+        let opened = s.run_with_origin("open.page", &p(&[("path", &through_link.to_string_lossy())]), crate::InvocationOrigin::LocalUi);
         assert!(opened.is_ok(), "a page reached through a link opens: {opened:?}");
-        let loaded = s.run("page.load", &p(&[("path", &path_of(opened.expect("opened")).to_string_lossy())]));
+        let loaded =
+            s.run_with_origin("page.load", &p(&[("path", &path_of(opened.expect("opened")).to_string_lossy())]), crate::InvocationOrigin::LocalUi);
         assert!(loaded.is_ok(), "the linked page loads: {loaded:?}");
         let _ = page;
     }
@@ -2648,7 +2664,7 @@ mod tests {
         let here = path_of(s.run("notebook.create", &p(&[("name", "Here")])).expect("notebook"));
         let section = here.join("new-section-1");
         let page = section.join("untitled-page");
-        let open = |s: &mut Session, path: &str| s.run("open.page", &p(&[("path", path)])).map(path_of);
+        let open = |s: &mut Session, path: &str| s.run_with_origin("open.page", &p(&[("path", path)]), crate::InvocationOrigin::LocalUi).map(path_of);
 
         // A notebook and a section give their first page; a page is itself. Relative or full.
         assert_eq!(open(&mut s, "here").expect("notebook"), page);
@@ -2709,7 +2725,10 @@ mod tests {
         let empty = t.path().join("Testing");
         std::fs::create_dir(&empty).expect("empty folder");
 
-        let opened = path_of(s.run_with_origin("notebook.open", &p(&[("path", &empty.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("open empty folder"));
+        let opened = path_of(
+            s.run_with_origin("notebook.open", &p(&[("path", &empty.to_string_lossy())]), crate::InvocationOrigin::LocalUi)
+                .expect("open empty folder"),
+        );
         assert_eq!(opened, empty.canonicalize().expect("canonical path"));
         assert_eq!(s.tree().first().map(|n| n.info.title.as_str()), Some("Testing"));
         assert!(opened.join("_node.toml").is_file(), "the chosen folder is now a notebook");
@@ -3054,7 +3073,14 @@ mod tests {
         let page = path_of(s.run("node.create", &p(&[("parent", nb.to_str().expect("utf8")), ("kind", "page"), ("title", "P")])).expect("page"));
         let src = t.path().join("clip.mp4");
         std::fs::write(&src, b"v").expect("src");
-        match s.run_with_origin("page.attach", &p(&[("path", page.to_str().expect("utf8")), ("source", src.to_str().expect("utf8"))]), crate::InvocationOrigin::LocalUi).expect("attach") {
+        match s
+            .run_with_origin(
+                "page.attach",
+                &p(&[("path", page.to_str().expect("utf8")), ("source", src.to_str().expect("utf8"))]),
+                crate::InvocationOrigin::LocalUi,
+            )
+            .expect("attach")
+        {
             Output::Text(link) => assert_eq!(link, "assets/clip.mp4"),
             other => panic!("{other:?}"),
         }
@@ -3083,7 +3109,9 @@ mod tests {
         let archive = s.root().join("Archive");
         std::fs::create_dir_all(&archive).expect("archive folder");
         let arg = archive.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Old trips"), ("folder", &arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Old trips"), ("folder", &arg)]), crate::InvocationOrigin::LocalUi).expect("notebook"),
+        );
         assert!(s.tree().iter().any(|n| n.path == nb), "the new notebook shows");
 
         let mut again = session(&t);
@@ -3104,7 +3132,9 @@ mod tests {
         let archive = s.root().join("Archive");
         std::fs::create_dir_all(&archive).expect("archive folder");
         let arg = archive.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Book"), ("folder", &arg)]), crate::InvocationOrigin::LocalUi).expect("notebook"),
+        );
         s.set_root(&archive).expect("move the notebooks folder");
         assert!(s.close_notebook(&nb), "closed");
         assert!(!s.tree().iter().any(|n| n.path == nb), "not shown once closed");
@@ -3120,7 +3150,9 @@ mod tests {
         let archive = s.root().join("Archive");
         std::fs::create_dir_all(&archive).expect("archive folder");
         let arg = archive.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Book"), ("folder", &arg)]), crate::InvocationOrigin::LocalUi).expect("notebook"),
+        );
         assert!(s.close_notebook(&nb), "put away, so only the link lists it");
         let link = s.root().join("link");
         #[cfg(unix)]
@@ -3161,7 +3193,10 @@ mod tests {
         let cloud = t.path().join("Dropbox");
         std::fs::create_dir_all(&cloud).expect("cloud folder");
         let cloud_arg = cloud.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Shared"), ("folder", &cloud_arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Shared"), ("folder", &cloud_arg)]), crate::InvocationOrigin::LocalUi)
+                .expect("notebook"),
+        );
         let canon = std::fs::canonicalize(&cloud).expect("canon");
         assert!(nb.starts_with(&canon), "{nb:?} is in {canon:?}");
         assert!(nb.join("new-section-1").join("untitled-page").is_dir());
@@ -3179,7 +3214,7 @@ mod tests {
     fn cloud_folders_lists_tab_separated_lines() {
         let t = TempDir::new("engine-cloud-list");
         let mut s = session(&t);
-        let text = text_of(s.run("cloud.folders", &Params::new()).expect("cloud folders"));
+        let text = text_of(s.run_with_origin("cloud.folders", &Params::new(), crate::InvocationOrigin::LocalUi).expect("cloud folders"));
         for line in text.lines() {
             let fields: Vec<&str> = line.split('\t').collect();
             assert_eq!(fields.len(), 4, "{line}");

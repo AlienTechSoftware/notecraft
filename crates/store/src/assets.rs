@@ -243,11 +243,7 @@ pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String>
 /// never reach a host file outside the page, and a network share is never touched.
 pub fn picture_path(page_dir: &Path, src: &str) -> Option<std::path::PathBuf> {
     let name = src.strip_prefix("assets/").unwrap_or(src);
-    if name.is_empty()
-        || name.starts_with('.')
-        || name.contains(['/', '\\', ':', '\0'])
-        || name.trim() != name
-    {
+    if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || name.trim() != name {
         return None;
     }
     Some(page_dir.join("assets").join(name))

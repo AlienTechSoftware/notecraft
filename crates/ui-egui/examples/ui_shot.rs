@@ -113,7 +113,11 @@ fn main() {
     session.refresh();
     if let Some(notebook) = copied_notebook {
         session
-            .run_with_origin("notebook.open", &Params::from([(String::from("path"), notebook.to_string_lossy().into_owned())]), InvocationOrigin::LocalUi)
+            .run_with_origin(
+                "notebook.open",
+                &Params::from([(String::from("path"), notebook.to_string_lossy().into_owned())]),
+                InvocationOrigin::LocalUi,
+            )
             .expect("open supplied notebook");
     }
     let (tx, rx) = mpsc::channel::<ControlRequest>();

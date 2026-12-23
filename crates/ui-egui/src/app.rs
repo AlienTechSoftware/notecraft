@@ -7594,10 +7594,10 @@ impl NoteCraftApp {
                 break;
             }
             let link = match self.session.run_with_origin(
-                    "page.attach",
-                    &params(&[("path", &path_str(&page)), ("source", &path_str(&job.dir.join(image)))]),
-                    InvocationOrigin::LocalUi,
-                ) {
+                "page.attach",
+                &params(&[("path", &path_str(&page)), ("source", &path_str(&job.dir.join(image)))]),
+                InvocationOrigin::LocalUi,
+            ) {
                 Ok(Output::Text(link)) => link,
                 Ok(_) => {
                     failed = Some(crate::tl_id!("ui.printout_pages_failed").to_string());
@@ -9590,12 +9590,17 @@ impl NoteCraftApp {
                             }
                         }
                     } else {
-                        portable.selection.result =
-                            Some(match self.session.run_with_origin("export.write", &params(&[("folder", portable.selection.folder.trim())]), InvocationOrigin::LocalUi) {
+                        portable.selection.result = Some(
+                            match self.session.run_with_origin(
+                                "export.write",
+                                &params(&[("folder", portable.selection.folder.trim())]),
+                                InvocationOrigin::LocalUi,
+                            ) {
                                 Ok(Output::Path(path)) => Ok(path),
                                 Ok(_) => Err(crate::tl_id!("ui.portable_no_snapshot").to_string()),
                                 Err(e) => Err(e.to_string()),
-                            });
+                            },
+                        );
                     }
                 }
                 crate::portable::Act::Reveal(path) => self.reveal(&path),
