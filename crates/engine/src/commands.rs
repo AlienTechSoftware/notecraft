@@ -404,6 +404,9 @@ fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     // link to the real folder and the rename would move that instead.
     let written = Path::new(req(p, "path")?);
     let written = if written.is_absolute() { written.to_path_buf() } else { s.root().join(written) };
+    // Rebuilding from components drops a trailing separator (and `.`),
+    // which would make symlink_metadata follow the link instead of seeing it.
+    let written: PathBuf = written.components().collect();
     if std::fs::symlink_metadata(&written).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(StoreError::invalid("this is a link to a folder elsewhere; rename the folder it points to").into());
     }
@@ -3060,6 +3063,8 @@ mod tests {
         // Renaming through the link is refused, and the real folder stays put.
         let link_arg = link.to_string_lossy().to_string();
         assert!(s.run("node.title", &p(&[("path", &link_arg), ("title", "Renamed")])).is_err(), "a linked notebook is not renamed");
+        let link_slash = format!("{link_arg}{}", std::path::MAIN_SEPARATOR);
+        assert!(s.run("node.title", &p(&[("path", &link_slash), ("title", "Renamed")])).is_err(), "a trailing separator does not slip past the link refusal");
         assert!(nb.is_dir(), "the real folder was not moved");
 
         // A child renamed through the link is answered through the link, so
