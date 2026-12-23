@@ -2653,8 +2653,6 @@ pub struct NoteCraftApp {
     pad: Option<crate::inkpad::Pad>,
     /// Present only when the host supplies a download facility.
     file_downloads: Option<Vec<FileDownload>>,
-    /// Lines or squares behind the page.
-    rules: ribbon::RuleLines,
     /// Where GridCraft is, when it is installed: a table can be handed to it. Looked for
     /// once, when the window opens.
     gridcraft: Option<std::path::PathBuf>,
@@ -2800,7 +2798,6 @@ impl NoteCraftApp {
         crate::i18n::set_current(&ui_language);
         let accent = session.settings.get("theme_accent").and_then(|v| Accent::parse(&v)).unwrap_or(Accent::Default);
         let show_source = false;
-        let session_rules = session.settings.get("rule_lines").and_then(|v| ribbon::RuleLines::parse(&v)).unwrap_or_default();
         let session_hide_title = session.settings.get("hide_title").map(|v| v.trim() == "true").unwrap_or(false);
         let session_snap = session.settings.get("snap_to_grid").map(|v| v.trim() == "true").unwrap_or(false);
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
@@ -3023,7 +3020,6 @@ impl NoteCraftApp {
             ink_text_tap: None,
             pad: None,
             file_downloads: None,
-            rules: session_rules,
             gridcraft: crate::gridcraft::installed(),
             soft_keyboard: cfg!(target_os = "android"),
             keyboard_away: false,
@@ -10537,17 +10533,17 @@ impl NoteCraftApp {
             ribbon::Act::ToggleFullPage => self.toggle_full_page(),
             ribbon::Act::OpenThemes => self.theme_window = !self.theme_window,
             ribbon::Act::RuleLines(r) => {
-                // The paper is the page's own, as OneNote's rule lines are. The window's
-                // own setting stays as what a page with none of its own is drawn on.
-                self.rules = r;
-                let _ = self.session.settings.set("rule_lines", r.id());
-                if self.editor.is_some() {
+                // The paper is the page's own, as OneNote's rule lines are, and only the
+                // page's (issue #1106): picking one no longer becomes every other page's paper.
+                if self.editor.is_none() {
+                    self.say("Open a page first");
+                } else {
                     self.set_page_appearance(Some(r), None);
+                    self.say(match r {
+                        ribbon::RuleLines::None => crate::tl_id!("ui.no_lines_behind_the_page").to_string(),
+                        other => crate::i18n::format_message_id("ui.paper_behind_the_page", &[("paper", crate::tl!(other.label()))]),
+                    });
                 }
-                self.say(match r {
-                    ribbon::RuleLines::None => crate::tl_id!("ui.no_lines_behind_the_page").to_string(),
-                    other => crate::i18n::format_message_id("ui.paper_behind_the_page", &[("paper", crate::tl!(other.label()))]),
-                });
             }
             ribbon::Act::ToggleDock => self.dock_pending = true,
             ribbon::Act::ToggleAlwaysOnTop => {
@@ -12111,7 +12107,9 @@ impl NoteCraftApp {
     /// The paper the open page is drawn on: its own, or the window's choice when it has
     /// none of its own.
     fn paper_now(&self) -> ribbon::RuleLines {
-        self.editor.as_ref().and_then(|e| e.paper).unwrap_or(self.rules)
+        // The page's own paper, or plain (issue #1106). There is no window-wide paper: a page
+        // that never had one is plain, whatever was picked on another page.
+        self.editor.as_ref().and_then(|e| e.paper).unwrap_or_default()
     }
 
     /// Gives the open page its own paper, its own colour, or both, and writes them into
@@ -12130,11 +12128,12 @@ impl NoteCraftApp {
         let kept_custom = if named { None } else { ed.custom_colour };
         let dir = ed.dir.clone();
         let (path, paper, colour) = (path_str(&ed.dir), paper.or(ed.paper), colour.unwrap_or(ed.colour));
-        let pairs: Vec<(&str, &str)> = vec![
-            ("path", path.as_str()),
-            ("paper", paper.map(ribbon::RuleLines::id).unwrap_or("none")),
-            ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none")),
-        ];
+        let mut pairs: Vec<(&str, &str)> = vec![("path", path.as_str()), ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none"))];
+        // A page with no paper of its own is left without one: `none` is written only when it
+        // is chosen (#1106), not when only the colour changes.
+        if let Some(paper) = paper {
+            pairs.push(("paper", paper.id()));
+        }
         if self.run("page.paper", &params(&pairs)).is_some() {
             if let Some(c) = kept_custom {
                 // The command above wrote the named colour, which removed the custom one from the
