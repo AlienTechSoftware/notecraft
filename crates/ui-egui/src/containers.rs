@@ -777,11 +777,11 @@ pub fn show(
             if crate::image_text::showing(ui.ctx(), page_dir, block)
                 && let Some(picture) = notecraft_store::assets::picture_path(page_dir, src)
             {
-                    let boxes = crate::image_text::read_boxes(&picture);
-                    if let Ok((w, h)) = image::image_dimensions(&picture) {
-                        crate::image_text::paint(ui.painter(), rect, [w, h], &boxes, t.accent);
-                    }
+                let boxes = crate::image_text::read_boxes(&picture);
+                if let Ok((w, h)) = image::image_dimensions(&picture) {
+                    crate::image_text::paint(ui.painter(), rect, [w, h], &boxes, t.accent);
                 }
+            }
             if let Some(picture) = notecraft_store::assets::picture_path(page_dir, src) {
                 crate::image_text::menu(ui, rect, page_dir, block, &picture, src, &mut out.acts, t);
             }
