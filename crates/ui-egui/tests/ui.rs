@@ -1556,7 +1556,9 @@ fn harness(app: NoteCraftApp, theme: Theme) -> Harness<'static, NoteCraftApp> {
 /// be clicked.
 fn sized_harness(mut app: NoteCraftApp, theme: Theme, size: egui::Vec2) -> Harness<'static, NoteCraftApp> {
     app.set_theme(theme);
-    let builder = Harness::builder().with_size(size).with_accessibility_check(false);
+    // `Harness::run` counts its waits for a picture as steps too, and its own limit is four: less than
+    // a busy machine takes to decode one. A window that never settles still fails.
+    let builder = Harness::builder().with_size(size).with_accessibility_check(false).with_max_steps(120);
     let builder = if support::gui::pixel_test_active() { builder.renderer(support::gui::renderer()) } else { builder };
     builder.build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app)
 }
@@ -1596,14 +1598,17 @@ const POLLING: Duration = Duration::from_millis(100);
 /// repaint requests (for example, an unsaved page). Harness::run gives up on those.
 fn settle(h: &mut Harness<'_, NoteCraftApp>) {
     const BACKGROUND: Duration = Duration::from_millis(500);
+    const FINDING: Duration = Duration::from_secs(30);
     const QUIET: Duration = Duration::from_millis(40);
     let deadline = std::time::Instant::now() + BACKGROUND;
+    let finding = deadline + FINDING;
     let mut quiet_since = None;
     let mut immediate_frames = 0;
     loop {
         pump(h);
         let now = std::time::Instant::now();
-        let left = deadline.saturating_duration_since(now);
+        // A list that is still being read is work that ends, so a busy machine gets longer for it.
+        let left = if h.state().is_finding() { finding } else { deadline }.saturating_duration_since(now);
         if left.is_zero() {
             break;
         }
@@ -21101,7 +21106,11 @@ fn a_name_kept_in_account_marks_saves_and_find_by_author_lists_them() {
         h.get_by_label("Find by Author").click();
         settle(&mut h);
         review(&mut h, &format!("find_by_author_{html}"));
-        assert!(h.query_by_role_and_label(egui::accesskit::Role::Link, "Ada Lovelace (1)").is_some(), "html={html}: the name and its count");
+        assert!(
+            h.query_by_role_and_label(egui::accesskit::Role::Link, "Ada Lovelace (1)").is_some(),
+            "html={html}: the name and its count; still finding: {}",
+            h.state().is_finding()
+        );
         assert!(h.query_all_by_label_contains("Unknown author").count() > 0, "html={html}: the rest are unknown");
         h.get_by_role_and_label(egui::accesskit::Role::Link, "Ada Lovelace (1)").click();
         settle(&mut h);

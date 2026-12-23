@@ -4860,6 +4860,12 @@ impl NoteCraftApp {
             || self.pad.as_ref().is_some_and(|p| p.dirty)
     }
 
+    /// Whether a list or a search is still being read away from the window's thread, so that a test
+    /// can wait for it however long a busy machine takes.
+    pub fn is_finding(&self) -> bool {
+        self.search_coming.is_some() || self.tags_coming.is_some() || self.recent_coming.is_some() || self.authors_coming.is_some()
+    }
+
     /// Where the page's words were drawn last frame. Its ink is measured from the top
     /// left of this, so a test that writes on the page aims here.
     pub fn page_rect(&self) -> Option<egui::Rect> {
