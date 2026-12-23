@@ -367,7 +367,8 @@ impl NoteCraftApp {
         let ctx = ui.ctx().clone();
         if self.spelling.is_none() {
             // One read ahead is taken; none is asked for while the pane is closed.
-            return self.proofing.take_prepared();
+            self.proofing.take_prepared();
+            return self.publish_spell_marks(&ctx);
         }
         let ready = self.proofing.prepare(Duration::ZERO);
         if !ready && let Some(pane) = self.spelling.as_mut() {

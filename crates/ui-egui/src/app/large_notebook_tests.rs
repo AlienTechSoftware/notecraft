@@ -1011,41 +1011,6 @@ fn a_page_replaced_by_one_as_long_and_as_old_is_not_taken_for_the_first() {
     assert_eq!(page_as_on_disk(&page, Some(read)).expect("page").id, now);
 }
 
-#[test]
-fn a_dictionary_read_ahead_is_used_unless_a_later_look_found_more() {
-    let t = TempDir::new("read-ahead");
-    let add = |tag: &str| {
-        std::fs::write(t.path().join(format!("{tag}.aff")), "SET UTF-8\n").expect("affixes");
-        std::fs::write(t.path().join(format!("{tag}.dic")), "1\ncat\n").expect("dictionary");
-    };
-    add("en_US");
-    let proofing =
-        || crate::spelling::Proofing::new(&t.path().join("settings.toml"), String::new()).with_folders(vec![t.path().to_owned()], Some("de-DE"));
-    let until_read = |p: &mut crate::spelling::Proofing| {
-        let end = Instant::now() + Duration::from_secs(20);
-        while !p.is_prepared() && Instant::now() < end {
-            std::thread::sleep(Duration::from_millis(5));
-            p.take_prepared();
-        }
-    };
-    let mut idle = proofing();
-    idle.take_prepared();
-    assert!(!idle.scanned() && !idle.is_prepared(), "nothing was asked for");
-    idle.prepare(Duration::ZERO);
-    until_read(&mut idle);
-    assert!(idle.scanned(), "taken, so that the Language menu does not look again");
-
-    let mut p = proofing();
-    if !p.prepare(Duration::ZERO) {
-        // Long enough for the folder to be looked at.
-        std::thread::sleep(Duration::from_millis(200));
-        add("de_DE");
-        assert_eq!(p.automatic().as_deref(), Some("de-DE"), "the Language menu looked again");
-        until_read(&mut p);
-        assert_eq!(p.automatic().as_deref(), Some("de-DE"), "and what it found stays");
-    }
-}
-
 /// What was found in one language is not shown under the name of another.
 #[test]
 fn a_spelling_language_still_being_read_shows_nothing_of_the_last_one() {
@@ -1081,4 +1046,9 @@ fn a_spelling_language_still_being_read_shows_nothing_of_the_last_one() {
     let pane = w.app.spelling.as_ref().expect("pane");
     assert!(pane.seen.1 == "de-DE" || !pane.checked && pane.found.places.is_empty(), "still shows what was found in {}", pane.seen.1);
     until_checked(&mut w, "de-DE");
+    let underlined = |w: &Bare| w.ctx.data(|d| d.get_temp::<pageedit::SpellMarks>(pageedit::spell_marks_id(&w.ctx)).is_some());
+    assert!(underlined(&w));
+    w.app.toggle_spelling();
+    w.frame(Vec::new());
+    assert!(!underlined(&w), "with the pane closed no word stays underlined");
 }

@@ -109,9 +109,10 @@ pub struct Proofing {
     /// The words the person added, one per line.
     personal_path: PathBuf,
     catalog: Option<Catalog>,
-    /// The language chosen when its dictionary was asked for, and what was found, while it is
-    /// read away from the window's thread; then the language it was read for.
-    preparing: Option<(String, Receiver<Catalog>)>,
+    /// The language chosen when its dictionary was asked for, whether the dictionaries had been
+    /// looked for by then, and what was found, while it is read away from the window's thread;
+    /// then the language it was read for.
+    preparing: Option<(String, bool, Receiver<Catalog>)>,
     prepared: Option<String>,
     proofer: Option<Proofer>,
     /// Why the chosen language's dictionary could not be read, when it could not.
@@ -199,11 +200,6 @@ impl Proofing {
         self.catalog.is_some()
     }
 
-    #[cfg(test)]
-    pub fn is_prepared(&self) -> bool {
-        self.prepared.as_ref() == Some(&self.chosen)
-    }
-
     /// The languages spelling can be checked in.
     pub fn languages(&mut self) -> Vec<String> {
         self.catalog().languages()
@@ -243,45 +239,50 @@ impl Proofing {
             return true;
         }
         // One that is for a language chosen before is let go.
-        if let Some((chosen, coming)) = self.preparing.take().filter(|(chosen, _)| *chosen == self.chosen) {
+        if let Some((chosen, looked, coming)) = self.preparing.take().filter(|(chosen, ..)| *chosen == self.chosen) {
             match coming.recv_timeout(wait) {
-                // Dictionaries looked for meanwhile were looked for later.
-                Ok(catalog) => drop(self.catalog.get_or_insert(catalog)),
+                // The dictionaries were looked for again meanwhile: the one now chosen may be
+                // another, and is read from what that found.
+                Ok(_) if !looked && self.catalog.is_some() => {}
+                Ok(catalog) => return self.now_prepared(Some(catalog)),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                    self.preparing = Some((chosen, coming));
+                    self.preparing = Some((chosen, looked, coming));
                     return false;
                 }
                 // Nothing came of it: it is read as it is asked for.
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {}
-            }
-        } else {
-            let (catalog, folders, user) = (self.catalog.clone(), self.folders.clone(), self.user_folder.clone());
-            let (chosen, system) = (self.chosen.clone(), self.system.clone());
-            let read = move || {
-                let catalog = catalog.unwrap_or_else(|| match &folders {
-                    Some(folders) => Catalog::scan(folders),
-                    None => Catalog::of_computer(&user),
-                });
-                let tag = if chosen.is_empty() { catalog.automatic(system.as_deref()) } else { Some(chosen) };
-                // Why one cannot be read is said when the checker is opened.
-                let _ = tag.map(|tag| catalog.preload(&tag));
-                catalog
-            };
-            match offthread::ask("notecraft-dictionary", wait, read) {
-                Answer::Here(catalog) => self.catalog = Some(catalog),
-                Answer::Coming(coming) => {
-                    self.preparing = Some((self.chosen.clone(), coming));
-                    return false;
-                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return self.now_prepared(None),
             }
         }
+        let (catalog, folders, user) = (self.catalog.clone(), self.folders.clone(), self.user_folder.clone());
+        let (chosen, system, looked) = (self.chosen.clone(), self.system.clone(), catalog.is_some());
+        let read = move || {
+            let catalog = catalog.unwrap_or_else(|| match &folders {
+                Some(folders) => Catalog::scan(folders),
+                None => Catalog::of_computer(&user),
+            });
+            let tag = if chosen.is_empty() { catalog.automatic(system.as_deref()) } else { Some(chosen) };
+            // Why one cannot be read is said when the checker is opened.
+            let _ = tag.map(|tag| catalog.preload(&tag));
+            catalog
+        };
+        match offthread::ask("notecraft-dictionary", wait, read) {
+            Answer::Here(catalog) => self.now_prepared(Some(catalog)),
+            Answer::Coming(coming) => {
+                self.preparing = Some((self.chosen.clone(), looked, coming));
+                false
+            }
+        }
+    }
+
+    fn now_prepared(&mut self, catalog: Option<Catalog>) -> bool {
+        self.catalog = catalog.or(self.catalog.take());
         self.prepared = Some(self.chosen.clone());
         true
     }
 
     /// Takes a dictionary that has been read since it was asked for, without asking for one.
     pub fn take_prepared(&mut self) {
-        if self.preparing.as_ref().is_some_and(|(chosen, _)| *chosen == self.chosen) {
+        if self.preparing.as_ref().is_some_and(|(chosen, ..)| *chosen == self.chosen) {
             self.prepare(Duration::ZERO);
         }
     }
@@ -397,5 +398,36 @@ mod tests {
         assert_eq!(tag, "en-US");
         assert!(!th.lookup("happy").is_empty());
         let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn dictionaries_found_while_one_is_read_are_kept_and_read_too() {
+        let t = notecraft_store::testing::TempDir::new("read-ahead");
+        let add = |tag: &str| {
+            std::fs::write(t.path().join(format!("{tag}.aff")), "SET UTF-8\n").expect("affixes");
+            std::fs::write(t.path().join(format!("{tag}.dic")), format!("1\nword-{tag}\n")).expect("dictionary");
+        };
+        let folders = vec![t.path().to_owned()];
+        let mut p = Proofing::new(&t.path().join("settings.toml"), String::new()).with_folders(folders.clone(), Some("de-DE"));
+        p.take_prepared();
+        assert!(!p.scanned() && p.preparing.is_none(), "nothing was asked for");
+
+        // Read ahead with one dictionary there; then another is put there, and the Language menu
+        // looks before word comes back.
+        add("en_US");
+        let english = Catalog::scan(&folders);
+        let (tx, coming) = std::sync::mpsc::channel();
+        p.preparing = Some((String::new(), false, coming));
+        add("de_DE");
+        assert_eq!(p.languages(), ["de-DE", "en-US"]);
+        tx.send(english).expect("still wanted");
+        let end = std::time::Instant::now() + Duration::from_secs(20);
+        while p.prepared.is_none() {
+            assert!(std::time::Instant::now() < end, "it was not read");
+            p.take_prepared();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(p.automatic().as_deref(), Some("de-DE"));
+        assert_eq!(p.catalog().preload("de-DE"), Ok(false), "it is in memory already");
     }
 }
