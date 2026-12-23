@@ -2552,6 +2552,14 @@ pub struct NoteCraftApp {
     /// How far down the page is scrolled, as last drawn, and where to scroll it in the next pass:
     /// a fling going down the page, or a zoom keeping the spot under the pointer.
     page_offset_y: f32,
+    /// How far down each page was scrolled when it was left this run, by page folder, so
+    /// coming back to a page puts it where it was (issue #1101).
+    page_scrolls: HashMap<PathBuf, f32>,
+    /// The page `page_offset_y` belongs to, and whether its live scroll area has drawn
+    /// since it was opened. A page left before it was drawn (Source view) keeps the
+    /// scroll place it already had instead of saving another page's offset.
+    scroll_page: Option<PathBuf>,
+    scroll_seen: bool,
     /// How far down the page could be scrolled, as last drawn.
     page_offset_max: f32,
     scroll_to: Option<f32>,
@@ -2645,8 +2653,6 @@ pub struct NoteCraftApp {
     pad: Option<crate::inkpad::Pad>,
     /// Present only when the host supplies a download facility.
     file_downloads: Option<Vec<FileDownload>>,
-    /// Lines or squares behind the page.
-    rules: ribbon::RuleLines,
     /// Where GridCraft is, when it is installed: a table can be handed to it. Looked for
     /// once, when the window opens.
     gridcraft: Option<std::path::PathBuf>,
@@ -2792,7 +2798,6 @@ impl NoteCraftApp {
         crate::i18n::set_current(&ui_language);
         let accent = session.settings.get("theme_accent").and_then(|v| Accent::parse(&v)).unwrap_or(Accent::Default);
         let show_source = false;
-        let session_rules = session.settings.get("rule_lines").and_then(|v| ribbon::RuleLines::parse(&v)).unwrap_or_default();
         let session_hide_title = session.settings.get("hide_title").map(|v| v.trim() == "true").unwrap_or(false);
         let session_snap = session.settings.get("snap_to_grid").map(|v| v.trim() == "true").unwrap_or(false);
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
@@ -2970,6 +2975,9 @@ impl NoteCraftApp {
             open_soon: false,
             fling: crate::fling::Fling::default(),
             page_offset_y: 0.0,
+            page_scrolls: HashMap::new(),
+            scroll_page: None,
+            scroll_seen: false,
             page_offset_max: 0.0,
             scroll_to: None,
             zoom_anchor: None,
@@ -3011,7 +3019,6 @@ impl NoteCraftApp {
             ink_text_tap: None,
             pad: None,
             file_downloads: None,
-            rules: session_rules,
             gridcraft: crate::gridcraft::installed(),
             soft_keyboard: cfg!(target_os = "android"),
             keyboard_away: false,
@@ -3439,7 +3446,8 @@ impl NoteCraftApp {
         let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, &value);
         self.page_marker_deadline = None;
         self.page_waiting_to_show = true;
-        // A new page starts at its top; the same page read again keeps where it is scrolled to.
+        // A page starts where it was left this run, or at its top (issue #1101); the same
+        // page read again keeps where it is scrolled to.
         if another_page && self.restore_scroll.is_none() {
             self.page_offset_y = 0.0;
         }
@@ -6236,9 +6244,31 @@ impl NoteCraftApp {
             if another_page {
                 self.canvas_pan = egui::Vec2::ZERO;
                 self.fling.stop();
-                if self.restore_scroll.is_none() {
-                    self.scroll_to = Some(0.0);
+                // The page being left keeps its scroll place for when it is opened again,
+                // and a page opened again goes back to its own (issue #1101). A page never
+                // scrolled this run, or left at its top, opens at its top.
+                if let Some(left) = self.scroll_page.take()
+                    && self.scroll_seen
+                {
+                    self.page_scrolls.insert(left, self.page_offset_y.max(0.0));
                 }
+                self.scroll_seen = false;
+                // A restoration still pending for the page being left does not follow to
+                // this one. The first page opened has no page being left, so the startup
+                // restoration for it stands.
+                if self.editor.is_some() {
+                    self.restore_scroll = None;
+                }
+                if self.restore_scroll.is_none() {
+                    match self.page_scrolls.get(dir).copied().filter(|y| *y > 0.0) {
+                        Some(y) => {
+                            self.scroll_to = None;
+                            self.restore_scroll = Some((y, 300));
+                        }
+                        None => self.scroll_to = Some(0.0),
+                    }
+                }
+                self.scroll_page = Some(dir.to_path_buf());
             }
             let (blocks, in_the_text) = notecraft_formats::boxes::read(page.format, &page.body);
             let audit = notecraft_formats::boxes::span_audit(&page.body, &blocks);
@@ -8904,14 +8934,17 @@ impl NoteCraftApp {
                     }
                 }
                 backstage::Act::SetPagePrefs(prefs) => {
-                    let flag = |on: bool| if on { "true" } else { "false" };
-                    let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
-                        self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
-                        self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))?;
-                        self.session.settings.set(SHOW_CONTAINERS_KEY, flag(prefs.show_containers))?;
-                        self.session.settings.set(BODY_FONT_KEY, prefs.body_font.key())?;
-                        self.session.settings.set(BODY_SIZE_KEY, &prefs.body_size.to_string())
-                    });
+                    // One batch write, so a failed save leaves every preference at its old
+                    // value on disk and in the window, never a mix of old and new.
+                    let flag = |on: bool| if on { "true" } else { "false" }.to_string();
+                    let saved = self.session.settings.update_settings_atomically([
+                        (CENTRE_PAGE_KEY, flag(prefs.centre_page)),
+                        (FIT_DATE_BOX_KEY, flag(prefs.fit_date_box)),
+                        (OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes)),
+                        (SHOW_CONTAINERS_KEY, flag(prefs.show_containers)),
+                        (BODY_FONT_KEY, prefs.body_font.key().to_string()),
+                        (BODY_SIZE_KEY, prefs.body_size.to_string()),
+                    ]);
                     match saved {
                         Ok(()) => self.page_prefs = prefs,
                         Err(e) => self.complain(&e.to_string()),
@@ -9249,14 +9282,27 @@ impl NoteCraftApp {
         }
     }
 
-    fn remove_recent_notebook(&mut self, path: &Path) {
-        let Some(saved) = self.session.settings.get("recent_notebooks") else { return };
-        let Ok(mut recent) = serde_json::from_str::<Vec<String>>(&saved) else { return };
+    /// Drops a notebook from the saved recent list. `Ok(true)` when the list was saved,
+    /// `Ok(false)` when there was no saved list to update, and the save error otherwise.
+    /// This says nothing in the window: each caller reports its own outcome.
+    fn forget_recent_notebook(&mut self, path: &Path) -> Result<bool, String> {
+        let Some(saved) = self.session.settings.get("recent_notebooks") else { return Ok(false) };
+        let Ok(mut recent) = serde_json::from_str::<Vec<String>>(&saved) else { return Ok(false) };
         recent.retain(|entry| std::fs::canonicalize(entry).unwrap_or_else(|_| PathBuf::from(entry)) != path);
-        if let Ok(serialized) = serde_json::to_string(&recent) {
-            let _ = self.session.settings.set("recent_notebooks", &serialized);
+        let serialized = serde_json::to_string(&recent).map_err(|error| error.to_string())?;
+        self.session.settings.set("recent_notebooks", &serialized).map_err(|error| error.to_string())?;
+        Ok(true)
+    }
+
+    fn remove_recent_notebook(&mut self, path: &Path) {
+        match self.forget_recent_notebook(path) {
+            Ok(true) => self.say(crate::tl_id!("ui.removed_notebook_from_the_known_notebooks_list")),
+            Ok(false) => {}
+            Err(error) => {
+                let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &error)]);
+                self.complain(&message);
+            }
         }
-        self.say(crate::tl_id!("ui.removed_notebook_from_the_known_notebooks_list"));
     }
 
     fn open_notebook_from_path(&mut self, path: &Path) {
@@ -10509,17 +10555,17 @@ impl NoteCraftApp {
             ribbon::Act::ToggleFullPage => self.toggle_full_page(),
             ribbon::Act::OpenThemes => self.theme_window = !self.theme_window,
             ribbon::Act::RuleLines(r) => {
-                // The paper is the page's own, as OneNote's rule lines are. The window's
-                // own setting stays as what a page with none of its own is drawn on.
-                self.rules = r;
-                let _ = self.session.settings.set("rule_lines", r.id());
-                if self.editor.is_some() {
+                // The paper is the page's own, as OneNote's rule lines are, and only the
+                // page's (issue #1106): picking one no longer becomes every other page's paper.
+                if self.editor.is_none() {
+                    self.say("Open a page first");
+                } else {
                     self.set_page_appearance(Some(r), None);
+                    self.say(match r {
+                        ribbon::RuleLines::None => crate::tl_id!("ui.no_lines_behind_the_page").to_string(),
+                        other => crate::i18n::format_message_id("ui.paper_behind_the_page", &[("paper", crate::tl!(other.label()))]),
+                    });
                 }
-                self.say(match r {
-                    ribbon::RuleLines::None => crate::tl_id!("ui.no_lines_behind_the_page").to_string(),
-                    other => crate::i18n::format_message_id("ui.paper_behind_the_page", &[("paper", crate::tl!(other.label()))]),
-                });
             }
             ribbon::Act::ToggleDock => self.dock_pending = true,
             ribbon::Act::ToggleAlwaysOnTop => {
@@ -12083,7 +12129,9 @@ impl NoteCraftApp {
     /// The paper the open page is drawn on: its own, or the window's choice when it has
     /// none of its own.
     fn paper_now(&self) -> ribbon::RuleLines {
-        self.editor.as_ref().and_then(|e| e.paper).unwrap_or(self.rules)
+        // The page's own paper, or plain (issue #1106). There is no window-wide paper: a page
+        // that never had one is plain, whatever was picked on another page.
+        self.editor.as_ref().and_then(|e| e.paper).unwrap_or_default()
     }
 
     /// Gives the open page its own paper, its own colour, or both, and writes them into
@@ -12102,11 +12150,12 @@ impl NoteCraftApp {
         let kept_custom = if named { None } else { ed.custom_colour };
         let dir = ed.dir.clone();
         let (path, paper, colour) = (path_str(&ed.dir), paper.or(ed.paper), colour.unwrap_or(ed.colour));
-        let pairs: Vec<(&str, &str)> = vec![
-            ("path", path.as_str()),
-            ("paper", paper.map(ribbon::RuleLines::id).unwrap_or("none")),
-            ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none")),
-        ];
+        let mut pairs: Vec<(&str, &str)> = vec![("path", path.as_str()), ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none"))];
+        // A page with no paper of its own is left without one: `none` is written only when it
+        // is chosen (#1106), not when only the colour changes.
+        if let Some(paper) = paper {
+            pairs.push(("paper", paper.id()));
+        }
         if self.run("page.paper", &params(&pairs)).is_some() {
             if let Some(c) = kept_custom {
                 // The command above wrote the named colour, which removed the custom one from the
@@ -17861,6 +17910,7 @@ impl NoteCraftApp {
                 }
                 scroll_now = Some(shown.state.offset().y);
                 self.page_offset_y = shown.state.offset().y;
+                self.scroll_seen = true;
                 self.page_offset_max = (shown.content_size.y - shown.inner_rect.height()).max(0.0);
                 // Zoomed with the pointer on the page: the spot that was under it is moved back
                 // under it, down by scrolling and sideways by the canvas when the page is wider
