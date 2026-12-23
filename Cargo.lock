@@ -4118,6 +4118,7 @@ dependencies = [
  "notecraft-ink",
  "notecraft-model",
  "notecraft-search",
+ "rayon",
  "serde_json",
  "sha2",
  "zeroize",
