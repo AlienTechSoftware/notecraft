@@ -468,7 +468,7 @@ mod tests {
     #[test]
     fn repeated_unreadable_stroke_references_count_against_the_budget() {
         let mut space = ObjectSpace::default();
-        let mut add = |space: &mut ObjectSpace, index: u32, kind: u32, props: PropertySet| {
+        let add = |space: &mut ObjectSpace, index: u32, kind: u32, props: PropertySet| {
             let guid = crate::guid::Guid([index as u8; 16]);
             space.ids.insert(index, guid);
             let oid = crate::guid::ExtendedGuid { guid, n: 1 };

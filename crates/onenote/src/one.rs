@@ -155,9 +155,15 @@ impl Budget {
         true
     }
 
-    /// Whether nothing more can be written out, so loops can stop early.
-    fn spent(&self) -> bool {
-        self.objects > MAX_OBJECTS || self.blocks >= MAX_BLOCKS || self.bytes >= MAX_TEXT_BYTES || self.cells >= MAX_CELLS
+    /// Whether nothing more can be written out, so loops can stop early. Every caller checks
+    /// this before taking the next item, so true here means that item is left out and the
+    /// page is marked cut short.
+    fn spent(&mut self) -> bool {
+        if self.objects > MAX_OBJECTS || self.blocks >= MAX_BLOCKS || self.bytes >= MAX_TEXT_BYTES || self.cells >= MAX_CELLS {
+            self.cut_short = true;
+            return true;
+        }
+        false
     }
 }
 
