@@ -4889,10 +4889,11 @@ impl NoteCraftApp {
             || self.pad.as_ref().is_some_and(|p| p.dirty)
     }
 
-    /// Whether a list or a search is still being read away from the window's thread, or a page is
-    /// still to be moved, so that a test can wait for it however long a busy machine takes.
+    /// Whether a page, a list or a search is still being read away from the window's thread, or a
+    /// page is still to be moved, so that a test can wait for it however long a busy machine takes.
     pub fn is_finding(&self) -> bool {
         self.busy_move.is_some()
+            || (self.opening.is_some() && !self.page_is_held())
             || self.search_coming.is_some()
             || self.tags_coming.is_some()
             || self.recent_coming.is_some()

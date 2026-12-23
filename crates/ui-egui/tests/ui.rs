@@ -30007,7 +30007,7 @@ fn a_finger_long_press_on_a_list_row_opens_the_rows_menu() {
         finger_tap(&mut h, at);
         settle(&mut h);
         let open = h.state().current_page().map(std::path::Path::to_path_buf);
-        assert_eq!(open.as_deref(), Some(other.as_path()), "phone={phone}: a tap on the row opens its page");
+        assert_eq!(open.as_deref(), Some(other.as_path()), "phone={phone}: a tap on the row opens its page; status: {:?}", h.state().status());
     }
 }
 
