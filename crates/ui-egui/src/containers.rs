@@ -774,8 +774,9 @@ pub fn show(
                 continue;
             };
             // The detected-text overlay is painted for every picture that has it shown, selected or not.
-            if crate::image_text::showing(ui.ctx(), page_dir, block) {
-                if let Some(picture) = notecraft_store::assets::picture_path(page_dir, src) {
+            if crate::image_text::showing(ui.ctx(), page_dir, block)
+                && let Some(picture) = notecraft_store::assets::picture_path(page_dir, src)
+            {
                     let boxes = crate::image_text::read_boxes(&picture);
                     if let Ok((w, h)) = image::image_dimensions(&picture) {
                         crate::image_text::paint(ui.painter(), rect, [w, h], &boxes, t.accent);

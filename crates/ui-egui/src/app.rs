@@ -5060,7 +5060,7 @@ impl NoteCraftApp {
             .filter(|ed| self.page_revision.is_some() && ed.dir.exists())
             .map(|ed| (ed.dir.clone(), ed.saved_body.clone(), ed.page_id.clone()));
         match observed {
-            Some((page, body, page_id)) => {
+            Some((page, body, _page_id)) => {
                 self.session.run_with_page_with_origin(id, p, &page, &body, origin).map(|(output, snapshot)| {
                     if let Some(snapshot) = snapshot {
                         if let Some(ed) = &mut self.editor {
