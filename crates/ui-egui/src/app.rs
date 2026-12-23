@@ -5044,6 +5044,10 @@ impl NoteCraftApp {
     }
 
     fn run_recording(&mut self, id: &str, p: &Params) -> Result<Output, EngineError> {
+        self.run_recording_with_origin(id, p, InvocationOrigin::LocalUi)
+    }
+
+    fn run_recording_with_origin(&mut self, id: &str, p: &Params, origin: InvocationOrigin) -> Result<Output, EngineError> {
         // It may write, move or remove any page.
         self.search_feed.note(&[]);
         if id == "tree.refresh" {
@@ -5057,7 +5061,7 @@ impl NoteCraftApp {
             .map(|ed| (ed.dir.clone(), ed.saved_body.clone(), ed.page_id.clone()));
         match observed {
             Some((page, body, page_id)) => {
-                self.session.run_with_page_with_origin(id, p, &page, &body, InvocationOrigin::LocalUi).map(|(output, snapshot)| {
+                self.session.run_with_page_with_origin(id, p, &page, &body, origin).map(|(output, snapshot)| {
                     if let Some(snapshot) = snapshot {
                         if let Some(ed) = &mut self.editor {
                             ed.saved_body = snapshot.body;
@@ -5079,7 +5083,7 @@ impl NoteCraftApp {
                     output
                 })
             }
-            None => self.session.run_with_origin(id, p, InvocationOrigin::LocalUi),
+            None => self.session.run_with_origin(id, p, origin),
         }
     }
 
