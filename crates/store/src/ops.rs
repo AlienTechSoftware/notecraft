@@ -1,9 +1,9 @@
 //! Creating, renaming and deleting nodes.
 
 use crate::error::{Result, StoreError};
-use crate::page::write_atomic;
+use crate::page::{change_unversioned, write_atomic};
 use crate::settings::{FormatSource, Settings};
-use crate::tree::{self, child_dirs, page_file, read_node};
+use crate::tree::{self, page_file, read_node};
 use notecraft_formats::{frontmatter, html, templates};
 use notecraft_model::{NodeColor, NodeKind, PageFormat, id::new_id, kv, names, time::iso_now};
 use std::collections::HashSet;
@@ -52,17 +52,26 @@ fn clean_title(title: &str) -> Result<String> {
 /// A folder path under `parent` that does not exist yet, ignoring case, so two
 /// pages titled "Notes" and "notes" never collide on Windows or macOS.
 pub(crate) fn unique_child(parent: &Path, base: &str) -> PathBuf {
-    let taken: HashSet<String> = match fs::read_dir(parent) {
+    parent.join(free_name(&names_in(parent), base))
+}
+
+/// The names of everything in a folder, in lower case.
+fn names_in(dir: &Path) -> HashSet<String> {
+    match fs::read_dir(dir) {
         Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_lowercase()).collect(),
         Err(_) => HashSet::new(),
-    };
+    }
+}
+
+/// `base`, or `base` with the first number after it that is not `taken` (names in lower case).
+fn free_name(taken: &HashSet<String>, base: &str) -> String {
     let mut name = base.to_string();
     let mut n = 2;
     while taken.contains(&name.to_lowercase()) {
         name = format!("{base}-{n}");
         n += 1;
     }
-    parent.join(name)
+    name
 }
 
 fn node_file(kind: NodeKind, title: &str, id: &str, order: Option<u32>, format: Option<PageFormat>) -> String {
@@ -151,27 +160,25 @@ pub fn create_untitled_page(parent: &Path, explicit: Option<PageFormat>, want_or
     create_node_inner(parent, tree::UNTITLED_PAGE, NodeKind::Page, explicit, settings, want_order, None)
 }
 
-/// Demotes a page beneath its preceding page sibling. The page folder and everything in it
-/// move together; the remaining siblings are compacted without changing their order.
+/// Demotes a page beneath its preceding page sibling, last there. The page folder and everything
+/// in it move together; the pages it leaves keep their numbers, so only it is written.
 pub fn make_subpage(path: &Path) -> Result<PathBuf> {
     let page = canonical_page(path)?;
     let parent = page.parent().ok_or_else(|| StoreError::invalid("a page has no parent"))?;
-    let siblings = node_children(parent);
-    let index = siblings.iter().position(|sibling| sibling == &page).ok_or_else(|| StoreError::invalid("the page is not in its parent's tree"))?;
-    let previous = index
+    let siblings = tree::children(parent);
+    let index =
+        siblings.iter().position(|(sibling, _)| sibling == &page).ok_or_else(|| StoreError::invalid("the page is not in its parent's tree"))?;
+    let (target_parent, previous) = index
         .checked_sub(1)
         .and_then(|previous| siblings.get(previous))
         .ok_or_else(|| StoreError::invalid("there is no preceding page to make this a subpage of"))?;
-    if !read_node(previous).is_some_and(|info| info.kind == NodeKind::Page) {
+    if previous.kind != NodeKind::Page {
         return Err(StoreError::invalid("the preceding sibling is not a page"));
     }
-    let target_parent = previous.clone();
-    let mut target_order = node_children(&target_parent);
-    target_order.push(page.clone());
-    let target_name = unique_child(&target_parent, &tree::folder_name(&page));
+    let order = next_order(target_parent)?;
+    let target_name = unique_child(target_parent, &tree::folder_name(&page));
     fs::rename(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
-    compact_orders(parent)?;
-    compact_orders_in_order(&target_order, &page, &target_name)?;
+    set_node_order(&target_name, order)?;
     Ok(target_name)
 }
 
@@ -186,15 +193,15 @@ pub fn promote_subpage(path: &Path) -> Result<PathBuf> {
     if !read_node(&target_parent).is_some_and(|info| info.kind.may_contain().contains(&NodeKind::Page)) {
         return Err(StoreError::invalid("the subpage cannot be promoted to this parent"));
     }
-    let siblings = node_children(&target_parent);
-    let parent_index =
-        siblings.iter().position(|sibling| sibling == &parent).ok_or_else(|| StoreError::invalid("the parent page is not in its parent's tree"))?;
-    let mut desired = siblings;
-    desired.insert(parent_index + 1, page.clone());
+    let mut siblings = numbered_children(&target_parent);
+    let parent_index = siblings
+        .iter()
+        .position(|(sibling, _)| sibling == &parent)
+        .ok_or_else(|| StoreError::invalid("the parent page is not in its parent's tree"))?;
+    let order = order_at(&mut siblings, parent_index + 1)?;
     let target_name = unique_child(&target_parent, &tree::folder_name(&page));
     fs::rename(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
-    compact_orders(&parent)?;
-    compact_orders_in_order(&desired, &page, &target_name)?;
+    set_node_order(&target_name, order)?;
     Ok(target_name)
 }
 
@@ -231,17 +238,13 @@ pub fn move_node(path: &Path, dest: &Path) -> Result<PathBuf> {
     let path = fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))?;
     let dest = fs::canonicalize(dest).map_err(|e| StoreError::io("open", dest, e))?;
     check_destination(&path, &dest)?;
-    let from = path.parent().map(Path::to_path_buf);
-    if from.as_deref() == Some(dest.as_path()) {
+    if path.parent() == Some(dest.as_path()) {
         return Ok(path);
     }
-    let order = next_order(&dest);
+    let order = next_order(&dest)?;
     let target = unique_child(&dest, &tree::folder_name(&path));
     move_whole(&path, &target)?;
     set_node_order(&target, order)?;
-    if let Some(from) = from {
-        compact_orders(&from)?;
-    }
     Ok(target)
 }
 
@@ -276,19 +279,16 @@ pub fn place_node(path: &Path, dest: &Path, before: Option<&Path>) -> Result<Pat
         }
     }
     // The nodes it goes among, in their order, without it.
-    let mut siblings: Vec<(PathBuf, u32)> =
-        node_children(&dest).into_iter().filter(|c| *c != path).map(|c| (c.clone(), read_node(&c).map_or(0, |n| n.order))).collect();
+    let mut siblings = numbered_children(&dest);
+    let was = siblings.iter().position(|(c, _)| *c == path);
+    if let Some(was) = was {
+        siblings.remove(was);
+    }
     let at = before.as_ref().map_or(siblings.len(), |b| siblings.iter().position(|(c, _)| c == b).unwrap_or(siblings.len()));
-    let order = match order_between(&siblings, at) {
-        Some(order) => order,
-        None => {
-            for (index, (child, order)) in siblings.iter_mut().enumerate() {
-                *order = u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10);
-                set_node_order(child, *order)?;
-            }
-            order_between(&siblings, at).unwrap_or(u32::MAX)
-        }
-    };
+    if was == Some(at) {
+        return Ok(path);
+    }
+    let order = order_at(&mut siblings, at)?;
     let target = if path.parent() == Some(dest.as_path()) {
         path
     } else {
@@ -301,14 +301,24 @@ pub fn place_node(path: &Path, dest: &Path, before: Option<&Path>) -> Result<Pat
 }
 
 /// An order for a node put at `at` among `siblings` (their orders, in order): between the one
-/// before and the one after, or ten past the last. `None` when there is no number between them.
+/// before and the one after, or ten past the last. `None` when there is no number there.
 fn order_between(siblings: &[(PathBuf, u32)], at: usize) -> Option<u32> {
     let previous = at.checked_sub(1).and_then(|i| siblings.get(i)).map_or(0, |(_, order)| *order);
     match siblings.get(at) {
-        None => Some(previous.saturating_add(10)),
+        None => previous.checked_add(10),
         Some((_, next)) if *next > previous.saturating_add(1) => Some(previous + (next - previous) / 2),
         Some(_) => None,
     }
+}
+
+/// The order for a node put at `at` among `siblings`. They are renumbered ten apart first when there
+/// is no number left there.
+fn order_at(siblings: &mut [(PathBuf, u32)], at: usize) -> Result<u32> {
+    if let Some(order) = order_between(siblings, at) {
+        return Ok(order);
+    }
+    renumber(siblings)?;
+    Ok(order_between(siblings, at).unwrap_or(u32::MAX))
 }
 
 /// What [`merge_section`] did: where each page went, in the order they now stand.
@@ -358,7 +368,8 @@ pub fn merge_section(source: &Path, dest: &Path) -> Result<Merged> {
     // Old folders a cross-drive move could not take away whole: their pages are moved, and what
     // is left of them goes with the section.
     let mut left_behind: Vec<PathBuf> = Vec::new();
-    let mut order = next_order(&dest);
+    let mut order = next_order(&dest)?;
+    let mut taken_there = names_in(&dest);
     let mut pages = listed;
     // A few rounds at most: a page a sync tool brings in while this runs is moved as well.
     for _ in 0..4 {
@@ -366,7 +377,9 @@ pub fn merge_section(source: &Path, dest: &Path) -> Result<Merged> {
             // A free name, tried again should something else take it first.
             let mut placed = None;
             for _ in 0..3 {
-                let target = unique_child(&dest, &tree::folder_name(page));
+                let name = free_name(&taken_there, &tree::folder_name(page));
+                taken_there.insert(name.to_lowercase());
+                let target = dest.join(name);
                 match relocate(page, &target) {
                     Ok(whole) => {
                         placed = Some(Ok((target, whole)));
@@ -387,26 +400,26 @@ pub fn merge_section(source: &Path, dest: &Path) -> Result<Merged> {
                     }
                     target
                 }
-                Some(Err(e)) => return Err(undo_merge(&source, &dest, &moved, e)),
-                None => return Err(undo_merge(&source, &dest, &moved, StoreError::invalid("no free name for a page"))),
+                Some(Err(e)) => return Err(undo_merge(&source, &moved, e)),
+                None => return Err(undo_merge(&source, &moved, StoreError::invalid("no free name for a page"))),
             };
             moved.push((page.clone(), target.clone(), *was));
             if let Err(e) = set_node_order(&target, order) {
-                return Err(undo_merge(&source, &dest, &moved, e));
+                return Err(undo_merge(&source, &moved, e));
             }
             order = order.saturating_add(10);
         }
         pages = match merge_pages(&source) {
             Ok(more) => more.into_iter().filter(|(p, _)| !left_behind.contains(p)).collect(),
-            Err(e) => return Err(undo_merge(&source, &dest, &moved, e)),
+            Err(e) => return Err(undo_merge(&source, &moved, e)),
         };
         if pages.is_empty() {
             break;
         }
     }
-    if node_children(&source).iter().any(|c| !left_behind.contains(c)) {
+    if tree::children(&source).iter().any(|(c, _)| !left_behind.contains(c)) {
         let e = StoreError::invalid("pages kept arriving in the section while it was merged; try again once the sync is done");
-        return Err(undo_merge(&source, &dest, &moved, e));
+        return Err(undo_merge(&source, &moved, e));
     }
     if let Err(e) = remove_tree(&source) {
         // Every page is in its new place: the empty section staying behind is all that went wrong.
@@ -419,7 +432,7 @@ pub fn merge_section(source: &Path, dest: &Path) -> Result<Merged> {
 /// to a folder elsewhere: moving it would move a folder from outside the section.
 fn merge_pages(section: &Path) -> Result<Vec<(PathBuf, u32)>> {
     let mut pages = Vec::new();
-    for child in node_children(section) {
+    for (child, info) in tree::children(section) {
         let linked = fs::symlink_metadata(&child).map(|m| m.file_type().is_symlink()).unwrap_or(true);
         let inside = fs::canonicalize(&child).ok().is_some_and(|c| c.parent() == Some(section));
         if linked || !inside {
@@ -429,7 +442,7 @@ fn merge_pages(section: &Path) -> Result<Vec<(PathBuf, u32)>> {
         if let Some(odd) = unsupported_entry(&child) {
             return Err(StoreError::invalid(format!("{} is a link or other special file; the section was not merged", odd.display())));
         }
-        if let Some(info) = read_node(&child).filter(|n| n.kind == NodeKind::Page) {
+        if info.kind == NodeKind::Page {
             pages.push((child, info.order));
         }
     }
@@ -527,7 +540,7 @@ fn unsupported_entry(dir: &Path) -> Option<PathBuf> {
 
 /// Puts back the pages a merge had moved, last first, each in its old place with its old order,
 /// and says what went wrong, and which pages could not be put back if any.
-fn undo_merge(source: &Path, dest: &Path, moved: &[(PathBuf, PathBuf, u32)], cause: StoreError) -> StoreError {
+fn undo_merge(source: &Path, moved: &[(PathBuf, PathBuf, u32)], cause: StoreError) -> StoreError {
     let mut stuck = Vec::new();
     for (from, to, was) in moved.iter().rev() {
         let back = if from.exists() { unique_child(source, &tree::folder_name(from)) } else { from.clone() };
@@ -538,7 +551,6 @@ fn undo_merge(source: &Path, dest: &Path, moved: &[(PathBuf, PathBuf, u32)], cau
             Err(_) => stuck.push(to.display().to_string()),
         }
     }
-    let _ = compact_orders(dest);
     if stuck.is_empty() {
         cause
     } else {
@@ -556,7 +568,7 @@ pub fn copy_node(path: &Path, dest: &Path) -> Result<PathBuf> {
     if crate::protect::is_protected(&path) {
         return Err(StoreError::invalid("a section with a password cannot be copied; take its password away first"));
     }
-    let order = next_order(&dest);
+    let order = next_order(&dest)?;
     let target = unique_child(&dest, &tree::folder_name(&path));
     if let Err(e) = copy_tree(&path, &target) {
         let _ = fs::remove_dir_all(&target);
@@ -637,8 +649,15 @@ fn copy_content(from: &Path, to: &Path, in_assets: bool) -> std::io::Result<()> 
 }
 
 /// The order that puts a node last among `parent`'s children.
-fn next_order(parent: &Path) -> u32 {
-    node_children(parent).iter().filter_map(|c| read_node(c).map(|n| n.order)).max().unwrap_or(0).saturating_add(10)
+pub(crate) fn next_order(parent: &Path) -> Result<u32> {
+    let mut siblings = numbered_children(parent);
+    let last = siblings.len();
+    order_at(&mut siblings, last)
+}
+
+/// The nodes in `parent` in their order, each with its number. Each is read once.
+fn numbered_children(parent: &Path) -> Vec<(PathBuf, u32)> {
+    tree::children(parent).into_iter().map(|(path, info)| (path, info.order)).collect()
 }
 
 /// Copies a folder and its content and history, but not an in-flight ink write.
@@ -703,27 +722,38 @@ fn renew_ids(dir: &Path) -> Result<()> {
         };
         write_atomic(&file, &updated)?;
     }
-    for child in node_children(dir) {
+    for (child, _) in tree::children(dir) {
         renew_ids(&child)?;
     }
     Ok(())
 }
 
 /// Moves a page one place among its siblings. Crossing a non-page sibling is refused so a
-/// page cannot jump over a section or group.
+/// page cannot jump over a section or group. The two that change places change numbers, and only
+/// they are written, unless one shares its number with a node beside it.
 pub fn move_page(path: &Path, up: bool) -> Result<PathBuf> {
     let page = canonical_page(path)?;
     let parent = page.parent().ok_or_else(|| StoreError::invalid("a page has no parent"))?;
-    let mut siblings = node_children(parent);
-    let index = siblings.iter().position(|sibling| sibling == &page).ok_or_else(|| StoreError::invalid("the page is not in its parent's tree"))?;
+    let siblings = tree::children(parent);
+    let index =
+        siblings.iter().position(|(sibling, _)| sibling == &page).ok_or_else(|| StoreError::invalid("the page is not in its parent's tree"))?;
     let adjacent = if up { index.checked_sub(1) } else { index.checked_add(1).filter(|next| *next < siblings.len()) }
         .ok_or_else(|| StoreError::invalid("the page is already at that end of the list"))?;
-    if !read_node(&siblings[adjacent]).is_some_and(|info| info.kind == NodeKind::Page) {
+    if siblings[adjacent].1.kind != NodeKind::Page {
         return Err(StoreError::invalid("a page cannot be moved past a non-page sibling"));
     }
-    siblings.swap(index, adjacent);
-    for (position, sibling) in siblings.iter().enumerate() {
-        set_node_order(sibling, u32::try_from(position).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10))?;
+    let mut desired: Vec<(PathBuf, u32)> = siblings.into_iter().map(|(sibling, info)| (sibling, info.order)).collect();
+    let first = index.min(adjacent);
+    // The numbers of the two and of the nodes on either side of them.
+    let beside = &desired[first.saturating_sub(1)..desired.len().min(first + 3)];
+    let apart = beside.windows(2).all(|pair| pair[0].1 < pair[1].1);
+    let (low, high) = (desired[first].1, desired[first + 1].1);
+    desired.swap(first, first + 1);
+    if apart {
+        set_node_order(&desired[first].0, low)?;
+        set_node_order(&desired[first + 1].0, high)?;
+    } else {
+        renumber(&mut desired)?;
     }
     Ok(page)
 }
@@ -738,50 +768,42 @@ fn canonical_page(path: &Path) -> Result<PathBuf> {
 
 /// Renumbers the pages of `parent` ten apart, keeping their order, so there is room to put a page between any two.
 pub fn renumber_children(parent: &Path) -> Result<()> {
-    compact_orders(parent)
+    renumber(&mut numbered_children(parent))
 }
 
-fn compact_orders(parent: &Path) -> Result<()> {
-    let children = node_children(parent);
-    for (index, child) in children.iter().enumerate() {
-        set_node_order(child, u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10))?;
+/// Numbers `nodes` ten apart in the order they are given in. One that has its number already is not written.
+fn renumber(nodes: &mut [(PathBuf, u32)]) -> Result<()> {
+    for (index, (node, order)) in nodes.iter_mut().enumerate() {
+        let wanted = u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10);
+        if *order != wanted {
+            set_node_order(node, wanted)?;
+            *order = wanted;
+        }
     }
     Ok(())
 }
 
-fn node_children(parent: &Path) -> Vec<PathBuf> {
-    child_dirs(parent).into_iter().filter(|child| read_node(child).is_some()).collect()
-}
-
-fn compact_orders_in_order(before_move: &[PathBuf], moved_before: &Path, moved_after: &Path) -> Result<()> {
-    for (index, child) in before_move.iter().enumerate() {
-        let path = if child == moved_before { moved_after } else { child };
-        set_node_order(path, u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10))?;
-    }
-    Ok(())
-}
-
+/// Writes a node's place among its siblings, unless its file says it already. A page's place is not
+/// part of what it says, so no version of the page is kept for it.
 fn set_node_order(path: &Path, order: u32) -> Result<()> {
+    let order = order.to_string();
     if let Some((format, file)) = page_file(path) {
-        let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-        let updated = match format {
-            PageFormat::Html => html::set_meta(&text, "notecraft:order", &order.to_string()),
+        return change_unversioned(path, &file, |text| match format {
+            PageFormat::Html => html::set_meta(text, "notecraft:order", &order),
             PageFormat::Cmgfm => {
-                let (front, body) = frontmatter::split_front(&text);
-                format!("{}{body}", frontmatter::set_value(&front, "order", &order.to_string()))
+                let (front, body) = frontmatter::split_front(text);
+                format!("{}{body}", frontmatter::set_value(&front, "order", &order))
             }
-        };
-        return write_atomic(&file, &updated);
+        });
     }
-    let file = path.join("_node.toml");
-    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let prefix = "order =";
-    let updated = if text.lines().any(|line| line.trim_start().starts_with(prefix)) {
-        kv::replace_line(&text, prefix, &format!("order = {order}"))
-    } else {
-        format!("{}{newline}order = {order}{newline}", text.trim_end(), newline = if text.contains("\r\n") { "\r\n" } else { "\n" })
-    };
-    write_atomic(&file, &updated)
+    change_unversioned(path, &path.join("_node.toml"), |text| {
+        let prefix = "order =";
+        if text.lines().any(|line| line.trim_start().starts_with(prefix)) {
+            return kv::replace_line(text, prefix, &format!("order = {order}"));
+        }
+        let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
+        format!("{}{newline}order = {order}{newline}", text.trim_end())
+    })
 }
 
 /// Shared by `create_node_at` and `create_untitled_page`. `slug_title` names the folder;
@@ -805,7 +827,7 @@ fn create_node_inner(
     }
     let order = match want_order {
         Some(o) => o,
-        None => u32::try_from(child_dirs(parent).len()).unwrap_or(0).saturating_mul(10).saturating_add(10),
+        None => next_order(parent)?,
     };
     let dir = unique_child(parent, &names::slug(slug_title));
     let (now, id) = (iso_now(), new_id());
@@ -1081,6 +1103,11 @@ fn retitle_heading(body: &str, was: &str, now: &str, format: PageFormat) -> Stri
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+    use crate::tree::child_dirs;
+
+    fn node_children(parent: &Path) -> Vec<PathBuf> {
+        tree::children(parent).into_iter().map(|(child, _)| child).collect()
+    }
 
     #[test]
     fn both_content_copies_exclude_only_staging_directories() {
@@ -1237,7 +1264,7 @@ mod tests {
         let b = create_node(&nb, "B", NodeKind::Section, None, &s).expect("section b");
         let pages: Vec<PathBuf> =
             ["One", "Two", "Three", "Four"].iter().map(|n| create_node(&a, n, NodeKind::Page, Some(PageFormat::Html), &s).expect("page")).collect();
-        compact_orders(&a).expect("ten apart");
+        renumber_children(&a).expect("ten apart");
         let names = |dir: &Path| node_children(dir).iter().map(|c| read_node(c).expect("node").title).collect::<Vec<_>>();
         assert_eq!(names(&a), ["One", "Two", "Three", "Four"]);
         let stamp = |p: &Path| fs::metadata(page_file(p).expect("page file").1).and_then(|m| m.modified()).expect("time");
@@ -1363,6 +1390,142 @@ mod tests {
 
     fn root(t: &TempDir) -> PathBuf {
         t.path().join("notebooks")
+    }
+
+    /// Every page file and `_node.toml` directly in `dir`'s nodes, made to look long unchanged, so
+    /// `written_in` can tell which were written since.
+    fn age_nodes(dir: &Path) {
+        for child in child_dirs(dir) {
+            let file = page_file(&child).map_or_else(|| child.join("_node.toml"), |(_, file)| file);
+            let file = fs::File::options().append(true).open(file).expect("node file");
+            file.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000)).expect("old time");
+        }
+    }
+
+    /// The titles of the nodes in `dir` whose files were written since `age_nodes`, in order.
+    fn written_in(dir: &Path) -> Vec<String> {
+        let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+        let file = |child: &Path| page_file(child).map_or_else(|| child.join("_node.toml"), |(_, file)| file);
+        let written = |child: &Path| fs::metadata(file(child)).and_then(|m| m.modified()).expect("time") != old;
+        tree::children(dir).into_iter().filter(|(path, _)| written(path)).map(|(_, info)| info.title).collect()
+    }
+
+    fn titles_in(dir: &Path) -> Vec<String> {
+        tree::children(dir).into_iter().map(|(_, info)| info.title).collect()
+    }
+
+    /// A section with a page for each title, in either format by turns.
+    fn section_of(t: &TempDir, titles: &[&str]) -> (PathBuf, Vec<PathBuf>) {
+        let s = settings(t);
+        let nb = create_notebook(&root(t), "NB", None, &s).expect("nb");
+        let section = create_node(&nb, "Section", NodeKind::Section, None, &s).expect("section");
+        let make = |(at, title): (usize, &&str)| {
+            create_node(&section, title, NodeKind::Page, Some(PageFormat::ALL[at % PageFormat::ALL.len()]), &s).expect("page")
+        };
+        let pages = titles.iter().enumerate().map(make).collect();
+        (section, pages)
+    }
+
+    fn versions_kept(pages: &[PathBuf]) -> usize {
+        pages.iter().filter(|page| page.join(".notecraft").exists()).count()
+    }
+
+    #[test]
+    fn moving_a_page_up_or_down_writes_only_the_two_that_change_places() {
+        let t = TempDir::new("ops-move-writes");
+        let (section, pages) = section_of(&t, &["A", "B", "C", "D", "E"]);
+        // A page taken away leaves a gap, which is not a reason to write the pages after it.
+        fs::remove_dir_all(&pages[0]).expect("delete");
+        age_nodes(&section);
+        move_page(&pages[2], false).expect("down");
+        assert_eq!(titles_in(&section), ["B", "D", "C", "E"]);
+        assert_eq!(written_in(&section), ["D", "C"]);
+        age_nodes(&section);
+        move_page(&pages[2], true).expect("up");
+        assert_eq!(titles_in(&section), ["B", "C", "D", "E"]);
+        assert_eq!(written_in(&section), ["C", "D"]);
+        assert_eq!(versions_kept(&pages[1..]), 0, "a page's place is not a version of the page");
+    }
+
+    #[test]
+    fn pages_that_share_a_number_can_still_change_places() {
+        let t = TempDir::new("ops-move-ties");
+        let (section, pages) = section_of(&t, &["A", "B", "C", "D"]);
+        for page in &pages {
+            set_node_order(page, 0).expect("no number of its own");
+        }
+        move_page(&pages[1], false).expect("down");
+        assert_eq!(titles_in(&section), ["A", "C", "B", "D"]);
+        // Two share a number beside the pair that changes places.
+        for (page, order) in pages.iter().zip([10, 20, 30, 30]) {
+            set_node_order(page, order).expect("number");
+        }
+        move_page(&pages[1], false).expect("down");
+        assert_eq!(titles_in(&section), ["A", "C", "B", "D"]);
+    }
+
+    #[test]
+    fn a_subpage_is_made_and_promoted_writing_only_itself() {
+        let t = TempDir::new("ops-demote-writes");
+        let (section, pages) = section_of(&t, &["A", "B", "C", "D"]);
+        age_nodes(&section);
+        let sub = make_subpage(&pages[1]).expect("subpage");
+        assert_eq!((titles_in(&section), titles_in(&pages[0])), (vec!["A".into(), "C".into(), "D".into()], vec!["B".into()]));
+        assert!(written_in(&section).is_empty(), "the pages it left are as they were");
+        let promoted = promote_subpage(&sub).expect("promote");
+        assert_eq!(titles_in(&section), ["A", "B", "C", "D"]);
+        assert_eq!(written_in(&section), ["B"]);
+        assert_eq!(versions_kept(&[pages[0].clone(), promoted, pages[2].clone(), pages[3].clone()]), 0);
+    }
+
+    #[test]
+    fn a_page_moved_to_another_section_leaves_the_pages_it_was_among_unwritten() {
+        let t = TempDir::new("ops-move-away");
+        let (section, pages) = section_of(&t, &["A", "B", "C"]);
+        let nb = section.parent().expect("notebook");
+        let other = create_node(nb, "Other", NodeKind::Section, None, &settings(&t)).expect("other");
+        create_node(&other, "There", NodeKind::Page, None, &settings(&t)).expect("page there");
+        age_nodes(&section);
+        age_nodes(&other);
+        move_node(&pages[0], &other).expect("move");
+        assert!(written_in(&section).is_empty());
+        assert_eq!((titles_in(&other), written_in(&other)), (vec!["There".into(), "A".into()], vec!["A".into()]));
+    }
+
+    #[test]
+    fn renumbering_writes_only_the_pages_whose_number_is_wrong() {
+        let t = TempDir::new("ops-renumber-writes");
+        let (section, pages) = section_of(&t, &["A", "B", "C"]);
+        set_node_order(&pages[2], 21).expect("squeezed in");
+        age_nodes(&section);
+        renumber_children(&section).expect("renumber");
+        assert_eq!(written_in(&section), ["C"]);
+        assert_eq!(tree::children(&section).iter().map(|(_, info)| info.order).collect::<Vec<_>>(), [10, 20, 30]);
+    }
+
+    #[test]
+    fn a_page_dropped_where_it_is_writes_nothing() {
+        let t = TempDir::new("ops-place-same");
+        let (section, pages) = section_of(&t, &["A", "B", "C"]);
+        age_nodes(&section);
+        place_node(&pages[1], &section, Some(&pages[2])).expect("before the next one");
+        place_node(&pages[2], &section, None).expect("last already");
+        assert_eq!((titles_in(&section), written_in(&section)), (vec!["A".into(), "B".into(), "C".into()], vec![]));
+    }
+
+    #[test]
+    fn a_new_page_is_last_whatever_the_pages_there_are_numbered() {
+        let t = TempDir::new("ops-new-last");
+        let (section, pages) = section_of(&t, &["A", "B", "C"]);
+        fs::remove_dir_all(&pages[0]).expect("delete");
+        fs::remove_dir_all(&pages[1]).expect("delete");
+        let s = settings(&t);
+        create_node(&section, "New", NodeKind::Page, None, &s).expect("new page");
+        assert_eq!(titles_in(&section), ["C", "New"]);
+        // No number comes after the highest there is: the pages there make room.
+        set_node_order(&pages[2], u32::MAX).expect("highest");
+        create_node(&section, "Another", NodeKind::Page, None, &s).expect("another");
+        assert_eq!(titles_in(&section), ["New", "C", "Another"]);
     }
 
     #[test]

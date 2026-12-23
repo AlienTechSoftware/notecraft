@@ -6,7 +6,7 @@
 use crate::NoteCraftApp;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "macos")]
 #[path = "window_frame.mac.rs"]
@@ -204,12 +204,19 @@ impl Host {
                     {
                         child.alert("control-open", "NoteCraft", &e);
                     }
-                    self.primary.session_mut().refresh();
-                    CHILDREN.with(|views| {
-                        for child in views.borrow_mut().values_mut() {
-                            child.app.session_mut().refresh();
+                    // A quick note is a new page, which the other windows are to list. The window
+                    // that asked has it already, and any other window opened adds nothing.
+                    if request.quick {
+                        let section: Vec<PathBuf> = request.path.parent().map(Path::to_path_buf).into_iter().collect();
+                        if source != egui::ViewportId::ROOT {
+                            self.primary.session_mut().refresh_folders(&section);
                         }
-                    });
+                        CHILDREN.with(|views| {
+                            for (_, child) in views.borrow_mut().iter_mut().filter(|(id, _)| **id != source) {
+                                child.app.session_mut().refresh_folders(&section);
+                            }
+                        });
+                    }
                     self.add_window(child, request.quick);
                     ctx.request_repaint();
                 }

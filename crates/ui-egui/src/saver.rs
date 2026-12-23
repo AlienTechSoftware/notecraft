@@ -10,6 +10,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 
+use notecraft_store::coordination::Expected;
+
 /// One save that has finished: the page, the text written, and the time the page records for it
 /// or why it could not be written. `jobs` is how many saves asked for it covers: saves of one
 /// page asked for while another was being written are made as one, of the newest text.
@@ -21,12 +23,13 @@ pub struct Saved {
     pub snapshot: Option<notecraft_store::coordination::Snapshot>,
 }
 
-type Writer = Box<dyn Fn(&Path, &str, Option<&str>) -> Result<String, String> + Send>;
+type Writer = Box<dyn Fn(&Path, &str, Option<Expected<'_>>) -> Result<String, String> + Send>;
 
 struct Job {
     dir: PathBuf,
     body: String,
-    expected: Option<(PathBuf, String)>,
+    /// The notebooks folder, and the words and id the page is to have.
+    expected: Option<(PathBuf, String, Option<String>)>,
     jobs: usize,
 }
 
@@ -61,17 +64,16 @@ impl Saver {
     /// A saver that writes with `write`; the window's own uses the page store.
     pub fn with_writer(write: impl Fn(&Path, &str) -> Result<String, String> + Send + 'static) -> Self {
         Self::with_job_writer(move |dir, body, expected| {
-            if let Some(expected) = expected {
-                let loaded = notecraft_store::page::load_page(dir).map_err(|e| e.to_string())?;
-                if loaded.body != expected {
-                    return Err("The page changed before this save.".into());
-                }
+            if let Some(expected) = expected
+                && !expected.is(dir).map_err(|e| e.to_string())?
+            {
+                return Err("The page changed before this save.".into());
             }
             write(dir, body)
         })
     }
 
-    fn with_job_writer(write: impl Fn(&Path, &str, Option<&str>) -> Result<String, String> + Send + 'static) -> Self {
+    fn with_job_writer(write: impl Fn(&Path, &str, Option<Expected<'_>>) -> Result<String, String> + Send + 'static) -> Self {
         let write: Writer = Box::new(write);
         let (jobs, inbox) = mpsc::channel::<Job>();
         let (outbox, done) = mpsc::channel::<Saved>();
@@ -94,11 +96,11 @@ impl Saver {
                     }
                     for Job { dir, body, jobs, expected } in latest {
                         let (result, snapshot) = match expected {
-                            Some((root, expected)) => {
+                            Some((root, expected, id)) => {
                                 let attempt = (|| {
                                     let writer = notecraft_store::coordination::writer(&root).map_err(|e| e.to_string())?;
                                     let _guard = writer.lock().map_err(|_| "the notebook writer is unavailable".to_string())?;
-                                    let timestamp = write(&dir, &body, Some(&expected))?;
+                                    let timestamp = write(&dir, &body, Some(Expected { body: &expected, id: id.as_deref() }))?;
                                     Ok::<_, String>((timestamp, notecraft_store::coordination::Snapshot::read(&dir).ok()))
                                 })();
                                 match attempt {
@@ -135,10 +137,15 @@ impl Saver {
     }
 
     /// A window saves only against the body it loaded, so another window cannot be overwritten.
-    pub fn submit_checked(&mut self, root: &Path, dir: &Path, body: &str, expected: &str) -> bool {
+    pub fn submit_checked(&mut self, root: &Path, dir: &Path, body: &str, expected: Expected<'_>) -> bool {
         if let Some(jobs) = &self.jobs
             && jobs
-                .send(Job { dir: dir.to_path_buf(), body: body.to_string(), expected: Some((root.to_path_buf(), expected.to_string())), jobs: 1 })
+                .send(Job {
+                    dir: dir.to_path_buf(),
+                    body: body.to_string(),
+                    expected: Some((root.to_path_buf(), expected.body.to_string(), expected.id.map(str::to_string))),
+                    jobs: 1,
+                })
                 .is_ok()
         {
             self.in_flight += 1;

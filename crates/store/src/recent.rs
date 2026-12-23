@@ -65,7 +65,7 @@ fn walk(node: &Node, notebook: &str, trail: &mut Vec<String>, since: Option<i64>
     for child in &node.children {
         match child.info.kind {
             NodeKind::Page => {
-                let (at, stamped) = match stamp(&child.path) {
+                let (at, stamped) = match child.info.updated.as_deref().and_then(notecraft_model::time::secs_from_iso) {
                     Some(at) => (Some(at), true),
                     None => (file_time(&child.path), false),
                 };
@@ -133,6 +133,21 @@ mod tests {
         let since = notecraft_model::time::secs_from_iso("2026-11-05T00:00:00Z");
         assert_eq!(edited(&notebooks, since).iter().map(|e| e.title.as_str()).collect::<Vec<_>>(), ["New", "Sub"]);
         assert_eq!(stamp(&old), notecraft_model::time::secs_from_iso("2026-11-01T09:00:00Z"));
+    }
+
+    #[test]
+    fn changing_the_range_uses_the_stamp_in_the_loaded_tree() {
+        let t = TempDir::new("recent-tree");
+        let s = Settings::at(t.path().join("s.toml"));
+        let nb = crate::ops::create_notebook(t.path(), "Work", None, &s).expect("notebook");
+        let page = crate::ops::create_node(&nb, "Plans", NodeKind::Page, Some(PageFormat::Html), &s).expect("page");
+        let iso = "2026-11-01T09:00:00Z";
+        set_stamp(&page, iso);
+        let tree = crate::tree::load_notebooks(t.path());
+        std::fs::remove_file(page_file(&page).expect("page").1).expect("take the file offline");
+        let at = notecraft_model::time::secs_from_iso(iso).expect("time");
+        assert_eq!(edited(&tree, Some(at))[0].at, at);
+        assert!(edited(&tree, Some(at + 1)).is_empty());
     }
 
     #[test]

@@ -25,6 +25,10 @@ enum Action {
 }
 
 impl Review {
+    pub(super) fn page(&self) -> &std::path::Path {
+        &self.page
+    }
+
     fn new(page: PathBuf, cache: PathBuf) -> Self {
         let assets = notecraft_store::assets::list(&page).into_iter().map(|(name, _)| name).filter(|name| is_audio(Path::new(name))).collect();
         Self {

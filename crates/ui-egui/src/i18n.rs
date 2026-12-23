@@ -2,7 +2,7 @@
 // resolved by the generated catalog map and locale parsing/matching stays in craft-i18n.
 
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{LazyLock, Mutex};
 
 use craft_i18n::{I18n, Lang};
@@ -266,6 +266,25 @@ pub fn translate_for(language: &str, source: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The lookups go through maps made of the catalog: every row of the English catalog has to be found in them.
+    #[test]
+    fn every_english_row_is_found_by_its_id_and_its_words() {
+        let mut rows = 0;
+        for line in include_str!("../../../i18n/en.tsv").lines() {
+            let mut columns = line.splitn(3, '\t');
+            let (Some("@id"), Some(id), Some(words)) = (columns.next(), columns.next(), columns.next()) else { continue };
+            if id == "language.name" || words.contains('\\') {
+                continue;
+            }
+            rows += 1;
+            assert_eq!(english_text(id), Some(words), "{id}");
+            assert!(source_id(words).is_some_and(|id| english_text(id) == Some(words)), "{words}");
+        }
+        assert!(rows > 1000, "{rows} rows");
+        assert_eq!(english_text("no.such.id"), None);
+        assert_eq!(source_id("No such words in the catalog"), None);
+    }
 
     #[test]
     fn embedded_languages_and_ltr_pseudo_locale_are_offered() {
