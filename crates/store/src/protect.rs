@@ -997,7 +997,11 @@ mod tests {
         assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
 
         set_protected(&section, true).expect("protected again, with its sealed file not here yet");
-        assert_eq!(recover_in(&old), Recovered::default());
+        assert_eq!(
+            recover_in(&old),
+            Recovered { open: vec![section.clone()], changed: vec![section.clone()] },
+            "part way through locking with no sealed file: left open and reported in both lists"
+        );
         assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
     }
 
