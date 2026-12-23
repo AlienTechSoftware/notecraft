@@ -851,6 +851,16 @@ fn create_node_inner(
 /// Deletes a node and everything inside it. `path` must be inside `root` and be a
 /// NoteCraft node. Returns the number of nodes removed.
 pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
+    delete_node_checked(root, path, None)
+}
+
+/// Like delete_node, but refuses a different node that came to occupy the path
+/// since a caller inspected it. Recheck after loading/counting the tree as well.
+pub fn delete_node_if_id(root: &Path, path: &Path, expected_id: &str) -> Result<usize> {
+    delete_node_checked(root, path, Some(expected_id))
+}
+
+fn delete_node_checked(root: &Path, path: &Path, expected_id: Option<&str>) -> Result<usize> {
     let root = fs::canonicalize(root).map_err(|e| StoreError::io("open", root, e))?;
     let path = fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))?;
     if path == root || !path.starts_with(&root) {
@@ -858,6 +868,11 @@ pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
     }
     let node = tree::load_tree(&path).ok_or_else(|| StoreError::invalid(format!("{} is not a NoteCraft node", path.display())))?;
     let count = node.count();
+    if let Some(id) = expected_id
+        && (node.info.id != id || !read_node(&path).is_some_and(|current| current.id == id))
+    {
+        return Err(StoreError::invalid("the node at the deletion path changed"));
+    }
     remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
     Ok(count)
 }
