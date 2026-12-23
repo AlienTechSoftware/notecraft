@@ -728,7 +728,7 @@ pub fn unescape_alt(alt: &str, quoted_terminal: bool) -> String {
 /// `raw` is the full text between the destination parentheses.
 fn image_destination(raw: &str, terminal_run: bool) -> Option<(&str, bool)> {
     let right = raw.trim_end();
-    let (source, marked) = match right.strip_suffix(crate::render::ALT_ESCAPE_MARKER) {
+    let (source, marked) = match right.strip_suffix(crate::render::LEGACY_ALT_ESCAPE_DEST_MARKER) {
         Some(source) if terminal_run => (source.trim_start(), true),
         Some(_) => return None,
         None => (right.trim_start(), false),
@@ -753,7 +753,7 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>], image: boo
         let (url, quoted_terminal) = if image {
             // Only inspect the final run when a possible marker is present, and before
             // allocating a potentially long nested label.
-            let terminal_run = if raw.trim_end().ends_with(crate::render::ALT_ESCAPE_MARKER) {
+            let terminal_run = if raw.trim_end().ends_with(crate::render::LEGACY_ALT_ESCAPE_DEST_MARKER) {
                 let count = slice(chars, start + 1, close).iter().rev().take_while(|&&c| c == '\\').count();
                 count > 0 && count.is_multiple_of(2)
             } else {
@@ -769,7 +769,15 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>], image: boo
             (url, false)
         };
         let url = if quoted { url.replace("\\(", "(").replace("\\)", ")") } else { url.to_owned() };
-        let label: String = slice(chars, start + 1, close).iter().collect();
+        let mut label: String = slice(chars, start + 1, close).iter().collect();
+        let mut quoted_terminal = quoted_terminal;
+        if image && let Some(prefix) = label.strip_suffix(crate::render::ALT_ESCAPE_MARKER) {
+            let run = prefix.bytes().rev().take_while(|&b| b == b'\\').count();
+            if run > 0 && run.is_multiple_of(2) {
+                label.truncate(prefix.len());
+                quoted_terminal = true;
+            }
+        }
         return Some((label, url, end + 1, quoted_terminal));
     }
     None
@@ -1281,15 +1289,17 @@ mod tests {
             assert_eq!(picture.text, alt, "inline alt {alt:?}");
         }
         // A drawing's alt is written the same way.
-        let drawing = vec![Block::Drawing {
-            alt: "a]b".to_string(),
-            svg: "assets/d.svg".to_string(),
-            data: "assets/d.ink".to_string(),
-            raw: "assets/d.raw".to_string(),
-            emoji: Vec::new(),
-        }];
-        let written = crate::render::blocks_to_markdown(&drawing);
-        assert_eq!(parse(&written), drawing, "drawing written as: {written}");
+        for alt in ["a]b", "a\\", "a\\\\"] {
+            let drawing = vec![Block::Drawing {
+                alt: alt.to_string(),
+                svg: "assets/d.svg".to_string(),
+                data: "assets/d.ink".to_string(),
+                raw: "assets/d.raw".to_string(),
+                emoji: Vec::new(),
+            }];
+            let written = crate::render::blocks_to_markdown(&drawing);
+            assert_eq!(parse(&written), drawing, "drawing written as: {written}");
+        }
         // An image nested in a link label still reads as one picture with its link.
         let spans = parse_inline("[![icon](assets/i.png) name](assets/f.pdf)");
         let picture = spans.iter().find(|s| s.image.is_some()).expect("the nested picture");
@@ -1324,6 +1334,12 @@ mod tests {
         );
         let marked = crate::render::markdown_image("a\\", "assets/x.png");
         assert!(marked.contains(crate::render::ALT_ESCAPE_MARKER));
+        assert!(marked.ends_with("](assets/x.png)"), "the destination remains readable to old clients");
+        assert!(!marked.contains(crate::render::LEGACY_ALT_ESCAPE_DEST_MARKER));
+        let literal = format!("a\\{}", crate::render::ALT_ESCAPE_MARKER);
+        let encoded_literal = crate::render::markdown_image(&literal, "assets/x.png");
+        assert!(!encoded_literal.contains(crate::render::ALT_ESCAPE_MARKER), "literal marker brackets are escaped");
+        assert_eq!(parse_inline(&encoded_literal).iter().find(|s| s.image.is_some()).expect("literal marker picture").text, literal);
         let decoded = parse_inline(&marked);
         assert_eq!(decoded.iter().find(|s| s.image.is_some()).expect("marked picture").text, "a\\");
         let empty = crate::render::markdown_image(r"a\\", "");
