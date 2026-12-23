@@ -446,10 +446,14 @@ struct MarkdownImage {
 /// closing `)` on its line is skipped.
 fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
     let mut out = Vec::new();
+    // Reuse the page's reference scanner to exclude literal code spans, fenced blocks,
+    // escaped punctuation and comments. Only an actual destination range may be edited.
+    let references: HashSet<_> =
+        notecraft_formats::references::in_text(notecraft_model::PageFormat::Cmgfm, body).into_iter().map(|r| (r.range.start, r.range.end)).collect();
     let mut i = 0;
     while let Some(rel) = body[i..].find("![") {
         // An image inside a link's label (an attachment card's icon) is not the picture's own alt text.
-        if body[..i + rel].ends_with('[') {
+        if body[..i + rel].ends_with('[') || !body[..i + rel].bytes().rev().take_while(|&b| b == b'\\').count().is_multiple_of(2) {
             i += rel + 2;
             continue;
         }
@@ -477,11 +481,20 @@ fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
             Some(close) if !body[target_start..target_start + close].contains('\n') => {
                 let target_end = target_start + close;
                 let raw = &body[target_start..target_end];
-                let marker = notecraft_formats::render::ALT_ESCAPE_MARKER;
-                let trimmed = raw.trim_end();
-                let quoted_terminal = trimmed.ends_with(marker) && notecraft_formats::markdown::has_quoted_terminal_alt(&body[start..alt_end]);
-                let marker_start = target_start + if quoted_terminal { trimmed.len() - marker.len() } else { trimmed.len() };
-                let target = body[target_start..marker_start].trim().to_string();
+                let terminal_run = notecraft_formats::markdown::has_quoted_terminal_alt(&body[start..alt_end]);
+                let Some((target, quoted_terminal)) = notecraft_formats::markdown::image_destination(raw, terminal_run) else {
+                    i = target_end + 1;
+                    continue;
+                };
+                let source_start = target_start + raw.len() - raw.trim_start().len();
+                let source_end = source_start + target.len();
+                if !references.contains(&(source_start, source_end)) {
+                    i = target_end + 1;
+                    continue;
+                }
+                // Replace the suffix after the real source, including any old padding.
+                let marker_start = source_end;
+                let target = target.to_string();
                 out.push(MarkdownImage { alt_start: start, alt_end, target, quoted_terminal, marker_start, target_end });
                 i = target_end + 1;
             }
@@ -770,8 +783,27 @@ mod tests {
         let body = crate::page::load_page(&page).expect("load").body;
         assert_eq!(alt_texts(&body, format), vec![("a.png".into(), "changed".into())]);
         assert!(!body.contains(notecraft_formats::render::ALT_ESCAPE_MARKER));
+        let (added, found) = set_markdown_alt("![plain](assets/a.png )", "assets/a.png", "a\\");
+        assert!(found);
+        assert_eq!(markdown_images(&added), vec![("a\\".into(), "assets/a.png".into())]);
+        assert!(notecraft_formats::markdown::parse_inline(&added).iter().any(|s| s.image.as_deref() == Some("assets/a.png") && s.text == "a\\"));
+        let residual = r#"![a\\](assets/a.png  "nc-alt-v1")"#;
+        assert_eq!(set_markdown_alt(residual, "assets/a.png", "wrong"), (residual.to_string(), false));
         let alias = r#"![plain](assets/a.png "nc-alt-v1")"#;
         assert!(!set_markdown_alt(alias, "assets/a.png", "wrong file").1);
+    }
+
+    #[test]
+    fn code_examples_are_not_images_to_edit() {
+        let code = "`![inline](assets/a.png)`\n\n```md\n![fenced](assets/a.png)\n```\n\n``literal ``` ![long](assets/a.png)``\n\n`cross-line\n![cross](assets/a.png)`\n";
+        let (unchanged, found) = set_markdown_alt(code, "assets/a.png", "new");
+        assert!(!found);
+        assert_eq!(unchanged, code);
+        let body = format!("{code}\n![real](assets/a.png)\n");
+        let (edited, found) = set_markdown_alt(&body, "assets/a.png", "new");
+        assert!(found);
+        assert_eq!(edited, format!("{code}\n![new](assets/a.png)\n"));
+        assert_eq!(markdown_images(&body), vec![("real".into(), "assets/a.png".into())]);
     }
 
     #[test]
