@@ -109,3 +109,28 @@ fn empty_marked_paragraph_and_heading_keep_their_own_blocks() {
     assert_eq!(markdown::parse(&render::blocks_to_markdown(&blocks)), blocks);
     assert_eq!(markdown::parse(&html::to_markdown(&render::blocks_to_html(&blocks))), blocks);
 }
+
+#[test]
+fn marked_hash_only_paragraph_is_not_an_empty_heading() {
+    for level in 1..=6 {
+        let hashes = "#".repeat(level);
+        let mut literal = markdown::parse(&hashes)[0].clone();
+        literal.set_emoji(emoji(&["\u{1F600}"]));
+        // The legacy writer did not quote a bare hash paragraph.
+        let legacy = format!("<!-- nc-emoji: \u{1F600} -->\n{hashes}\n");
+        assert_eq!(markdown::parse(&legacy), vec![literal.clone()]);
+        let heading = Block::Heading { level: level as u8, spans: Vec::new(), emoji: emoji(&["\u{1F600}"]) };
+        for blocks in [vec![literal.clone(), heading.clone()], vec![heading.clone(), literal.clone()], vec![literal.clone()], vec![heading]] {
+            assert_eq!(markdown::parse(&render::blocks_to_markdown(&blocks)), blocks);
+            let bridged = html::to_markdown(&render::blocks_to_html(&blocks));
+            assert_eq!(markdown::parse(&bridged), blocks, "bridge wrote {bridged:?}");
+            let layout = vec![Container::new(40.0, 20.0, 320.0, blocks.len())];
+            for format in [PageFormat::Cmgfm, PageFormat::Html] {
+                let written = boxes::write(format, &blocks, Some(&layout));
+                let (back, box_layout) = boxes::read(format, &written);
+                assert_eq!(back, blocks, "{format:?} box wrote {written:?}");
+                assert_eq!(box_layout.map(|b| b.len()), Some(1));
+            }
+        }
+    }
+}
