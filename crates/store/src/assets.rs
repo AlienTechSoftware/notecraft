@@ -236,14 +236,33 @@ pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String>
 /// `..` in it is refused, so this can never reach out of the page's own folder. The page
 /// is not touched; a line that linked to the file is left as the writer wrote it, and
 /// shows as a link to something that is no longer there.
+/// The file a picture reference names in a page's `assets` folder, or `None` when it
+/// names anything else. A reference is `assets/<name>` or a bare `<name>`: one plain
+/// file name, never a path. UNC and drive spellings (`\\server\\share\\x.png`,
+/// `C:\\x.png`), separators, `:` and `..` are refused, so joining the answer can
+/// never reach a host file outside the page, and a network share is never touched.
+pub fn picture_path(page_dir: &Path, src: &str) -> Option<std::path::PathBuf> {
+    let name = src.strip_prefix("assets/").unwrap_or(src);
+    if name.is_empty()
+        || name.starts_with('.')
+        || name.contains(['/', '\\', ':', '\0'])
+        || name.trim() != name
+    {
+        return None;
+    }
+    Some(page_dir.join("assets").join(name))
+}
+
 /// Sets the alt text of a picture in its page, where the page shows it: the `alt` of the `<img>` in
 /// an HTML page, or the `![...]` of an image in a CommonMark page. An empty text leaves an empty
 /// alt. The page's other text is kept as it is. Alt text is written here, by a person.
 pub fn set_alt_text(page_dir: &Path, picture: &str, text: &str) -> Result<()> {
-    if picture.is_empty() || picture.starts_with('.') || picture.contains(['/', '\\']) {
+    let Some(file) = picture_path(page_dir, picture) else {
         return Err(StoreError::invalid("a picture is named by its file name in the page's assets"));
-    }
-    if !page_dir.join("assets").join(picture).is_file() {
+    };
+    let picture = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let picture = picture.as_str();
+    if !file.is_file() {
         return Err(StoreError::NotFound(format!("no picture {picture} in this page")));
     }
     let page = crate::page::load_page(page_dir)?;
@@ -631,6 +650,26 @@ mod tests {
         let s = Settings::at(t.path().join("s.toml"));
         let nb = ops::create_notebook(&t.path().join("nb"), "NB", None, &s).expect("nb");
         ops::create_node(&nb, "P", NodeKind::Page, None, &s).expect("page")
+    }
+
+    #[test]
+    fn a_picture_reference_never_names_a_host_file() {
+        let page = std::path::Path::new("page");
+        assert_eq!(picture_path(page, "assets/pic.png"), Some(page.join("assets/pic.png")));
+        assert_eq!(picture_path(page, "pic.png"), Some(page.join("assets/pic.png")));
+        for bad in [
+            r"\\server\share\pic.png",
+            r"C:\pic.png",
+            "/etc/pic.png",
+            "../pic.png",
+            "assets/../pic.png",
+            "assets/sub/pic.png",
+            r"assets\pic.png",
+            "assets/",
+            "",
+        ] {
+            assert_eq!(picture_path(page, bad), None, "{bad}");
+        }
     }
 
     #[test]
