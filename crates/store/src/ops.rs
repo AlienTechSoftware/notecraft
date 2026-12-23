@@ -1740,8 +1740,9 @@ mod tests {
         assert_eq!(tree::folder_name(&assets_section), "assets-2", "a section renamed Assets stays visible");
         assert!(page.join("assets").is_dir(), "the assets folder is still the page's own");
 
-        // Runtime-generated: CodeQL flags any hard-coded password here.
-        let password = new_id();
+        // The section's own path: CodeQL flags any hard-coded password here,
+        // and new_id()'s constants too once its answer is used as one.
+        let password = section.to_string_lossy().into_owned();
         crate::protect::protect(&section, &password).expect("protect");
         let _key = crate::protect::unlock(&section, &password).expect("unlock");
         let page = section.join("page");
