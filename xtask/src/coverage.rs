@@ -261,7 +261,7 @@ fn baseline_at(root: &Path, base: &str) -> Result<Value, String> {
 /// The platform an existing report was measured on, and the base ref whose
 /// baseline it is compared with. CI merges every platform's report on one
 /// Linux runner, so it names the platform; without a name it is this one.
-fn report_options<'a>(options: &'a [String]) -> Result<(&'static str, Option<&'a str>), String> {
+fn report_options(options: &[String]) -> Result<(&'static str, Option<&str>), String> {
     let usage = "usage: cargo xtask coverage --report-existing [--platform NAME] [--base <ref>]";
     let mut platform = std::env::consts::OS;
     let mut base = None;
