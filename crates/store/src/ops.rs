@@ -80,12 +80,25 @@ fn node_file(kind: NodeKind, title: &str, id: &str, order: Option<u32>, format: 
 /// Creates a notebook folder inside `root`. The notebook records its own effective
 /// default format so it behaves the same on a machine with other settings.
 pub fn create_notebook(root: &Path, title: &str, explicit: Option<PageFormat>, settings: &Settings) -> Result<PathBuf> {
+    create_notebook_with_initial_title(root, title, title, explicit, settings)
+}
+
+/// Allocate a normal notebook folder using its intended title, but give it an
+/// initial display title until an importer has finished writing its contents.
+pub fn create_notebook_with_initial_title(
+    root: &Path,
+    title: &str,
+    initial_title: &str,
+    explicit: Option<PageFormat>,
+    settings: &Settings,
+) -> Result<PathBuf> {
     let title = clean_title(title)?;
+    let initial_title = clean_title(initial_title)?;
     fs::create_dir_all(root).map_err(|e| StoreError::io("create", root, e))?;
     let dir = unique_child(root, &names::slug(&title));
     let (format, _) = effective_format(None, explicit, settings);
     fs::create_dir(&dir).map_err(|e| StoreError::io("create", &dir, e))?;
-    if let Err(e) = fs::write(dir.join("_node.toml"), node_file(NodeKind::Notebook, &title, &new_id(), None, Some(format))) {
+    if let Err(e) = fs::write(dir.join("_node.toml"), node_file(NodeKind::Notebook, &initial_title, &new_id(), None, Some(format))) {
         let _ = fs::remove_dir_all(&dir);
         return Err(StoreError::io("write", &dir.join("_node.toml"), e));
     }
