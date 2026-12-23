@@ -678,6 +678,19 @@ pub fn unescape_alt(alt: &str, quoted_terminal: bool) -> String {
     out
 }
 
+/// The unescaped source portion and whether a terminal alt run was explicitly quoted.
+/// `raw` is the full text between the destination parentheses. The editor and asset
+/// scanner agree on padding, empty sources and the reserved title.
+pub fn image_destination(raw: &str, terminal_run: bool) -> Option<(&str, bool)> {
+    let right = raw.trim_end();
+    let (source, marked) = match right.strip_suffix(crate::render::ALT_ESCAPE_MARKER) {
+        Some(source) if terminal_run => (source.trim_start(), true),
+        Some(_) => return None,
+        None => (right.trim_start(), false),
+    };
+    (!source.contains(char::is_whitespace)).then_some((source, marked))
+}
+
 /// `[label](url)` starting at `start` (the `[`). Returns label, url and the index after `)`.
 /// `closes` is [`bracket_closes`] for `chars`, so finding the label's end is a lookup.
 fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>], image: bool) -> Option<(String, String, usize, bool)> {
@@ -691,24 +704,26 @@ fn parse_link(chars: &[char], start: usize, closes: &[Option<usize>], image: boo
     // the backslashes are read as they stand.
     for quoted in [true, false] {
         let Some(end) = destination_end(chars, close + 2, quoted) else { continue };
-        let mut url: String = slice(chars, close + 2, end).iter().collect::<String>().trim().to_string();
-        let quoted_terminal = image && url.ends_with(crate::render::ALT_ESCAPE_MARKER);
-        if quoted_terminal {
-            url.truncate(url.len() - crate::render::ALT_ESCAPE_MARKER.len());
-        }
-        if url.contains(char::is_whitespace) {
-            continue;
-        }
-        let url = if quoted { url.replace("\\(", "(").replace("\\)", ")") } else { url };
-        // A reserved title without a doubled final run is not a marker. In particular, do
-        // not reinterpret an unsupported source ending with the marker text as another file.
-        // Check before allocating a potentially long nested label.
-        if quoted_terminal {
-            let count = slice(chars, start + 1, close).iter().rev().take_while(|&&c| c == '\\').count();
-            if count == 0 || !count.is_multiple_of(2) {
+        let raw: String = slice(chars, close + 2, end).iter().collect();
+        let (url, quoted_terminal) = if image {
+            // Only inspect the final run when a possible marker is present, and before
+            // allocating a potentially long nested label.
+            let terminal_run = if raw.trim_end().ends_with(crate::render::ALT_ESCAPE_MARKER) {
+                let count = slice(chars, start + 1, close).iter().rev().take_while(|&&c| c == '\\').count();
+                count > 0 && count.is_multiple_of(2)
+            } else {
+                false
+            };
+            let Some(destination) = image_destination(&raw, terminal_run) else { continue };
+            destination
+        } else {
+            let url = raw.trim();
+            if url.contains(char::is_whitespace) {
                 continue;
             }
-        }
+            (url, false)
+        };
+        let url = if quoted { url.replace("\\(", "(").replace("\\)", ")") } else { url.to_owned() };
         let label: String = slice(chars, start + 1, close).iter().collect();
         return Some((label, url, end + 1, quoted_terminal));
     }
@@ -1187,6 +1202,15 @@ mod tests {
         assert!(marked.contains(crate::render::ALT_ESCAPE_MARKER));
         let decoded = parse_inline(&marked);
         assert_eq!(decoded.iter().find(|s| s.image.is_some()).expect("marked picture").text, "a\\");
+        let empty = crate::render::markdown_image(r"a\\", "");
+        let spans = parse_inline(&empty);
+        let restored = spans.iter().find(|s| s.image.is_some()).expect("empty source remains an image");
+        assert_eq!(restored.image.as_deref(), Some(""));
+        assert_eq!(restored.text, r"a\\");
+        let padded = parse_inline(r#"![a\\]( assets/x.png "nc-alt-v1" )"#);
+        assert!(padded.iter().any(|s| s.image.as_deref() == Some("assets/x.png") && s.text == "a\\"));
+        let residual = parse_inline(r#"![a\\](assets/x.png  "nc-alt-v1")"#);
+        assert!(residual.iter().all(|s| s.image.is_none()), "residual whitespace is not a source");
         let spans = parse_inline("![x \\ y](assets/x.png)");
         let picture = spans.iter().find(|s| s.image.is_some()).expect("the backslash picture");
         assert_eq!(picture.text, "x \\ y", "an ordinary backslash is kept as it stands");
