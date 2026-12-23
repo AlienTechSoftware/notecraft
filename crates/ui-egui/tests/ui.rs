@@ -1557,8 +1557,9 @@ fn harness(app: NoteCraftApp, theme: Theme) -> Harness<'static, NoteCraftApp> {
 fn sized_harness(mut app: NoteCraftApp, theme: Theme, size: egui::Vec2) -> Harness<'static, NoteCraftApp> {
     app.set_theme(theme);
     // `Harness::run` counts its waits for a picture as steps too, and its own limit is four: less than
-    // a busy machine takes to decode one. A window that never settles still fails.
-    let builder = Harness::builder().with_size(size).with_accessibility_check(false).with_max_steps(120);
+    // a busy machine takes to decode one. A window that never settles still fails. The harness also runs
+    // this many as it starts, and a new docked window waits 60 for its screen, so stay well below that.
+    let builder = Harness::builder().with_size(size).with_accessibility_check(false).with_max_steps(30);
     let builder = if support::gui::pixel_test_active() { builder.renderer(support::gui::renderer()) } else { builder };
     builder.build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app)
 }
