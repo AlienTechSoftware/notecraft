@@ -59,12 +59,24 @@ pub fn in_text(format: PageFormat, text: &str) -> Vec<Reference> {
         }
         if format == PageFormat::Cmgfm && bytes[i] == b'`' {
             let run = bytes[i..].iter().take_while(|b| **b == b'`').count();
-            let marker = "`".repeat(run);
             if !block.contains(&i) {
                 block = i..block_end(text, i);
             }
-            // A code span ends in its own block. An unmatched run is literal backticks.
-            i += run + text[i + run..block.end.max(i + run)].find(&marker).map_or(0, |end| end + run);
+            // A code span ends in its own block at a run of exactly the opening length,
+            // not a prefix of a longer run. An unmatched run is literal backticks.
+            let mut end = i + run;
+            let mut matched = false;
+            while end < block.end {
+                let Some(rel) = bytes[end..block.end].iter().position(|&b| b == b'`') else { break };
+                end += rel;
+                let close = bytes[end..block.end].iter().take_while(|&&b| b == b'`').count();
+                end += close;
+                if close == run {
+                    matched = true;
+                    break;
+                }
+            }
+            i = if matched { end } else { i + run };
             continue;
         }
         if format == PageFormat::Cmgfm && bytes[i] == b'\\' {
