@@ -502,34 +502,34 @@ jobs:
           done
       # The coverage backstop reads these three from runs on main.
       - name: Upload the Linux coverage report
-        if: hashFiles('coverage/linux/coverage-summary.json') != ''
-        continue-on-error: true
+        if: always() && hashFiles('coverage/linux/coverage-summary.json') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-linux
           path: coverage/linux/coverage-summary.json
           overwrite: true
+          if-no-files-found: error
           retention-days: 14
       - name: Upload the Windows coverage report
-        if: hashFiles('coverage/windows/coverage-summary.json') != ''
-        continue-on-error: true
+        if: always() && hashFiles('coverage/windows/coverage-summary.json') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-windows
           path: coverage/windows/coverage-summary.json
           overwrite: true
+          if-no-files-found: error
           retention-days: 14
       - name: Upload the macOS coverage report
-        if: hashFiles('coverage/macos/coverage-summary.json') != ''
-        continue-on-error: true
+        if: always() && hashFiles('coverage/macos/coverage-summary.json') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-macos
           path: coverage/macos/coverage-summary.json
           overwrite: true
+          if-no-files-found: error
           retention-days: 14
       - name: Check the 80% line coverage floor on every platform
-        if: needs.changes.outputs.code == 'true'
+        if: always() && needs.changes.outputs.code == 'true'
         run: |
           status=0
           mkdir -p target
