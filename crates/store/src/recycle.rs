@@ -100,7 +100,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         crate::ops::remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
         return Ok(count);
     }
-    if crate::protect::protected_in(std::slice::from_ref(&node)).iter().any(|s| crate::protect::state(s) == Some(crate::protect::State::Unlocked)) {
+    if crate::protect::has_mark_in(&node) {
         return Err(StoreError::invalid("lock its password-protected sections before deleting it"));
     }
     let id = new_id();
@@ -123,10 +123,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         return Err(StoreError::io("write", &entry.join("recycled.toml"), e));
     }
     // Nothing readable of a protected section may get into the bin, however long the move waited.
-    let still_allowed = || {
-        let unlocked = |s: &PathBuf| crate::protect::state(s) == Some(crate::protect::State::Unlocked);
-        disposition_of(&path) == actual && !crate::protect::protected_sections(&path).iter().any(unlocked)
-    };
+    let still_allowed = || disposition_of(&path) == actual && !crate::protect::has_mark_in(&node);
     if let Err(e) = crate::ops::rename_folder_while(&path, &item, still_allowed) {
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("move", &path, e));
@@ -225,6 +222,28 @@ pub fn purge(notebook: &Path, id: &str) -> Result<()> {
 mod tests {
     use super::*;
     use crate::settings::Settings;
+
+    #[test]
+    fn a_section_part_way_through_its_lock_does_not_go_into_the_bin() {
+        let temp = crate::testing::TempDir::new("recycle-half-locked");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(temp.path(), "Notebook", None, &settings).expect("notebook");
+        let group = crate::ops::create_node(&notebook, "Group", NodeKind::SectionGroup, None, &settings).expect("group");
+        let section = crate::ops::create_node(&group, "Section", NodeKind::Section, None, &settings).expect("section");
+        crate::ops::create_node(&section, "Private", NodeKind::Page, None, &settings).expect("page");
+        crate::protect::protect(&section, "secret").expect("protected");
+        let mark = section.join(crate::protect::OPEN_MARK);
+        for half in ["opening", "sealed", "open"] {
+            fs::write(&mark, half).expect("mark");
+            for path in [&group, &section] {
+                assert!(delete(&notebook, path).is_err(), "readable pages may be in it: {half}");
+                assert!(path.is_dir() && list(&notebook).expect("bin").is_empty(), "left as it was");
+            }
+        }
+        fs::remove_file(&mark).expect("locked");
+        delete(&notebook, &group).expect("a locked section goes to the bin");
+        assert_eq!(list(&notebook).expect("bin").len(), 1);
+    }
 
     #[test]
     fn a_recycled_page_can_be_restored_and_purged() {

@@ -82,6 +82,14 @@ fn open_or_locked(section: &Path) -> State {
     if mark(section).as_deref() == Some("open") { State::Unlocked } else { State::Locked }
 }
 
+/// Whether a section at `node` or below it may have readable content of a protected section: it is
+/// unlocked, or part way through locking or unlocking, which [`state`] calls locked. The mark is
+/// the last thing to go when a section is locked. One that cannot be looked at counts as there.
+pub(crate) fn has_mark_in(node: &tree::Node) -> bool {
+    let marked = || !matches!(fs::symlink_metadata(node.path.join(OPEN_MARK)), Err(e) if e.kind() == std::io::ErrorKind::NotFound);
+    (node.info.kind == NodeKind::Section && marked()) || node.children.iter().any(has_mark_in)
+}
+
 /// The protected section `path` is in, or is: the nearest folder at or above it that is one.
 pub fn section_of(path: &Path) -> Option<PathBuf> {
     path.ancestors().find(|dir| is_protected(dir)).map(Path::to_path_buf)
