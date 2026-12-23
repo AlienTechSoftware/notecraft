@@ -575,6 +575,13 @@ impl Writer {
                 self.block_break();
             }
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "blockquote", true) => {
+                if let Some(level) = name.strip_prefix('h').and_then(|n| n.parse::<usize>().ok())
+                    && self.out.lines().last().is_some_and(|line| line.trim_end() == "#".repeat(level) && line.ends_with(' '))
+                {
+                    // Keep the heading separator on an otherwise empty heading, so a
+                    // literal hash-only paragraph is not needed as an empty-heading alias.
+                    self.push("\n");
+                }
                 if name == "p"
                     && let Some(start) = self.emoji_paragraph_start.take()
                     && self.out.get(start..).is_some_and(|body| body.trim().is_empty())
@@ -847,9 +854,11 @@ impl Writer {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        while s.ends_with('\n') || s.ends_with(' ') {
-            s.pop();
-        }
+        // A heading's final space is its separator even when the heading is empty.
+        let trimmed = s.trim_end_matches(['\n', ' ']);
+        let last = trimmed.lines().last().unwrap_or_default();
+        let empty_heading = s.as_bytes().get(trimmed.len()) == Some(&b' ') && (1..=6).contains(&last.len()) && last.bytes().all(|b| b == b'#');
+        s.truncate(trimmed.len() + usize::from(empty_heading));
         s.push('\n');
         s
     }
