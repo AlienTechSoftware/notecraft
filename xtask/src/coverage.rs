@@ -204,12 +204,8 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
         // `--base <ref>` compares against that ref's baseline instead of the
         // working tree's, so a pull request cannot silence the drop warning
         // by lowering `docs/coverage.json` in the same change.
-        let base = match rest {
-            [] => None,
-            [flag, base] if flag == "--base" => Some(base.as_str()),
-            _ => return Err("usage: cargo xtask coverage --report-existing [--base <ref>]".into()),
-        };
-        return report(root, &read_report(&report_path)?, None, base);
+        let (platform, base) = report_options(rest)?;
+        return report(root, &read_report(&report_path)?, None, platform, base);
     }
     let update = match options {
         [] => false,
@@ -218,7 +214,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
             let report = read_report(&report_path).map_err(|e| format!("coverage evidence unavailable: {e}"))?;
             return check_floor(&report);
         }
-        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing]".into()),
+        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing [--platform NAME] [--base <ref>]]".into()),
     };
     let tool = first_line("cargo", &["llvm-cov", "--version"], root);
     if tool.is_empty() {
@@ -233,7 +229,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     // Pixel tests serialize access to the shared renderer within each test binary.
     // Include the UI suite in the workspace run so all tests share the same build graph.
     crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg])?;
-    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()), None)
+    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()), std::env::consts::OS, None)
 }
 
 /// One platform's entry in a baseline file, when the file has one.
@@ -262,9 +258,32 @@ fn baseline_at(root: &Path, base: &str) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|e| format!("{BASELINE} at {base}: {e}"))
 }
 
-fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, base: Option<&str>) -> Result<(), String> {
+/// The platform an existing report was measured on, and the base ref whose
+/// baseline it is compared with. CI merges every platform's report on one
+/// Linux runner, so it names the platform; without a name it is this one.
+fn report_options<'a>(options: &'a [String]) -> Result<(&'static str, Option<&'a str>), String> {
+    let usage = "usage: cargo xtask coverage --report-existing [--platform NAME] [--base <ref>]";
+    let mut platform = std::env::consts::OS;
+    let mut base = None;
+    let mut args = options.iter();
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--platform" => {
+                let name = args.next().ok_or(usage)?;
+                platform = PLATFORMS
+                    .into_iter()
+                    .find(|known| known == name)
+                    .ok_or_else(|| format!("unknown platform '{name}': use one of {}", PLATFORMS.join(", ")))?;
+            }
+            "--base" => base = Some(args.next().ok_or(usage)?.as_str()),
+            _ => return Err(usage.into()),
+        }
+    }
+    Ok((platform, base))
+}
+
+fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, platform: &str, base: Option<&str>) -> Result<(), String> {
     let now = summarize(coverage)?;
-    let platform = std::env::consts::OS;
     let shown = table(&now, platform);
     println!("\n{shown}");
 
@@ -349,6 +368,17 @@ mod tests {
             report["data"][0]["totals"]["lines"] = lines;
             assert!(check_floor(&report).unwrap_err().contains("unavailable"), "{report}");
         }
+    }
+
+    #[test]
+    fn an_existing_report_is_compared_with_the_platform_it_names() {
+        let options = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
+        assert_eq!(report_options(&[]), Ok((std::env::consts::OS, None)));
+        assert_eq!(report_options(&options(&["--platform", "macos"])), Ok(("macos", None)));
+        assert_eq!(report_options(&options(&["--base", "abc123", "--platform", "windows"])), Ok(("windows", Some("abc123"))));
+        assert!(report_options(&options(&["--platform", "beos"])).is_err());
+        assert!(report_options(&options(&["--platform"])).is_err());
+        assert!(report_options(&options(&["--base"])).is_err());
     }
 
     fn report() -> Value {
