@@ -580,15 +580,25 @@ impl Personal {
             text.push_str(w);
             text.push('\n');
         }
-        let staging = dir.join(format!(".dictionary-{}.tmp", std::process::id()));
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        static STAGING_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = STAGING_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let staging = dir.join(format!(".dictionary-{}-{nonce}-{seq}.tmp", std::process::id()));
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&staging)?;
         let written = (|| {
-            let mut file = std::fs::File::create(&staging)?;
             std::io::Write::write_all(&mut file, text.as_bytes())?;
             if let Ok(metadata) = std::fs::metadata(&target) {
                 file.set_permissions(metadata.permissions())?;
             }
             file.sync_all()
         })();
+        drop(file);
         written.and_then(|()| std::fs::rename(&staging, &target)).inspect_err(|_| {
             let _ = std::fs::remove_file(&staging);
         })?;
