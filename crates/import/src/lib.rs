@@ -403,8 +403,15 @@ fn holds_section(dir: &Path, depth: usize) -> bool {
     // `assets`: a section titled "Assets" is kept in exactly such a folder, and would be missed.
     // A folder that cannot be listed is kept too.
     let Ok(entries) = fs::read_dir(dir) else { return true };
-    entries
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+    let paths: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
+    // A listing that names an entry twice is torn, and may omit a section: keep the folder.
+    let mut seen = std::collections::HashSet::with_capacity(paths.len());
+    if !paths.iter().all(|path| seen.insert(path)) {
+        return true;
+    }
+    paths
+        .into_iter()
         .filter(|path| path.is_dir())
         .any(|child| read_node(&child).is_some_and(|n| n.kind == NodeKind::Section) || holds_section(&child, depth + 1))
 }
