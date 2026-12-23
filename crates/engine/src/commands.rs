@@ -1181,7 +1181,13 @@ fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         Some(None) => keep(colour, was_colour.filter(|c| hex_colour(c).is_none())),
         None => keep(colour, was_colour),
     };
-    let paper = keep(paper, was_paper);
+    // An explicit `none` paper is written as `none` (issue #1106): a page that says it has no
+    // lines keeps saying so after it is closed, instead of reading as never set.
+    let paper = match paper.map(|w| w.trim()) {
+        Some("") => None,
+        Some(w) => Some(w.to_string()),
+        None => was_paper,
+    };
     if let Some(c) = colour.as_deref()
         && notecraft_model::NodeColor::parse(c).is_none()
         && hex_colour(c).is_none()
@@ -2152,6 +2158,30 @@ mod tests {
         // `empty=true` is the way to skip it.
         let bare = path_of(s.run("notebook.create", &p(&[("name", "Bare"), ("empty", "true")])).expect("nb"));
         assert_eq!(std::fs::read_dir(&bare).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).count(), 0);
+    }
+
+    /// Issue #1106: `paper=none` is written into the page as `none`, so a page that was given no
+    /// lines says so in its file, and an empty value still takes the line out.
+    #[test]
+    fn a_page_given_no_paper_says_none_in_its_file() {
+        let t = TempDir::new("engine-paper-none");
+        let mut s = session(&t);
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
+        let page = nb.join("new-section-1").join("untitled-page");
+        let path = page.to_string_lossy().to_string();
+        let text = |s: &mut Session, extra: &[(&str, &str)]| match s.run("page.paper", &p(extra)).expect("paper") {
+            Output::Text(t) => t,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(text(&mut s, &[("path", &path)]), "none none", "a new page has none of its own");
+        assert_eq!(page::appearance(&page).expect("read").0, None, "and its file says nothing");
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "college")]), "college none");
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "none")]), "none none");
+        assert_eq!(page::appearance(&page).expect("read").0.as_deref(), Some("none"), "none is written, not taken out");
+        assert_eq!(text(&mut s, &[("path", &path), ("color", "blue")]), "none blue", "a colour change keeps it");
+        assert_eq!(page::appearance(&page).expect("read").0.as_deref(), Some("none"));
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "")]), "none blue");
+        assert_eq!(page::appearance(&page).expect("read").0, None, "an empty paper takes the line out");
     }
 
     /// Issue #269: a page's sheet is set, reported and taken back to Auto, and a size that does
