@@ -1626,6 +1626,8 @@ mod tests {
         let root = dir.path().join(".stash").join("notebooks");
         let section = root.join("work").join("notes");
         std::fs::create_dir_all(&section).expect("create root");
+        // Folders made just before watching would count as changed since the watching began.
+        std::thread::sleep(Duration::from_millis(30));
 
         let watcher = FileWatcher::new();
         watcher.watch(&root, None, None);
@@ -1639,6 +1641,23 @@ mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         assert!(baseline_refreshed, "initial tree baseline must request a refresh");
+
+        // The baseline flag does not mean the initial walk has reached every folder. Wait
+        // until the watcher is quiet, so a first look at `work/` or `notes/` cannot read the
+        // `.stfolder` directory-mtime bump below as a change. The quiet window covers the
+        // debounce plus two tree-scan steps, so any leftover first-look reporting has had
+        // its chance to arrive and be drained here.
+        let drain_deadline = std::time::Instant::now() + Duration::from_secs(10);
+        let mut quiet_since = std::time::Instant::now();
+        loop {
+            if watcher.take_changes() != WatchChanges::default() {
+                quiet_since = std::time::Instant::now();
+            } else if quiet_since.elapsed() >= Duration::from_millis(1_800) {
+                break;
+            }
+            assert!(std::time::Instant::now() < drain_deadline, "watcher did not go quiet after the initial baseline");
+            std::thread::sleep(Duration::from_millis(25));
+        }
 
         std::fs::create_dir_all(root.join("work").join(".stfolder")).expect("create sync temp");
         std::thread::sleep(Duration::from_millis(1_100));
