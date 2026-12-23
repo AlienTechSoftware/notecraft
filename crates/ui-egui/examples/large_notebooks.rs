@@ -265,8 +265,12 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
     let pages = count_pages(session.tree());
     let open = middle_page(&session).ok_or("no page to open")?;
     // The pages written to below are put back as they were at the end.
-    let others: Vec<PathBuf> =
-        std::fs::read_dir(open.parent().ok_or("a page is in a section")?)?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).take(rounds).collect();
+    let others: Vec<PathBuf> = notecraft_store::tree::children(open.parent().ok_or("a page is in a section")?)
+        .into_iter()
+        .filter(|(_, node)| node.kind == NodeKind::Page)
+        .map(|(page, _)| page)
+        .take(rounds.max(2))
+        .collect();
     let before: Vec<(PathBuf, Vec<u8>)> = [Some(&open), others.last()]
         .into_iter()
         .flatten()
@@ -389,7 +393,8 @@ fn measure(dir: &Path, rounds: usize) -> Result<(), Fail> {
 
     // Putting a page one place up and back, and the lists that look at every page.
     let sibling = others.last().ok_or("a page to move")?.to_string_lossy().into_owned();
-    for _ in 0..rounds {
+    // The first page of a section cannot go up.
+    for _ in 0..if others.len() > 1 { rounds } else { 0 } {
         add("move a page up or down", command(&mut h, "node.move_up", json!({"path": sibling}))?.0);
         add("move a page up or down", command(&mut h, "node.move_down", json!({"path": sibling}))?.0);
         frames_for(&mut h, Duration::from_millis(1500));

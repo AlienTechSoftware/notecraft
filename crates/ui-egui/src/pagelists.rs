@@ -141,7 +141,7 @@ impl Stamps {
             if let Some((len, at)) = now
                 && at.elapsed().is_ok_and(|age| age > Duration::from_secs(2))
                 // None can also say that the file could not be read just now.
-                && (updated.is_some() || notecraft_store::tree::page_file(dir).is_some_and(|(_, file)| std::fs::read(file).is_ok()))
+                && (updated.is_some() || can_be_read(dir))
             {
                 self.0.insert(dir.clone(), (len, at, updated.clone()));
             }
@@ -149,6 +149,13 @@ impl Stamps {
         }
         out
     }
+}
+
+/// Whether the start of a page's file can be read, where its date would be.
+fn can_be_read(dir: &Path) -> bool {
+    use std::io::Read as _;
+    let start = |file| std::fs::File::open(file)?.read(&mut [0; 4096]);
+    notecraft_store::tree::page_file(dir).is_some_and(|(_, file)| start(file).is_ok())
 }
 
 /// Nothing on the web, whose files keep no times: each page is read again there.

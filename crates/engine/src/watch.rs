@@ -525,7 +525,9 @@ mod imp {
             let at = SystemTime::now();
             for dir in &folders {
                 let known = self.nodes.get(dir.as_os_str()).and_then(Option::as_ref);
-                let changed = known.and_then(|folder| folder.stamp?.modified).map_or(at, |changed| changed.min(at));
+                // A folder moved in has the time of its last page, and that of the move beside it.
+                let changed =
+                    known.and_then(|folder| folder.stamp.map(|s| s.modified.max(s.put_there()))).flatten().map_or(at, |changed| changed.min(at));
                 self.named.insert(dir.clone(), (at, changed));
             }
             // A blocked mount or a descheduled thread can use a whole poll
@@ -920,6 +922,49 @@ mod imp {
             std::thread::sleep(Duration::from_millis(20));
             std::fs::write(page.join("index.md"), "# Late").unwrap();
             assert!(reported(&mut tree, &page));
+        }
+
+        /// A section with its pages can be told of before the walk has come to all of them.
+        #[test]
+        fn the_pages_of_a_section_moved_in_are_not_told_of_one_by_one() {
+            let dir = TempDir::new("watch-moved-section");
+            let (root, elsewhere) = (dir.path().join("root"), dir.path().join("elsewhere"));
+            std::fs::create_dir(&root).unwrap();
+            for n in 0..50 {
+                let page = elsewhere.join(format!("page-{n}"));
+                std::fs::create_dir_all(&page).unwrap();
+                std::fs::write(page.join("index.md"), "# One").unwrap();
+            }
+            std::thread::sleep(Duration::from_millis(50));
+            let (stop, roots) = (AtomicBool::new(false), [root.clone()]);
+            let mut tree = Tree { nodes: [(root.as_os_str().to_owned(), None)].into(), ..Tree::default() };
+            // On a busy computer the watcher is behind: it looks at the roots and tells what is due,
+            // and comes to the folders in them later.
+            let told = |tree: &mut Tree, folder: &Path| {
+                let end = Instant::now() + Duration::from_secs(10);
+                while Instant::now() < end {
+                    tree.debt = BUDGET;
+                    if tree.poll(&roots, None, &stop, Instant::now()).1.contains(folder) {
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                panic!("{folder:?} was not told of");
+            };
+            told(&mut tree, &root);
+            let section = root.join("section");
+            std::fs::rename(&elsewhere, &section).unwrap();
+            told(&mut tree, &root);
+            let mut work = Work::default();
+            tree.visit(&section, None, Instant::now(), &stop, &mut work);
+            #[cfg(target_os = "linux")]
+            assert!(tree.pending.contains_key(&section), "it was put there after the folder it is in was told of");
+            if tree.pending.contains_key(&section) {
+                told(&mut tree, &section);
+            }
+            while tree.next(None, Instant::now(), &stop, &mut work) {}
+            assert!(work.folders > 50);
+            assert_eq!(tree.pending.keys().collect::<Vec<_>>(), Vec::<&PathBuf>::new());
         }
 
         #[test]

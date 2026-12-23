@@ -729,6 +729,9 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     // Changed on disk, and the watcher has not come to it yet.
     let seen_first = large.page(3);
     updated[pages.iter().position(|(dir, _)| *dir == seen_first).expect("page 3")] = Some("2099-01-01T00:00:00Z".into());
+    // A sync put an earlier version back after it was looked at.
+    let restored = large.page(5);
+    updated[pages.iter().position(|(dir, _)| *dir == restored).expect("page 5")] = Some("2099-01-01T00:00:00Z".into());
     let (tx, rx) = std::sync::mpsc::channel();
     w.app.unread_coming = Some(rx);
     tx.send(UnreadCheck { pages, stamps, updated }).expect("old check");
@@ -737,8 +740,9 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     let text = std::fs::read_to_string(&file).expect("read").replace("2026-01-01", "2099-01-01");
     std::fs::write(&file, text).expect("write");
     w.app.watcher = Default::default();
-    w.app.tree_changes.note(std::slice::from_ref(&page));
+    w.app.tree_changes.note(&[page.clone(), restored.clone()]);
     w.frame(Vec::new());
+    assert!(!w.app.unread.contains(&restored), "the version there now was read");
     assert!(w.app.unread.contains(&page) || w.app.current_page() == Some(page.as_path()), "still unread unless opened");
     assert!(w.app.unread.contains(&seen_first), "what only the check has seen counts too");
     assert!(!w.app.unread.contains(&large.page(4)), "but not what it saw of another page");
@@ -916,4 +920,64 @@ fn coming_back_to_a_page_finds_it_scrolled_as_it_was_left() {
     assert_eq!(open(&mut w, 1), 0.0, "a page not seen before opens at its top");
     assert_eq!(open(&mut w, 0), 300.0, "and the first is where it was");
     assert_eq!(open(&mut w, 1), 0.0);
+
+    // One whose files are still on their way: the page shown is scrolled meanwhile.
+    let (tx, done) = std::sync::mpsc::channel();
+    w.app.opening = Some(PendingOpen { dir: large.page(0), done, keep_list: false, retry_at: None, refresh_ocr: false });
+    w.app.scroll_to = Some(200.0);
+    for _ in 0..4 {
+        w.frame(Vec::new());
+    }
+    assert_eq!((w.app.current_page(), w.app.page_offset_y), (Some(large.page(1).as_path()), 200.0));
+    tx.send(notecraft_store::page::open_page(&large.page(0))).expect("still wanted");
+    w.until_opened();
+    for _ in 0..6 {
+        w.frame(Vec::new());
+    }
+    assert_eq!((w.app.current_page(), w.app.page_offset_y), (Some(large.page(0).as_path()), 300.0));
+    assert_eq!(open(&mut w, 1), 200.0, "as it was left, not as it was when the other was asked for");
+}
+
+/// A sync can bring in an attachment while a page's files are read.
+#[test]
+fn an_attachment_that_came_in_while_a_page_was_read_is_listed() {
+    let (large, _) = large("large-attachment");
+    let page = large.page(0);
+    let read = notecraft_store::page::open_page(&page);
+    std::fs::create_dir_all(page.join("assets")).expect("folder");
+    std::fs::write(page.join("assets/late.pdf"), "late").expect("write");
+    let opened = page_as_on_disk(&page, Some(read)).expect("page");
+    assert_eq!(opened.attachments, [("late.pdf".to_string(), 4)]);
+}
+
+/// What was found in one language is not shown under the name of another.
+#[test]
+fn a_spelling_language_still_being_read_shows_nothing_of_the_last_one() {
+    let (large, mut app) = large("large-language");
+    let folder = large.page(0).join("dictionaries");
+    std::fs::create_dir_all(&folder).expect("folder");
+    for tag in ["en_US", "de_DE"] {
+        std::fs::write(folder.join(format!("{tag}.aff")), "SET UTF-8\n").expect("affixes");
+        std::fs::write(folder.join(format!("{tag}.dic")), "1\ncat\n").expect("dictionary");
+    }
+    app.proofing = crate::spelling::Proofing::new(&folder.join("settings.toml"), "en-US".into()).with_folders(vec![folder.clone()], None);
+    app.open_path(&large.page(0).to_string_lossy());
+    let mut w = Bare::new(app);
+    w.until_opened();
+    w.app.toggle_spelling();
+    let until_checked = |w: &mut Bare, language: &str| {
+        let end = Instant::now() + Duration::from_secs(20);
+        while !w.app.spelling.as_ref().is_some_and(|pane| pane.checked && pane.seen.1 == language) {
+            assert!(Instant::now() < end, "{language} was not checked");
+            std::thread::sleep(Duration::from_millis(5));
+            w.frame(Vec::new());
+        }
+    };
+    until_checked(&mut w, "en-US");
+    assert!(!w.app.spelling.as_ref().expect("pane").found.places.is_empty());
+    w.app.proofing.choose("de-DE");
+    w.frame(Vec::new());
+    let pane = w.app.spelling.as_ref().expect("pane");
+    assert!(pane.seen.1 == "de-DE" || !pane.checked && pane.found.places.is_empty(), "still shows what was found in {}", pane.seen.1);
+    until_checked(&mut w, "de-DE");
 }

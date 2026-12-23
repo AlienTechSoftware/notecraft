@@ -107,6 +107,10 @@ fn page_as_on_disk(dir: &Path, read: Option<PageRead>) -> PageRead {
     // One read at no known revision cannot be told from what is on disk now.
     let known = read.filter(|page| page.as_ref().map_or(true, |opened| opened.revision.is_some()));
     let mut page = known.unwrap_or_else(|| read_page_here(dir));
+    if let Ok(opened) = &mut page {
+        // Its revision does not cover these, and a sync can bring some in meanwhile.
+        opened.attachments = notecraft_store::assets::list(dir);
+    }
     for _ in 0..3 {
         if !page.as_ref().is_ok_and(|opened| opened.revision != crate::windows::Revision::read(dir).ok()) {
             break;
@@ -2817,7 +2821,7 @@ pub struct NoteCraftApp {
     unread: std::collections::HashSet<PathBuf>,
     unread_checked: Option<Instant>,
     /// The notebooks were read again since the check on its way began.
-    unread_overtaken: bool,
+    unread_overtaken: crate::changed::Changed,
     /// The page files as Next Unread last found them, and what it is still looking for.
     page_stamps: pagelists::Stamps,
     unread_coming: Option<Receiver<UnreadCheck>>,
@@ -3178,7 +3182,7 @@ impl NoteCraftApp {
             portable: crate::portable::Choice::default(),
             unread: std::collections::HashSet::new(),
             unread_checked: None,
-            unread_overtaken: false,
+            unread_overtaken: Default::default(),
             page_stamps: Default::default(),
             unread_from: None,
             unread_coming: None,
@@ -5432,21 +5436,28 @@ impl NoteCraftApp {
 
     fn unread_changed(&mut self, folders: &[PathBuf]) {
         self.page_stamps.changed(folders, self.unread_coming.is_some());
-        self.unread_overtaken = true;
+        if self.unread_coming.is_some() {
+            self.unread_overtaken.note(folders);
+        }
     }
 
     fn take_unread(&mut self, found: UnreadCheck) {
         self.page_stamps.take_from(found.stamps);
-        if self.unread_overtaken {
-            // The tree now has the newer dates and page ids, but for a page that the watcher has
-            // yet to come to.
+        if let Some(folders) = self.unread_overtaken.take() {
+            // The tree has the page ids as they are now. It also has the date of a page read again
+            // since; any other was looked at later than the tree was read.
+            let read_again: HashSet<&Path> = folders.iter().map(PathBuf::as_path).collect();
+            let all = folders.is_empty();
             let looked: HashMap<(&Path, &str), &str> = found
                 .pages
                 .iter()
                 .zip(&found.updated)
                 .filter_map(|((dir, id), updated)| Some(((dir.as_path(), id.as_str()), updated.as_deref()?)))
                 .collect();
-            let pages = self.pages_with_stamps().into_iter().map(|(dir, id, updated)| (dir, id, updated.max(looked.get(&(dir, id)).copied())));
+            let pages = self.pages_with_stamps().into_iter().map(|(dir, id, updated)| {
+                let looked = looked.get(&(dir, id)).copied().filter(|_| !all && !read_again.contains(dir));
+                (dir, id, looked.or(updated))
+            });
             self.unread = self.unread_among(pages);
             self.unread_checked = Some(Instant::now());
         } else {
@@ -5480,7 +5491,7 @@ impl NoteCraftApp {
         // Each page's file is asked when it was changed, away from the window's thread: the page
         // looked for may have come in a moment ago.
         self.unread_checked = Some(Instant::now());
-        self.unread_overtaken = false;
+        self.unread_overtaken = Default::default();
         self.unread_from = Some(self.editor.as_ref().map(|ed| ed.dir.clone()));
         let pages: Vec<(PathBuf, String)> = self.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_path_buf(), id.to_string())).collect();
         let mut stamps = std::mem::take(&mut self.page_stamps);

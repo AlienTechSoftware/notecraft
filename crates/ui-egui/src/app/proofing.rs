@@ -365,13 +365,17 @@ impl NoteCraftApp {
     /// Dictionary.
     pub(super) fn spelling_panel(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        let ready = self.proofing.prepare(Duration::ZERO);
+        if !ready && let Some(pane) = self.spelling.as_mut() {
+            // What was found with the dictionary before says nothing about this language.
+            (pane.found, pane.seen, pane.checked) = Default::default();
+        }
         self.refresh_spelling();
         self.publish_spell_marks(&ctx);
         if self.prefer_navigation || self.spelling.is_none() {
             return;
         }
         let summary = self.spelling_summary();
-        let ready = self.proofing.prepare(Duration::ZERO);
         let (status, problem) = if ready { self.proofing.status() } else { (Status::NotChecked, None) };
         let native = matches!(status, Status::Checking { native: true });
         let tokens = self.tokens;
