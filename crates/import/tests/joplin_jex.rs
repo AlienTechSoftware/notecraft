@@ -367,7 +367,13 @@ fn one_notebook_failing_does_not_stop_the_archive_or_drop_the_report() {
     // even as root; cleanup and later notebooks are still writable.
     let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |ev| {
         if let notecraft_import::joplin::JoplinEvent::Note { title: "Break here", .. } = ev {
-            let beta = find_child(&dest, "Beta", NodeKind::Notebook).expect("Beta started");
+            let beta = child_dirs(&dest)
+                .into_iter()
+                .find(|p| {
+                    read_node(p)
+                        .is_some_and(|n| n.kind == NodeKind::Notebook && n.title.starts_with("Joplin partial ") && n.title.ends_with(": Beta"))
+                })
+                .expect("Beta started");
             let section = find_child(&beta, "Notes", NodeKind::Section).expect("Beta section");
             assert!(find_child(&section, "Partial", NodeKind::Page).is_some());
             fs::remove_dir_all(&section).expect("break test section");
@@ -623,4 +629,111 @@ fn depth_truncation_never_replaces_the_wrong_notebook_or_discards_original_edits
         assert!(find_child(&notes, "Second old", NodeKind::Page).is_none());
         assert_eq!(child_dirs(&dest).len(), 2);
     }
+}
+
+#[test]
+fn recovered_title_collision_requires_explicit_keep_and_can_be_retried() {
+    let tmp = TempDir::new("joplin_recovered_collision");
+    let jex = tmp.path().join("cycle.jex");
+    let dest = tmp.path().join("notebooks");
+    let existing = notecraft_store::ops::create_notebook(&dest, "Recovered", None, &notecraft_store::Settings::default_location()).expect("existing");
+    let original_id = read_node(&existing).expect("existing node").id;
+    let root = hex_id(1);
+    let mut builder = Builder::new(File::create(&jex).expect("jex"));
+    append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Recovered", &root).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(2)), joplin_note(&hex_id(2), "Cycle note", "body", &root, 0, 0).as_bytes());
+    builder.finish().expect("finish archive");
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    for mode in [Existing::Skip, Existing::Replace] {
+        opts.existing = mode;
+        let report = import_jex(&opts, &mut |_| {}).expect("report");
+        assert_eq!(report.pages, 0);
+        assert!(report.skipped[0].reason.contains("unrelated notebook"));
+        assert_eq!(read_node(&existing).expect("original kept").id, original_id);
+        assert_eq!(child_dirs(&dest).len(), 1);
+    }
+    opts.existing = Existing::Keep;
+    assert_eq!(import_jex(&opts, &mut |_| {}).expect("keep").pages, 1);
+    opts.existing = Existing::Skip;
+    let report = import_jex(&opts, &mut |_| {}).expect("retry recovered root");
+    assert_eq!(report.pages, 0);
+    assert_eq!(report.skipped[0].reason, "already in the destination");
+    assert_eq!(read_node(&existing).expect("original kept").id, original_id);
+    assert_eq!(child_dirs(&dest).len(), 2);
+}
+
+#[test]
+fn partial_first_import_cannot_match_the_completed_notebook_on_retry() {
+    let tmp = TempDir::new("joplin_partial_retry");
+    let jex = tmp.path().join("deep.jex");
+    let dest = tmp.path().join("notebooks");
+    let root = hex_id(1);
+    for deep in [true, false] {
+        let mut builder = Builder::new(File::create(&jex).expect("jex"));
+        append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Work", "").as_bytes());
+        let mut parent = root.clone();
+        if deep {
+            for i in 0..65u32 {
+                let folder = hex_id(1_000 + i);
+                append_tar_bytes(&mut builder, &format!("{folder}.md"), joplin_folder(&folder, "Deep", &parent).as_bytes());
+                parent = folder;
+            }
+        }
+        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(2)), joplin_note(&hex_id(2), "Shallow", "body", &root, 0, 0).as_bytes());
+        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(3)), joplin_note(&hex_id(3), "Deep", "body", &parent, 0, 0).as_bytes());
+        builder.finish().expect("finish archive");
+        let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("import");
+        if deep {
+            assert_eq!(report.pages, 1);
+            assert!(report.skipped.iter().any(|s| s.reason.contains("partial import retained")));
+            assert!(find_child(&dest, "Work", NodeKind::Notebook).is_none());
+            assert_eq!(child_dirs(&dest).len(), 1);
+        } else {
+            assert_eq!(report.pages, 2);
+            assert!(report.skipped.is_empty());
+            let completed = find_child(&dest, "Work", NodeKind::Notebook).expect("completed");
+            let notes = find_child(&completed, "Notes", NodeKind::Section).expect("notes");
+            assert!(find_child(&notes, "Deep", NodeKind::Page).is_some());
+            assert_eq!(child_dirs(&dest).len(), 2, "partial copy should be preserved separately");
+        }
+    }
+}
+
+#[test]
+fn failed_cleanup_does_not_leave_a_completed_title() {
+    let tmp = TempDir::new("joplin_cleanup_retry");
+    let jex = tmp.path().join("fail.jex");
+    let dest = tmp.path().join("notebooks");
+    let root = hex_id(1);
+    let mut builder = Builder::new(File::create(&jex).expect("jex"));
+    append_tar_bytes(&mut builder, &format!("{root}.md"), joplin_folder(&root, "Work", "").as_bytes());
+    for (id, title) in [(2, "First"), (3, "Second")] {
+        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(id)), joplin_note(&hex_id(id), title, "body", &root, 0, 0).as_bytes());
+    }
+    builder.finish().expect("finish archive");
+    let retained = dest.join("retained-partial");
+    let mut obstruction = None;
+    let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |ev| {
+        if let notecraft_import::joplin::JoplinEvent::Note { title: "Second", .. } = ev {
+            let stage =
+                child_dirs(&dest).into_iter().find(|path| read_node(path).is_some_and(|n| n.title.starts_with("Joplin partial "))).expect("stage");
+            let notes = find_child(&stage, "Notes", NodeKind::Section).expect("notes");
+            assert!(find_child(&notes, "First", NodeKind::Page).is_some());
+            // Retain the partially written notebook but make its old destination
+            // a regular file. Both the next page write and notebook cleanup fail.
+            fs::rename(&stage, &retained).expect("move partial");
+            File::create(&stage).expect("obstruct old path");
+            obstruction = Some(stage);
+        }
+    })
+    .expect("report");
+    assert_eq!(report.pages, 0);
+    assert!(report.skipped[0].reason.contains("could not remove partial notebook"));
+    assert!(find_child(&dest, "Work", NodeKind::Notebook).is_none());
+    fs::remove_file(obstruction.expect("obstruction")).expect("unblock");
+    let retry = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("retry");
+    assert_eq!(retry.pages, 2);
+    assert!(retry.skipped.is_empty());
+    assert!(find_child(&dest, "Work", NodeKind::Notebook).is_some());
+    assert!(retained.is_dir(), "failed cleanup's partial notebook remains available");
 }
