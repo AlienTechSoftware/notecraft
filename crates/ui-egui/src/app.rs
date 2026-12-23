@@ -23968,8 +23968,10 @@ mod keep_boxes_tests {
         assert_eq!((paper.as_deref(), colour.as_deref()), (Some("grid-small"), Some("#a1b2c3")), "paper and custom colour in one write");
         let ed = h.state().editor.as_ref().expect("editor");
         assert_eq!((ed.paper, ed.custom_colour), (Some(ribbon::RuleLines::GridSmall), Some(custom)));
-        // The page's folder goes away under the window: the next change fails,
-        // says so, and the editor keeps the paper it had.
+        // The page's folder goes away under the window while it has unsaved edits: the next change
+        // fails, says so, and the editor keeps the paper it had. A clean view of a deleted page is
+        // let go on purpose (check_page_changes), so the window must hold edits for this case.
+        h.state_mut().editor.as_mut().expect("editor").dirty_since = Some(Instant::now());
         std::fs::remove_dir_all(&page).expect("the page folder goes away");
         h.state_mut().set_page_appearance(Some(ribbon::RuleLines::Wide), None);
         assert!(h.state().status_is_error, "the failure is reported: {}", h.state().status);
