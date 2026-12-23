@@ -162,7 +162,22 @@ impl Reader<'_> {
         };
         let scale = |id| float(container, id).filter(|v| *v > 0.0).unwrap_or(1.0);
         let scale = (scale(INK_SCALING_X), scale(INK_SCALING_Y));
+        // A stroke that cannot be read is remembered for this drawing: a list naming
+        // it a hundred thousand times must not parse its path a hundred thousand times.
+        let mut unreadable: std::collections::BTreeSet<(u32, u8)> = std::collections::BTreeSet::new();
         for id in node.object_ids(INK_STROKES) {
+            // Every stroke reference counts against the walk budget, read or not, as
+            // every other reference does: an unreadable stroke never trips the stroke
+            // or point limits, so without this the list could be walked without end.
+            self.nodes += 1;
+            if self.nodes > self.max_nodes {
+                self.ink.cut_short = true;
+                break;
+            }
+            if unreadable.contains(&(id.index, id.n)) {
+                self.ink.unread += 1;
+                continue;
+            }
             let full = self.ink.strokes.len() >= MAX_STROKES || self.points >= MAX_POINTS;
             let stroke = space
                 .object(*id)
@@ -174,7 +189,12 @@ impl Reader<'_> {
                     self.points += stroke.points.len();
                     self.ink.strokes.push(stroke);
                 }
-                None => self.ink.unread += 1,
+                None => {
+                    if !full {
+                        unreadable.insert((id.index, id.n));
+                    }
+                    self.ink.unread += 1;
+                }
             }
         }
     }
@@ -440,5 +460,32 @@ mod tests {
         one.page_with_ink("Half", &[], Pen { damaged: 1, ..Pen::default() }, &[&[(0, 0, 0)], &[(10, 10, 0)]]);
         let page = read(one);
         assert_eq!((page.ink.strokes.len(), page.ink.unread), (1, 1));
+    }
+
+    /// One unreadable stroke named a hundred thousand times over: the references
+    /// count against the walk budget, so the drawing stops and says so instead of
+    /// parsing the same path for every naming.
+    #[test]
+    fn repeated_unreadable_stroke_references_count_against_the_budget() {
+        let mut space = ObjectSpace::default();
+        let add = |space: &mut ObjectSpace, index: u32, kind: u32, props: PropertySet| {
+            let guid = crate::guid::Guid([index as u8; 16]);
+            space.ids.insert(index, guid);
+            let oid = crate::guid::ExtendedGuid { guid, n: 1 };
+            space.objects.insert(oid, Object { oid, jcid: kind, data: crate::store::ObjectData::Props(props) });
+        };
+        let strokes = PropertySet {
+            properties: vec![crate::props::Property {
+                id: INK_STROKES,
+                value: Value::ObjectIds(vec![CompactId { n: 1, index: 2 }; MAX_NODES + 50_000]),
+            }],
+        };
+        add(&mut space, 1, INK_DATA_NODE, strokes);
+        add(&mut space, 2, INK_STROKE_NODE, PropertySet::default());
+        let mut reader = Reader { space: &space, ink: Ink::default(), points: 0, nodes: 0, max_depth: MAX_DEPTH, max_nodes: MAX_NODES };
+        reader.drawing(&PropertySet::default(), CompactId { n: 1, index: 1 }, (0.0, 0.0));
+        assert!(reader.ink.strokes.is_empty());
+        assert!(reader.ink.cut_short, "the walk stopped at its budget");
+        assert!(reader.ink.unread <= MAX_NODES, "{} unread counted", reader.ink.unread);
     }
 }

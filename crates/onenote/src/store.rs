@@ -578,7 +578,12 @@ impl Walk<'_> {
                 0x0A4 | 0x0A5 | 0x0C4 | 0x0C5 => {
                     let mut r = Reader::new(&node.data, "an object declaration");
                     r.skip(node.ref_len)?;
-                    let oid = group_table.resolve(CompactId::from_u32(r.u32()?))?;
+                    // A declaration naming an id the group's table does not hold costs
+                    // that object, not the file, as an unreadable property set does.
+                    let Ok(oid) = group_table.resolve(CompactId::from_u32(r.u32()?)) else {
+                        space.damaged += 1;
+                        continue;
+                    };
                     let jcid = r.u32()?;
                     let data = if space.encrypted {
                         ObjectData::Props(PropertySet::default())
@@ -597,7 +602,10 @@ impl Walk<'_> {
                 // An inserted file: no chunk reference, the data is named by a string.
                 0x072 | 0x073 => {
                     let mut r = Reader::new(&node.data, "a file data declaration");
-                    let oid = group_table.resolve(CompactId::from_u32(r.u32()?))?;
+                    let Ok(oid) = group_table.resolve(CompactId::from_u32(r.u32()?)) else {
+                        space.damaged += 1;
+                        continue;
+                    };
                     let jcid = r.u32()?;
                     r.skip(if node.id == 0x072 { 1 } else { 4 })?; // reference count
                     let reference = string_in_storage(&mut r)?;
@@ -859,11 +867,16 @@ pub mod build {
         }
 
         fn group_with_files(&mut self, decls: &[Decl], files: &[FileDecl], extra: &[u32]) -> ChunkRef {
+            self.group_omitting(decls, files, extra, None)
+        }
+
+        fn group_omitting(&mut self, decls: &[Decl], files: &[FileDecl], extra: &[u32], omit: Option<u32>) -> ChunkRef {
             let mut nodes = vec![One::node(0x0B4, 0, None, &Self::egid(9)), One::node(0x022, 0, None, &[])];
             let mut indexes: Vec<u32> =
                 decls.iter().map(|d| d.oid >> 8).chain(files.iter().map(|f| f.oid >> 8)).chain(extra.iter().copied()).collect();
             indexes.sort_unstable();
             indexes.dedup();
+            indexes.retain(|i| Some(*i) != omit);
             for i in &indexes {
                 let mut e = i.to_le_bytes().to_vec();
                 e.extend_from_slice(&Self::guid(*i).0);
@@ -893,6 +906,13 @@ pub mod build {
         /// One object space: its objects and the root object of role 1.
         pub fn space(&mut self, gosid: u8, decls: &[Decl], root_oid: u32) -> ChunkRef {
             self.space_with(gosid, decls, root_oid, false)
+        }
+
+        /// One object space whose group table leaves out `omit`, so a declaration
+        /// naming that index cannot be resolved: a damaged section, in miniature.
+        pub fn space_omitting_table_entry(&mut self, gosid: u8, decls: &[Decl], root_oid: u32, omit: u32) -> ChunkRef {
+            let group = self.group_omitting(decls, &[], &[], Some(omit));
+            self.space_from_group(gosid, group, &[(root_oid, 1)], false)
         }
 
         /// An object space with content and metadata roots.
@@ -2008,5 +2028,25 @@ mod tests {
         assert_eq!(string_in_storage(&mut r).as_deref(), Ok("one"));
         let mut short = Reader::new(&[9, 0, 0, 0, b'x', 0], "test");
         assert!(string_in_storage(&mut short).is_err());
+    }
+
+    /// One declaration naming an id its group's table does not hold: the section
+    /// still reads, the other object stays, and the loss is counted as damaged.
+    #[test]
+    fn a_declaration_with_an_unknown_id_costs_that_object_not_the_section() {
+        let mut one = One::new();
+        let mut props = Build::default();
+        props.u32(0x1400_1DFF, 1);
+        let decls = vec![
+            Decl { oid: 0x0000_0101, jcid: JCID_PROP_SET | 0x0007, props: props.finish() },
+            Decl { oid: 0x0000_0201, jcid: JCID_PROP_SET | 0x000B, props: Build::default().finish() },
+        ];
+        let space = one.space_omitting_table_entry(1, &decls, 0x0000_0101, 2);
+        let data = one.finish(&[(1, space)], 1, Vec::new());
+        let store = read(&data).expect("the section still reads");
+        let space = store.spaces.first().expect("a space");
+        assert_eq!(space.objects.len(), 1, "only the resolvable object is kept");
+        assert_eq!(space.damaged, 1);
+        assert!(space.content_root().is_some(), "the root object survives");
     }
 }

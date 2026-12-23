@@ -452,7 +452,7 @@ fn import_section(
     // A section with tags is read by the tag reader when that reader can carry all of it. A
     // section with ink, pictures or files keeps the reader that carries those; if the tag
     // reader fails, the section is written as before.
-    let tagged = if section.pages.iter().any(|p| has_ink(&p.ink)) || has_pictures_or_files(&file_data, &section) {
+    let tagged = if section.pages.iter().any(|p| has_ink(&p.ink) || p.cut_short) || has_pictures_or_files(&file_data, &section) {
         None
     } else {
         tagged::read(&item.file.path, options.format == PageFormat::Cmgfm).unwrap_or(None)
@@ -674,6 +674,11 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
     let left_out = written.as_ref().map_or(0, |w| w.left_out);
     let missing = p.ink.unread + left_out;
     let mut notes = ink_notes(&p.ink, left_out);
+    if p.cut_short {
+        // The reader stopped at its limit: content past that point was not looked at,
+        // so how much is missing, if any, is not known. Said on the page itself.
+        notes.push("[OneNote import: this page is too deeply nested or too large to read whole. Some content may be missing.]".into());
+    }
     if converted.boxes.is_none() && !converted.blocks.is_empty() && written.as_ref().is_some_and(|ink| ink.strokes > 0) {
         notes.push("The original OneNote layout could not be kept. The imported pen strokes may not line up with the page content.".into());
     }

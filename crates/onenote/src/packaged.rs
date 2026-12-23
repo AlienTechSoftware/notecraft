@@ -525,18 +525,18 @@ struct Parts<'p> {
     blob: Option<ExtendedGuid>,
 }
 
-/// The objects of one object group, into the space.
-fn objects(data: &[u8], pieces: &[Piece], package: &Package, space: &mut ObjectSpace, file_data: &mut BTreeMap<Guid, (u64, u64)>) {
-    let mut by_object: Vec<(ExtendedGuid, Parts<'_>)> = Vec::new();
+/// The parts of one object group, gathered by object in the order each object is
+/// first named. Indexed by identity: a group can hold tens of thousands of objects
+/// (one per ink stroke), and a linear search per piece would square that.
+fn grouped<'p>(data: &[u8], pieces: &'p [Piece]) -> Vec<(ExtendedGuid, Parts<'p>)> {
+    let mut by_object: Vec<(ExtendedGuid, Parts<'p>)> = Vec::new();
+    let mut at: BTreeMap<ExtendedGuid, usize> = BTreeMap::new();
     for piece in pieces {
-        let at = match by_object.iter().position(|(oid, _)| *oid == piece.object) {
-            Some(i) => i,
-            None => {
-                by_object.push((piece.object, Parts::default()));
-                by_object.len() - 1
-            }
-        };
-        let Some((_, parts)) = by_object.get_mut(at) else { continue };
+        let index = *at.entry(piece.object).or_insert_with(|| {
+            by_object.push((piece.object, Parts::default()));
+            by_object.len() - 1
+        });
+        let Some((_, parts)) = by_object.get_mut(index) else { continue };
         match piece.partition {
             PARTITION_JCID => {
                 let bytes = piece.data.and_then(|(start, len)| bytes_at(data, start, len));
@@ -547,6 +547,12 @@ fn objects(data: &[u8], pieces: &[Piece], package: &Package, space: &mut ObjectS
             _ => {}
         }
     }
+    by_object
+}
+
+/// The objects of one object group, into the space.
+fn objects(data: &[u8], pieces: &[Piece], package: &Package, space: &mut ObjectSpace, file_data: &mut BTreeMap<Guid, (u64, u64)>) {
+    let by_object = grouped(data, pieces);
     for (oid, parts) in by_object {
         // The type is static metadata, sent with an object's first version only; a later
         // revision sends the new data alone. An object never given a type is not one of the
@@ -726,5 +732,29 @@ mod tests {
         assert!(read(&data, false).is_err());
         data.extend_from_slice(&[0, 0, 0, 0]);
         assert!(read(&data, false).is_err());
+    }
+
+    /// A few thousand objects, each named by two pieces in turn: grouping keeps the
+    /// order objects were first named in and gathers both parts onto each.
+    #[test]
+    fn grouping_a_large_object_group_keeps_first_named_order() {
+        let piece = |n: u32, partition: u64| Piece {
+            object: ExtendedGuid { guid: Guid([n as u8; 16]), n },
+            partition,
+            refs: Vec::new(),
+            cells: Vec::new(),
+            data: None,
+            blob: None,
+        };
+        let mut pieces = Vec::new();
+        for n in 0..3_000u32 {
+            pieces.push(piece(n, PARTITION_DATA));
+        }
+        for n in (0..3_000u32).rev() {
+            pieces.push(piece(n, PARTITION_FILE));
+        }
+        let grouped = grouped(&[], &pieces);
+        assert_eq!(grouped.len(), 3_000);
+        assert!(grouped.iter().enumerate().all(|(i, (oid, parts))| oid.n == i as u32 && parts.props.is_some()));
     }
 }
