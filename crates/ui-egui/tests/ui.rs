@@ -24429,37 +24429,53 @@ fn ctrl_tab_goes_between_sections_and_alt_home_end_between_pages() {
     let on_disk = |p: &std::path::Path| notecraft_store::page::load_page(p).map(|p| p.body).unwrap_or_default();
     let before = on_disk(&s.md_page);
     let canon = |p: &std::path::Path| std::fs::canonicalize(p).ok();
+    let open_now = |h: &mut Harness<'_, NoteCraftApp>| {
+        pump(h);
+        shown_page(h)
+    };
     // Ideas is the last section: Ctrl+Tab goes round to Projects, the first (inside Work).
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Tab);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.html_page), "Ctrl+Tab: the next section, round from the last");
+    wait_for_navigation(&mut h, open_now, canon(&s.html_page), "Ctrl+Tab: the next section, round from the last");
     assert_eq!(on_disk(&s.md_page), before, "nothing was typed into the page left");
     h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::Tab);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.md_page), "Ctrl+Shift+Tab: back to Ideas");
+    wait_for_navigation(&mut h, open_now, canon(&s.md_page), "Ctrl+Shift+Tab: back to Ideas");
 
     // Projects lists Project X and Deep page; Deep page's subpages are folded away.
     h.state_mut().open_path(&s.html_page.to_string_lossy());
     settle(&mut h);
     h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::End);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.deep_page), "Alt+End: the last page on the list");
+    wait_for_navigation(&mut h, open_now, canon(&s.deep_page), "Alt+End: the last page on the list");
     h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Home);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.html_page), "Alt+Home: the first");
+    wait_for_navigation(&mut h, open_now, canon(&s.html_page), "Alt+Home: the first");
     // With the subpages shown, the last page is the deepest one.
     h.get_by_label("Expand Deep page").click();
     settle(&mut h);
-    for _ in 0..8 {
-        let more = h.query_all_by_label_contains("Expand Level").next().map(|n| n.rect());
-        let Some(r) = more else { break };
+    // The sample has a six-level chain. Wait for each row to appear rather than treating one
+    // transient missing query on a slow runner as the end of the list.
+    for level in 1..=5 {
+        let label = format!("Expand Level {level}");
+        wait_for_navigation(
+            &mut h,
+            |h| {
+                pump(h);
+                h.query_by_label(&label).is_some()
+            },
+            true,
+            &label,
+        );
+        let r = h.get_by_label(&label).rect();
         ask(&mut h, "ui.click", json!({"x": r.center().x, "y": r.center().y})).expect("expand");
         settle(&mut h);
     }
+    let mut deepest = s.deep_page.clone();
+    for _ in 0..6 {
+        deepest = notecraft_store::tree::child_dirs(&deepest)
+            .into_iter()
+            .find(|p| notecraft_store::tree::read_node(p).is_some_and(|n| n.kind == notecraft_model::NodeKind::Page))
+            .expect("sample subpage");
+    }
     h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::End);
-    settle(&mut h);
-    let last = h.state().current_page().and_then(notecraft_store::tree::read_node).map(|n| n.title).unwrap_or_default();
-    assert!(last.starts_with("Level"), "with the subpages listed, Alt+End reaches the last of them: {last}");
+    wait_for_navigation(&mut h, open_now, canon(&deepest), "with the subpages listed, Alt+End reaches the last of them");
 }
 
 /// Issue #558: Ctrl+T opens New section for the notebook or the section group the open section is
