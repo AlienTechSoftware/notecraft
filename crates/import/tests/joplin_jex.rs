@@ -459,3 +459,70 @@ fn folder_nesting_past_the_cap_is_reported_as_skipped() {
         assert!(report.skipped[0].reason.contains("nested too deeply, 15 notes left out"), "{}", report.skipped[0].reason);
     }
 }
+
+#[test]
+fn self_parent_notebook_does_not_duplicate_its_notes_or_descendants() {
+    let tmp = TempDir::new("joplin_self_parent");
+    let jex = tmp.path().join("self.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    let mut builder = Builder::new(File::create(&jex).expect("jex"));
+    let (a, b) = (hex_id(1), hex_id(2));
+    append_tar_bytes(&mut builder, &format!("{a}.md"), joplin_folder(&a, "Self", &a).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{b}.md"), joplin_folder(&b, "Child", &a).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(3)), joplin_note(&hex_id(3), "One", "one", &a, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{}.md", hex_id(4)), joplin_note(&hex_id(4), "Two", "two", &b, 0, 0).as_bytes());
+    builder.finish().expect("finish jex");
+    let report = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("import");
+    assert_eq!(report.pages, 2);
+    let root = find_child(&dest, "Self", NodeKind::Notebook).expect("self notebook");
+    assert!(find_child(&root, "Self", NodeKind::SectionGroup).is_none());
+    assert!(find_child(&root, "Child", NodeKind::Section).is_some());
+}
+
+#[test]
+fn deep_omission_counts_match_the_filter_and_survive_a_zero_note_plan() {
+    let tmp = TempDir::new("joplin_filtered_depth");
+    let jex = tmp.path().join("depth.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    let mut builder = Builder::new(File::create(&jex).expect("jex"));
+    for i in 0..80u32 {
+        let parent = if i == 0 { String::new() } else { hex_id(i) };
+        let title = if i == 65 {
+            "Märker"
+        } else if i == 66 {
+            "Nested"
+        } else {
+            "F"
+        };
+        append_tar_bytes(&mut builder, &format!("{}.md", hex_id(i + 1)), joplin_folder(&hex_id(i + 1), title, &parent).as_bytes());
+        let note = if i == 0 {
+            "Shallow"
+        } else if i == 79 {
+            "Deep matching"
+        } else {
+            "Other"
+        };
+        append_tar_bytes(
+            &mut builder,
+            &format!("{}.md", hex_id(1000 + i)),
+            joplin_note(&hex_id(1000 + i), note, "body", &hex_id(i + 1), 0, 0).as_bytes(),
+        );
+    }
+    builder.finish().expect("finish jex");
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.dry_run = true;
+    opts.only = vec!["Shallow".into()];
+    let report = import_jex(&opts, &mut |_| {}).expect("shallow match");
+    assert_eq!(report.pages, 1);
+    assert!(report.skipped.is_empty());
+    opts.only.push("Deep matching".into());
+    let report = import_jex(&opts, &mut |_| {}).expect("shallow and deep matches");
+    assert_eq!(report.pages, 1);
+    assert_eq!(report.skipped.len(), 1);
+    assert!(report.skipped[0].reason.contains("1 note left out"));
+    opts.only = vec!["MÄRKER NESTED".into()];
+    let err = import_jex(&opts, &mut |_| {}).expect_err("only deep matches");
+    assert!(err.contains("14 notes left out"), "{err}");
+}
