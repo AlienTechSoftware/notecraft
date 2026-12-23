@@ -580,17 +580,11 @@ impl Personal {
             text.push_str(w);
             text.push('\n');
         }
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
         static STAGING_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let seq = STAGING_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let staging = dir.join(format!(".dictionary-{}-{nonce}-{seq}.tmp", std::process::id()));
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&staging)?;
+        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&staging)?;
         let written = (|| {
             std::io::Write::write_all(&mut file, text.as_bytes())?;
             if let Ok(metadata) = std::fs::metadata(&target) {
