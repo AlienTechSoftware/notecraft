@@ -5444,8 +5444,8 @@ impl NoteCraftApp {
     fn take_unread(&mut self, found: UnreadCheck) {
         self.page_stamps.take_from(found.stamps);
         if let Some(folders) = self.unread_overtaken.take() {
-            // The tree has the page ids as they are now. It also has the date of a page read again
-            // since; any other was looked at later than the tree was read.
+            // The tree has the page ids as they are now. It also has the dates of what was read again
+            // since, each folder with all below it; any other page was looked at later than that.
             let read_again: HashSet<&Path> = folders.iter().map(PathBuf::as_path).collect();
             let all = folders.is_empty();
             let looked: HashMap<(&Path, &str), &str> = found
@@ -5455,7 +5455,7 @@ impl NoteCraftApp {
                 .filter_map(|((dir, id), updated)| Some(((dir.as_path(), id.as_str()), updated.as_deref()?)))
                 .collect();
             let pages = self.pages_with_stamps().into_iter().map(|(dir, id, updated)| {
-                let looked = looked.get(&(dir, id)).copied().filter(|_| !all && !read_again.contains(dir));
+                let looked = looked.get(&(dir, id)).copied().filter(|_| !all && !dir.ancestors().any(|folder| read_again.contains(folder)));
                 (dir, id, looked.or(updated))
             });
             self.unread = self.unread_among(pages);
@@ -5492,6 +5492,8 @@ impl NoteCraftApp {
         // looked for may have come in a moment ago.
         self.unread_checked = Some(Instant::now());
         self.unread_overtaken = Default::default();
+        // One still under way looked at the pages before this one.
+        self.unread_coming = None;
         self.unread_from = Some(self.editor.as_ref().map(|ed| ed.dir.clone()));
         let pages: Vec<(PathBuf, String)> = self.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_path_buf(), id.to_string())).collect();
         let mut stamps = std::mem::take(&mut self.page_stamps);

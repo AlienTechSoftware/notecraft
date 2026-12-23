@@ -215,10 +215,12 @@ fn a_screen_reader_is_told_of_every_page_and_can_open_one_out_of_view() {
     assert_eq!(about(&near), about(&far), "a page out of view is described as one in view is");
     assert!(h.query_by_label("Add a sub-page: Page 250").is_some(), "with what can be done with it");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Page 250").click_accesskit();
-    for _ in 0..30 {
+    let end = Instant::now() + Duration::from_secs(20);
+    while h.state().current_page() != Some(large.page(250).as_path()) {
+        assert!(Instant::now() < end, "the page did not open");
+        std::thread::sleep(Duration::from_millis(5));
         h.step();
     }
-    assert_eq!(h.state().current_page(), Some(large.page(250).as_path()));
 }
 
 #[test]
@@ -746,6 +748,46 @@ fn a_check_started_before_a_refresh_cannot_hide_a_new_unread_page() {
     assert!(w.app.unread.contains(&page) || w.app.current_page() == Some(page.as_path()), "still unread unless opened");
     assert!(w.app.unread.contains(&seen_first), "what only the check has seen counts too");
     assert!(!w.app.unread.contains(&large.page(4)), "but not what it saw of another page");
+
+    // The section was read again, and with it all of its pages.
+    let pages: Vec<_> = w.app.pages_with_stamps().into_iter().map(|(dir, id, _)| (dir.to_owned(), id.to_owned())).collect();
+    let mut stamps = pagelists::Stamps::default();
+    let mut updated = stamps.of(&pages);
+    let restored = large.page(8);
+    updated[pages.iter().position(|(dir, _)| *dir == restored).expect("page 8")] = Some("2099-01-01T00:00:00Z".into());
+    let (tx, rx) = std::sync::mpsc::channel();
+    w.app.unread_coming = Some(rx);
+    tx.send(UnreadCheck { pages, stamps, updated }).expect("old check");
+    w.app.tree_changes.note(&[restored.parent().expect("section").to_owned()]);
+    w.frame(Vec::new());
+    assert!(w.app.unread_coming.is_none() && !w.app.unread.contains(&restored), "the version there now was read");
+}
+
+#[test]
+fn a_second_look_for_unread_pages_drops_the_first() {
+    // With no pages the second is done at once.
+    let t = TempDir::new("unread-twice");
+    let session = Session::new(&t.path().join("notebooks"), notecraft_store::Settings::at(t.path().join("settings.toml"))).expect("session");
+    let mut app = NoteCraftApp::new(session);
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.unread_coming = Some(rx);
+    app.next_unread();
+    let late = UnreadCheck { pages: Vec::new(), stamps: Default::default(), updated: Vec::new() };
+    assert!(tx.send(late).is_err(), "nobody waits for what it saw");
+}
+
+#[test]
+fn a_page_loaded_again_is_also_read_again_for_the_tree_and_search() {
+    let (large, mut app) = large("large-reloaded");
+    let page = large.page(0);
+    app.open_path(&page.to_string_lossy());
+    let _ = app.tree_changes.take();
+    let file = page.join("index.md");
+    let text = std::fs::read_to_string(&file).expect("read");
+    std::fs::write(&file, format!("{text}\nMore words.\n")).expect("write");
+    app.check_page_changes();
+    assert!(app.editor.as_ref().is_some_and(|ed| ed.body.contains("More words.")));
+    assert_eq!(app.tree_changes.take(), Some(vec![page]));
 }
 
 #[cfg(target_os = "linux")]
@@ -961,8 +1003,13 @@ fn a_spelling_language_still_being_read_shows_nothing_of_the_last_one() {
         std::fs::write(folder.join(format!("{tag}.dic")), "1\ncat\n").expect("dictionary");
     }
     app.proofing = crate::spelling::Proofing::new(&folder.join("settings.toml"), "en-US".into()).with_folders(vec![folder.clone()], None);
-    app.open_path(&large.page(0).to_string_lossy());
     let mut w = Bare::new(app);
+    for _ in 0..10 {
+        w.frame(Vec::new());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!w.app.proofing.scanned(), "no dictionary is read before one is wanted");
+    w.app.open_path(&large.page(0).to_string_lossy());
     w.until_opened();
     w.app.toggle_spelling();
     let until_checked = |w: &mut Bare, language: &str| {

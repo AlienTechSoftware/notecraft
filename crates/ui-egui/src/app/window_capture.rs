@@ -209,6 +209,9 @@ impl NoteCraftApp {
         if self.is_dirty() {
             self.page_conflict = true;
         } else {
+            // Once this view has the new revision, the watcher takes the change for its own.
+            self.search_feed.note(std::slice::from_ref(&dir));
+            self.tree_changes.note(std::slice::from_ref(&dir));
             self.reload_clean_view(&dir);
         }
     }

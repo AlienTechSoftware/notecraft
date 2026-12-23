@@ -365,7 +365,8 @@ impl NoteCraftApp {
     /// Dictionary.
     pub(super) fn spelling_panel(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
-        let ready = self.proofing.prepare(Duration::ZERO);
+        // Not while the pane is closed: the dictionary is then read when it is first wanted.
+        let ready = self.spelling.is_some() && self.proofing.prepare(Duration::ZERO);
         if !ready && let Some(pane) = self.spelling.as_mut() {
             // What was found with the dictionary before says nothing about this language.
             (pane.found, pane.seen, pane.checked) = Default::default();
