@@ -420,15 +420,19 @@ impl Literal {
     }
 }
 
-/// A reserved Markdown image title marks a newly encoded terminal backslash run.
-/// Legacy NoteCraft image destinations did not accept whitespace, so it cannot
-/// be confused with a previously readable picture's destination.
-pub const ALT_ESCAPE_MARKER: &str = " \"nc-alt-v1\"";
+/// A balanced, reserved suffix in the image label marks a quoted terminal run.
+/// Older clients retain it as literal alt text and can still read and rewrite the
+/// image. New writers quote literal brackets, so their ordinary labels cannot
+/// accidentally emit this unquoted suffix.
+pub const ALT_ESCAPE_MARKER: &str = " [[nc-alt-v2:terminal-backslash-run]]";
+/// Read the previous proposed marker, but do not write it: older clients reject a
+/// destination containing a title separated by whitespace.
+pub(crate) const LEGACY_ALT_ESCAPE_DEST_MARKER: &str = " \"nc-alt-v1\"";
 
 /// Write a picture with a version marker only when its final backslash run needs quoting.
 pub fn markdown_image(alt: &str, src: &str) -> String {
     let marker = if alt.ends_with('\\') { ALT_ESCAPE_MARKER } else { "" };
-    format!("![{}]({}{marker})", escape_alt(alt), destination(src))
+    format!("![{}{marker}]({})", escape_alt(alt), destination(src))
 }
 
 /// Picture alt text as it is written between the brackets of `![alt](src)`: `[` and `]` are
