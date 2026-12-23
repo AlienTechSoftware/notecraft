@@ -201,7 +201,14 @@ pub fn restore(notebook: &Path, id: &str) -> Result<PathBuf> {
     if !parent.is_dir() || !canonical(parent)?.starts_with(&notebook) {
         return Err(StoreError::invalid("the original section no longer exists"));
     }
-    let still_free = || canonical(parent).is_ok_and(|p| p.starts_with(&notebook)) && fs::symlink_metadata(&destination).is_err();
+    // Unlocking a section first clears out what is not in its sealed file, so a page put into a
+    // locked one would be gone.
+    crate::protect::refuse_if_locked(parent)?;
+    let still_free = || {
+        canonical(parent).is_ok_and(|p| p.starts_with(&notebook))
+            && fs::symlink_metadata(&destination).is_err()
+            && !crate::protect::is_locked_inside(parent)
+    };
     crate::ops::rename_folder_while(&entry.join("item"), &destination, still_free).map_err(|e| StoreError::io("restore", &destination, e))?;
     crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))?;
     Ok(destination)
@@ -278,6 +285,26 @@ mod tests {
         fs::remove_file(&mark).expect("locked");
         delete(&notebook, &group).expect("a locked section goes to the bin");
         assert_eq!(list(&notebook).expect("bin").len(), 1);
+    }
+
+    #[test]
+    fn a_page_is_not_restored_into_a_locked_section() {
+        let temp = crate::testing::TempDir::new("recycle-into-locked");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(temp.path(), "Notebook", None, &settings).expect("notebook");
+        let section = crate::ops::create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+        let page = crate::ops::create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
+        delete(&notebook, &page).expect("recycle");
+        let id = list(&notebook).expect("bin")[0].id.clone();
+        crate::protect::protect(&section, "secret").expect("protected");
+        assert_eq!(crate::protect::state(&section), Some(crate::protect::State::Locked));
+        // Unlocking clears what is not sealed out of the section first: the page would be gone.
+        assert!(restore(&notebook, &id).is_err());
+        assert!(!page.exists());
+        assert_eq!(list(&notebook).expect("bin").len(), 1, "it is still in the bin");
+        let _key = crate::protect::unlock(&section, "secret").expect("unlocked");
+        restore(&notebook, &id).expect("restored once the section is unlocked");
+        assert!(page.is_dir());
     }
 
     #[test]

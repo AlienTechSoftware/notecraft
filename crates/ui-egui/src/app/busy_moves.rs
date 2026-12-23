@@ -107,6 +107,14 @@ impl NoteCraftApp {
         !self.move_failed
     }
 
+    /// Gives up a restore of `id` that still waits: the item is deleted for good now, and what may
+    /// be left of it is not to come back.
+    pub(super) fn forget_restore(&mut self, id: &str) {
+        if matches!(&self.busy_move, Some(Waiting { what: Move::Restore { id: waiting, .. }, .. }) if waiting == id) {
+            self.busy_move = None;
+        }
+    }
+
     /// Finishes and saves what the window has open. Whether it may close: not when something is
     /// left that the user would not get to know about.
     pub(crate) fn save_to_close(&mut self) -> bool {
@@ -420,6 +428,31 @@ mod tests {
         until_moved(&mut h);
         assert!(sample.deep_page.exists() && !h.state().status_is_error, "{}", h.state().status);
         assert!(matches!(&h.state().dialog, Some(Dialog::RecycleBin { items, .. }) if items.is_empty()));
+    }
+
+    #[test]
+    fn an_item_deleted_for_good_while_its_restore_waits_does_not_come_back() {
+        use egui_kittest::kittest::Queryable as _;
+        if !cfg!(windows) {
+            return; // Nothing waits elsewhere.
+        }
+        let (_t, sample, mut h) = window("busy-restore-purge");
+        notecraft_store::recycle::delete(&sample.notebook, &sample.deep_page).expect("deleted");
+        h.state_mut().open_recycle_bin(sample.notebook.clone(), None);
+        let id = notecraft_store::recycle::list(&sample.notebook).expect("bin")[0].id.clone();
+        let held = hold(&sample.notebook.join(".notecraft/recycle-bin").join(&id).join("item"));
+        h.state_mut().start_move(Move::Restore { notebook: sample.notebook.clone(), id: id.clone() });
+        h.state_mut().dialog = Some(Dialog::PurgeRecycleItem { notebook: sample.notebook.clone(), id, title: "a page".into() });
+        for _ in 0..3 {
+            h.step();
+        }
+        assert!(h.state().busy_move.is_some(), "it waits under the question");
+        drop(held);
+        h.get_by_label(crate::tl_id!("ui.delete_permanently")).click();
+        h.step();
+        h.step();
+        assert!(h.state().busy_move.is_none() && !sample.deep_page.exists());
+        assert!(notecraft_store::recycle::list(&sample.notebook).expect("bin").is_empty());
     }
 
     #[test]

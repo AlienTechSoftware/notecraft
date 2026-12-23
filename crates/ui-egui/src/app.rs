@@ -21416,6 +21416,7 @@ impl NoteCraftApp {
                         });
                     });
                 if purge {
+                    self.forget_restore(id);
                     if self.run("recycle.purge", &params(&[("notebook", &path_str(notebook)), ("id", id)])).is_some() {
                         self.say(crate::tl_id!("ui.permanently_deleted"));
                     }
