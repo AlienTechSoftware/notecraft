@@ -306,7 +306,10 @@ fn long_hebrew_search_scope_wraps_inside_the_popup() {
     let group = sample.html_page.parent().expect("section").parent().expect("group");
     let name = "קבוצת מחקר ופיתוח ארוכה במיוחד ".repeat(6).trim().to_owned();
     control(&mut h, "engine.execute", json!({"command":"node.title","params":{"path":group.to_string_lossy(),"title":name}}));
-    control(&mut h, "ui.open", json!({"path":sample.html_page.to_string_lossy()}));
+    // Renaming renamed the group's folder too (issue #1093); the page is under it now.
+    let moved = group.parent().expect("notebook").join(notecraft_model::names::slug(&name));
+    let page = moved.join(sample.html_page.strip_prefix(group).expect("page in group"));
+    control(&mut h, "ui.open", json!({"path":page.to_string_lossy()}));
     control(&mut h, "ui.key", json!({"key":"F","ctrl":true}));
     let label = notecraft_ui_egui::i18n::format_message_id("ui.this_section_group_name", &[("name", &name)]);
     let group_button = h.get_by_label(&label).rect();

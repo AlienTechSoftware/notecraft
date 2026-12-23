@@ -4867,6 +4867,75 @@ impl NoteCraftApp {
         }
     }
 
+    /// A node's folder was renamed under it (issue #1093): every place this
+    /// window kept under the old folder follows it to the new one. The open
+    /// page is not reopened: its editor, caret and history stay as they are,
+    /// only where they will be written changes.
+    fn relocate_paths(&mut self, from: &Path, to: &Path) {
+        if from == to {
+            return;
+        }
+        let remap = |candidate: &Path| candidate.strip_prefix(from).map_or_else(|_| candidate.to_path_buf(), |suffix| to.join(suffix));
+        self.nav.relocate(from, to);
+        self.open = self.open.iter().map(|branch| remap(branch)).collect();
+        self.selected = self.selected.as_deref().map(remap);
+        self.nav_focus = self.nav_focus.as_deref().map(remap);
+        self.pick_anchor = self.pick_anchor.as_deref().map(remap);
+        self.picked_pages = self.picked_pages.iter().map(|p| remap(p)).collect();
+        self.put_down = self.put_down.iter().map(|p| remap(p)).collect();
+        if let Some((held, _)) = self.held_page.as_mut() {
+            *held = remap(held);
+        }
+        if let Some((page, _)) = self.find_on_open.as_mut() {
+            *page = remap(page);
+        }
+        if let Some((section, level)) = self.tabs_view.as_mut() {
+            *section = section.as_deref().map(remap);
+            *level = remap(level);
+        }
+        if let Some(ed) = self.editor.as_mut() {
+            ed.dir = remap(&ed.dir);
+        }
+        if let Some(pad) = self.pad.as_mut() {
+            pad.file = remap(&pad.file);
+            pad.kept_original = pad.kept_original.as_deref().map(remap);
+        }
+        let section_pages: HashMap<PathBuf, PathBuf> = self.section_pages.iter().map(|(k, v)| (remap(k), remap(v))).collect();
+        if section_pages != self.section_pages {
+            self.section_pages = section_pages;
+            if let Ok(kept) = serde_json::to_string(&self.section_pages) {
+                let _ = self.session.settings.set(SECTION_PAGES_KEY, &kept);
+            }
+        }
+        // Places remembered in the settings, kept relative to the notebooks
+        // folder where they are inside it, as they were written.
+        let root = self.session.root().to_path_buf();
+        for key in ["last_page", PAGE_NOT_SHOWN_KEY, QUICK_NOTES_KEY] {
+            let Some(saved) = self.session.settings.get(key).filter(|v| !v.trim().is_empty()) else { continue };
+            let saved = saved.trim();
+            let path =
+                if Path::new(saved).is_absolute() { PathBuf::from(saved) } else { root.join(saved.replace('/', std::path::MAIN_SEPARATOR_STR)) };
+            let moved = remap(&path);
+            if moved != path {
+                let value = match moved.strip_prefix(&root) {
+                    Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+                    Err(_) => moved.to_string_lossy().into_owned(),
+                };
+                let _ = self.session.settings.set(key, &value);
+            }
+        }
+        if let Some(saved) = self.session.settings.get("recent_notebooks")
+            && let Ok(recent) = serde_json::from_str::<Vec<String>>(&saved)
+        {
+            let moved: Vec<String> = recent.iter().map(|p| remap(Path::new(p)).to_string_lossy().into_owned()).collect();
+            if moved != recent
+                && let Ok(serialized) = serde_json::to_string(&moved)
+            {
+                let _ = self.session.settings.set("recent_notebooks", &serialized);
+            }
+        }
+    }
+
     fn reparent_page(&mut self, path: &Path, command: &str) {
         self.save_now();
         if self.is_dirty() {
@@ -19933,7 +20002,7 @@ impl NoteCraftApp {
                 let shown =
                     egui::Window::new(crate::tl_id!("ui.rename")).collapsible(false).resizable(false).anchor(anchor.0, anchor.1).show(ctx, |ui| {
                         ui.set_max_width(width);
-                        ui.label(crate::tl_id!("ui.title_the_folder_name_does_not_change"));
+                        ui.label(crate::tl_id!("ui.title_2"));
                         let r = ui.text_edit_singleline(title);
                         // Read Enter before asking for focus again: a new focus request hides the lost focus.
                         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
@@ -19953,10 +20022,43 @@ impl NoteCraftApp {
                     keep = false;
                 }
                 if go {
-                    if self.run("node.title", &params(&[("path", &path_str(path)), ("title", title.trim())])).is_some() {
-                        if self.editor.as_ref().map(|e| e.dir == *path).unwrap_or(false) {
-                            self.open_page(path);
+                    // What is open is written first, so no save is still
+                    // writing into the folder as it is renamed (issue #1093).
+                    self.save_now();
+                    if !self.is_dirty()
+                        && let Some(Output::Path(moved)) = self.run("node.title", &params(&[("path", &path_str(path)), ("title", title.trim())]))
+                    {
+                        let was_open = self.editor.as_ref().is_some_and(|e| e.dir.starts_with(&*path));
+                        self.relocate_paths(path, &moved);
+                        if was_open {
+                            // The title area and the tree read the new title.
+                            // Renaming the open page itself also rewrote its
+                            // heading on disk; read that back, or the next
+                            // save would put the old heading back.
+                            if let Some(ed) = self.editor.as_mut()
+                                && ed.dir == moved
+                            {
+                                ed.title = title.trim().to_string();
+                                ed.title_buf = title.trim().to_string();
+                                ed.titled = true;
+                                if let Ok(page) = notecraft_store::page::load_page(&moved)
+                                    && page.body != ed.saved_body
+                                {
+                                    ed.body = page.body.clone();
+                                    ed.blocks = notecraft_formats::boxes::read(ed.format, &ed.body).0;
+                                    if let Some(caret) = &mut ed.caret
+                                        && caret.cell.is_none()
+                                        && let Some(block) = ed.blocks.get(caret.block)
+                                    {
+                                        caret.text = pageedit::caret_text(block);
+                                        caret.inline = None;
+                                    }
+                                    ed.saved_body = page.body;
+                                }
+                            }
+                            self.session.refresh();
                         }
+                        self.focus_nav_row(&moved);
                         self.say(crate::tl_id!("ui.renamed"));
                     }
                     keep = false;

@@ -3770,11 +3770,14 @@ fn clearing_a_page_title_makes_it_untitled() {
     ask(&mut h, "ui.click", json!({"x": ox + 80.0, "y": oy + 120.0})).expect("click into the page");
     settle(&mut h);
 
-    let page = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": s.html_page.to_string_lossy()}})).expect("load");
+    // Clearing the title renamed the folder too (issue #1093): an untitled
+    // page's folder is named as a new page's is.
+    let moved = s.html_page.parent().expect("section").join(notecraft_model::names::slug("Untitled page"));
+    let page = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": moved.to_string_lossy()}})).expect("load");
     assert_eq!(page.pointer("/title").and_then(Value::as_str), Some("Untitled page"), "saved untitled: {page}");
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     let rows = state.pointer("/rows").and_then(Value::as_array).expect("tree rows");
-    let path = s.html_page.to_string_lossy().into_owned();
+    let path = moved.to_string_lossy().into_owned();
     assert!(
         rows.iter().any(|row| row.get("title").and_then(Value::as_str) == Some("Untitled page")),
         "the tree shows the page as untitled: {rows:?}"
@@ -3800,7 +3803,8 @@ fn a_long_title_wraps_on_a_narrow_page() {
     settle(&mut h);
     ask(&mut h, "engine.execute", json!({"command": "node.title", "params": {"path": s.html_page.to_string_lossy(), "title": long}}))
         .expect("a long title");
-    ask(&mut h, "ui.open", json!({"path": s.html_page.to_string_lossy()})).expect("open");
+    let moved = s.html_page.parent().expect("section").join(notecraft_model::names::slug(long));
+    ask(&mut h, "ui.open", json!({"path": moved.to_string_lossy()})).expect("open");
     settle(&mut h);
     review(&mut h, "title_wraps_debug");
     let title = |h: &Harness<'_, NoteCraftApp>| {
@@ -3825,7 +3829,9 @@ fn a_long_title_wraps_on_a_narrow_page() {
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     let shown = state.pointer("/page/titleArea").and_then(Value::as_str).unwrap_or_default().to_string();
     assert_eq!(shown, format!("{long} here and there"), "one line, with the break made a space");
-    let page = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": s.html_page.to_string_lossy()}})).expect("load");
+    // Enter renamed the folder with the finished title too (issue #1093).
+    let moved = s.html_page.parent().expect("section").join(notecraft_model::names::slug(&shown));
+    let page = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": moved.to_string_lossy()}})).expect("load");
     assert_eq!(page.pointer("/title").and_then(Value::as_str), Some(shown.as_str()), "Enter finished and saved the title: {page}");
 }
 
@@ -5444,7 +5450,10 @@ fn the_canvas_matches_between_formats_at_each_zoom() {
                     "A long page title that wraps while leaving space for the toolbar, the note, and the picture"
                 };
                 let path = page.to_str().expect("path");
-                s.run("node.title", &params(&[("path", path), ("title", title)])).expect("title");
+                let notecraft_engine::Output::Path(page) = s.run("node.title", &params(&[("path", path), ("title", title)])).expect("title") else {
+                    panic!("renaming answers with where the page went");
+                };
+                let path = page.to_str().expect("path");
                 if content {
                     s.attach_bytes(path, "canvas-picture.png", LOGO_PNG).expect("picture");
                 }
@@ -20983,7 +20992,9 @@ fn window_capture_saves_the_focused_title_before_a_window_transition() {
     ask(&mut h, "ui.text", json!({"text":"A retained window title"})).expect("title text");
     pump(&mut h);
     h.state_mut().save();
-    assert_eq!(notecraft_store::tree::read_node(&sample.html_page).expect("saved title").title, "A retained window title");
+    let moved = h.state().current_page().expect("open page").to_path_buf();
+    assert_eq!(moved.file_name().expect("name"), "a-retained-window-title", "the folder follows the title");
+    assert_eq!(notecraft_store::tree::read_node(&moved).expect("saved title").title, "A retained window title");
     assert!(!h.state().is_dirty());
 }
 
@@ -21013,8 +21024,14 @@ fn window_capture_metadata_commands_and_background_body_saves_keep_both_edits() 
     let original = notecraft_store::page::load_page(&page).expect("load").body;
     let mut saver = notecraft_ui_egui::saver::Saver::default();
     assert!(saver.submit_checked(app.session().root(), &page, "background words\n", &original));
-    app.session_mut().run("node.title", &params(&[("path", &page.to_string_lossy()), ("title", "Retained title")])).expect("metadata command");
+    // Renaming moves the folder (issue #1093), so it waits for the save in
+    // flight, as the window's own commands do.
     assert!(saver.wait().iter().all(|r| r.result.is_ok()));
+    let notecraft_engine::Output::Path(page) =
+        app.session_mut().run("node.title", &params(&[("path", &page.to_string_lossy()), ("title", "Retained title")])).expect("metadata command")
+    else {
+        panic!("renaming answers with where the page went");
+    };
     let saved = notecraft_store::page::load_page(&page).expect("page");
     assert_eq!(saved.title, "Retained title");
     assert!(saved.body.contains("background words"));
@@ -22873,10 +22890,14 @@ fn long_page_title_stays_clear_of_the_band_controls_at_1280_and_150_percent() {
         let t = TempDir::new("ui-title-band");
         let mut s = session(&t);
         let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
-        s.run("node.title", &params(&[("path", sample.html_page.to_str().expect("utf8")), ("title", long)])).expect("rename");
+        let notecraft_engine::Output::Path(moved) =
+            s.run("node.title", &params(&[("path", sample.html_page.to_str().expect("utf8")), ("title", long)])).expect("rename")
+        else {
+            panic!("renaming answers with where the page went");
+        };
         let mut app = NoteCraftApp::new(s);
         app.set_redact_paths(true);
-        app.open_path(&sample.html_page.to_string_lossy());
+        app.open_path(&moved.to_string_lossy());
         let mut h = Harness::builder()
             .with_size(egui::vec2(1280.0, 760.0))
             .with_pixels_per_point(scale)
@@ -28332,7 +28353,11 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
             let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("pages");
             let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
             let path = page.to_str().expect("page path");
-            session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title");
+            let notecraft_engine::Output::Path(page) = session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title")
+            else {
+                panic!("renaming answers with where the page went");
+            };
+            let path = page.to_str().expect("page path");
             let source = temp.path().join("Interview.wav");
             let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
             std::fs::write(&source, wav).expect("source");

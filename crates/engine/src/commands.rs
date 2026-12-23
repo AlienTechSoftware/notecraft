@@ -400,9 +400,45 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 }
 
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    // A linked notebook is refused as written, before resolve follows the
+    // link to the real folder and the rename would move that instead.
+    // Components are collected first: a trailing separator (`link/`) makes
+    // symlink_metadata follow the link on Linux, bypassing the refusal.
+    let written: PathBuf = Path::new(req(p, "path")?).components().collect();
+    let written = if written.is_absolute() { written } else { s.root().join(written) };
+    // A trailing `..` (`link/section/..`) names the link itself the same
+    // way, so the lexically collapsed spelling is checked too.
+    let mut collapsed = written.clone();
+    while collapsed.ends_with("..") {
+        collapsed.pop();
+        collapsed.pop();
+    }
+    if [&written, &collapsed].iter().any(|path| std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink())) {
+        return Err(StoreError::invalid("this is a link to a folder elsewhere; rename the folder it points to").into());
+    }
     let path = s.resolve(req(p, "path")?)?;
-    ops::set_title(&path, req(p, "title")?)?;
-    Ok(Output::None)
+    // The folder is renamed with the title (issue #1093), and where the node
+    // went is the answer: every path the caller kept under it is stale.
+    let moved = ops::rename_node(&path, req(p, "title")?)?;
+    s.note_renamed(&path, &moved);
+    // Answer in the spelling the caller used: a child of a notebook linked
+    // into the root is reached through the link, and its real folder outside
+    // the root is a path this session would then refuse. Only the last
+    // component changed, so the moved name under the written parent is it.
+    // A path ending in `..` is collapsed first (`book/section/page/..`
+    // renames the section), and the spelling is only kept when it really
+    // names the moved folder; otherwise the moved path itself answers.
+    let answered = match (collapsed.parent(), moved.file_name()) {
+        (Some(parent), Some(name)) => {
+            let spelled = parent.join(name);
+            match (std::fs::canonicalize(&spelled), std::fs::canonicalize(&moved)) {
+                (Ok(spelled_at), Ok(moved_at)) if spelled_at == moved_at => spelled,
+                _ => moved,
+            }
+        }
+        _ => moved,
+    };
+    Ok(Output::Path(answered))
 }
 
 /// Validate the target; the host owns native window creation.
@@ -2725,7 +2761,8 @@ mod tests {
 
         // The page stops being untitled the moment it is given a real title, the same way
         // typing a name into the title area would.
-        s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Shopping List")])).expect("rename");
+        let page = path_of(s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Shopping List")])).expect("rename"));
+        assert_eq!(page.file_name().expect("name"), "shopping-list", "the folder is renamed with the title");
         match s.run("page.load", &p(&[("path", page.to_str().expect("utf8"))])).expect("load") {
             Output::Page(pg) => {
                 assert!(pg.has_title, "a title was just given to it");
@@ -2919,8 +2956,10 @@ mod tests {
             Output::Hits(h) => assert_eq!(h.len(), 1),
             other => panic!("{other:?}"),
         }
-        s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Plan v2")])).expect("title");
+        let page = path_of(s.run("node.title", &p(&[("path", page.to_str().expect("utf8")), ("title", "Plan v2")])).expect("title"));
+        assert_eq!(page.file_name().expect("name"), "plan-v2");
         assert_eq!(s.tree()[0].children[0].children[0].info.title, "Plan v2");
+        assert_eq!(s.tree()[0].children[0].children[0].path.file_name().expect("name"), "plan-v2", "the tree follows the folder");
         match s.run("node.delete", &p(&[("path", page.to_str().expect("utf8"))])).expect("delete") {
             Output::Count(n) => assert_eq!(n, 2),
             other => panic!("{other:?}"),
@@ -3066,6 +3105,37 @@ mod tests {
         let canon = std::fs::canonicalize(&nb).expect("canonical");
         let listed = s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count();
         assert_eq!(listed, 1, "{:?}", s.tree().iter().map(|n| &n.path).collect::<Vec<_>>());
+
+        // Renaming through the link is refused, and the real folder stays put.
+        let link_arg = link.to_string_lossy().to_string();
+        assert!(s.run("node.title", &p(&[("path", &link_arg), ("title", "Renamed")])).is_err(), "a linked notebook is not renamed");
+        assert!(nb.is_dir(), "the real folder was not moved");
+
+        // A trailing separator or a trailing `..` naming the link itself is
+        // refused the same way; neither spelling may move the real folder.
+        let slash_arg = format!("{link_arg}/");
+        assert!(s.run("node.title", &p(&[("path", &slash_arg), ("title", "Renamed")])).is_err(), "link/ is not renamed");
+        let dotdot_arg = link.join("new-section-1").join("..").to_string_lossy().to_string();
+        assert!(s.run("node.title", &p(&[("path", &dotdot_arg), ("title", "Renamed")])).is_err(), "link/section/.. is not renamed");
+        assert!(nb.is_dir(), "the real folder was not moved");
+
+        // A child renamed through the link is answered through the link, so
+        // the path handed back is one this session still resolves.
+        let section_arg = link.join("new-section-1").to_string_lossy().to_string();
+        let moved = path_of(s.run("node.title", &p(&[("path", &section_arg), ("title", "Renamed Section")])).expect("rename section"));
+        assert_eq!(moved, link.join("renamed-section"));
+        assert!(moved.is_dir());
+        let moved_arg = moved.to_string_lossy().to_string();
+        assert!(s.resolve(&moved_arg).is_ok(), "the answered path resolves");
+
+        // Renaming by a path ending in `..` answers the renamed folder
+        // through the link, not a path under the page it stepped back from.
+        let dotdot_arg = moved.join("untitled-page").join("..").to_string_lossy().to_string();
+        let moved = path_of(s.run("node.title", &p(&[("path", &dotdot_arg), ("title", "Again Section")])).expect("rename by .."));
+        assert_eq!(moved, link.join("again-section"));
+        assert!(moved.is_dir());
+        let moved_arg = moved.to_string_lossy().to_string();
+        assert!(s.resolve(&moved_arg).is_ok(), "the answered path resolves");
 
         // Opened by its real path or through the link, the notebook is the one the tree lists,
         // so the window finds its pages by the path it is given back.

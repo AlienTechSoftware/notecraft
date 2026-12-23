@@ -421,8 +421,13 @@ impl NoteCraftApp {
         if self.is_dirty() {
             return Err(self.status.clone());
         }
-        let expected = self.check_translation_source(source)?.saved_body.clone();
-        let dir: &Path = &source.dir;
+        // Saving the pending title may have renamed the source folder
+        // (issue #1093); the editor is where the page is now.
+        let (expected, dir) = {
+            let ed = self.editor.as_ref().filter(|ed| ed.page_id == source.page_id).ok_or_else(Self::stale_translation)?;
+            (ed.saved_body.clone(), ed.dir.clone())
+        };
+        let dir: &Path = &dir;
         let section = dir.parent().ok_or_else(|| crate::tl_id!("ui.page_is_read_only").to_string())?;
         // Check again under the notebook writer used by other windows before copying.
         let (output, _) = self
@@ -455,7 +460,11 @@ impl NoteCraftApp {
                 ],
             ),
         };
-        let _ = self.run("node.title", &params(&[("path", &path_str(&copy)), ("title", &new_title)]));
+        // Naming the copy renamed its folder too (issue #1093).
+        let copy = match self.run("node.title", &params(&[("path", &path_str(&copy)), ("title", &new_title)])) {
+            Some(Output::Path(moved)) => moved,
+            _ => copy,
+        };
         self.session.refresh();
         self.open_page(&copy);
         self.say(crate::i18n::format_message_id("ui.translate_page_made", &[("title", &new_title)]));
@@ -530,7 +539,9 @@ mod tests {
         assert_eq!(title, "Renamed source");
         assert_eq!(dialog.texts.first().map(String::as_str), Some("Renamed source"));
         app.make_translated_page(&dialog.source, title, slots, &["Titre traduit".into(), "Bonjour".into()], "fr").expect("make copy");
-        assert_eq!(notecraft_store::page::load_page(&page).expect("source").title, "Renamed source");
+        // Committing the pending title renamed the source folder too (#1093).
+        let source = page.parent().expect("section").join("renamed-source");
+        assert_eq!(notecraft_store::page::load_page(&source).expect("source").title, "Renamed source");
         assert_eq!(app.editor.as_ref().expect("copy").title, "Titre traduit");
     }
 

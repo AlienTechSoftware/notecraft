@@ -219,6 +219,33 @@ impl Session {
         false
     }
 
+    /// A node was renamed on disk (issue #1093): where the session remembers a
+    /// notebook by its folder, it remembers the new folder. The tree itself is
+    /// refreshed by the command that renamed it.
+    pub(crate) fn note_renamed(&mut self, from: &Path, to: &Path) {
+        if from == to {
+            return;
+        }
+        let remap = |p: &PathBuf| p.strip_prefix(from).map_or_else(|_| p.clone(), |rest| to.join(rest));
+        let mut changed = false;
+        for list in [&mut self.extra, &mut self.closed] {
+            for path in list.iter_mut() {
+                let moved = remap(path);
+                changed |= moved != *path;
+                *path = moved;
+            }
+        }
+        if changed {
+            self.remember();
+            self.remember_closed();
+        }
+        let order = self.notebook_order();
+        if order.iter().any(|p| p.starts_with(from)) {
+            let line = order.iter().map(|p| remap(p).to_string_lossy().into_owned()).collect::<Vec<_>>().join(&SEP.to_string());
+            let _ = self.settings.set(ORDER_KEY, &line);
+        }
+    }
+
     fn remember(&self) {
         let line = self.extra.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>().join(&SEP.to_string());
         let _ = self.settings.set(OPEN_KEY, &line);
@@ -309,8 +336,26 @@ impl Session {
         if notecraft_store::page::load_page(page)?.body != expected {
             return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload.").into());
         }
+        // Where a rename would move this page from, read before it runs: only
+        // node.title relocating the supplied page (or a folder above it) moves
+        // the receipt; any other command answering with a path did not.
+        let renamed_from = (id == "node.title").then(|| params.get("path")).flatten().and_then(|path| self.resolve(path).ok());
+        // The page in the same canonical form resolve answers in, read before
+        // the move: supplied through a link, its written spelling would never
+        // strip the canonical rename source.
+        let page_from = std::fs::canonicalize(page).unwrap_or_else(|_| page.to_path_buf());
         let output = self.run_locked(id, params)?;
-        Ok((output, notecraft_store::coordination::Snapshot::read(page).ok()))
+        let at = match (&output, &renamed_from) {
+            // Not under the renamed folder in canonical form: only its alias
+            // moved, so the canonical page is still where it was. The written
+            // spelling may name the removed alias and read nothing.
+            (Output::Path(moved), Some(from)) => page_from
+                .strip_prefix(from)
+                .map_or_else(|_| if page_from.is_dir() { page_from.clone() } else { page.to_path_buf() }, |rest| moved.join(rest)),
+            _ => page.to_path_buf(),
+        };
+        let snapshot = notecraft_store::coordination::Snapshot::read(&at).ok();
+        Ok((output, snapshot))
     }
 
     fn run_locked(&mut self, id: &str, params: &Params) -> Result<Output, EngineError> {
