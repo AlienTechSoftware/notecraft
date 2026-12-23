@@ -166,6 +166,25 @@ dependencies. Test and voice profiles include GPU runtime libraries, and packagi
 its archive and installer tools. The setup installs missing packages with bounded network
 retries and timeouts.
 
+## Large notebooks
+
+`crates/ui-egui/examples/large_notebooks.rs` measures the real window, without a screen, over a
+notebooks folder of 1,000, 10,000 or 100,000 pages:
+
+```text
+cargo run --release -p notecraft-ui-egui --example large_notebooks -- make DIR 10000
+cargo run --release -p notecraft-ui-egui --example large_notebooks -- measure DIR 5
+```
+
+`make` writes the same folder every time. `measure` prints the milliseconds of each action, the
+processor time an idle window uses and the most memory held. `clicks` presses every control it can
+reach once, and `replay` presses a list of them again, to compare two versions. Some controls open a
+file dialog or a web page: run those two where neither can be reached, on a copy.
+
+It is not part of CI: times on shared machines say too little. What must not grow with a notebook
+is tested by counting instead, such as files read and rows drawn
+(`crates/ui-egui/src/app/large_notebook_tests.rs`, `crates/engine/tests/tree_refresh.rs`).
+
 ## Continuous integration
 
 [`ci.yml`](../.github/workflows/ci.yml) runs formatting and static checks on every PR. The required `CI` and `Coverage floor` checks still report. PRs limited to prose or the two release entry points (`.github/workflows/nightly-release.yml` and `.github/workflows/release.yml`) skip the Rust build, test, clippy, voice, and coverage jobs. This exception does not cover changes to CI, packaging, build or test inputs, or unknown paths. Pushes to `main`, merge groups, and manually dispatched CI always run the full suite.
