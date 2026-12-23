@@ -118,8 +118,7 @@ impl Host {
         }
         // A child requested in this pass must exist before deciding whether the root may exit.
         if !self.primary_closed && (self.primary.take_native_close() || ctx.input(|i| i.viewport().close_requested())) {
-            self.primary.save();
-            if self.primary.is_dirty() || self.primary.has_page_conflict() {
+            if !self.primary.save_to_close() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 return;
             }
@@ -137,13 +136,11 @@ impl Host {
 
     /// Save every editor before committing the process to an update restart.
     fn request_update_close(&mut self, ctx: &egui::Context) {
-        self.primary.save();
-        let mut ready = !self.primary.is_dirty() && !self.primary.has_page_conflict();
+        let mut ready = self.primary.save_to_close();
         CHILDREN.with(|views| {
             let mut views = views.borrow_mut();
             for child in views.values_mut() {
-                child.app.save();
-                ready &= !child.app.is_dirty() && !child.app.has_page_conflict();
+                ready &= child.app.save_to_close();
             }
             if ready {
                 for child in views.values_mut() {
@@ -266,8 +263,7 @@ fn render_child(id: egui::ViewportId, ui: &mut egui::Ui) {
             child.app.prepare_native_view();
             child.app.show(ui);
             if child.app.take_native_close() || ui.input(|i| i.viewport().close_requested()) {
-                child.app.save();
-                if child.app.is_dirty() || child.app.has_page_conflict() {
+                if !child.app.save_to_close() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 } else {
                     child.closing = true;
