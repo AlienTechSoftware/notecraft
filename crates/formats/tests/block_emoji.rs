@@ -143,9 +143,9 @@ fn externally_edited_marker_with_extra_blanks_still_marks_the_following_paragrap
     assert_eq!(markdown::parse(legacy), vec![paragraph]);
     let blocks = vec![Block::Paragraph(Vec::new(), marked.clone()), markdown::parse("Following words")[0].clone()];
     let written = render::blocks_to_markdown(&blocks);
-    assert!(written.contains("<!-- nc-empty-emoji-paragraph -->"));
+    assert!(written.contains("\u{2063}\u{200b}\u{2063}"));
     assert_eq!(markdown::parse(&written), blocks);
     let bridged = html::to_markdown(&render::blocks_to_html(&blocks));
-    assert!(bridged.contains("<!-- nc-empty-emoji-paragraph -->"));
+    assert!(bridged.contains("\u{2063}\u{200b}\u{2063}"));
     assert_eq!(markdown::parse(&bridged), blocks);
 }
