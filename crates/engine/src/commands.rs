@@ -3064,7 +3064,10 @@ mod tests {
         let link_arg = link.to_string_lossy().to_string();
         assert!(s.run("node.title", &p(&[("path", &link_arg), ("title", "Renamed")])).is_err(), "a linked notebook is not renamed");
         let link_slash = format!("{link_arg}{}", std::path::MAIN_SEPARATOR);
-        assert!(s.run("node.title", &p(&[("path", &link_slash), ("title", "Renamed")])).is_err(), "a trailing separator does not slip past the link refusal");
+        assert!(
+            s.run("node.title", &p(&[("path", &link_slash), ("title", "Renamed")])).is_err(),
+            "a trailing separator does not slip past the link refusal"
+        );
         assert!(nb.is_dir(), "the real folder was not moved");
 
         // A child renamed through the link is answered through the link, so
