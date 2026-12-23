@@ -44,6 +44,10 @@ Connecting needs the window's key, which the window writes to `control-key.local
 the settings file; the server reads it from there, or from `NOTECRAFT_CONTROL_KEY`. The rest of
 that channel is in [control-protocol.md](control-protocol.md).
 
+The window drops a connection that is idle for 30 seconds. The server opens a new one on the next
+call and reads the key again, so it also finds a window that was closed and started again on the
+same port. A request whose reply was lost is reported and never sent again, because it may have run.
+
 ## What the protocol says
 
 - Protocol version `2025-06-18`. A client that asks for `2025-03-26` or `2024-11-05` is
@@ -103,5 +107,7 @@ to name the command to throw anything away.
 `crates/mcp` tests the lifecycle (initialize with three protocol revisions, ping,
 notifications, junk, unknown methods), the tool list and its schemas, a whole notebook made,
 written, searched and checked through the tools, the errors a tool reports instead of failing,
-the resources, and a conversation read from a pipe. The command line has its own test that a
+the resources, and a conversation read from a pipe. Against a stand-in window it tests that a
+closed connection is opened again, that a window started again is reached with its new key, and
+that a request that may have run is not sent twice. The command line has its own test that a
 bad `--connect` is reported rather than hung on.
