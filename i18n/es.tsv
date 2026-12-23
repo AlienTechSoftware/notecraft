@@ -1711,6 +1711,7 @@
 @id	ui.window_native_only	Las ventanas de notas adicionales están disponibles en la aplicación de escritorio. En este navegador o aplicación móvil, abre otra pestaña u otra página.
 @id	ui.window_conflict_title	Esta página ha cambiado en otro lugar
 @id	ui.window_conflict_detail	Tus cambios sin guardar siguen aquí. Consérvalos como una página nueva, o descártalos y recarga la página más reciente. Resuelve esto antes de cerrar la ventana.
+@id	ui.window_export_ink_recovery	Guardar un dibujo de tinta como imagen de recuperación
 @id	ui.window_keep_copy	Conservar mis cambios como una página nueva
 @id	ui.window_reload	Descartar mis cambios y recargar
 @id	ui.window_quick_title	Notas rápidas - NoteCraft
@@ -2353,6 +2354,7 @@
 @id	ui.ink_to_text_pick_up_first	Selecciona primero la escritura a mano con Seleccionar o Selección con lazo y luego elige Tinta a texto.
 @id	ui.ink_to_text_inserted	La escritura a mano es ahora texto. Deshacer devuelve la tinta.
 @id	ui.ink_to_text_cannot_draw	No se ha podido preparar la escritura a mano para leerla: {error}
+@id	ui.ink_conversion_partial_save	Se guardó la conversión, pero no se actualizó la escritura a mano. La tinta original sigue abierta. Usa Deshacer o guarda una copia de recuperación antes de volver a intentarlo. {error}
 @id	ui.ink_to_math	Tinta a matemáticas
 @id	ui.ink_to_math_2	Tinta a \nmatemáticas
 @id	ui.ink_to_math_tip	Convierte una ecuación escrita a mano seleccionada en una ecuación que puedes editar. Primero la revisas y corriges; la tinta se queda hasta que la insertes.

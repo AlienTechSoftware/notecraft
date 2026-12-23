@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Dodatkowe okna notatek są dostępne w aplikacji komputerowej. W tej przeglądarce lub aplikacji mobilnej otwórz zamiast tego kolejną kartę lub stronę.
 @id	ui.window_conflict_title	Ta strona została zmieniona w innym miejscu
 @id	ui.window_conflict_detail	Twoje niezapisane zmiany nadal tu są. Zachowaj je jako nową stronę albo odrzuć je i wczytaj ponownie nowszą wersję strony. Rozwiąż ten konflikt przed zamknięciem okna.
+@id	ui.window_export_ink_recovery	Zapisz rysunek odręczny jako obraz do odzyskania
 @id	ui.window_keep_copy	Zachowaj moje zmiany jako nową stronę
 @id	ui.window_reload	Odrzuć moje zmiany i wczytaj ponownie
 @id	ui.window_quick_title	Szybkie notatki - NoteCraft
@@ -2085,6 +2086,8 @@
 @id	ui.linked_notes_open	Otwórz źródło
 @id	ui.linked_notes_unlink	Usuń łącze
 @id	ui.section_lock_save_first	Nie udało się zapisać otwartej strony w tej sekcji, więc sekcja nie została zablokowana.
+@id	ui.section_lock_discard_about	Możesz kontynuować edycję lub odrzucić niezapisane zmiany i zablokować sekcję w ostatnio zapisanym stanie.
+@id	ui.section_lock_discard	Odrzuć zmiany i zablokuj
 @id	ui.section_lock_failed	Nie udało się zablokować sekcji.
 @id	ui.section_protected	Sekcja jest chroniona hasłem i zablokowana.
 @id	ui.section_wrong_password	Podane hasło jest nieprawidłowe. W hasłach rozróżniana jest wielkość liter.
@@ -2353,6 +2356,7 @@
 @id	ui.ink_to_text_pick_up_first	Najpierw zaznacz pismo odręczne narzędziem Zaznacz lub Zaznacz lassem, a następnie wybierz Pismo odręczne na tekst.
 @id	ui.ink_to_text_inserted	Pismo odręczne zostało zamienione na tekst. Polecenie Cofnij przywraca pismo odręczne.
 @id	ui.ink_to_text_cannot_draw	Nie można przygotować pisma odręcznego do odczytu: {error}
+@id	ui.ink_conversion_partial_save	Konwersja została zapisana, ale pismo odręczne nie zostało zaktualizowane. Oryginalny atrament jest nadal otwarty. Przed ponowną próbą cofnij operację lub zapisz kopię odzyskiwania. {error}
 @id	ui.ink_to_math	Pismo odręczne na równanie
 @id	ui.ink_to_math_2	Pismo odręczne\nna równanie
 @id	ui.ink_to_math_tip	Zamień zaznaczone odręczne równanie w równanie, które można edytować. Najpierw je sprawdzisz i poprawisz; pismo odręczne pozostaje bez zmian, dopóki nie wstawisz równania.
@@ -2533,3 +2537,7 @@
 @id	ui.save_preset_title	Zapisz zestaw stylów
 @id	ui.preset_name	Nazwa zestawu ustawień
 @id	ui.save	Zapisz
+@id	ui.style_page_title	Tytuł strony
+@id	ui.style_citation	Odwołanie do źródła
+@id	ui.style_normal	Normalny
+@id	ui.style_numbered_code	Kod z numerami wierszy

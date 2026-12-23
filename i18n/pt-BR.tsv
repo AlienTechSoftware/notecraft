@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Janelas de nota adicionais estão disponíveis no aplicativo para desktop. Neste navegador ou aplicativo móvel, abra outra aba ou página.
 @id	ui.window_conflict_title	Esta página foi alterada em outro lugar
 @id	ui.window_conflict_detail	Suas alterações não salvas ainda estão aqui. Mantenha-as como uma nova página, ou descarte-as e recarregue a página mais recente. Resolva isto antes de fechar a janela.
+@id	ui.window_export_ink_recovery	Salvar o desenho à tinta como imagem de recuperação
 @id	ui.window_keep_copy	Manter minhas edições como uma nova página
 @id	ui.window_reload	Descartar minhas edições e recarregar
 @id	ui.window_quick_title	Notas Rápidas - NoteCraft
@@ -2085,6 +2086,8 @@
 @id	ui.linked_notes_open	Abrir origem
 @id	ui.linked_notes_unlink	Remover link
 @id	ui.section_lock_save_first	A página aberta nesta seção não pôde ser salva, então a seção não foi bloqueada.
+@id	ui.section_lock_discard_about	Você pode continuar editando ou descartar as alterações não salvas e bloquear a seção com o último conteúdo salvo.
+@id	ui.section_lock_discard	Descartar alterações e bloquear
 @id	ui.section_lock_failed	A seção não pôde ser bloqueada.
 @id	ui.section_protected	A seção está protegida com uma senha e bloqueada.
 @id	ui.section_wrong_password	Essa senha não está correta. As senhas diferenciam maiúsculas de minúsculas.
@@ -2353,6 +2356,7 @@
 @id	ui.ink_to_text_pick_up_first	Selecione a caligrafia com Selecionar ou Seleção Laço primeiro, depois escolha Tinta em Texto.
 @id	ui.ink_to_text_inserted	A caligrafia agora é texto. Desfazer restaura a tinta.
 @id	ui.ink_to_text_cannot_draw	A caligrafia não pôde ser preparada para leitura: {error}
+@id	ui.ink_conversion_partial_save	A conversão foi salva, mas a escrita à mão não foi atualizada. A tinta original continua aberta. Desfaça a operação ou salve uma cópia de recuperação antes de tentar novamente. {error}
 @id	ui.ink_to_math	Tinta em matemática
 @id	ui.ink_to_math_2	Tinta em\nmatemática
 @id	ui.ink_to_math_tip	Transformar uma equação manuscrita selecionada em uma equação que você pode editar. Você a verifica e corrige primeiro; a tinta permanece até você inseri-la.
@@ -2533,3 +2537,7 @@
 @id	ui.save_preset_title	Salvar predefinição de estilo
 @id	ui.preset_name	Nome da predefinição
 @id	ui.save	Salvar
+@id	ui.style_page_title	Título da página
+@id	ui.style_citation	Referência
+@id	ui.style_normal	Normal
+@id	ui.style_numbered_code	Código com números de linha

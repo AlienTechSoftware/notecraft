@@ -731,6 +731,7 @@ impl NoteCraftApp {
         {
             let original = ctx.data(|d| d.get_temp::<Nib>(id.with("original"))).unwrap_or(nib);
             let spot = if vertical { under.right_top() + vec2(6.0, 0.0) } else { under.left_bottom() + vec2(0.0, 6.0) };
+            crate::floating::note_list_open(ctx);
             let popup = egui::Area::new(id.with("pen")).order(egui::Order::Foreground).fixed_pos(spot).constrain(true).show(ctx, |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.set_width(PANEL);

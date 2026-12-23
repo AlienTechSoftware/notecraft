@@ -271,3 +271,65 @@ fn editor_review_fixes_clear_line_and_cell_keep_links_separate() {
     caret.clear_marks(&mut table);
     assert_eq!(cell_spans_mut(&mut table, (0, 0)).expect("header cell").as_slice(), expected);
 }
+
+/// Types `typed` a character at a time at the end of an empty paragraph in the real widget,
+/// and leaves the line.
+fn typed_line(typed: &str) -> Block {
+    let mut blocks = vec![literal("")];
+    let mut caret = Some(Caret { text: String::new(), focus: true, ..Default::default() });
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut blocks, &mut caret, vec![]);
+    for c in typed.chars() {
+        frame(&ctx, &mut blocks, &mut caret, vec![egui::Event::Text(c.to_string())]);
+    }
+    apply(Action::Leave, &mut blocks, &mut caret, &mut Changed::default());
+    blocks.remove(0)
+}
+
+/// #1077: the stars of a sum typed into a line stay multiplication signs. Before, `2*3*4`
+/// turned the 3 italic and the stars were gone, so the calculator read `234=`.
+#[test]
+fn stars_typed_in_a_sum_stay_stars_and_round_trip_in_both_formats() {
+    for typed in ["2*3*4=", "(1+2)*3*4=", "Total 10%*2*3", "2*pi*3", "(1+2)*pi*2=", "2*.5*4=", "2*-3*4=", "2*+3*4=", "pi*2*3=", "e*2*3="] {
+        let block = typed_line(typed);
+        assert_eq!(block, literal(typed), "{typed:?}");
+        for format in PageFormat::ALL {
+            let saved = preview::blocks_for(format, &to_body(format, std::slice::from_ref(&block)));
+            assert_eq!(saved.as_slice(), std::slice::from_ref(&block), "{typed:?} in {format:?}");
+        }
+    }
+}
+
+/// #1077: only a star straight after a number in a sum is kept. Stars typed around words or a
+/// number for italics still make italics.
+#[test]
+fn stars_typed_for_italics_still_make_italics() {
+    for (typed, words) in [
+        ("*10* items", "10"),
+        ("a *word* here", "word"),
+        ("**2026**", "2026"),
+        ("**bold 5**", "bold 5"),
+        ("*word 5*", "word 5"),
+        ("2*word*", "word"),
+        ("(note)*word*", "word"),
+        ("2*every*", "every"),
+        ("2*-every*", "-every"),
+        ("the*word*", "word"),
+    ] {
+        let Block::Paragraph(spans, _) = typed_line(typed) else { panic!("paragraph") };
+        assert!(spans.iter().any(|s| s.text == words && (s.italic || s.bold)), "{typed:?}: {spans:?}");
+    }
+}
+
+/// #1077 review: a sum's stars inside a link's address or a picture's description, pasted in
+/// one go, are not left as the editor's private markers.
+#[test]
+fn stars_in_a_pasted_link_address_or_picture_text_stay_as_they_were() {
+    let mut edit = InlineEdit::new(&literal(""), true);
+    let spans = edit.parse("[file](https://example.com/?q=2*3*4) and 2*3*4");
+    assert!(spans.iter().any(|s| s.link.as_deref() == Some("https://example.com/?q=2*3*4")), "{spans:?}");
+    assert_eq!(spans.iter().map(|s| s.text.as_str()).collect::<String>(), "file and 2*3*4", "{spans:?}");
+    let mut edit = InlineEdit::new(&literal(""), true);
+    let spans = edit.parse("![2*3*4](image.png)");
+    assert!(spans.iter().any(|s| s.image.as_deref() == Some("image.png") && s.text == "2*3*4"), "{spans:?}");
+}

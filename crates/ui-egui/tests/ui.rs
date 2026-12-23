@@ -1454,10 +1454,24 @@ fn session(t: &TempDir) -> Session {
     Session::new(&t.path().join("notebooks"), settings).expect("session")
 }
 
+/// The sample pages, made a moment before they are read. To the folder watcher a page as new as
+/// that has changed since: it would tell the window so in the middle of a test, and the extra
+/// frame made `Harness::run` fail now and then.
+fn settled_sample(s: &mut Session) -> Sample {
+    let sample = create_sample(s, Some(LOGO_PNG)).expect("sample");
+    let_files_settle(s);
+    sample
+}
+
+fn let_files_settle(s: &mut Session) {
+    std::thread::sleep(Duration::from_millis(20));
+    s.refresh();
+}
+
 fn sample_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -1467,7 +1481,7 @@ fn sample_app_with_ui_language(label: &str, language: &str) -> (TempDir, NoteCra
     let t = TempDir::new(label);
     let mut s = session(&t);
     s.settings.set("ui_language", language).expect("test UI language");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -1516,7 +1530,7 @@ fn split_sample_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
     s.settings.set("split_panes", "true").expect("split test setting");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -1542,7 +1556,10 @@ fn harness(app: NoteCraftApp, theme: Theme) -> Harness<'static, NoteCraftApp> {
 /// be clicked.
 fn sized_harness(mut app: NoteCraftApp, theme: Theme, size: egui::Vec2) -> Harness<'static, NoteCraftApp> {
     app.set_theme(theme);
-    let builder = Harness::builder().with_size(size).with_accessibility_check(false);
+    // `Harness::run` counts its waits for a picture as steps too, and its own limit is four: less than
+    // a busy machine takes to decode one. A window that never settles still fails. The harness also runs
+    // this many as it starts, and a new docked window waits 60 for its screen, so stay well below that.
+    let builder = Harness::builder().with_size(size).with_accessibility_check(false).with_max_steps(30);
     let builder = if support::gui::pixel_test_active() { builder.renderer(support::gui::renderer()) } else { builder };
     builder.build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app)
 }
@@ -1582,14 +1599,17 @@ const POLLING: Duration = Duration::from_millis(100);
 /// repaint requests (for example, an unsaved page). Harness::run gives up on those.
 fn settle(h: &mut Harness<'_, NoteCraftApp>) {
     const BACKGROUND: Duration = Duration::from_millis(500);
+    const FINDING: Duration = Duration::from_secs(30);
     const QUIET: Duration = Duration::from_millis(40);
     let deadline = std::time::Instant::now() + BACKGROUND;
+    let finding = deadline + FINDING;
     let mut quiet_since = None;
     let mut immediate_frames = 0;
     loop {
         pump(h);
         let now = std::time::Instant::now();
-        let left = deadline.saturating_duration_since(now);
+        // A list that is still being read is work that ends, so a busy machine gets longer for it.
+        let left = if h.state().is_finding() { finding } else { deadline }.saturating_duration_since(now);
         if left.is_zero() {
             break;
         }
@@ -1696,7 +1716,7 @@ fn interface_language_choice_is_saved_and_restored_in_a_new_app() {
 /// Issue #253: someone asked for a log may be on an old build that does not have the option they
 /// were told about. File > About and File > Options say which version is running and have a
 /// "Check for updates" button. Nothing is fetched or opened until it is pressed, so the test
-/// does not press it: what pressing does is covered by the tests in `update.rs`.
+/// does not press it: what pressing does is covered by the shared update prompt's tests.
 #[test]
 fn about_and_options_show_the_version_and_an_update_button() {
     use notecraft_ui_egui::backstage::VERSION;
@@ -2129,7 +2149,7 @@ fn ar_xb_can_be_selected_saved_and_restored_from_the_language_picker() {
 fn pressure_availability_is_detected_from_input_not_tab_selection() {
     let t = TempDir::new("ui-pressure-modes");
     let mut s = pressure_session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     app.open_path(&sample.md_page.to_string_lossy());
@@ -2214,6 +2234,9 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         let drawn = ask(&mut h, "ui.inspect", json!({})).expect("inspect outside-page stroke");
         assert_eq!(drawn.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "open canvas accepts ink for {label}: {drawn}");
+        // The stroke is visible immediately, but ink is persisted by the background saver.
+        // Wait for that save, not just for the canvas to finish repainting.
+        settle_saved(&mut h);
         let ink_file = path.join("ink.svg");
         let svg = std::fs::read_to_string(&ink_file).unwrap_or_else(|error| panic!("saved canvas ink: {error}; state={drawn}"));
         let ink_image = support::gui::render(&mut h).expect("render outside-page stroke");
@@ -2304,10 +2327,33 @@ fn drawing_over_text_keeps_ink_above_the_page_without_editing_words() {
     let (x, y) = (origin[0].as_f64().unwrap_or_default() + 70.0, origin[1].as_f64().unwrap_or_default() + 24.0);
     ask(&mut h, "ui.press", json!({"x": x, "y": y})).expect("start ink on words");
     pump(&mut h);
-    ask(&mut h, "ui.move", json!({"x": x + 36.0, "y": y + 4.0})).expect("draw over words");
-    pump(&mut h);
+    for step in 1..=4 {
+        ask(&mut h, "ui.move", json!({"x": x + 9.0 * f64::from(step), "y": y + f64::from(step)})).expect("draw over words");
+        pump(&mut h);
+    }
     ask(&mut h, "ui.release", json!({"x": x + 36.0, "y": y + 4.0})).expect("finish ink");
-    settle(&mut h);
+    settle_saved(&mut h);
+    // Read the finished stroke from the live drawing, without reopening the saved file.
+    let live = last_stroke(&mut h);
+    assert!(live.len() >= 2, "the drag has at least two pen readings: {live:?}");
+
+    let saved = notecraft_store::page::load_page(&sample.html_page).expect("saved HTML page");
+    assert_eq!(saved.body.matches("<img src=\"ink.svg\" alt=\"Ink\">").count(), 1, "the saved page names its drawing once");
+    let svg = std::fs::read_to_string(sample.html_page.join("ink.svg")).expect("the saved ink layer");
+    let (drawing, lost) = notecraft_ink::svg::read(&svg).expect("the ink layer opens");
+    assert_eq!((drawing.strokes.len(), lost), (1, 0), "the overlay saves one readable stroke");
+    let dabs = &drawing.strokes[0].dabs;
+    assert_eq!(dabs.len(), live.len(), "the saved stroke keeps every pen reading");
+    // The SVG writes coordinates to two decimal places.
+    const SVG_ROUNDING: f32 = 0.006;
+    for (index, (dab, &(x, y))) in dabs.iter().zip(&live).enumerate() {
+        assert!(
+            (dab.x - x).abs() <= SVG_ROUNDING && (dab.y - y).abs() <= SVG_ROUNDING,
+            "saved pen reading {index} moved from ({x}, {y}) to ({}, {})",
+            dab.x,
+            dab.y
+        );
+    }
 
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect overlay drawing");
     assert_eq!(state.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "the overlay owns the drag: {state}");
@@ -2398,6 +2444,7 @@ fn imported_ink_loads_into_the_editable_page_layer() {
 
     let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect edited imported ink");
     assert_eq!(after["ink"]["strokes"], json!(15), "the layer keeps all imported strokes and accepts new ink");
+    settle_saved(&mut h);
     let (drawing, lost) =
         notecraft_ink::svg::read(&std::fs::read_to_string(page.join("ink.svg")).expect("saved layer")).expect("read the edited layer");
     assert_eq!((drawing.strokes.len(), lost), (15, 0), "the edited layer remains fully readable");
@@ -2519,6 +2566,9 @@ fn search_for(h: &mut Harness<'_, NoteCraftApp>, query: &str) {
     ask(h, "ui.key", json!({"key": "F", "ctrl": true})).expect("focus search");
     settle(h);
     ask(h, "ui.text", json!({"text": query})).expect("search query");
+    settle(h);
+    // On a busy computer the search can take longer than `settle` waits: this waits for it.
+    ask(h, "ui.inspect", json!({})).expect("the results");
     settle(h);
 }
 
@@ -4771,11 +4821,11 @@ fn the_theme_menu_offers_twelve_themes() {
 fn picking_a_swatch_changes_the_theme_and_is_remembered() {
     let t = TempDir::new("ui-pick");
     let mut h = harness(NoteCraftApp::new(session(&t)), LIGHT);
-    h.run();
+    settle(&mut h);
     h.get_by_label("Theme: Light Default").click();
-    h.run();
+    settle(&mut h);
     h.get_by_label("Theme Dark Red").click();
-    h.run();
+    settle(&mut h);
     assert_eq!(h.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
     assert_eq!(h.state().mode_pref(), ModePref::Dark);
     drop(h);
@@ -4785,7 +4835,7 @@ fn picking_a_swatch_changes_the_theme_and_is_remembered() {
         .with_size(egui::vec2(1200.0, 760.0))
         .with_accessibility_check(false)
         .build_ui_state(|ui, a: &mut NoteCraftApp| a.show(ui), again);
-    h2.run();
+    settle(&mut h2);
     assert_eq!(h2.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
 }
 
@@ -4815,9 +4865,9 @@ fn a_swatch_overrides_the_system_mode() {
     let system = h.state().theme().mode;
     let (other, label) = if system == Mode::Dark { (Mode::Light, "Theme Light Default") } else { (Mode::Dark, "Theme Dark Default") };
     h.get_by_label(&format!("Theme: {}", Theme { mode: system, accent: Accent::Default }.label())).click();
-    h.run();
+    wait_until_quiet(&mut h);
     h.get_by_label(label).click();
-    h.run();
+    wait_until_quiet(&mut h);
     assert_eq!(h.state().theme(), Theme { mode: other, accent: Accent::Default });
     assert_eq!(h.state().mode_pref(), if other == Mode::Dark { ModePref::Dark } else { ModePref::Light }, "the swatch stops following the system");
     // And the window really is painted in that mode.
@@ -4919,7 +4969,7 @@ fn ink_is_written_a_moment_after_the_pen_lifts_and_before_another_page_opens() {
 fn blocks_keep_their_place_on_the_page_at_every_zoom_and_with_the_pen() {
     let t = TempDir::new("ui-zoom-places");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     let mut body = String::from("Words before the pictures\n\n");
     for n in 1..=6 {
@@ -5019,7 +5069,7 @@ fn a_click_on_blank_paper_starts_writing_under_the_pointer_when_zoomed() {
 fn holding_the_pen_does_not_slow_the_page_down_frame_by_frame() {
     let t = TempDir::new("ui-pen-lists");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     s.attach_bytes(&path, "one.png", LOGO_PNG).expect("picture");
     s.attach_bytes(&path, "two.png", LOGO_PNG).expect("picture");
@@ -5304,6 +5354,7 @@ fn the_pen_draws_on_open_canvas_away_from_any_text() {
             let ink = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
             assert_eq!(ink["strokes"].as_u64(), Some(n as u64 + 1), "html={html}: stroke {n} at ({x},{y}) was laid down: {ink}");
         }
+        settle_saved(&mut h);
         assert!(page.join("ink.svg").exists(), "html={html}: and written beside the page");
     }
 }
@@ -5408,7 +5459,7 @@ fn the_canvas_matches_between_formats_at_each_zoom() {
             let render = |format: PageFormat| {
                 let t = TempDir::new("ui-page-canvas-parity");
                 let mut s = session(&t);
-                let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+                let sample = settled_sample(&mut s);
                 let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
                 let title = if name == "empty" {
                     "Notes"
@@ -5532,6 +5583,7 @@ fn ink_comes_back_when_the_page_is_opened_again() {
     }
     ask(&mut h, "ui.release", json!({"x": body.min.x + 130.0, "y": y + 16.0})).expect("up");
     settle(&mut h);
+    settle_saved(&mut h);
     assert!(s.html_page.join("ink.svg").exists(), "the ink is beside the HTML page too");
 
     // Away to another page and back: the strokes are strokes again, not a picture.
@@ -6466,6 +6518,7 @@ fn black_ink_reads_on_a_dark_page_and_is_saved_black() {
         } else {
             assert!(darkest < 60, "on the light page it stays black: {brightest:?}");
         }
+        settle_saved(&mut h);
         let saved = std::fs::read_to_string(s.html_page.join("ink.svg")).expect("the drawing is saved");
         assert!(saved.contains("fill=\"#202020\""), "saved in the black pen's own colour either way:\n{saved}");
     }
@@ -6627,7 +6680,7 @@ fn every_tool_on_the_rack_can_be_picked_up() {
 fn the_rack_can_be_arranged_and_is_remembered() {
     let t = TempDir::new("ui-rack-edit");
     let mut sess = session(&t);
-    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let s = settled_sample(&mut sess);
     let mut app = NoteCraftApp::new(sess);
     app.set_redact_paths(true);
     app.open_path(&s.md_page.to_string_lossy());
@@ -6718,7 +6771,7 @@ fn add_to_pencil_case(h: &mut Harness<'_, NoteCraftApp>, control: &str) {
 fn pens_erasers_and_commands_go_in_the_pencil_case_and_are_remembered() {
     let t = TempDir::new("ui-pencil-case");
     let mut sess = session(&t);
-    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let s = settled_sample(&mut sess);
     let mut app = NoteCraftApp::new(sess);
     app.set_redact_paths(true);
     app.open_path(&s.md_page.to_string_lossy());
@@ -7148,7 +7201,7 @@ fn a_full_pencil_case_fits_the_window_and_refuses_one_more() {
     let _pixel_test = support::gui::pixel_test();
     let t = TempDir::new("ui-pencil-case-full");
     let mut sess = session(&t);
-    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let s = settled_sample(&mut sess);
     let pens: Vec<String> = (0..47).map(|n| format!("pen=pen:#{:02x}2020:30", n * 5)).collect();
     sess.settings.set("pencil_case", &pens.join("|")).expect("a nearly full case");
     sess.settings.set("pencil_case_shown", "true").expect("out");
@@ -11135,6 +11188,71 @@ fn view_page_colour_uses_the_existing_palette_and_persists_only_on_its_page() {
     }
 }
 
+/// Issue #1106: giving a page only a colour leaves its paper unset; `none` is written only when
+/// None is chosen, so a colour change is not taken for a choice of paper.
+#[test]
+fn a_colour_alone_does_not_give_a_page_a_paper() {
+    let (_t, app, s) = sample_app("ui-colour-only");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Yellow").click();
+    settle(&mut h);
+    let text = std::fs::read_to_string(s.md_page.join("index.md")).expect("read");
+    assert!(text.contains("page-color: yellow"), "the colour is written:\n{text}");
+    assert!(!text.contains("paper:"), "and no paper is:\n{text}");
+}
+
+/// Issue #1106: a page given no lines keeps none. Picking None in Format Background writes
+/// `none` into the page's file in both formats, rather than taking the line out, and the page is
+/// still plain when the window is opened again, although another page was given College ruled
+/// paper in between.
+#[test]
+fn a_page_given_no_lines_keeps_none_after_reopening() {
+    let (t, app, s) = sample_app("ui-paper-none");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
+    h.run();
+    let pick = |h: &mut Harness<'_, NoteCraftApp>, page: &std::path::Path, paper: &str| {
+        ask(h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(h);
+        h.get_by_label("Draw").click();
+        settle(h);
+        h.get_by_label("Format Background").click();
+        settle(h);
+        h.get_by_label(paper).click();
+        settle(h);
+    };
+    for page in [&s.md_page, &s.html_page] {
+        pick(&mut h, page, "College ruled");
+        pick(&mut h, page, "None");
+        let now = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+        assert_eq!(now["paper"], json!("none"), "{}: None takes the lines away: {now}", page.display());
+    }
+    let md = std::fs::read_to_string(s.md_page.join("index.md")).expect("read");
+    assert!(md.contains("paper: none"), "the Markdown page says it has no lines:\n{md}");
+    let html = std::fs::read_to_string(s.html_page.join("index.html")).expect("read");
+    assert!(html.contains("name=\"notecraft:paper\" content=\"none\""), "so does the HTML page:\n{html}");
+
+    // College on a third page, then the window opened again from the same folder.
+    pick(&mut h, &s.deep_page, "College ruled");
+    drop(h);
+    let mut again = NoteCraftApp::new(session(&t));
+    again.set_redact_paths(true);
+    let mut h = sized_harness(again, LIGHT, egui::vec2(1400.0, 760.0));
+    h.run();
+    for page in [&s.md_page, &s.html_page] {
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        let reopened = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+        assert_eq!(reopened["paper"], json!("none"), "{}: still plain after reopening: {reopened}", page.display());
+    }
+}
+
 /// The paper a page is drawn on and the colour behind it are the page's own: chosen in
 /// Format Background, written into the page's file, and there again when it is reopened.
 #[test]
@@ -11183,6 +11301,7 @@ fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
     settle(&mut h);
     let other = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(other["pageColour"], json!(null), "another page is not coloured by it: {other}");
+    assert_eq!(other["paper"], json!("none"), "nor ruled by it: a page with no paper of its own is plain (#1106): {other}");
 
     ask(&mut h, "ui.open", json!({"path": page})).expect("back");
     settle(&mut h);
@@ -11512,6 +11631,7 @@ fn a_shape_is_drawn_on_the_page_as_ink() {
     // It is in the page's drawing, and in the file beside the page.
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(state["ink"]["inked"], json!(true), "the page has ink on it now: {}", state["ink"]);
+    settle_saved(&mut h);
     let svg = std::fs::read_to_string(s.md_page.join("ink.svg")).expect("the drawing was written");
     assert!(svg.contains("nc:dabs"), "with the pen's own readings in it");
     assert_eq!(
@@ -12701,7 +12821,7 @@ fn welcome_banner_resizes_through_one_inward_drag_and_stays_selected() {
 fn a_picture_resize_keeps_the_last_move_and_wins_over_an_adjacent_box() {
     let t = TempDir::new("ui-picture-adjacent-resize");
     let mut session = session(&t);
-    let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut session);
     let path = sample.md_page.to_string_lossy();
     let body = "<img src=\"assets/koala.png\" alt=\"banner\" width=\"400\" height=\"200\">\n\nA paragraph in the next box.\n";
     session.run("page.save", &params(&[("path", &path), ("body", body)])).expect("page");
@@ -12789,7 +12909,7 @@ fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
             }
             let t = TempDir::new("ui-picture-handle-first-movement");
             let mut s = session(&t);
-            let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+            let sample = settled_sample(&mut s);
             let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
             let path = page.to_string_lossy().into_owned();
             s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
@@ -12912,7 +13032,7 @@ fn a_picture_in_a_shared_box_is_moved_by_dragging_it() {
             let what = format!("{format:?}, arranged={arranged}");
             let t = TempDir::new("ui-picture-shared-box-move");
             let mut s = session(&t);
-            let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+            let sample = settled_sample(&mut s);
             let page = if format == PageFormat::Html { sample.html_page.clone() } else { sample.md_page.clone() };
             let path = page.to_string_lossy().into_owned();
             s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
@@ -13095,7 +13215,7 @@ fn picture_text_page(
 ) -> (TempDir, PathBuf, Harness<'static, NoteCraftApp>) {
     let t = TempDir::new(label);
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let page = sample.html_page.clone();
     let path = page.to_string_lossy().into_owned();
     let mut body = String::from("<p>Receipts</p>");
@@ -13240,7 +13360,7 @@ fn a_picture_is_taken_out_of_its_box_from_its_menu() {
         let what = format!("{format:?}");
         let t = TempDir::new("ui-picture-take-out");
         let mut s = session(&t);
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         let page = if format == PageFormat::Html { sample.html_page.clone() } else { sample.md_page.clone() };
         let path = page.to_string_lossy().into_owned();
         s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
@@ -13306,7 +13426,7 @@ fn a_picture_is_taken_out_of_its_box_from_its_menu() {
 fn a_printout_is_taken_out_of_its_box_where_it_stands() {
     let t = TempDir::new("ui-printout-take-out");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     s.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
     s.attach_bytes(&path, "a.pdf.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>").expect("card");
@@ -13343,7 +13463,7 @@ fn a_printout_is_taken_out_of_its_box_where_it_stands() {
 fn take_out_of_box_takes_out_the_copy_that_was_right_clicked() {
     let t = TempDir::new("ui-picture-take-out-copy");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let path = sample.md_page.to_string_lossy().into_owned();
     s.attach_bytes(&path, "picture.png", LOGO_PNG).expect("picture");
     let img = "<img src=\"assets/picture.png\" alt=\"picture\" width=\"200\" height=\"100\">";
@@ -13380,7 +13500,7 @@ fn a_printout_moves_as_one_and_undo_puts_it_back() {
         let what = format!("shared={shared}");
         let t = TempDir::new("ui-printout-moves-whole");
         let mut s = session(&t);
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         let path = sample.md_page.to_string_lossy().into_owned();
         s.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
         s.attach_bytes(&path, "a.pdf.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>").expect("card");
@@ -16755,44 +16875,32 @@ fn long_code_line() -> String {
 }
 
 /// Whether `after` is `before` exactly, but for the caret, in the box `caret` (pixels: a few
-/// points either side of where it is drawn, one line high), and the outline of the block being
-/// written in (docs/testing.md: a one-pixel
-/// difference fails). The outline (`frame_block`) lies outside the card: its top is a changed
-/// row whose two ends run on down the strip as changed columns, and its sides are those columns.
-/// Any other pixel changed, by however little, is an error.
+/// points either side of where it is drawn, one line high), and the edges of the box the code is
+/// in (docs/testing.md: a one-pixel difference fails). The box shows its edges while the caret is
+/// in it (`containers`); its top is above the strip, so its sides are changed columns that run the
+/// strip's whole height. The block being written in has no frame of its own (the faint frame
+/// reported with #1092 was taken out), so nothing else may change: any other pixel changed, by
+/// however little, is an error.
 fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, caret: egui::Rect) -> Result<(), String> {
     if before.dimensions() != after.dimensions() {
         return Err(format!("the strip changed size: {:?} then {:?}", before.dimensions(), after.dimensions()));
     }
     let (w, h) = before.dimensions();
     let changed = |x: u32, y: u32| before.get_pixel(x, y) != after.get_pixel(x, y);
-    // A side runs down from `top` to the bottom, changed nearly all the way.
-    let side = |x: u32, top: u32| (top..h).filter(|y| changed(x, *y)).count() + 2 >= (h - top) as usize;
-    let near_side = |x: u32, top: u32| (x.saturating_sub(2)..=(x + 2).min(w - 1)).any(|x| side(x, top));
-    let outline = (0..h).find_map(|y| {
-        let xs: Vec<u32> = (0..w).filter(|x| changed(*x, y)).collect();
-        let (&lo, &hi) = (xs.first()?, xs.last()?);
-        (xs.len() as u32 * 2 > w && near_side(lo, y + 1) && near_side(hi, y + 1)).then_some((y, lo, hi))
-    });
-    // With no top in the strip, the sides run its whole height.
-    let full_columns: Vec<u32> = (0..w).filter(|x| outline.is_none() && side(*x, 0)).collect();
-    let in_outline = |x: u32, y: u32| match outline {
-        Some((top, lo, hi)) => {
-            (y + 1 >= top && y <= top + 1 && x + 2 >= lo && x <= hi + 2) || (y + 3 >= top && (x.abs_diff(lo) <= 2 || x.abs_diff(hi) <= 2))
-        }
-        None => full_columns.contains(&x),
-    };
+    // A box side: changed nearly all the way down the strip.
+    let side = |x: u32| (0..h).filter(|y| changed(x, *y)).count() + 2 >= h as usize;
+    let sides: Vec<u32> = (0..w).filter(|x| side(*x)).collect();
     let mut off: Vec<(u32, u32)> = Vec::new();
     for y in 0..h {
         for x in 0..w {
-            if changed(x, y) && !in_outline(x, y) && !caret.contains(egui::pos2(x as f32, y as f32)) {
+            if changed(x, y) && !sides.contains(&x) && !caret.contains(egui::pos2(x as f32, y as f32)) {
                 off.push((x, y));
             }
         }
     }
     match (off.first(), off.last()) {
         (Some(first), Some(last)) => {
-            Err(format!("only the caret in {caret:?} and the outline {outline:?} change, but {} pixels did, from {first:?} to {last:?}", off.len()))
+            Err(format!("only the caret in {caret:?} and the box's sides {sides:?} change, but {} pixels did, from {first:?} to {last:?}", off.len()))
         }
         _ => Ok(()),
     }
@@ -17518,8 +17626,16 @@ fn the_language_chip_works_while_writing_code() {
 fn copy_says_copied_with_a_tick() {
     let (_t, mut h, _file) = page_with_code("ui-code-copied", "json", "{}", None);
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
-    settle(&mut h);
-    assert_eq!(h.query_all_by_label("\u{2713} Copied").count(), 1, "the button says it copied");
+    // Looked for at each frame: every one is a quarter of a second to the button, which says it
+    // for two.
+    let copied = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("\u{2713} Copied").count();
+    for _ in 0..8 {
+        pump(&mut h);
+        if copied(&h) > 0 {
+            break;
+        }
+    }
+    assert_eq!(copied(&h), 1, "the button says it copied");
 }
 
 /// Issue #898: the header follows the page's direction: chip then Copy from the left on a
@@ -18197,13 +18313,15 @@ fn a_picture_in_each_of_two_stacked_boxes_can_be_selected_and_resized() {
     }
 }
 
-/// A sample app whose settings give the paper `rules` and say whether boxes snap to its grid.
+/// A sample app whose Markdown page is on the paper `rules`, with settings that say whether
+/// boxes snap to its grid. The paper is the page's own (#1106), so it is written into the page.
 fn snapping_app(label: &str, rules: &str, snap: bool) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
-    s.settings.set("rule_lines", rules).expect("paper setting");
     s.settings.set("snap_to_grid", if snap { "true" } else { "false" }).expect("snap setting");
     let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    notecraft_store::page::set_appearance(&sample.md_page, Some(rules), None).expect("the page's paper");
+    let_files_settle(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
     (t, app, sample)
@@ -19371,7 +19489,7 @@ fn the_trackpad_switch_follows_the_shown_page_and_the_rack() {
 fn an_add_the_full_rack_turns_down_leaves_the_pen_to_the_trackpad() {
     let t = TempDir::new("ui-auto-pen-full-rack");
     let mut s = session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let full: Vec<notecraft_ink::rack::Nib> =
         (0..notecraft_ink::rack::MAX_NIBS).map(|_| notecraft_ink::rack::new_nib(notecraft_ink::Tool::Pen)).collect();
     s.settings.set("pen_rack", &notecraft_ink::rack::write(&full)).expect("a full rack");
@@ -20339,6 +20457,255 @@ fn indent_and_clear_formatting_act_on_a_selection_across_lines() {
     assert!(!body.contains("**") && !body.contains("*two*"), "and every mark on both lines is gone:\n{body}");
 }
 
+/// Issue #1081: Tab in the page's words sent the keyboard to the next control of the window, so
+/// what was typed next was lost. The page keeps it: a list item goes in a level, a plain line
+/// stays as it is and the status line says why, and typing goes on at the caret.
+#[test]
+fn tab_in_the_page_words_keeps_the_caret() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-tab-page-words");
+        let mut h = harness(app, LIGHT);
+        h.run();
+        let (page, body) = if html {
+            (&s.html_page, "<p>plain words</p>\n<ul>\n<li>one item</li>\n<li>two item</li>\n</ul>\n<p>שלום עולם</p>\n")
+        } else {
+            (&s.md_page, "plain words\n\n- one item\n- two item\n\nשלום עולם\n")
+        };
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        // A plain line, a list item, and a line written in by the right-to-left editor.
+        for (block, words) in [(0, "plain words"), (2, "two item"), (3, "שלום עולם")] {
+            ask(&mut h, "ui.caret", json!({"block": block})).expect("caret");
+            settle(&mut h);
+            assert_eq!(caret_now(&mut h), (Some(block), words.to_string()), "html={html}: the caret starts in the line");
+            let had = h.ctx.memory(|m| m.focused());
+            assert!(had.is_some(), "html={html} block {block}: the line has the keyboard");
+            // Typing writes the page again, with or without its last line end: that is not a change here.
+            let start = h.state().body().unwrap_or_default().trim_end().to_string();
+            let mut deeper = String::new();
+            // The harness holds Shift down as the window does: the line reads Shift from there.
+            for modifiers in [egui::Modifiers::NONE, egui::Modifiers::SHIFT] {
+                let case = format!("html={html} block {block} shift={}", modifiers.shift);
+                h.key_press_modifiers(modifiers, egui::Key::Tab);
+                settle(&mut h);
+                assert_eq!(h.ctx.memory(|m| m.focused()), had, "{case}: the line keeps the keyboard");
+                let now = h.state().body().unwrap_or_default().trim_end().to_string();
+                if block != 2 {
+                    assert_eq!(now, start, "{case}: a plain line is not changed");
+                    assert_eq!(look_at(&mut h)["status"]["text"], "Only a list item can be indented", "{case}");
+                } else if modifiers.shift {
+                    assert_eq!(now, start, "{case}: Shift+Tab takes the level off again");
+                } else {
+                    assert_ne!(now, start, "{case}: Tab puts the item in a level");
+                    // The whole page, written out: only "two item" went in, by one level, under "one item".
+                    let want = if html {
+                        "<p>plain words</p>\n<ul>\n<li>one item\n<ul>\n<li>two item</li>\n</ul>\n</li>\n</ul>\n<p>שלום עולם</p>"
+                    } else {
+                        "plain words\n\n- one item\n  - two item\n\nשלום עולם"
+                    };
+                    let flat = |page: &str| page.split_whitespace().collect::<String>();
+                    if html {
+                        assert_eq!(flat(&now), flat(want), "{case}: one level, and only this item");
+                    } else {
+                        assert_eq!(now, want, "{case}: one level, and only this item");
+                    }
+                    deeper = now;
+                }
+                ask(&mut h, "ui.text", json!({"text": "7"})).expect("type");
+                settle(&mut h);
+                assert!(caret_now(&mut h).1.contains('7'), "{case}: typing goes on in the line");
+                ask(&mut h, "ui.key", json!({"key": "Backspace"})).expect("take it back");
+                settle(&mut h);
+            }
+            assert_eq!(block == 2, !deeper.is_empty(), "html={html} block {block}: only the list item has levels");
+        }
+    }
+}
+
+/// Issue #1081: Enter and then Tab at once, before the new item has been drawn with the keyboard
+/// for a frame, indents the new item, and the words typed next go into it.
+#[test]
+fn tab_right_after_enter_indents_the_new_list_item() {
+    let (_t, app, s) = sample_app("ui-tab-after-enter");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    settle(&mut h);
+    // One event a frame, with no frame between them.
+    h.state_mut().take_events();
+    let press = |key, pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    for event in [press(egui::Key::Enter, true), press(egui::Key::Tab, true), egui::Event::Text("new".into())] {
+        h.input_mut().events.push(event);
+        h.step();
+    }
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("- one item\n  - new"), "the new item is in a level and has the words:\n{body}");
+}
+
+/// Drags from the words "one item" to the end of "two item", so that both lines are picked.
+fn pick_two_items(h: &mut Harness<'_, NoteCraftApp>) {
+    let first = h.query_all_by_value("one item").next().expect("the first item").rect();
+    let second = h.query_all_by_value("two item").next().expect("the second item").rect();
+    ask(h, "ui.press", json!({"x": first.min.x + 2.0, "y": first.center().y})).expect("press");
+    settle(h);
+    ask(h, "ui.move", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("drag");
+    settle(h);
+    ask(h, "ui.release", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("release");
+    settle(h);
+    assert_eq!(look_at(h).pointer("/page/across/to/0"), Some(&json!(1)), "the drag spans both items");
+}
+
+/// Issue #1081: with lines picked, no text box has the keyboard, and Tab went to the window's
+/// first control. It moves the picked list items, as Increase Indent does.
+#[test]
+fn tab_indents_the_list_items_of_a_selection_across_lines() {
+    let (_t, app, s) = sample_app("ui-tab-across");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    for (shift, want) in [(false, "  - one item\n  - two item"), (true, "- one item\n- two item")] {
+        ask(&mut h, "ui.key", json!({"key": "Tab", "shift": shift})).expect("tab");
+        settle(&mut h);
+        let body = h.state().body().unwrap_or_default().to_string();
+        assert!(body.trim_end().ends_with(want) && (shift != body.contains("  - ")), "shift={shift}: both items moved:\n{body}");
+        assert_eq!(h.ctx.memory(|m| m.focused()), None, "shift={shift}: no control took the keyboard");
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "shift={shift}: the lines stay picked");
+    }
+}
+
+/// Issue #1081: Tab moves the picked items only while the page has the keyboard. Under a dialog, or
+/// with a menu or one of the ribbon's lists open, Tab leaves them alone, and the Escape that closes
+/// what is open does not let go of them.
+#[test]
+fn a_dialog_a_menu_or_a_list_keeps_tab_and_escape_from_the_picked_items() {
+    for over in ["customize ribbon", "customize pencil case", "page menu", "box menu", "alignment list", "folded ribbon"] {
+        for key in [egui::Key::Tab, egui::Key::Escape] {
+            let (_t, app, s) = sample_app("ui-tab-across-covered");
+            let mut h = harness(app, LIGHT);
+            h.run();
+            notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+            ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+            settle(&mut h);
+            match over {
+                "customize pencil case" => {
+                    for name in ["Draw", "Pencil Case", "Home"] {
+                        h.get_by_label(name).click();
+                        settle(&mut h);
+                    }
+                }
+                "folded ribbon" => {
+                    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold the ribbon");
+                    settle(&mut h);
+                }
+                _ => {}
+            }
+            pick_two_items(&mut h);
+            let layers = h.ctx.memory(|m| m.areas().visible_layer_ids().len());
+            match over {
+                "customize ribbon" => {
+                    h.state_mut().open_backstage_page("Options");
+                    settle(&mut h);
+                    h.get_by_label("Customize the Ribbon…").click();
+                }
+                "customize pencil case" => {
+                    h.get_by_label("Pencil Case options").click();
+                    h.run_steps(2);
+                    h.get_by_label("Customize Pencil Case...").click();
+                }
+                "page menu" => {
+                    let at = h.query_all_by_value("one item").next().expect("the first item").rect().center();
+                    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "button": "right"})).expect("right click");
+                }
+                "box menu" => {
+                    let v = look_at(&mut h);
+                    let origin = |i: usize| v.pointer(&format!("/page/origin/{i}")).and_then(Value::as_f64).expect("where the page is drawn");
+                    let (x, y) = (origin(0), bar_y(&mut h, origin(1)));
+                    ask(&mut h, "ui.click", json!({"x": x + 160.0, "y": y, "button": "right"})).expect("right click the handle");
+                }
+                "alignment list" => h.get_by_label("Alignment and direction").click(),
+                _ => h.get_by_label("Home").click(),
+            }
+            settle(&mut h);
+            let case = format!("{over}, {key:?}");
+            assert!(h.ctx.memory(|m| m.areas().visible_layer_ids().len()) > layers, "{case}: something is open over the page");
+            assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines are still picked underneath");
+            let before = h.state().body().unwrap_or_default().to_string();
+            h.key_press(key);
+            settle(&mut h);
+            assert_eq!(h.state().body().unwrap_or_default(), before, "{case}: the page is not changed");
+            assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines stay picked");
+        }
+    }
+}
+
+/// Issue #1081: with nothing open over the page, Escape lets go of the picked lines, and Tab goes
+/// between controls again. An Escape pressed in a control is that control's.
+#[test]
+fn escape_lets_go_of_picked_lines_and_frees_tab() {
+    let (_t, app, s) = sample_app("ui-escape-across");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    h.get_by_label("Bold").focus();
+    settle(&mut h);
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(!look_at(&mut h)["page"]["across"].is_null(), "Escape in a control leaves the lines picked");
+
+    let before = h.state().body().unwrap_or_default().to_string();
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert!(look_at(&mut h)["page"]["across"].is_null(), "Escape with the page lets go of the lines");
+    for _ in 0..2 {
+        h.key_press(egui::Key::Tab);
+        settle(&mut h);
+    }
+    assert_eq!(h.state().body().unwrap_or_default(), before, "Tab no longer moves the items");
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab goes to a control");
+}
+
+/// Issue #1081: Tab still goes from control to control outside the page's words, so the window can
+/// be used from the keyboard: out of the search box, and after Escape has left the words.
+#[test]
+fn tab_still_moves_between_controls_outside_the_page_words() {
+    let (_t, app, s) = sample_app("ui-tab-outside");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F", "ctrl": true})).expect("search");
+    settle(&mut h);
+    let search = h.ctx.memory(|m| m.focused());
+    assert!(search.is_some(), "the search box has the keyboard");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_ne!(h.ctx.memory(|m| m.focused()), search, "Tab leaves the search box");
+
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    let words = h.ctx.memory(|m| m.focused());
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    let now = h.ctx.memory(|m| m.focused());
+    assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
 #[test]
 fn window_capture_actions_are_available_in_view() {
@@ -20424,10 +20791,18 @@ fn window_capture_clean_view_reloads_changes_and_missing_pages_keep_unsaved_inpu
     assert!(second.is_dirty());
 }
 
+fn ink_snapshot(page: &std::path::Path) -> Option<Vec<u8>> {
+    match std::fs::read(page.join("ink.svg")) {
+        Ok(bytes) => Some(bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => panic!("cannot read original ink: {error}"),
+    }
+}
+
 /// A second view of a page whose words, and ink or title, were edited when the page was changed
 /// on disk. Returns it in a harness, with the page in conflict. The edited title still has the
 /// keyboard, so it is not saved yet.
-fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harness<'static, NoteCraftApp>, Sample) {
+fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harness<'static, NoteCraftApp>, Sample, Option<Vec<u8>>) {
     let (t, mut first, sample) = sample_app(name);
     let page = sample.html_page.clone();
     first.open_path(&page.to_string_lossy());
@@ -20435,15 +20810,9 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
     drop(first);
     let mut h = sized_harness(second, LIGHT, egui::vec2(1500.0, 900.0));
     settle(&mut h);
-    h.state_mut().set_body("<p>second view words</p>");
-    if title {
-        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
-        pump(&mut h);
-        ask(&mut h, "ui.key", json!({"key":"A", "ctrl":true})).expect("select title");
-        pump(&mut h);
-        ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
-        pump(&mut h);
-    }
+    let published_title = notecraft_store::tree::read_node(&page).expect("page title").title;
+    let title_heading = notecraft_formats::html::escape(&published_title);
+    h.state_mut().set_body(&format!("<h1>{title_heading}</h1><p>second view words</p>"));
     if ink {
         h.get_by_label("Draw").click();
         h.run();
@@ -20458,48 +20827,112 @@ fn conflicted_second_view(name: &str, ink: bool, title: bool) -> (TempDir, Harne
             pump(&mut h);
         }
         ask(&mut h, "ui.release", json!({"x": body.min.x + 220.0, "y": y})).expect("up");
+        // The real ink timer can save before the next user action on slower runners.
+        // Let it finish deterministically; the unit test covers genuinely unsaved ink.
+        settle_saved(&mut h);
+        assert!(page.join("ink.svg").is_file(), "the first ink save completed before the external change");
+    }
+    if title {
+        if ink {
+            h.get_by_label("Type").click();
+            pump(&mut h);
+        }
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key":"A", "ctrl":true})).expect("select title");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text":"Title edited in the second view"})).expect("title text");
         pump(&mut h);
     }
+    // Set up pending words without advancing the UI's real autosave clock.
+    h.state_mut().set_body(&format!("<h1>{title_heading}</h1><p>second view words</p>"));
+    let ink_before = ink_snapshot(&page);
     notecraft_store::page::save_body(&page, "<p>words saved elsewhere</p>").expect("a change from elsewhere");
     h.state_mut().save();
     assert!(h.state().has_page_conflict());
     assert!(h.state().is_dirty());
-    assert!(!page.join("ink.svg").exists(), "the second view's ink is not written over the newer page");
-    (t, h, sample)
+    assert_eq!(ink_snapshot(&page), ink_before, "the second view's ink is not written over the newer page");
+    (t, h, sample, ink_before)
 }
 
 #[test]
 fn keep_a_copy_opens_the_copy_with_its_ink_and_title_and_leaves_the_page_alone() {
     // #497: the unsaved ink (or title) left the view marked unsaved, so the copy was made but
     // never opened, and change checks stopped.
-    for (ink, title) in [(true, false), (false, true)] {
-        let (_t, mut h, sample) = conflicted_second_view("window-keep-copy-opens", ink, title);
+    for (ink, title) in [(true, false), (false, true), (true, true)] {
+        let (_t, mut h, sample, ink_before) = conflicted_second_view("window-keep-copy-opens", ink, title);
         let page = sample.html_page;
         let copy = h.state_mut().keep_conflicted_copy().expect("keep copy");
         assert_ne!(copy, page);
         assert_eq!(h.state().current_page(), Some(copy.as_path()), "the copy is the page shown (ink {ink}, title {title})");
         assert!(!h.state().has_page_conflict());
         assert!(!h.state().is_dirty());
-        assert!(notecraft_store::page::load_page(&copy).expect("copy").body.contains("second view words"));
+        let saved_copy = notecraft_store::page::load_page(&copy).expect("copy");
+        assert!(saved_copy.body.contains("second view words"));
         if ink {
             assert!(copy.join("ink.svg").exists(), "the ink went with the copy");
+            assert_eq!(
+                notecraft_formats::references::in_text(saved_copy.format, &saved_copy.body)
+                    .iter()
+                    .filter(|reference| reference.target == "ink.svg")
+                    .count(),
+                1,
+                "the saved copy names its drawing exactly once"
+            );
         }
         if title {
-            assert_eq!(notecraft_store::tree::read_node(&copy).expect("copy").title, "Title edited in the second view");
+            assert_eq!(saved_copy.title, "Title edited in the second view", "pending title (ink {ink})");
+            assert!(
+                saved_copy.body.contains("<h1>Title edited in the second view</h1>"),
+                "the matching heading stays renamed even when the first ink reference is added: {}",
+                saved_copy.body
+            );
         }
         for _ in 0..10 {
             settle(&mut h);
         }
-        assert!(!page.join("ink.svg").exists(), "nothing of the second view is written into the original later");
+        assert_eq!(ink_snapshot(&page), ink_before, "nothing of the second view is written into the original later");
         assert_eq!(notecraft_store::page::load_page(&page).expect("original").body, "<p>words saved elsewhere</p>");
         assert_ne!(notecraft_store::tree::read_node(&page).expect("original").title, "Title edited in the second view");
     }
 }
 
 #[test]
+fn keep_a_copy_does_not_publish_live_ink_if_its_body_save_is_refused() {
+    let (_t, mut h, sample, ink_before) = conflicted_second_view("window-keep-copy-refused-body", true, false);
+    let page = sample.html_page;
+    // The other view drew too. The copy starts with its drawing, not with the one still open
+    // here, so ink published before the refused body write shows.
+    let mut elsewhere = notecraft_ui_egui::inkpad::Pad::of_page(&page);
+    let mut mark = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
+    mark.dabs.extend([notecraft_ink::Dab::new(10.0, 10.0, 1.0), notecraft_ink::Dab::new(20.0, 20.0, 1.0)]);
+    assert!(elsewhere.drawing.add(mark));
+    elsewhere.dirty = true;
+    elsewhere.save().expect("a drawing from elsewhere");
+    let ink_elsewhere = ink_snapshot(&page);
+    assert_ne!(ink_elsewhere, ink_before, "the drawing on disk differs from the open one");
+    // The other view made the source read only after our editor took its snapshot.
+    // The sibling inherits the lock: a real store refusal, even when tests run as root.
+    notecraft_store::page::set_read_only(&page, true).expect("lock source page");
+    let parent = page.parent().expect("page section");
+    let siblings = notecraft_store::tree::child_dirs(parent);
+    let error = h.state_mut().keep_conflicted_copy().expect_err("body write must refuse a locked copy");
+    let copy = notecraft_store::tree::child_dirs(parent)
+        .into_iter()
+        .find(|candidate| !siblings.contains(candidate))
+        .expect("the copied sibling is identified in the error");
+    assert!(error.contains(&copy.display().to_string()) && error.contains("saving page text and layout"), "{error}");
+    assert_eq!(ink_snapshot(&copy), ink_elsewhere, "do not publish new live ink with the source's newer text");
+    assert_eq!(ink_snapshot(&page), ink_elsewhere, "do not change the original");
+    assert_eq!(h.state().current_page(), Some(page.as_path()));
+    assert!(h.state().has_page_conflict() && h.state().is_dirty(), "live edits stay available");
+    assert!(h.state().body().expect("live page").contains("second view words"));
+}
+
+#[test]
 fn reload_after_a_conflict_drops_an_edited_title_and_lets_the_page_be_left() {
     // #496: the edited title kept the reloaded page dirty, so it could not be left.
-    let (_t, mut h, sample) = conflicted_second_view("window-reload-title", false, true);
+    let (_t, mut h, sample, _) = conflicted_second_view("window-reload-title", false, true);
     let page = sample.html_page;
     assert!(h.state_mut().reload_conflicted_page());
     assert!(!h.state().has_page_conflict());
@@ -20594,7 +21027,7 @@ fn window_capture_queued_autosave_refuses_newer_disk_content() {
     let writer = notecraft_store::coordination::writer(app.session().root()).expect("root writer");
     let guard = writer.lock().expect("pause controller writes");
     let mut saver = notecraft_ui_egui::saver::Saver::default();
-    assert!(saver.submit_checked(app.session().root(), page, "<p>queued older words</p>", &original));
+    assert!(saver.submit_checked(app.session().root(), page, "<p>queued older words</p>", (&original).into()));
     notecraft_store::page::save_body(page, "<p>new external words</p>").expect("external write");
     drop(guard);
     let results = saver.wait();
@@ -20611,7 +21044,7 @@ fn window_capture_metadata_commands_and_background_body_saves_keep_both_edits() 
     notecraft_store::page::save_body(&page, "seed words\n").expect("body without a matching title heading");
     let original = notecraft_store::page::load_page(&page).expect("load").body;
     let mut saver = notecraft_ui_egui::saver::Saver::default();
-    assert!(saver.submit_checked(app.session().root(), &page, "background words\n", &original));
+    assert!(saver.submit_checked(app.session().root(), &page, "background words\n", (&original).into()));
     app.session_mut().run("node.title", &params(&[("path", &page.to_string_lossy()), ("title", "Retained title")])).expect("metadata command");
     assert!(saver.wait().iter().all(|r| r.result.is_ok()));
     let saved = notecraft_store::page::load_page(&page).expect("page");
@@ -20674,7 +21107,11 @@ fn a_name_kept_in_account_marks_saves_and_find_by_author_lists_them() {
         h.get_by_label("Find by Author").click();
         settle(&mut h);
         review(&mut h, &format!("find_by_author_{html}"));
-        assert!(h.query_by_role_and_label(egui::accesskit::Role::Link, "Ada Lovelace (1)").is_some(), "html={html}: the name and its count");
+        assert!(
+            h.query_by_role_and_label(egui::accesskit::Role::Link, "Ada Lovelace (1)").is_some(),
+            "html={html}: the name and its count; still finding: {}",
+            h.state().is_finding()
+        );
         assert!(h.query_all_by_label_contains("Unknown author").count() > 0, "html={html}: the rest are unknown");
         h.get_by_role_and_label(egui::accesskit::Role::Link, "Ada Lovelace (1)").click();
         settle(&mut h);
@@ -21504,7 +21941,7 @@ fn view_paper_and_zoom_are_reachable_by_keyboard_when_narrow_and_long() {
     let t = TempDir::new("ui-view-keyboard-narrow");
     let mut s = session(&t);
     s.settings.set("ui_language", "en-XA").expect("pseudo-locale");
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1000.0, 820.0));
     h.state_mut().open_path(&sample.md_page.to_string_lossy());
     settle(&mut h);
@@ -21620,7 +22057,7 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
         if language != "en" {
             s.settings.set("ui_language", language).expect("pseudo-locale");
         }
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         let mut app = NoteCraftApp::new(s);
         app.set_theme(LIGHT);
         let mut h = Harness::builder()
@@ -21776,7 +22213,7 @@ fn deleting_a_tool_asks_first_and_its_properties_open_from_the_keyboard() {
 fn the_pressure_control_names_its_state_and_explains_it_on_request() {
     let t = TempDir::new("ui-pressure-control");
     let mut s = pressure_session(&t);
-    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut s);
     let mut app = NoteCraftApp::new(s);
     app.open_path(&sample.md_page.to_string_lossy());
     let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 820.0));
@@ -22471,7 +22908,7 @@ fn long_page_title_stays_clear_of_the_band_controls_at_1280_and_150_percent() {
     for scale in [1.0_f32, 1.5] {
         let t = TempDir::new("ui-title-band");
         let mut s = session(&t);
-        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut s);
         s.run("node.title", &params(&[("path", sample.html_page.to_str().expect("utf8")), ("title", long)])).expect("rename");
         let mut app = NoteCraftApp::new(s);
         app.set_redact_paths(true);
@@ -24083,37 +24520,53 @@ fn ctrl_tab_goes_between_sections_and_alt_home_end_between_pages() {
     let on_disk = |p: &std::path::Path| notecraft_store::page::load_page(p).map(|p| p.body).unwrap_or_default();
     let before = on_disk(&s.md_page);
     let canon = |p: &std::path::Path| std::fs::canonicalize(p).ok();
+    let open_now = |h: &mut Harness<'_, NoteCraftApp>| {
+        pump(h);
+        shown_page(h)
+    };
     // Ideas is the last section: Ctrl+Tab goes round to Projects, the first (inside Work).
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Tab);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.html_page), "Ctrl+Tab: the next section, round from the last");
+    wait_for_navigation(&mut h, open_now, canon(&s.html_page), "Ctrl+Tab: the next section, round from the last");
     assert_eq!(on_disk(&s.md_page), before, "nothing was typed into the page left");
     h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::Tab);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.md_page), "Ctrl+Shift+Tab: back to Ideas");
+    wait_for_navigation(&mut h, open_now, canon(&s.md_page), "Ctrl+Shift+Tab: back to Ideas");
 
     // Projects lists Project X and Deep page; Deep page's subpages are folded away.
     h.state_mut().open_path(&s.html_page.to_string_lossy());
     settle(&mut h);
     h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::End);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.deep_page), "Alt+End: the last page on the list");
+    wait_for_navigation(&mut h, open_now, canon(&s.deep_page), "Alt+End: the last page on the list");
     h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Home);
-    settle(&mut h);
-    assert_eq!(shown_page(&h), canon(&s.html_page), "Alt+Home: the first");
+    wait_for_navigation(&mut h, open_now, canon(&s.html_page), "Alt+Home: the first");
     // With the subpages shown, the last page is the deepest one.
     h.get_by_label("Expand Deep page").click();
     settle(&mut h);
-    for _ in 0..8 {
-        let more = h.query_all_by_label_contains("Expand Level").next().map(|n| n.rect());
-        let Some(r) = more else { break };
+    // The sample has a six-level chain. Wait for each row to appear rather than treating one
+    // transient missing query on a slow runner as the end of the list.
+    for level in 1..=5 {
+        let label = format!("Expand Level {level}");
+        wait_for_navigation(
+            &mut h,
+            |h| {
+                pump(h);
+                h.query_by_label(&label).is_some()
+            },
+            true,
+            &label,
+        );
+        let r = h.get_by_label(&label).rect();
         ask(&mut h, "ui.click", json!({"x": r.center().x, "y": r.center().y})).expect("expand");
         settle(&mut h);
     }
+    let mut deepest = s.deep_page.clone();
+    for _ in 0..6 {
+        deepest = notecraft_store::tree::child_dirs(&deepest)
+            .into_iter()
+            .find(|p| notecraft_store::tree::read_node(p).is_some_and(|n| n.kind == notecraft_model::NodeKind::Page))
+            .expect("sample subpage");
+    }
     h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::End);
-    settle(&mut h);
-    let last = h.state().current_page().and_then(notecraft_store::tree::read_node).map(|n| n.title).unwrap_or_default();
-    assert!(last.starts_with("Level"), "with the subpages listed, Alt+End reaches the last of them: {last}");
+    wait_for_navigation(&mut h, open_now, canon(&deepest), "with the subpages listed, Alt+End reaches the last of them");
 }
 
 /// Issue #558: Ctrl+T opens New section for the notebook or the section group the open section is
@@ -27121,7 +27574,7 @@ fn a_printout_can_be_pinned_and_made_editable_from_the_page_menu() {
     for format in [PageFormat::Html, PageFormat::Cmgfm] {
         let t = TempDir::new("ui-printout-background");
         let mut session = session(&t);
-        let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+        let sample = settled_sample(&mut session);
         let page = if format == PageFormat::Html { &sample.html_page } else { &sample.md_page };
         let path = page.to_string_lossy().into_owned();
         session.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
@@ -27912,7 +28365,7 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
         let render = |format| {
             let temp = TempDir::new("ui-transcript-parity");
             let mut session = session(&temp);
-            let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("pages");
+            let sample = settled_sample(&mut session);
             let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
             let path = page.to_str().expect("page path");
             session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title");
@@ -28954,7 +29407,7 @@ fn tablet_taps_the_words_but_not_the_picture_in_a_mixed_paragraph() {
     use notecraft_ui_egui::preview::{RenderedImage, rendered_images_id};
     let t = TempDir::new("tablet-mixed-paragraph");
     let mut session = session(&t);
-    let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut session);
     let path = sample.md_page.to_string_lossy().into_owned();
     session.attach_bytes(&path, "mixed.png", LOGO_PNG).expect("picture");
     let body = "Words before ![picture](assets/mixed.png) and after.\n";
@@ -29693,7 +30146,7 @@ fn basic_text_ends_in_a_column_of_page_setup_and_more() {
 fn pens_travel_with_the_notebooks_folder() {
     let t = TempDir::new("ui-pens-travel");
     let mut desk = session(&t);
-    let sample = create_sample(&mut desk, Some(LOGO_PNG)).expect("sample");
+    let sample = settled_sample(&mut desk);
     let root = desk.root().to_path_buf();
     let mine = vec![
         notecraft_ink::rack::Nib::new(notecraft_ink::Tool::FountainPen, notecraft_ink::Rgb(0x8c, 0x12, 0x12), 44),
@@ -30667,4 +31120,235 @@ fn a_typed_font_size_applies_to_part_of_a_line() {
     assert_eq!(sized, vec![("alpha ", None), ("bravo", Some(24)), (" omega", None)], "{after}");
     let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
     assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(6), Some(11)), "the words stay selected: {caret}");
+}
+
+// ---------- the inline calculator (issue #1077) ----------
+
+/// A page in `format` holding `body`, open, with the caret at the end of its first line.
+fn calculator_page(label: &str, format: notecraft_model::PageFormat, md: &str, html: &str) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
+    let (t, app, sample) = sample_app(label);
+    let (page, body) = if format == notecraft_model::PageFormat::Html { (sample.html_page, html) } else { (sample.md_page, md) };
+    notecraft_store::page::save_body(&page, body).expect("page");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+    settle(&mut h);
+    (t, h, page)
+}
+
+/// The words of each block of the page, from the page as the window holds it. A space at the
+/// end of a line is not kept in the page's text, so it is left off here too.
+fn calculator_lines(h: &Harness<'_, NoteCraftApp>, format: notecraft_model::PageFormat) -> Vec<String> {
+    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body"));
+    blocks
+        .iter()
+        .map(|b| match b {
+            notecraft_formats::Block::Paragraph(spans, _) | notecraft_formats::Block::Heading { spans, .. } => {
+                spans.iter().map(|s| s.text.as_str()).collect::<String>().trim_end().to_string()
+            }
+            other => format!("{other:?}"),
+        })
+        .collect()
+}
+
+fn type_chars(h: &mut Harness<'_, NoteCraftApp>, text: &str) {
+    for c in text.chars() {
+        ask(h, "ui.text", json!({"text": c.to_string()})).expect("type");
+    }
+    settle(h);
+}
+
+/// Issue #1077: `12+8=` and a space puts the answer after the `=`; the caret stays after the
+/// space; one Undo takes back only the answer and Redo puts it back; the answer is saved as
+/// plain words and reads back the same in both formats.
+#[test]
+fn calculator_a_sum_and_a_space_puts_the_answer_in_and_one_undo_takes_it_back() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, mut h, page) = calculator_page("ui-calculator-space", format, "Lunch\n", "<p>Lunch</p>\n");
+        type_chars(&mut h, " 12+8=");
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: nothing yet on the =");
+        type_chars(&mut h, " ");
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: the answer after the space");
+        let caret = |h: &mut Harness<'static, NoteCraftApp>| {
+            let c = look_at(h)["page"]["caret"].clone();
+            (c["text"].as_str().unwrap_or_default().to_string(), c["at"].as_u64(), c["anchor"].as_u64())
+        };
+        assert_eq!(caret(&mut h), ("Lunch 12+8=20 ".to_string(), Some(14), Some(14)), "{format:?}: the caret is after the space");
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8="], "{format:?}: one Undo keeps what was typed");
+        assert_eq!(caret(&mut h), ("Lunch 12+8= ".to_string(), Some(12), Some(12)), "{format:?}: the typed space stays");
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20"], "{format:?}: Redo puts the answer back");
+        assert_eq!(caret(&mut h), ("Lunch 12+8=20 ".to_string(), Some(14), Some(14)), "{format:?}: after the space again");
+        // The next letters go after the space, not between the answer and the space.
+        type_chars(&mut h, "ok");
+        assert_eq!(calculator_lines(&h, format), ["Lunch 12+8=20 ok"], "{format:?}");
+        settle_saved(&mut h);
+        let saved = notecraft_store::page::load_page(&page).expect("saved page");
+        let (blocks, _) = notecraft_formats::boxes::read(format, &saved.body);
+        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else { panic!("{format:?}: one paragraph: {blocks:?}") };
+        assert_eq!(spans.as_slice(), [notecraft_formats::Span { text: "Lunch 12+8=20 ok".into(), ..Default::default() }], "{format:?}");
+    }
+}
+
+/// Issue #1077: the answer goes in right after the space, with no other key, and a letter typed
+/// at once lands after the space.
+#[test]
+fn calculator_a_letter_typed_straight_after_the_answer_goes_after_the_space() {
+    use notecraft_model::PageFormat;
+    let format = PageFormat::Cmgfm;
+    let (_t, mut h, _page) = calculator_page("ui-calculator-next-letter", format, "2+3\n", "<p>2+3</p>\n");
+    for c in "= x".chars() {
+        ask(&mut h, "ui.text", json!({"text": c.to_string()})).expect("type");
+    }
+    settle(&mut h);
+    assert_eq!(calculator_lines(&h, format), ["2+3=5 x"]);
+}
+
+/// Issue #1077: Enter after `=` puts the answer on the line and starts the next one; one Undo
+/// takes back only the answer, and keeps the new line. (An empty last line is not written into
+/// the page's text, so it shows as the caret's line below.)
+#[test]
+fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, mut h, _page) = calculator_page("ui-calculator-enter", format, "Total\n", "<p>Total</p>\n");
+        type_chars(&mut h, " 2*3*4=");
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        assert_eq!(look_at(&mut h)["page"]["caret"]["block"], json!(1), "{format:?}: the caret is on the new line");
+        type_chars(&mut h, "next");
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", "next"], "{format:?}");
+        ask(&mut h, "ui.undo", json!({})).expect("undo the typing");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        ask(&mut h, "ui.undo", json!({})).expect("undo the answer");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4="], "{format:?}: the sum stays");
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!(caret["block"], json!(1), "{format:?}: and so does the new line: {caret}");
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+    }
+}
+
+/// Issue #1077: what is not a sum, or has no answer, is left as typed: a plain number, a
+/// division by zero, words, the `=` alone, a paste, and a heading.
+#[test]
+fn the_calculator_leaves_alone_what_it_cannot_work_out() {
+    use notecraft_model::PageFormat;
+    let format = PageFormat::Cmgfm;
+    for typed in ["42= ", "1/0= ", "a+b= ", "2+3=x "] {
+        let (_t, mut h, _page) = calculator_page("ui-calculator-no", format, "Sum\n", "<p>Sum</p>\n");
+        type_chars(&mut h, &format!(" {typed}"));
+        assert_eq!(calculator_lines(&h, format), [format!("Sum {}", typed.trim_end())], "{typed:?}");
+    }
+    // A pasted space does not ask.
+    let (_t, mut h, _page) = calculator_page("ui-calculator-paste", format, "Sum\n", "<p>Sum</p>\n");
+    type_chars(&mut h, " 2+3=");
+    ask(&mut h, "ui.paste", json!({"text": " "})).expect("paste");
+    settle(&mut h);
+    assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
+    // Nor does a sum in a heading.
+    let (_t, mut h, _page) = calculator_page("ui-calculator-heading", format, "# Sum\n", "<h1>Sum</h1>\n");
+    type_chars(&mut h, " 2+3= ");
+    assert_eq!(calculator_lines(&h, format), ["Sum 2+3="]);
+}
+
+/// A line clicked into is written in with only the caret to show it: no thin frame is drawn
+/// around the block the caret is in. The frame read as a stray border around the words
+/// (reported with #1092), so it was taken out. The click is a real pointer press on the
+/// painted words, the way a person puts the caret there.
+#[test]
+fn a_line_clicked_into_gets_no_frame_around_it() {
+    fn words<'a>(shape: &'a egui::Shape, text: &str) -> Option<&'a egui::epaint::TextShape> {
+        match shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => Some(shape),
+            egui::Shape::Vec(shapes) => shapes.iter().find_map(|s| words(s, text)),
+            _ => None,
+        }
+    }
+    fn stroked(shape: &egui::Shape, out: &mut Vec<egui::epaint::RectShape>) {
+        match shape {
+            egui::Shape::Rect(r) if r.stroke.width > 0.0 && r.stroke.color.a() > 0 => out.push(r.clone()),
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| stroked(s, out)),
+            _ => {}
+        }
+    }
+
+    for theme in [LIGHT, DARK] {
+        let (_t, app, s) = sample_app("ui-no-edit-frame");
+        let mut h = harness(app, theme);
+        notecraft_store::page::save_body(&s.html_page, "<p>Text</p><p>The line under it.</p>").expect("fixture");
+        h.state_mut().open_path(&s.html_page.to_string_lossy());
+        settle(&mut h);
+
+        let shape = h.output().shapes.iter().find_map(|c| words(&c.shape, "Text")).expect("the painted line").clone();
+        let line = shape.galley.rect.translate(shape.pos.to_vec2());
+        ask(&mut h, "ui.click", json!({"x": line.center().x, "y": line.center().y})).expect("click on the line");
+        settle(&mut h);
+        let caret = &look_at(&mut h)["page"]["caret"];
+        assert_eq!(caret["text"], "Text", "{}: the click puts the caret in the line: {caret}", theme.label());
+
+        // The words are still where they were, and nothing outlines them: no stroked box
+        // around the line under three lines tall (the box the line is in is taller).
+        let shape = h.output().shapes.iter().find_map(|c| words(&c.shape, "Text")).expect("the line being written").clone();
+        let line = shape.galley.rect.translate(shape.pos.to_vec2());
+        let mut boxes = Vec::new();
+        for clipped in &h.output().shapes {
+            stroked(&clipped.shape, &mut boxes);
+        }
+        let around: Vec<_> =
+            boxes.iter().filter(|r| r.rect.contains_rect(line) && r.rect.height() < line.height() * 3.0).map(|r| (r.rect, r.stroke)).collect();
+        assert!(around.is_empty(), "{}: nothing frames the line being written: {around:?}", theme.label());
+    }
+}
+
+/// The same, on the window's picture: a line clicked into gets no faint line above or below it.
+/// No row just above or below the line changes across the column when the caret arrives. A few
+/// pixels may: the caret, the box's own sides (shown while the caret is in the box) and the
+/// edges of the words; a line drawn across the column changes most of a row.
+#[test]
+fn a_line_clicked_into_draws_no_line_above_or_below_it() {
+    fn words<'a>(shape: &'a egui::Shape, text: &str) -> Option<&'a egui::epaint::TextShape> {
+        match shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => Some(shape),
+            egui::Shape::Vec(shapes) => shapes.iter().find_map(|s| words(s, text)),
+            _ => None,
+        }
+    }
+    let _pixels = support::gui::pixel_test();
+    for theme in [LIGHT, DARK] {
+        let (_t, app, s) = sample_app("ui-no-edit-frame-pixels");
+        let mut h = harness(app, theme);
+        notecraft_store::page::save_body(&s.html_page, "<p>1+2=3</p><p>Text</p>").expect("fixture");
+        h.state_mut().open_path(&s.html_page.to_string_lossy());
+        settle(&mut h);
+        let shape = h.output().shapes.iter().find_map(|c| words(&c.shape, "Text")).expect("the painted line").clone();
+        let line = shape.galley.rect.translate(shape.pos.to_vec2());
+        let column = h.state().page_rect().expect("page").x_range();
+        let before = support::gui::render(&mut h).expect("render");
+        ask(&mut h, "ui.click", json!({"x": line.center().x, "y": line.center().y})).expect("click on the line");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["page"]["caret"]["text"], "Text", "{}: the click puts the caret in the line", theme.label());
+        let shape = h.output().shapes.iter().find_map(|c| words(&c.shape, "Text")).expect("the line being written").clone();
+        assert_eq!(shape.galley.rect.translate(shape.pos.to_vec2()), line, "{}: the line stays where it was", theme.label());
+        let after = support::gui::render(&mut h).expect("render");
+        let scale = h.ctx.pixels_per_point();
+        let px = |v: f32| (v * scale).round() as u32;
+        // Five points above the line's top and below its bottom: where the frame ran.
+        let (left, right) = (px(column.min), px(column.max));
+        let rows = (px(line.top() - 5.0)..=px(line.top())).chain(px(line.bottom())..=px(line.bottom() + 8.0));
+        let counts: Vec<(u32, usize)> =
+            rows.map(|y| (y, (left..right).filter(|x| before.get_pixel(*x, y) != after.get_pixel(*x, y)).count())).collect();
+        let lines: Vec<_> = counts.iter().filter(|(_, n)| *n * 4 > (right - left) as usize).collect();
+        assert!(lines.is_empty(), "{}: a line is drawn above or below the line being written: {lines:?} of {counts:?}", theme.label());
+    }
 }

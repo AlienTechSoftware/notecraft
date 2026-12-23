@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	Nell'app desktop sono disponibili finestre delle note aggiuntive. In questo browser o app mobile, apri invece un'altra scheda o pagina.
 @id	ui.window_conflict_title	Questa pagina è cambiata altrove
 @id	ui.window_conflict_detail	Le modifiche non salvate sono ancora qui. Conservali come una nuova pagina oppure scartali e ricarica la pagina più recente. Risolvi questo problema prima di chiudere la finestra.
+@id	ui.window_export_ink_recovery	Salva il disegno a inchiostro come immagine di recupero
 @id	ui.window_keep_copy	Mantieni le mie modifiche come una nuova pagina
 @id	ui.window_reload	Elimina le mie modifiche e ricarica
 @id	ui.window_quick_title	Note rapide - NoteCraft
@@ -2085,6 +2086,8 @@
 @id	ui.linked_notes_open	Apri origine
 @id	ui.linked_notes_unlink	Rimuovi collegamento
 @id	ui.section_lock_save_first	Non è stato possibile salvare la pagina aperta in questa sezione, quindi la sezione non è stata bloccata.
+@id	ui.section_lock_discard_about	Puoi continuare a modificare oppure scartare le modifiche non salvate e bloccare la sezione con l’ultimo contenuto salvato.
+@id	ui.section_lock_discard	Scarta le modifiche e blocca
 @id	ui.section_lock_failed	Non è stato possibile bloccare la sezione.
 @id	ui.section_protected	La sezione è protetta con una password e bloccata.
 @id	ui.section_wrong_password	Quella password non è corretta. Le password fanno distinzione tra maiuscole e minuscole.
@@ -2353,6 +2356,7 @@
 @id	ui.ink_to_text_pick_up_first	Prendi prima la grafia con Seleziona o Seleziona con lazo, quindi scegli Inchiostro in testo.
 @id	ui.ink_to_text_inserted	La grafia ora è testo. Annulla ripristina l'inchiostro.
 @id	ui.ink_to_text_cannot_draw	Non è stato possibile preparare la grafia per la lettura: {error}
+@id	ui.ink_conversion_partial_save	La conversione è stata salvata, ma la scrittura a mano non è stata aggiornata. L’inchiostro originale è ancora aperto. Annulla l’operazione o salva una copia di recupero prima di riprovare. {error}
 @id	ui.ink_to_math	Inchiostro in matematica
 @id	ui.ink_to_math_2	Inchiostro in\nMatematica
 @id	ui.ink_to_math_tip	Trasforma un'equazione scritta a mano che hai raccolto in un'equazione che puoi modificare. Prima lo controlli e lo correggi; l'inchiostro rimane finché non lo inserisci.
@@ -2533,3 +2537,7 @@
 @id	ui.save_preset_title	Salva preimpostazione di stile
 @id	ui.preset_name	Nome della preimpostazione
 @id	ui.save	Salva
+@id	ui.style_page_title	Titolo della pagina
+@id	ui.style_citation	Citazione bibliografica
+@id	ui.style_normal	Normale
+@id	ui.style_numbered_code	Codice con numeri di riga

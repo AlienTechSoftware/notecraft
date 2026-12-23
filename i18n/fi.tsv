@@ -2533,3 +2533,7 @@
 @id	ui.save_preset_title	Tallenna tyylin esiasetus
 @id	ui.preset_name	Esiasetuksen nimi
 @id	ui.save	Tallenna
+@id	ui.style_page_title	Sivun otsikko
+@id	ui.style_citation	Viite
+@id	ui.style_normal	Normaali
+@id	ui.style_numbered_code	Koodi rivinumeroineen

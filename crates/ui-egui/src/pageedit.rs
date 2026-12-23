@@ -16,6 +16,7 @@ use egui::text::{CCursor, CharIndex, LayoutJob};
 use egui::{Key, Sense, Ui, vec2};
 use notecraft_formats::markdown::{Block, Span, parse_inline};
 use unicode_segmentation::GraphemeCursor;
+pub(crate) mod calculator;
 mod inline_edit;
 pub use inline_edit::InlineEdit;
 
@@ -412,7 +413,9 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     }
     let selected = |span: &Span, start: usize| {
         let len = if span.image.is_some() { 1 } else { span.text.chars().count() };
-        (start < range.end && start.saturating_add(len) > range.start && span.image.is_none() && !span.math && !span.text.is_empty(), len)
+        // Maths is atomic for marks, but a font size applies to the whole formula (#1070).
+        let formattable = span.image.is_none() && !span.text.is_empty() && (!span.math || matches!(format, InlineFormat::Size(_)));
+        (start < range.end && start.saturating_add(len) > range.start && formattable, len)
     };
     let active = |span: &Span| match &format {
         InlineFormat::Bold => span.bold,
@@ -452,7 +455,14 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     at = 0;
     for span in std::mem::take(spans) {
         let (hit, len) = selected(&span, at);
-        if hit {
+        if hit && span.math {
+            // Never split a formula: the size goes on the whole span (#1070).
+            let mut piece = span;
+            if let InlineFormat::Size(size) = &format {
+                piece.font_size = Some(*size);
+            }
+            output.push(piece);
+        } else if hit {
             let a = range.start.saturating_sub(at).min(len);
             let b = range.end.saturating_sub(at).min(len);
             let first = span.text.char_indices().nth(a).map_or(span.text.len(), |(i, _)| i);
@@ -489,10 +499,13 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
     true
 }
 
-fn span_characters(spans: &[Span]) -> Option<Vec<(char, Span)>> {
+/// Every character with the style of its span. Maths is refused unless the caller only
+/// reads styles: a formula's characters map to its size (#1070), but formatting and
+/// painting must never rewrite inside one, so those paths keep refusing it.
+fn span_characters(spans: &[Span], include_math: bool) -> Option<Vec<(char, Span)>> {
     let mut result = Vec::new();
     for span in spans {
-        if span.image.is_some() || span.math {
+        if span.image.is_some() || (span.math && !include_math) {
             return None;
         }
         let style = Span { text: String::new(), ..span.clone() };
@@ -501,9 +514,9 @@ fn span_characters(spans: &[Span]) -> Option<Vec<(char, Span)>> {
     Some(result)
 }
 
-fn source_offset(text: &str, offset: usize, marker: char, original: &[(char, Span)]) -> Option<usize> {
+fn source_offset(text: &str, offset: usize, marker: char, original: &[(char, Span)], include_math: bool) -> Option<usize> {
     let (probe, _) = insert_at_caret(text, (offset, offset), &marker.to_string());
-    let mut characters = span_characters(&parse_inline(&probe))?;
+    let mut characters = span_characters(&parse_inline(&probe), include_math)?;
     let at = characters.iter().position(|(character, _)| *character == marker)?;
     characters.remove(at);
     (characters == original).then_some(at)
@@ -593,10 +606,9 @@ impl FontSelection {
             if span.text.is_empty() || span.image.is_some() {
                 continue;
             }
-            if span.code || span.math {
+            if span.code {
                 return Self::default();
             }
-            marks = Some(marks.map_or_else(|| Marks::of(span), |m| m.and(Marks::of(span))));
             fn add<T: PartialEq>(current: &mut FontValue<T>, value: Option<T>) {
                 match current {
                     FontValue::Unavailable => *current = FontValue::Value(value),
@@ -604,6 +616,12 @@ impl FontSelection {
                     _ => {}
                 }
             }
+            if span.math {
+                // A formula carries a font size (#1070); its marks and family are not the words'.
+                add(&mut result.size, span.font_size);
+                continue;
+            }
+            marks = Some(marks.map_or_else(|| Marks::of(span), |m| m.and(Marks::of(span))));
             add(&mut result.family, span.font_family.clone());
             add(&mut result.size, span.font_size);
             add(&mut result.colour, span.colour.clone());
@@ -620,17 +638,19 @@ pub fn selection_fonts(text: &str, selection: (usize, usize)) -> Option<FontSele
         return None;
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
-    let original = span_characters(&parse_inline(text))?;
+    // Maths counts here: a cross-block selection passes each block's whole text, and a
+    // formula in it must report its size instead of refusing the block (#1070).
+    let original = span_characters(&parse_inline(text), true)?;
     let lo = selection.0.min(selection.1);
     let hi = selection.0.max(selection.1);
-    let start = source_offset(text, lo, marker, &original)?;
+    let start = source_offset(text, lo, marker, &original, true)?;
     if lo == hi {
         let (probe, _) = insert_at_caret(text, (lo, lo), &marker.to_string());
         let spans = parse_inline(&probe);
         let span = spans.iter().find(|span| span.text.contains(marker))?;
         return Some(FontSelection::from_spans([span]));
     }
-    let end = source_offset(text, hi, marker, &original)?;
+    let end = source_offset(text, hi, marker, &original, true)?;
     if start >= end {
         return None;
     }
@@ -660,13 +680,16 @@ pub fn style_at(text: &str, selection: (usize, usize)) -> Option<Span> {
         return None;
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
-    let original = span_characters(&parse_inline(text))?;
+    let original = span_characters(&parse_inline(text), false)?;
     let lo = selection.0.min(selection.1);
     // A caret in the middle of markup (between the stars of `***Big***`) is at no character of
     // its own: the nearest place that is one, after it first, is.
     let len = text.chars().count();
     let at = (0..=len).find_map(|d| {
-        [lo.checked_add(d).filter(|p| *p <= len), lo.checked_sub(d)].into_iter().flatten().find_map(|p| source_offset(text, p, marker, &original))
+        [lo.checked_add(d).filter(|p| *p <= len), lo.checked_sub(d)]
+            .into_iter()
+            .flatten()
+            .find_map(|p| source_offset(text, p, marker, &original, false))
     })?;
     let from = if lo == selection.0.max(selection.1) && at > 0 { at - 1 } else { at };
     let (_, span) = original.get(from).or_else(|| original.last())?;
@@ -728,22 +751,22 @@ pub fn paint_source_selection(text: &str, selection: (usize, usize), style: &Spa
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
     let mut spans = parse_inline(text);
-    let original = span_characters(&spans)?;
-    let a = source_offset(text, selection.0.min(selection.1), marker, &original)?;
-    let b = source_offset(text, selection.0.max(selection.1), marker, &original)?;
+    let original = span_characters(&spans, false)?;
+    let a = source_offset(text, selection.0.min(selection.1), marker, &original, false)?;
+    let b = source_offset(text, selection.0.max(selection.1), marker, &original, false)?;
     if a >= b {
         return None;
     }
     if !paint_span_range(&mut spans, a..b, style) {
         return Some((text.to_string(), selection));
     }
-    let wanted = span_characters(&spans)?;
+    let wanted = span_characters(&spans, false)?;
     // The caret goes after the painted words, wherever the new markup puts them.
     insert_span_marker(&mut spans, b, marker, false)?;
     let marked = spans_to_editor(&spans);
     let end = marked[..marked.find(marker)?].chars().count();
     let result = marked.replace(marker, "");
-    if span_characters(&parse_inline(&result))? != wanted {
+    if span_characters(&parse_inline(&result), false)? != wanted {
         return None;
     }
     Some((result, (end, end)))
@@ -757,16 +780,16 @@ pub fn format_source_selection(text: &str, selection: (usize, usize), format: In
     }
     let marker = ('\u{e000}'..='\u{f8ff}').find(|c| !text.contains(*c))?;
     let mut spans = parse_inline(text);
-    let original = span_characters(&spans)?;
-    let a = source_offset(text, selection.0.min(selection.1), marker, &original)?;
-    let b = source_offset(text, selection.0.max(selection.1), marker, &original)?;
+    let original = span_characters(&spans, false)?;
+    let a = source_offset(text, selection.0.min(selection.1), marker, &original, false)?;
+    let b = source_offset(text, selection.0.max(selection.1), marker, &original, false)?;
     if a >= b {
         return None;
     }
     if !format_span_range(&mut spans, a..b, format) {
         return Some((text.to_string(), selection));
     }
-    let wanted = span_characters(&spans)?;
+    let wanted = span_characters(&spans, false)?;
     let end_marker = ('\u{e000}'..='\u{f8ff}').find(|c| *c != marker && !text.contains(*c))?;
     insert_span_marker(&mut spans, b, end_marker, false)?;
     insert_span_marker(&mut spans, a, marker, true)?;
@@ -779,7 +802,7 @@ pub fn format_source_selection(text: &str, selection: (usize, usize), format: In
     let start = serialized[..start_byte].chars().count();
     let end = serialized[..end_byte].chars().count().saturating_sub(1);
     let result = serialized.replace([marker, end_marker], "");
-    if span_characters(&parse_inline(&result))? != wanted {
+    if span_characters(&parse_inline(&result), false)? != wanted {
         return None;
     }
     Some((result, if selection.0 <= selection.1 { (start, end) } else { (end, start) }))
@@ -2207,9 +2230,6 @@ fn blink_phase(since: f64, on: f32, off: f32) -> (bool, f32) {
     if t < on { (true, on - t) } else { (false, total - t) }
 }
 
-/// A light frame around the block the caret is in, the way a container is outlined in
-/// OneNote, so it is plain which block is being written in and where it ends. Blocks that
-/// are only being read get nothing, so a page at rest stays quiet.
 /// The colour block `i`'s words are drawn in when it is finished (preview.rs): a heading's
 /// strong colour, the muted one of a quote and of the page's date stamp, and egui's text colour
 /// for the rest. The editor writes in the same colour, so a line keeps its colour when the caret
@@ -2418,18 +2438,6 @@ fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
     if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
         ui.add_space(4.0 * zoom);
     }
-}
-
-fn frame_block(ui: &Ui, top: f32, editing: bool, t: &Tokens, zoom: f32) {
-    if !editing {
-        return;
-    }
-    let bottom = ui.cursor().min.y;
-    let rect = egui::Rect::from_min_max(
-        egui::pos2(ui.max_rect().min.x - 6.0 * zoom, top - 3.0 * zoom),
-        egui::pos2(ui.max_rect().max.x + 6.0 * zoom, bottom + 1.0 * zoom),
-    );
-    ui.painter().rect_stroke(rect, 2.0 * zoom, egui::Stroke::new(1.0 * zoom, t.faint), egui::StrokeKind::Inside);
 }
 
 /// The text the caret writes in: the words of the block without the tag marker, because
@@ -3123,8 +3131,8 @@ pub fn show_blocks(
         // The block `+` and its emoji belong to the box's frame controls, not the page content: the
         // box's top block draws its header above the frame (see `containers`), and no block in the
         // body draws one here. Their emoji data stays in the page.
-        // Where this block starts, so a frame can be drawn around it afterwards: the block
-        // the caret is in gets one, the way a container is outlined in OneNote.
+        // Where this block starts. The block the caret is in gets no frame around it: the
+        // caret alone shows where the words go, and a frame read as a stray border (#1092).
         let top = ui.cursor().min.y;
         let column = ui.max_rect().x_range();
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32, f32, f32)>>(block_tops_id()).push((i, top, column.min, column.max)));
@@ -3134,9 +3142,6 @@ pub fn show_blocks(
         if i > 0 && matches!(blocks.get(i - 1), Some(Block::Image { .. })) {
             ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32)>>(after_picture_tops_id()).push((i, top)));
         }
-        // Except the one blank line of a box just clicked into: there the cursor alone shows
-        // where the words will go, until the first is written.
-        let outlined = !(range.len() == 1 && crate::preview::is_blank(&block) && caret.as_ref().is_some_and(|c| c.block == i && c.text.is_empty()));
         if matches!(block, Block::Table { .. }) {
             if let Some(what) = table(ui, &block, i, caret, t, page, cols, &mut changed, zoom, true) {
                 action = Some(what);
@@ -3149,7 +3154,6 @@ pub fn show_blocks(
                 ui.scroll_to_rect(rect, Some(egui::Align::Center));
                 ui.data_mut(|d| d.get_temp_mut_or_default::<FindMarks>(id).reveal = None);
             }
-            frame_block(ui, top, editing, t, zoom);
             continue;
         }
         if editing && is_writable(&block) {
@@ -3293,7 +3297,6 @@ pub fn show_blocks(
                     ui.add_space(ui.spacing().item_spacing.y);
                 }
                 note_stamp(ui, blocks, i, top);
-                frame_block(ui, top, outlined, t, zoom);
                 room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
@@ -3793,7 +3796,6 @@ pub fn show_blocks(
                 ui.add_space(ui.spacing().item_spacing.y);
             }
             note_stamp(ui, blocks, i, top);
-            frame_block(ui, top, outlined, t, zoom);
             room_below(ui, &block, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         } else {
@@ -3987,7 +3989,6 @@ pub fn show_blocks(
                 ui.ctx().set_cursor_icon(if over_link { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
             }
             note_stamp(ui, blocks, i, top);
-            frame_block(ui, top, false, t, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         }
     }
@@ -6148,6 +6149,20 @@ mod tests {
     }
 
     #[test]
+    fn selection_fonts_report_a_formula_size_for_a_whole_block() {
+        // A cross-block selection reads each block's whole text (#1070): a sized formula
+        // beside plain words is Mixed, and an unsized one still reports, not Unavailable.
+        let mut spans = parse_inline("a $x^2$ z");
+        assert!(format_span_range(&mut spans, 2..3, InlineFormat::Size(28)));
+        let text = spans_to_editor(&spans);
+        let whole = selection_fonts(&text, (0, text.chars().count())).expect("whole block");
+        assert_eq!(whole.size, FontValue::Mixed);
+        let plain = "a $x^2$ z";
+        let whole = selection_fonts(plain, (0, plain.chars().count())).expect("whole block");
+        assert_eq!(whole.size, FontValue::Value(None));
+    }
+
+    #[test]
     fn partial_source_selection_formats_nested_mixed_unicode_without_losing_marks() {
         let text = "a **مرحبا** z";
         let (formatted, selection) = format_source_selection(text, (5, 8), InlineFormat::Underline).expect("safe selection");
@@ -6218,6 +6233,44 @@ mod tests {
         assert_eq!(spans.iter().find(|s| s.image.is_some()).and_then(|s| s.font_size), None);
         assert!(spans.iter().filter(|s| s.text == "a" || s.text == "b").all(|s| s.link.as_deref() == Some("target")));
         assert!(!format_span_range(&mut spans, 2..3, InlineFormat::Underline));
+    }
+
+    #[test]
+    fn sizing_a_formula_sizes_the_whole_span_and_round_trips() {
+        let mut spans = parse_inline("a $x^2$ z");
+        // A selection touching only part of the formula still sizes all of it (#1070).
+        assert!(format_span_range(&mut spans, 2..3, InlineFormat::Size(28)));
+        let maths: Vec<&Span> = spans.iter().filter(|s| s.math).collect();
+        assert_eq!(maths.len(), 1);
+        assert_eq!((maths[0].text.as_str(), maths[0].font_size), ("x^2", Some(28)));
+        assert!(spans.iter().filter(|s| !s.math).all(|s| s.font_size.is_none()));
+        assert_eq!(FontSelection::from_spans(maths.iter().copied()).size, FontValue::Value(Some(28)));
+        let original = vec![Block::Paragraph(spans, Vec::new())];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let body = to_body(format, &original);
+            assert_eq!(preview::blocks_for(format, &body), original, "{format:?}: {body}");
+        }
+    }
+
+    #[test]
+    fn sizing_adjacent_formulae_keeps_their_boundaries() {
+        // Two formulae side by side, then two ordinary runs: sizing all of them must not
+        // concatenate the formulae into one, while the words still merge into one run.
+        let spans = vec![
+            Span { text: "x".into(), math: true, ..Span::default() },
+            Span { text: "y".into(), math: true, ..Span::default() },
+            Span { text: "a".into(), ..Span::default() },
+            Span { text: "a".into(), ..Span::default() },
+        ];
+        let mut edit = InlineEdit::from_spans(&spans);
+        assert!(edit.format("", (0, 4), InlineFormat::Size(28)).is_some());
+        let maths: Vec<&Span> = edit.spans().iter().filter(|s| s.math).collect();
+        assert_eq!(maths.len(), 2);
+        assert_eq!((maths[0].text.as_str(), maths[0].font_size), ("x", Some(28)));
+        assert_eq!((maths[1].text.as_str(), maths[1].font_size), ("y", Some(28)));
+        let words: Vec<&Span> = edit.spans().iter().filter(|s| !s.math).collect();
+        assert_eq!(words.len(), 1);
+        assert_eq!((words[0].text.as_str(), words[0].font_size), ("aa", Some(28)));
     }
 
     #[test]

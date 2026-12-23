@@ -468,6 +468,7 @@ fn language_picker(
     let mut filter = ui.data(|d| d.get_temp::<String>(id.with("filter"))).unwrap_or_default();
     let fresh = ui.data(|d| d.get_temp::<bool>(id.with("fresh"))).unwrap_or(false);
     let plain_text = crate::tl_id!("ui.plain_text");
+    crate::floating::note_list_open(ui.ctx());
     let area = egui::Area::new(id.with("area")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(width);
@@ -1142,6 +1143,14 @@ fn draw_words_label(ui: &mut Ui, label: egui::Label, points: WordPoints) -> Draw
     words
 }
 
+/// Inline maths at the size its span asks for (#1070): a chosen font size scales it
+/// the same way [`format_of`] scales words, from the 11pt the sizes are named in.
+fn math_size(span: &Span, size: f32) -> f32 {
+    let size = span.font_size.map_or(size, |points| size * f32::from(points) / 11.0);
+    let size = if span.script.is_some() { size * 0.7 } else { size };
+    size * 1.05
+}
+
 /// Draws spans as wrapped text. A paragraph with inline math flows text and formulas
 /// together; one without math is a single label. Right-to-left text hangs from the right
 /// edge, which is where a reader of Arabic or Hebrew starts.
@@ -1255,7 +1264,7 @@ fn draw_spans(
                         ui.label(text);
                         run.clear();
                     }
-                    crate::mathview::inline(ui, &s.text, size * 1.05, color);
+                    crate::mathview::inline(ui, &s.text, math_size(s, size), color);
                     // A zero-wide strut the least line height tall, on the formula's own row (it
                     // follows the formula, so a formula that wrapped takes it along): a row that holds
                     // only a formula is opened up like the rows of words (issue #275).
@@ -2141,6 +2150,15 @@ pub fn is_blank(block: &Block) -> bool {
     }
 }
 
+/// Whether a block is something its box is kept for, even with no words in it: words, maths or a
+/// picture (not blank), emoji in its header, a to-do box, or a library style. This is the one
+/// rule for dropping a box the caret left and for leaving a trailing box out of the saved page,
+/// so a box somebody marked on purpose is never deleted for having no words yet. `is_blank`
+/// stays the layout question (does this line need the height of a line), which is not the same.
+pub fn keeps_its_box(block: &Block) -> bool {
+    !is_blank(block) || !block.emoji().is_empty() || matches!(block, Block::Item { task: Some(_), .. } | Block::Item { style: Some(_), .. })
+}
+
 /// The tag at the start of a line, and the words without its marker.
 pub fn tagged(spans: &[Span]) -> Option<(notecraft_model::Tag, Vec<Span>)> {
     let (tag, _) = notecraft_model::Tag::split(&text_of(spans));
@@ -2175,6 +2193,14 @@ fn with_tag(ui: &mut Ui, tag: notecraft_model::Tag, tokens: &Tokens, body: impl 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn inline_maths_takes_the_font_size_its_span_asks_for() {
+        let plain = super::Span { text: "x^2".into(), math: true, ..Default::default() };
+        let big = super::Span { font_size: Some(22), ..plain.clone() };
+        assert!((super::math_size(&plain, 14.5) - 14.5 * 1.05).abs() < f32::EPSILON);
+        assert!((super::math_size(&big, 14.5) - 14.5 * 2.0 * 1.05).abs() < f32::EPSILON);
+    }
+
     #[test]
     fn code_style_sets_plain_text_and_typography_without_erasing_syntax_colours() {
         let ctx = egui::Context::default();

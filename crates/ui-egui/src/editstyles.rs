@@ -292,7 +292,7 @@ impl Dialog {
         let mut changed = false;
 
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(style_kind_label(kind)).strong().size(14.5).color(t.strong));
+            crate::bidi::styled_ui_label(ui, egui::RichText::new(style_kind_label(kind)).strong().size(14.5).color(t.strong));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if modal_button(ui, t, crate::tl_id!("ui.reset_style"), false).clicked() {
                     def = StyleSet::default().get(kind).clone();
@@ -413,7 +413,7 @@ impl Dialog {
                     text = text.family(family);
                 }
             }
-            ui.label(text);
+            crate::bidi::styled_ui_label(ui, text);
         });
 
         if changed {
@@ -470,7 +470,7 @@ impl Dialog {
     }
 }
 
-fn style_kind_label(kind: StyleKind) -> String {
+pub(crate) fn style_kind_label(kind: StyleKind) -> String {
     match kind {
         StyleKind::Heading1 => crate::i18n::format_message_id("ui.heading_level", &[("level", "1")]),
         StyleKind::Heading2 => crate::i18n::format_message_id("ui.heading_level", &[("level", "2")]),
@@ -478,7 +478,11 @@ fn style_kind_label(kind: StyleKind) -> String {
         StyleKind::Heading4 => crate::i18n::format_message_id("ui.heading_level", &[("level", "4")]),
         StyleKind::Heading5 => crate::i18n::format_message_id("ui.heading_level", &[("level", "5")]),
         StyleKind::Heading6 => crate::i18n::format_message_id("ui.heading_level", &[("level", "6")]),
-        _ => crate::tl!(kind.label()).to_string(),
+        StyleKind::PageTitle => crate::tl_id!("ui.style_page_title").to_string(),
+        StyleKind::Citation => crate::tl_id!("ui.style_citation").to_string(),
+        StyleKind::Normal => crate::tl_id!("ui.style_normal").to_string(),
+        StyleKind::Quote => crate::tl_id!("ui.quote_2").to_string(),
+        StyleKind::Code => crate::tl_id!("ui.code_2").to_string(),
     }
 }
 
@@ -518,8 +522,12 @@ fn style_list_row(ui: &mut Ui, kind: StyleKind, def: &StyleDef, selected: bool, 
     } else if resp.hovered() || resp.has_focus() {
         ui.painter().rect_filled(rect, 3.0, t.row_hover);
     }
-    let at = egui::pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(at, galley, color);
+    if let Some(line) = crate::bidi::styled_line(ui, &galley) {
+        line.paint(ui, egui::pos2(rect.left() + 6.0, rect.center().y - line.size.y / 2.0));
+    } else {
+        let at = egui::pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0);
+        ui.painter().galley(at, galley, color);
+    }
     resp
 }
 

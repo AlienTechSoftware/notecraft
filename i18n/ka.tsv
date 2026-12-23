@@ -283,8 +283,8 @@
 @id	ui.change_language	ენა: {language}, ენის შეცვლა
 @id	ui.find_a_language	ენის მოძებნა
 @id	ui.other_language	„{name}“-ის გამოყენება
-@id	ui.line_numbers	ხაზების ნომრები
-@id	ui.wrap_long_lines	გრძელი ხაზების გადატანა
+@id	ui.line_numbers	სტრიქონების ნომრები
+@id	ui.wrap_long_lines	გრძელი სტრიქონების გადატანა
 @id	ui.change_the_code_language	კოდის ენის შეცვლა
 @id	ui.copy_full_path	სრული გზის კოპირება
 @id	ui.copy_link_to_page	გვერდის ბმულის კოპირება
@@ -420,7 +420,7 @@
 @id	ui.grey	ნაცრისფერი
 @id	ui.gridcraft_is_not_installed	GridCraft დაინსტალირებული არ არის
 @id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft არ არის დაინსტალირებული: სანაცვლოდ გვერდს ცხრილს ამატებს
-@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft არ არის დაინსტალირებული, ამიტომ სანაცვლოდ ცხრილი დაემატა. GridCraft-ის დაინსტალირების შემდეგ ცხრილი > GridCraft-ად გადაყვანა მას გადასცემს.
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft არ არის დაინსტალირებული, ამიტომ სანაცვლოდ ცხრილი დაემატა. GridCraft-ის დაინსტალირების შემდეგ „ცხრილი > GridCraft-ად გარდაქმნა“ მას GridCraft-ს გადასცემს.
 @id	ui.help	დახმარება
 @id	ui.hide	დამალვა
 @id	ui.hide_everything_but_the_page	ყველაფრის დამალვა გვერდის გარდა
@@ -454,8 +454,8 @@
 @id	ui.choose_an_obsidian_vault_folder	აირჩიეთ Obsidian-ის საცავის საქაღალდე
 @id	ui.importing_obsidian_vault	მიმდინარეობს Obsidian-ის საცავის იმპორტირება
 @id	ui.reading_the_vault	საცავის წაკითხვა…
-@id	ui.index_of_total_notes	{index} / {total} ჩანაწერი
-@id	ui.finding_notes	ჩანაწერების ძიება…
+@id	ui.index_of_total_notes	{index} / {total} შენიშვნა
+@id	ui.finding_notes	შენიშვნების ძიება…
 @id	ui.important	მნიშვნელოვანი
 @id	ui.importing	იმპორტირება…
 @id	ui.importing_onenote	OneNote-იდან იმპორტირება
@@ -557,7 +557,7 @@
 @id	ui.move_left	მარცხნივ გადატანა
 @id	ui.move_right	მარჯვნივ გადატანა
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?|გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?
-@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	გადავიტანოთ არჩეული გვერდები და მათში არსებული ყველაფერი ამ რვეულის სანაგვე ყუთში? გვერდები: {n}
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	გადავიტანოთ არჩეული გვერდები და მათში არსებული ყველაფერი ამ ბლოკნოტის ნაგვის ყუთში? გვერდები: {n}
 @id	ui.move_to_recycle_bin	ნაგვის ყუთში გადატანა
 @id	ui.move_up	აწევა
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	ამ გვერდის ძველი ნახატიდან გვერდზე გადავიდა შტრიხი: {moved}
@@ -607,8 +607,8 @@
 @id	ui.not_drawn_why	არ დაიხატა: {why}
 @id	ui.not_used_by_the_page	გვერდი არ იყენებს
 @id	ui.remove_unused_files	გამოუყენებელი ფაილების წაშლა
-@id	ui.the_page_no_longer_uses_these_files_count	გვერდი აღარ იყენებს ამ ფაილებს ({count}). წავშალო ისინი მისი საქაღალდიდან?
-@id	ui.unused_files_are_removed_from_disk	ისინი დისკიდან წაიშლება: გაუქმება მათ ვერ დააბრუნებს და გვერდის ძველი ვერსია, რომელიც მათ აჩვენებდა, აღარ აჩვენებს.
+@id	ui.the_page_no_longer_uses_these_files_count	გვერდი აღარ იყენებს ამ ფაილებს ({count}). წაიშალოს ისინი მისი საქაღალდიდან?
+@id	ui.unused_files_are_removed_from_disk	ისინი დისკიდან წაიშლება: „დაბრუნება“ მათ ვერ აღადგენს და გვერდის ძველი ვერსია, რომელიც მათ აჩვენებდა, მათ აღარ აჩვენებს.
 @id	ui.unused_files_deleted_count	წაშლილი გამოუყენებელი ფაილები: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	შენიშვნები და მათი ორგანიზება სუფთა Rust-ზე. თქვენი შენიშვნები ჩვეულებრივი საქაღალდეები და ფაილებია.
 @id	ui.notebook	ბლოკნოტი
@@ -826,7 +826,7 @@
 @id	ui.small_dots	პატარა წერტილები
 @id	ui.medium_dots	საშუალო წერტილები
 @id	ui.large_dots	დიდი წერტილები
-@id	ui.triangle_dots	სამკუთხა წერტილები
+@id	ui.triangle_dots	წერტილები სამკუთხა ბადეზე
 @id	ui.dot_grids	წერტილოვანი ბადეები
 @id	ui.source	წყარო
 @id	ui.split	დაყოფა
@@ -892,7 +892,7 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	მთელი გვერდი იკითხება მარჯვნიდან მარცხნივ (არაბული, ივრითი)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ფანჯარა, დახატული GPU-ზე. ხატულები კოდით იხატება. ლოგო ერთადერთი სურათია.
 @id	ui.theme	თემა
-@id	ui.theme_same_as_the_system	სისტემის მსგავსად
+@id	ui.theme_same_as_the_system	როგორც სისტემაში
 @id	ui.accent_colour	აქცენტის ფერი
 @id	ui.theme_theme	თემა {theme}
 @id	ui.theme_theme_2	თემა: {theme}
@@ -1002,7 +1002,7 @@
 @id	ui.skip_setup	დახურვა დაყენების გამოსატოვებლად
 @id	ui.heading_level	სათაური {level}
 @id	ui.active_session	ეს სესია
-@id	ui.notes_as_files	ჩანაწერები ჩვეულებრივ ფაილებად, ჩვეულებრივ საქაღალდეებში.
+@id	ui.notes_as_files	შენიშვნები ჩვეულებრივ ფაილებად, ჩვეულებრივ საქაღალდეებში.
 @id	ui.printed_images	დაბეჭდილი გვერდები სურათებია. ძიებისთვის გამოიყენეთ გაზიარება და ექსპორტი HTML ან Markdown ფაილების მისაღებად.
 @id	ui.next_launch	შემდეგი გაშვება
 @id	ui.kept_in_this_tab	ინახება ამ ჩანართში
@@ -1356,6 +1356,7 @@
 @id	ui.window_native_only	შენიშვნების დამატებითი ფანჯრები ხელმისაწვდომია დესკტოპის აპლიკაციაში. ამ ბრაუზერში ან მობილურ აპლიკაციაში სანაცვლოდ გახსენით სხვა ჩანართი ან გვერდი.
 @id	ui.window_conflict_title	ეს გვერდი სხვაგან შეიცვალა
 @id	ui.window_conflict_detail	თქვენი შეუნახავი ცვლილებები ისევ აქ არის. შეინახეთ ისინი ახალ გვერდად, ან გააუქმეთ და ჩატვირთეთ უფრო ახალი გვერდი. ფანჯრის დახურვამდე გადაწყვიტეთ ეს საკითხი.
+@id	ui.window_export_ink_recovery	მელნით შესრულებული ნახატის აღსადგენ სურათად შენახვა
 @id	ui.window_keep_copy	ჩემი ცვლილებების ახალ გვერდად შენახვა
 @id	ui.window_reload	ჩემი ცვლილებების გაუქმება და ხელახლა ჩატვირთვა
 @id	ui.window_quick_title	სწრაფი შენიშვნები - NoteCraft
@@ -1881,11 +1882,11 @@
 @id	ui.fit_the_date_box	თარიღის ბლოკის მორგება
 @id	ui.fit_the_date_box_tip	ახალი გვერდის თარიღის ბლოკი თავისი თარიღის სიმაღლისაა, როგორც ნებისმიერი სხვა ბლოკი, ოცი ცარიელი სტრიქონის ნაცვლად. სხვა ბლოკის დასაწყებად დაწკაპეთ მის ქვემოთ.
 @id	ui.centre_the_page_desc	ფართო ფანჯარაში გვერდი შუაში დარჩეს.
-@id	ui.show_note_containers_desc	ყუთის კიდეების ჩვენება, სანამ მასში მუშაობთ.
-@id	ui.outline_new_boxes_desc	ახალი ყუთის კიდეების ჩვენება ქაღალდზე დაწკაპუნებისთანავე.
-@id	ui.fit_the_date_box_desc	ახალი გვერდის თარიღის ყუთი მხოლოდ თარიღის სიმაღლისაა.
+@id	ui.show_note_containers_desc	ბლოკის საზღვრების ჩვენება, სანამ მასში მუშაობთ.
+@id	ui.outline_new_boxes_desc	ახალი ბლოკის საზღვრების ჩვენება ქაღალდზე დაწკაპებისთანავე.
+@id	ui.fit_the_date_box_desc	ახალი გვერდის თარიღის ბლოკი მხოლოდ თარიღის სიმაღლისაა.
 @id	ui.new_page_size_desc	არსებული გვერდები საკუთარ ზომას ინარჩუნებენ.
-@id	ui.auto_switch_desc	კალმით გვერდზე შეხება მას აიღებს; აკრეფა დადებს.
+@id	ui.auto_switch_desc	კალმით გვერდზე შეხება კალამს აიღებს; აკრეფა მას დადებს.
 @id	ui.scratch_out_desc	მელნის წასაშლელად მასზე აქეთ-იქით მოხაზეთ.
 @id	ui.outline_new_boxes	ახალი ბლოკების საზღვრების ჩვენება
 @id	ui.outline_new_boxes_tip	ქაღალდზე დაწკაპება ახალი ბლოკის კიდეებსა და სახელურს მაშინვე აჩვენებს. გამორთეთ, რომ რამის დაწერამდე მხოლოდ კურსორი ჩანდეს.
@@ -2085,6 +2086,8 @@
 @id	ui.linked_notes_open	წყაროს გახსნა
 @id	ui.linked_notes_unlink	ბმულის წაშლა
 @id	ui.section_lock_save_first	ამ სექციის გახსნილი გვერდის შენახვა ვერ მოხერხდა, ამიტომ სექცია არ ჩაიკეტა.
+@id	ui.section_lock_discard_about	შეგიძლიათ განაგრძოთ რედაქტირება ან გააუქმოთ შეუნახავი ცვლილებები და ჩაკეტოთ განყოფილება ბოლოს შენახული შიგთავსით.
+@id	ui.section_lock_discard	ცვლილებების გაუქმება და ჩაკეტვა
 @id	ui.section_lock_failed	სექციის ჩაკეტვა ვერ მოხერხდა.
 @id	ui.section_protected	სექცია დაცულია პაროლით და ჩაკეტილია.
 @id	ui.section_wrong_password	პაროლი არასწორია. პაროლში რეგისტრს მნიშვნელობა აქვს.
@@ -2353,6 +2356,7 @@
 @id	ui.ink_to_text_pick_up_first	ჯერ აიღეთ ხელნაწერი „მონიშვნით“ ან „ლასოთი მონიშვნით“, შემდეგ აირჩიეთ „მელნიდან ტექსტი“.
 @id	ui.ink_to_text_inserted	ხელნაწერი ახლა ტექსტია. დაბრუნება მელანს აღადგენს.
 @id	ui.ink_to_text_cannot_draw	ხელნაწერის წასაკითხად მომზადება ვერ მოხერხდა: {error}
+@id	ui.ink_conversion_partial_save	გარდაქმნა შეინახა, მაგრამ ხელნაწერი არ განახლდა. თავდაპირველი მელანი ჯერ კიდევ გახსნილია. ხელახლა ცდამდე გააუქმეთ მოქმედება ან შეინახეთ აღდგენის ასლი. {error}
 @id	ui.ink_to_math	მელნიდან ფორმულა
 @id	ui.ink_to_math_2	მელნიდან\nფორმულა
 @id	ui.ink_to_math_tip	აღებული ხელნაწერი განტოლების რედაქტირებად განტოლებად გარდაქმნა. ჯერ თქვენ ამოწმებთ და ასწორებთ; მელანი რჩება, სანამ განტოლებას არ ჩასვამთ.
@@ -2371,7 +2375,7 @@
 @id	ui.time_format	დროის ფორმატი
 @id	ui.date_time_format_hint	ნაგულისხმევის გამოსაყენებლად ველი ცარიელი დატოვეთ. თარიღის კოდები: %Y %y %m %d %e %A %a %B %b. დროის კოდები: %H %I %M %p. პროცენტის ნიშნისთვის გამოიყენეთ %%.
 @id	ui.between_the_date_and_the_time	თარიღსა და დროს შორის
-@id	ui.date_time_format_hint_bare	რიცხვის წინა ნულის მოსაშორებლად % -ის შემდეგ დაწერეთ -: %-d %-m %-y %-H %-I %-M. თარიღსა და დროს შორის ჩაიწერება ის, რასაც აკრეფთ, თუნდაც ერთი გამოტოვება; ცარიელის შემთხვევაში ეს არის მძიმე და გამოტოვება.
+@id	ui.date_time_format_hint_bare	რიცხვის წინა ნულის მოსაშორებლად %-ის შემდეგ ჩაწერეთ -: %-d %-m %-y %-H %-I %-M. თარიღსა და დროს შორის ჩაიწერება ყველაფერი, რასაც აკრეფთ, ერთი შორისის ჩათვლით; ცარიელის შემთხვევაში ეს არის მძიმე და შორისი.
 @id	ui.date_time_format_invalid	არასწორი ფორმატი
 @id	ui.date_time_format_save	ფორმატების შენახვა
 @id	ui.date_time_formats	თარიღისა და დროის ფორმატები
@@ -2393,19 +2397,19 @@
 @id	ui.cloud_notebooks_info	ღრუბლოვან საქაღალდეში (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) არსებულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის აპლიკაცია უკეთებს. NoteCraft თავად არაფერს ტვირთავს.
 @id	ui.new_notebook_goes_in_folder	ბლოკნოტი იქმნება აქ: {folder}.
 @id	ui.send_to_notecraft	NoteCraft-ში გაგზავნა
-@id	ui.print_to_notecraft	NoteCraft-ში დაბეჭდვა
-@id	ui.always_ask_where_to_send	ყოველთვის იკითხე, სად გაიგზავნოს
+@id	ui.print_to_notecraft	NoteCraft-ში ბეჭდვა
+@id	ui.always_ask_where_to_send	ყოველთვის კითხვა, სად გაიგზავნოს
 @id	ui.to_current_page	მიმდინარე გვერდზე
-@id	ui.to_new_page_in_current_section	მიმდინარე განყოფილების ახალ გვერდზე
-@id	ui.print_to_notecraft_section_missing	ამონაბეჭდებისთვის არჩეული განყოფილება აღარ არსებობს. NoteCraft ყოველ ჯერზე გკითხავთ, სად გაიგზავნოს ამონაბეჭდი.
-@id	ui.print_to_notecraft_unavailable	ამ მოწყობილობიდან NoteCraft-ში დაბეჭდვა შეუძლებელია.
+@id	ui.to_new_page_in_current_section	მიმდინარე სექციის ახალ გვერდზე
+@id	ui.print_to_notecraft_section_missing	ამონაბეჭდებისთვის არჩეული სექცია აღარ არსებობს. NoteCraft ყოველ ჯერზე გკითხავთ, სად გაიგზავნოს ამონაბეჭდი.
+@id	ui.print_to_notecraft_unavailable	ამ მოწყობილობაზე NoteCraft-ში ბეჭდვა მიუწვდომელია.
 @id	ui.print_to_notecraft_folder	ამ საქაღალდეში დაბეჭდილი დოკუმენტები NoteCraft-ში გაიგზავნება: {folder}
 @id	ui.open_the_print_folder	ბეჭდვის საქაღალდის გახსნა
 @id	ui.print_to_notecraft_hint	ასევე შეგიძლიათ ნებისმიერ პროგრამაში დოკუმენტი PDF-ად დაბეჭდოთ და ამ საქაღალდეში შეინახოთ.
 @id	ui.print_to_notecraft_saved	NoteCraft-ში გაგზავნილი ამონაბეჭდების დანიშნულების ადგილი შენახულია.
 @id	ui.select_location_in_notecraft	ადგილის არჩევა NoteCraft-ში
 @id	ui.pick_a_location_in_notecraft_for	აირჩიეთ ადგილი NoteCraft-ში დოკუმენტისთვის {title}:
-@id	ui.search_for_section_or_page_titles	განყოფილების ან გვერდის სათაურით ძიება
+@id	ui.search_for_section_or_page_titles	სექციის ან გვერდის სათაურით ძიება
 @id	ui.location_title_in_place	{title}, მდებარეობა: {place}
 @id	ui.print_sent_to_notecraft	{title} გაიგზავნა NoteCraft-ში: {count} დაბეჭდილი გვერდი.
 @id	ui.print_not_sent_to_notecraft	{title} ვერ გაიგზავნა NoteCraft-ში: {error}. დოკუმენტი შენახულია აქ: {folder}.
@@ -2465,7 +2469,7 @@
 @id	ui.pencil_case_fold_after_use	ჩაკეცვა ხელსაწყოს არჩევის შემდეგ
 @id	ui.customize_pencil_case	პენალის მორგება...
 @id	ui.customize_pencil_case_title	პენალის მორგება
-@id	ui.customize_pencil_case_about	გადაათრიეთ პენალის ხელსაწყოები სასურველი თანმიმდევრობით, ან ამოსაღებად დააწკაპუნეთ მარჯვენა ღილაკით. ქვემოთ მოცემული ჩანართებიდან ჩადეთ ნებისმიერი სახისა და ფერის კალმები, ფიგურები, საშლელები და ბრძანებები.
+@id	ui.customize_pencil_case_about	გადაათრიეთ პენალის ხელსაწყოები სასურველი თანმიმდევრობით, ან ამოსაღებად დაწკაპეთ მასზე მარჯვენა ღილაკით. ქვემოთ მოცემული ჩანართებიდან ჩადეთ ნებისმიერი სახისა და ფერის კალმები, ფიგურები, საშლელები და ბრძანებები.
 @id	ui.pencil_case_add_tools	ხელსაწყოების პენალში დამატება
 @id	ui.pencil_case_pens	კალმები
 @id	ui.pencil_case_erasers	საშლელები
@@ -2473,8 +2477,8 @@
 @id	ui.pen_kind	კალმის სახე
 @id	ui.line_type	ხაზის ტიპი
 @id	ui.line_solid	უწყვეტი
-@id	ui.line_dashed	შტრიხიანი
-@id	ui.line_dotted	წერტილოვანი
+@id	ui.line_dashed	ტირეებიანი
+@id	ui.line_dotted	პუნქტირი
 @id	ui.pen_line	{pen}, {line}
 @id	ui.size_mm	{size} მმ
 @id	ui.flat_shapes	ბრტყელი ფიგურები
@@ -2502,34 +2506,38 @@
 @id	ribbon_custom.lasso	ლასოთი მონიშვნა
 @id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
 @id	ribbon_custom.undo_stroke	შტრიხის გაუქმება
-@id	ribbon_custom.redo_stroke	შტრიხის დაბრუნება
-@id	ui.crop	მოჭრა
-@id	ui.crop_title	სურათის მოჭრა
+@id	ribbon_custom.redo_stroke	შტრიხის ხელახლა შესრულება
+@id	ui.crop	ჩამოჭრა
+@id	ui.crop_title	სურათის ჩამოჭრა
 @id	ui.crop_apply	გამოყენება
 @id	ui.crop_start_over	თავიდან დაწყება
-@id	ui.crop_reset	მოჭრის გაუქმება
+@id	ui.crop_reset	ჩამოჭრის გაუქმება
 @id	ui.crop_hint	გადაათრიეთ სახელური ან მონიშნული არე. Tab ცვლის სახელურს. ისრებით გადაადგილდებით 1 პიქსელით, Shift-თან ერთად კი 10 პიქსელით. Enter იყენებს ცვლილებას, Esc აუქმებს.
 @id	ui.crop_read_error	სურათის ფაილის წაკითხვა ვერ მოხერხდა.
-@id	ui.crop_format	შესაძლებელია PNG, JPEG, GIF და WebP სურათების მოჭრა.
+@id	ui.crop_format	შესაძლებელია PNG, JPEG, GIF და WebP სურათების ჩამოჭრა.
 @id	ui.crop_changed	სურათი შეიცვალა.
 @id	ui.crop_no_original	საწყისი სურათი მიუწვდომელია.
 @id	ui.crop_restored	საწყისი სურათი აღდგა
-@id	ui.crop_done	სურათი მოიჭრა
+@id	ui.crop_done	სურათი ჩამოიჭრა
 @id	ui.edit_styles	სტილების რედაქტირება...
 @id	ui.edit_styles_title	სტილების რედაქტირება
-@id	ui.style_preset_label	წინასწარი პარამეტრი
+@id	ui.style_preset_label	პრესეტი
 @id	ui.style_preset_default	ნაგულისხმევი
 @id	ui.style_preset_onenote	OneNote
 @id	ui.style_preset_custom	მორგებული
-@id	ui.save_preset	წინასწარი პარამეტრის შენახვა...
-@id	ui.delete_preset	წინასწარი პარამეტრის წაშლა
+@id	ui.save_preset	პრესეტის შენახვა...
+@id	ui.delete_preset	პრესეტის წაშლა
 @id	ui.apply_globally	გლობალურად გამოყენება
 @id	ui.apply_to_notebook	ბლოკნოტზე გამოყენება
 @id	ui.use_global_styles	გლობალური სტილების გამოყენება
-@id	ui.reset_style	სტილის აღდგენა
+@id	ui.reset_style	სტილის ჩამოყრა
 @id	ui.style_size	ზომა
 @id	ui.theme_default	თემის ნაგულისხმევი
 @id	ui.style_preview	გადახედვა
-@id	ui.save_preset_title	სტილის წინასწარი პარამეტრის შენახვა
-@id	ui.preset_name	წინასწარი პარამეტრის სახელი
+@id	ui.save_preset_title	სტილის პრესეტის შენახვა
+@id	ui.preset_name	პრესეტის სახელი
 @id	ui.save	შენახვა
+@id	ui.style_page_title	გვერდის სათაური
+@id	ui.style_citation	წყაროს მითითება
+@id	ui.style_normal	ჩვეულებრივი
+@id	ui.style_numbered_code	კოდი ხაზების ნომრებით
