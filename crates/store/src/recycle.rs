@@ -122,7 +122,12 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("write", &entry.join("recycled.toml"), e));
     }
-    if let Err(e) = crate::ops::rename_folder(&path, &item) {
+    // Nothing readable of a protected section may get into the bin, however long the move waited.
+    let still_allowed = || {
+        let unlocked = |s: &PathBuf| crate::protect::state(s) == Some(crate::protect::State::Unlocked);
+        disposition_of(&path) == actual && !crate::protect::protected_sections(&path).iter().any(unlocked)
+    };
+    if let Err(e) = crate::ops::rename_folder_while(&path, &item, still_allowed) {
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("move", &path, e));
     }

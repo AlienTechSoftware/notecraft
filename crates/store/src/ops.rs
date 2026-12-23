@@ -854,10 +854,16 @@ pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
 /// scanner, a sync client or one of our own readers may have one for a moment. So a refusal is
 /// tried again for a little over half a second, as the window stands still meanwhile.
 pub(crate) fn rename_folder(from: &Path, to: &Path) -> std::io::Result<()> {
-    rename_while_busy(cfg!(windows), || fs::rename(from, to))
+    rename_folder_while(from, to, || true)
 }
 
-fn rename_while_busy(windows: bool, mut rename: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+/// As [`rename_folder`], but gives up when `allowed` is no longer so after a wait: another window
+/// may have unlocked a section meanwhile, say.
+pub(crate) fn rename_folder_while(from: &Path, to: &Path, allowed: impl Fn() -> bool) -> std::io::Result<()> {
+    rename_while_busy(cfg!(windows), allowed, || fs::rename(from, to))
+}
+
+fn rename_while_busy(windows: bool, allowed: impl Fn() -> bool, mut rename: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
     // Access denied, and a sharing violation.
     const BUSY: [i32; 2] = [5, 32];
     for wait in [20, 40, 80, 160, 320] {
@@ -865,6 +871,9 @@ fn rename_while_busy(windows: bool, mut rename: impl FnMut() -> std::io::Result<
             Err(e) if windows && e.raw_os_error().is_some_and(|code| BUSY.contains(&code)) => {
                 log::info!("a folder is busy, trying its move again in {wait} ms: {e}");
                 std::thread::sleep(std::time::Duration::from_millis(wait));
+                if !allowed() {
+                    return Err(std::io::Error::other("it changed while its folder was busy"));
+                }
             }
             done => return done,
         }
@@ -1109,16 +1118,31 @@ mod tests {
     fn a_busy_folder_is_tried_again_and_then_given_up() {
         let tries = |windows: bool, code: i32, free_after: usize| {
             let mut n = 0;
-            let done = rename_while_busy(windows, || {
-                n += 1;
-                if n > free_after { Ok(()) } else { Err(std::io::Error::from_raw_os_error(code)) }
-            });
+            let done = rename_while_busy(
+                windows,
+                || true,
+                || {
+                    n += 1;
+                    if n > free_after { Ok(()) } else { Err(std::io::Error::from_raw_os_error(code)) }
+                },
+            );
             (n, done.is_ok())
         };
         assert_eq!(tries(true, 32, 2), (3, true), "free on the third try");
         assert_eq!(tries(true, 5, 100), (6, false), "never free");
         assert_eq!(tries(true, 3, 100), (1, false), "another error is not a busy folder");
         assert_eq!(tries(false, 5, 100), (1, false), "only Windows refuses a busy folder");
+    }
+
+    #[test]
+    fn a_busy_folder_is_not_moved_once_that_is_no_longer_allowed() {
+        let n = std::cell::Cell::new(0);
+        let busy = || {
+            n.set(n.get() + 1);
+            if n.get() > 2 { Ok(()) } else { Err(std::io::Error::from_raw_os_error(32)) }
+        };
+        assert!(rename_while_busy(true, || n.get() < 2, busy).is_err());
+        assert_eq!(n.get(), 2, "not tried a third time, which would have moved it");
     }
 
     /// The refusal itself, on a real disk.

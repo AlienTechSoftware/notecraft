@@ -4860,6 +4860,7 @@ impl NoteCraftApp {
         match result {
             Ok(output) => Some(output),
             Err(e) => {
+                log::warn!("{id} failed: {e}");
                 self.fail(&e);
                 self.check_page_changes();
                 None

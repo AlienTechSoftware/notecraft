@@ -215,9 +215,10 @@ impl NoteCraftApp {
                 }
                 removed.extend(group);
             } else {
-                // The alert names the pages, not the reason.
-                let why = if as_reviewed { self.status.as_str() } else { "it is not as it was when the question was asked" };
-                log::warn!("not deleted: path={:?} reason={why}", item.path);
+                // The alert names the pages, not the reason; `run` logs that of a refusal.
+                if !as_reviewed {
+                    log::warn!("a page was not deleted: it is not as it was when the question was asked");
+                }
                 failed.extend(group);
             }
         }
