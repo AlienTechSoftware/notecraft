@@ -777,9 +777,20 @@ pub(crate) fn code_fence(code: &str) -> String {
     "`".repeat(longest.max(2) + 1)
 }
 
-/// A marked empty paragraph needs an explicit body; ordinary whitespace after an
-/// emoji marker has always been allowed before a nonempty paragraph.
-pub(crate) const EMPTY_EMOJI_PARAGRAPH: &str = "<!-- nc-empty-emoji-paragraph -->";
+/// A marked empty paragraph needs an explicit, non-whitespace body. The invisible
+/// sequence also survives an older reader/writer, which sees it as literal text.
+pub(crate) const EMPTY_EMOJI_PARAGRAPH: &str = "\u{2063}\u{200b}\u{2063}";
+
+/// A paragraph made entirely of marker sequences. Writers add one sequence when
+/// serializing a literal repetition, so one means empty and two means one literal.
+pub(crate) fn empty_emoji_sequences(mut text: &str) -> Option<usize> {
+    let mut count = 0;
+    while let Some(rest) = text.strip_prefix(EMPTY_EMOJI_PARAGRAPH) {
+        count += 1;
+        text = rest;
+    }
+    (count != 0 && text.is_empty()).then_some(count)
+}
 
 /// Reads an emoji marker line, `<!-- nc-emoji: 😀 👍 -->`, into the emoji it holds. `None` for any other line.
 pub fn emoji_marker(line: &str) -> Option<Vec<String>> {
@@ -819,8 +830,12 @@ pub fn parse(src: &str) -> Vec<Block> {
             i += 1;
             continue;
         }
-        if t == EMPTY_EMOJI_PARAGRAPH && !pending.is_empty() && out.len() == pending_at {
-            out.push(Block::Paragraph(Vec::new(), std::mem::take(&mut pending)));
+        if !pending.is_empty()
+            && out.len() == pending_at
+            && let Some(count) = empty_emoji_sequences(t)
+        {
+            let spans = if count == 1 { Vec::new() } else { vec![Span { text: EMPTY_EMOJI_PARAGRAPH.repeat(count - 1), ..Span::default() }] };
+            out.push(Block::Paragraph(spans, std::mem::take(&mut pending)));
             i += 1;
         } else if t.is_empty() {
             // Keep allowing arbitrary whitespace between a marker and its next block.
