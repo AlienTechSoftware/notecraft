@@ -5312,7 +5312,7 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                     if let Some(b) = blocks.get_mut(0) {
                         *b = Block::Paragraph(spans_of(b).unwrap_or_default().to_vec(), b.emoji().to_vec());
                     }
-                    *caret = Some(Caret { block: 0, text, focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+                    *caret = Some(Caret { block: 0, text, focus: true, selection: (0, 0), place: Some(0), cell: None, span: None, inline: None });
                     changed.blocks = true;
                 }
                 return;
@@ -5338,13 +5338,12 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                         block: at - 1,
                         text: joined,
                         focus: true,
-                        selection: (0, 0),
-                        place: None,
+                        selection: (at_end, at_end),
+                        place: Some(at_end),
                         cell: None,
                         span: None,
                         inline: Some(source),
                     });
-                    let _ = at_end;
                     changed.blocks = true;
                     changed.caret = true;
                 }
@@ -7466,6 +7465,7 @@ A note to self.
         assert_eq!(two.len(), 1);
         assert_eq!(block_text(two.first().expect("one")), "firstsecond");
         assert_eq!(caret.as_ref().map(|c| c.block), Some(0));
+        assert_eq!(caret.as_ref().map(|c| (c.selection, c.place)), Some(((5, 5), Some(5))), "the caret stays at the join point");
 
         // Backspace at the start of the first block turns a heading into a paragraph.
         let mut head = blocks("# Title\n");
@@ -7474,6 +7474,7 @@ A note to self.
         apply(Action::JoinBack(0), &mut head, &mut caret, &mut changed);
         assert!(matches!(head.first(), Some(Block::Paragraph(_, _))));
         assert_eq!(block_text(head.first().expect("one")), "Title");
+        assert_eq!(caret.as_ref().map(|c| (c.selection, c.place)), Some(((0, 0), Some(0))), "the caret stays at the start");
     }
 
     /// What the ribbon's B, I and S buttons do to the words under the caret.
