@@ -2674,6 +2674,110 @@ fn ribbon_click_keeps_the_caret_for_arrow_keys() {
     }
 }
 
+/// A window wide enough for every group of the Home tab, with the caret inside a line of the page.
+fn caret_in_a_line(label: &str) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    let (t, mut app, s) = sample_app(label);
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1900.0, 900.0));
+    settle(&mut h);
+    let page = json!({"parent": "my-notebook/ideas", "kind": "page", "title": "Caret", "format": "html"});
+    ask(&mut h, "engine.execute", json!({"command": "node.create", "params": page})).expect("create");
+    let saved = json!({"path": "my-notebook/ideas/caret", "body": "<p>First line</p><p>Second line</p>"});
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": saved})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": "my-notebook/ideas/caret"})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    for _ in 0..3 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    }
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "control: the caret is after the third letter");
+    (t, h)
+}
+
+fn caret_offsets(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
+    let caret = ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    (caret["at"].as_u64(), caret["anchor"].as_u64())
+}
+
+/// egui takes the keyboard from the page on a click, which is a press let go of soon enough.
+fn click_and_settle(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) {
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click");
+    settle(h);
+}
+
+fn arrow_right(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
+    ask(h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    settle(h);
+    caret_offsets(h)
+}
+
+/// Issue #1000: empty ribbon space and the commands that open nothing leave the caret where it was,
+/// so the arrow keys go on from there.
+#[test]
+fn ribbon_space_and_plain_commands_keep_the_caret() {
+    for control in ["", "Increase indentation", "Heading 1", "Quote", "Clear formatting", "To Do (Ctrl+1)"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-keeps-{}", control.len()));
+        let at = if control.is_empty() {
+            // Between the tab names and the display options there is nothing to click.
+            egui::pos2(1700.0, h.get_by_label("Bold").rect().center().y)
+        } else {
+            h.get_by_label(control).rect().center()
+        };
+        click_and_settle(&mut h, at);
+        assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "{control:?}: the caret stays in its place");
+        assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "{control:?}: the arrow key moves the caret after the click");
+    }
+}
+
+/// Issue #1000: words picked before a click on the ribbon are still picked after it.
+#[test]
+fn ribbon_click_keeps_the_picked_words() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-keeps-words");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(5), Some(3)), "control: two letters are picked");
+    let at = egui::pos2(1700.0, h.get_by_label("Bold").rect().center().y);
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(6), Some(3)), "Shift+Right adds to the words that were picked");
+}
+
+/// Issue #1000: a menu or a text box of the ribbon has the keyboard while it is in use, and the page
+/// has it back when that is over.
+#[test]
+fn ribbon_menus_and_boxes_have_the_keyboard_until_they_close() {
+    for control in ["Bullets", "Alignment and direction", "More styles", "Font size"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-menu-{}", control.len()));
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+        assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "{control}: the arrow is not the page's while it is open");
+        for _ in 0..2 {
+            ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+            settle(&mut h);
+            if arrow_right(&mut h) == (Some(4), Some(4)) {
+                break;
+            }
+        }
+        assert_eq!(caret_offsets(&mut h), (Some(4), Some(4)), "{control}: the arrow is the page's again once it is closed");
+    }
+}
+
+/// Issue #1000: with a text box of the ribbon left for another box, the other box has the keyboard.
+#[test]
+fn the_page_does_not_take_the_keyboard_from_what_was_clicked_next() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-then-search");
+    let size = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size);
+    let search = h.get_by_label("Search all pages").rect().center();
+    click_and_settle(&mut h, search);
+    assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "the search box has the keyboard");
+}
+
 #[test]
 fn search_results_dismiss_when_opening_another_page() {
     let (_t, app, s) = sample_app("ui-search-navigation");
