@@ -139,7 +139,7 @@ pub enum Act {
     OpenTelemetryFolder(std::path::PathBuf),
     ClearTelemetry(std::path::PathBuf),
     ExportTelemetry(std::path::PathBuf),
-    /// Look for a newer release and install it (issue #253).
+    /// Look for a newer release and install it, through the shared update prompt (issue #253).
     CheckForUpdates,
     /// Open the releases page in the browser, when an update cannot be installed from here.
     OpenReleases,
@@ -230,7 +230,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LATEST_RELEASE: &str = "https://github.com/AlienTechSoftware/notecraft/releases/latest";
 
 /// The running version, and the button that updates NoteCraft (issue #253), as a card. Nothing
-/// is sent until it is pressed; see `crate::update` for what it does.
+/// is sent until it is pressed; pressing it opens the shared update prompt (`crate::update_prompt`).
 fn version_and_updates(ui: &mut Ui, update: &crate::update::Status, t: &Tokens, acts: &mut Vec<Act>) {
     use crate::update::Status;
     settings_ui::card(ui, crate::tl_id!("ui.version_and_updates"), t, |rows| {
