@@ -2674,6 +2674,258 @@ fn ribbon_click_keeps_the_caret_for_arrow_keys() {
     }
 }
 
+/// A window wide enough for every group of the Home tab, with the caret inside a line of the page.
+fn caret_in_a_line(label: &str) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    caret_in(label, "<p>First line</p><p>Second line</p>", 1900.0)
+}
+
+/// The caret after the third letter of the second block of a page.
+fn caret_in(label: &str, body: &str, width: f32) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    let (t, mut app, s) = sample_app(label);
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(width, 900.0));
+    settle(&mut h);
+    let page = json!({"parent": "my-notebook/ideas", "kind": "page", "title": "Caret", "format": "html"});
+    ask(&mut h, "engine.execute", json!({"command": "node.create", "params": page})).expect("create");
+    let saved = json!({"path": "my-notebook/ideas/caret", "body": body});
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": saved})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": "my-notebook/ideas/caret"})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    for _ in 0..3 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    }
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "control: the caret is after the third letter");
+    (t, h)
+}
+
+fn caret_offsets(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
+    let caret = ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    (caret["at"].as_u64(), caret["anchor"].as_u64())
+}
+
+/// egui takes the keyboard from the page on a click, which is a press let go of soon enough.
+fn click_and_settle(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) {
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click");
+    settle(h);
+}
+
+fn arrow_right(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
+    ask(h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    settle(h);
+    caret_offsets(h)
+}
+
+/// Issue #1000: empty ribbon space and the commands that open nothing leave the caret where it was,
+/// so the arrow keys go on from there.
+#[test]
+fn ribbon_space_and_plain_commands_keep_the_caret() {
+    for control in ["", "Increase indentation", "Heading 1", "Quote", "Clear formatting", "To Do (Ctrl+1)"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-keeps-{}", control.len()));
+        let at = if control.is_empty() {
+            // Between the tab names and the display options there is nothing to click.
+            egui::pos2(1700.0, h.get_by_label("Bold").rect().center().y)
+        } else {
+            h.get_by_label(control).rect().center()
+        };
+        click_and_settle(&mut h, at);
+        assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "{control:?}: the caret stays in its place");
+        assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "{control:?}: the arrow key moves the caret after the click");
+    }
+}
+
+/// Issue #1000: words picked before a click on the ribbon are still picked after it.
+#[test]
+fn ribbon_click_keeps_the_picked_words() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-keeps-words");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(5), Some(3)), "control: two letters are picked");
+    let at = egui::pos2(1700.0, h.get_by_label("Bold").rect().center().y);
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(6), Some(3)), "Shift+Right adds to the words that were picked");
+}
+
+/// Issue #1000: a menu or a text box of the ribbon has the keyboard while it is in use, and the page
+/// has it back when that is over.
+#[test]
+fn ribbon_menus_and_boxes_have_the_keyboard_until_they_close() {
+    for control in ["Bullets", "Alignment and direction", "More styles", "Font size"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-menu-{}", control.len()));
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+        assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "{control}: the arrow is not the page's while it is open");
+        for _ in 0..2 {
+            ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+            settle(&mut h);
+            if arrow_right(&mut h) == (Some(4), Some(4)) {
+                break;
+            }
+        }
+        assert_eq!(caret_offsets(&mut h), (Some(4), Some(4)), "{control}: the arrow is the page's again once it is closed");
+    }
+}
+
+/// Issue #1000: with a text box of the ribbon left for another box, the other box has the keyboard.
+#[test]
+fn the_page_does_not_take_the_keyboard_from_what_was_clicked_next() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-then-search");
+    let size = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size);
+    let search = h.get_by_label("Search all pages").rect().center();
+    click_and_settle(&mut h, search);
+    assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "the search box has the keyboard");
+}
+
+/// Presses a key and draws only the frames the window asks for, as a real one does. The control
+/// channel is not used: it asks for frames of its own.
+fn key_as_a_window_draws(h: &mut Harness<'_, NoteCraftApp>, key: egui::Key) {
+    let modifiers = egui::Modifiers::NONE;
+    h.input_mut().events.push(egui::Event::Key { key, physical_key: Some(key), pressed: true, repeat: false, modifiers });
+    for _ in 0..20 {
+        h.step();
+        let next = h.output().viewport_output.get(&egui::ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay);
+        if !next.is_zero() {
+            return;
+        }
+    }
+    panic!("the window was still asking for frames after {key:?}");
+}
+
+/// Issue #1000: a menu that Escape closes gives the caret back without waiting for another key, which
+/// would be lost.
+#[test]
+fn a_closed_ribbon_menu_returns_the_caret_in_the_frames_it_asks_for() {
+    for control in ["Bullets", "Alignment and direction", "Font size"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-frames-{}", control.len()));
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+        key_as_a_window_draws(&mut h, egui::Key::Escape);
+        key_as_a_window_draws(&mut h, egui::Key::ArrowRight);
+        assert_eq!(caret_offsets(&mut h), (Some(4), Some(4)), "{control}: the first arrow after Escape moves the caret");
+    }
+}
+
+/// Issue #1000: a folded ribbon, shown over the page by a click on a tab, keeps the caret as well. So
+/// does the ribbon of a phone-width window, which is always folded.
+#[test]
+fn a_folded_ribbon_keeps_the_caret() {
+    for width in [1900.0, 420.0] {
+        let (_t, mut h) = caret_in(&format!("ui-ribbon-folded-{width}"), "<p>First line</p><p>Second line</p>", width);
+        if width > 1000.0 {
+            ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+            settle(&mut h);
+        }
+        let tab = h.get_by_label("Insert").rect().center();
+        click_and_settle(&mut h, tab);
+        assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "{width}: the arrow key moves the caret after a click on a tab");
+    }
+}
+
+/// Issue #1000: the ribbon folds away on the same Escape that leaves its text box.
+#[test]
+fn a_box_of_a_folded_ribbon_gives_the_keyboard_back() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-folded-box");
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+    settle(&mut h);
+    for control in ["Home", "Font size"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "control: the size box has the keyboard");
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has it back");
+}
+
+/// Issue #1000: folding the ribbon with its text box in use takes the box away, not the caret.
+#[test]
+fn folding_the_ribbon_from_its_box_gives_the_keyboard_back() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-fold-from-box");
+    let at = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has the keyboard");
+}
+
+/// Issue #1000: Tab goes on from a text box of the ribbon to its other controls, and never into the
+/// page, where the next Tab would indent the item the caret is in.
+#[test]
+fn tab_from_a_ribbon_box_stays_out_of_the_page() {
+    let (_t, mut h) = caret_in("ui-ribbon-tab-on", "<p>First</p><ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let before = h.state().body().map(str::to_owned);
+    let at = h.get_by_label("Font name").rect().center();
+    click_and_settle(&mut h, at);
+    for _ in 0..4 {
+        ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+        settle(&mut h);
+        assert!(h.query_by(|n| n.is_focused() && n.label().is_some_and(|l| l.starts_with("Block"))).is_none());
+    }
+    assert_eq!(h.state().body().map(str::to_owned), before, "the list is as it was");
+}
+
+/// Issue #1000: the Theme window has the keyboard while it is open. What is typed is not the page's.
+#[test]
+fn the_theme_window_keeps_the_keyboard_from_the_page() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-theme");
+    let before = h.state().body().map(str::to_owned);
+    for control in ["View", "Theme"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("text");
+    settle(&mut h);
+    assert_eq!(h.state().body().map(str::to_owned), before, "nothing was typed in the page behind the window");
+    let theme = h.get_all_by_label("Theme").map(|n| n.rect()).find(|r| r.max.y < 200.0).expect("the button").center();
+    click_and_settle(&mut h, theme);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has the keyboard once the window is closed");
+}
+
+/// Issue #1000: closing one window over the page while another is still open is not the end of it.
+#[test]
+fn closing_the_video_leaves_the_keyboard_with_the_theme_window() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-theme-video");
+    let ctx = h.ctx.clone();
+    h.state_mut().follow_link(&ctx, "https://media.example.org/a.mp4");
+    settle(&mut h);
+    let closers = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("Close").map(|n| n.rect().center()).collect::<Vec<_>>();
+    let [close] = closers(&h)[..] else { panic!("the player has the only close button: {:?}", closers(&h)) };
+    // Out from under where the theme window opens.
+    let bar = close - egui::vec2(120.0, 0.0);
+    drag(&mut h, bar, bar + egui::vec2(-300.0, 250.0));
+    let [close_video] = closers(&h)[..] else { panic!("the player is still open: {:?}", closers(&h)) };
+    ask(&mut h, "ui.caret", json!({"block": 1, "offset": 3})).expect("caret");
+    settle(&mut h);
+    for control in ["View", "Theme"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    let before = h.state().body().map(str::to_owned);
+    click_and_settle(&mut h, close_video);
+    assert!(!closers(&h).contains(&close_video), "the player is closed");
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("text");
+    settle(&mut h);
+    assert_eq!(h.state().body().map(str::to_owned), before, "the theme window still has the keyboard");
+}
+
+/// Issue #1000: Escape puts the format painter down and leaves the caret for the next command.
+#[test]
+fn escape_from_the_format_painter_keeps_the_caret() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-painter");
+    let at = h.get_by_label("Format Painter").rect().center();
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the caret is where it was, with the keyboard");
+}
+
 #[test]
 fn search_results_dismiss_when_opening_another_page() {
     let (_t, app, s) = sample_app("ui-search-navigation");
@@ -20662,6 +20914,29 @@ fn a_dialog_a_menu_or_a_list_keeps_tab_and_escape_from_the_picked_items() {
             assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines stay picked");
         }
     }
+}
+
+/// Issue #1081: a tab clicked in Full Page View shows its commands over the page. Once the view is
+/// left the ribbon is no longer over anything, and Tab moves the picked items again.
+#[test]
+fn tab_moves_picked_items_after_a_ribbon_shown_over_the_page_unfolds() {
+    let (_t, app, s) = sample_app("ui-tab-across-unfolded");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F11"})).expect("full page view");
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F11"})).expect("back");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.trim_end().ends_with("  - one item\n  - two item"), "both items moved:\n{body}");
 }
 
 /// Issue #1081: with nothing open over the page, Escape lets go of the picked lines, and Tab goes
