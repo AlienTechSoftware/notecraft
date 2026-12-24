@@ -391,37 +391,60 @@ mod tests {
         reply
     }
 
-    /// A desktop's context: a note window is a window of its own, not drawn inside the main one.
-    fn desktop() -> egui::Context {
-        let ctx = egui::Context::default();
-        ctx.set_embed_viewports(false);
-        ctx
+    /// What eframe does with a main window and a note window: which passes it runs, and the events
+    /// it takes from the host before each one and keeps until a frame is drawn.
+    struct Desktop {
+        ctx: egui::Context,
+        kept: Vec<egui::Event>,
     }
 
-    /// What eframe runs for a main window that is shown: the logic, then the frame.
-    fn frame(ctx: &egui::Context, host: &mut Host) {
-        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            host.logic(ui.ctx());
-            host.show(ui);
-        });
-        output.textures_delta.clear();
-    }
+    impl Desktop {
+        fn new() -> Desktop {
+            let ctx = egui::Context::default();
+            // A note window is a window of its own, not drawn inside the main one.
+            ctx.set_embed_viewports(false);
+            Desktop { ctx, kept: Vec::new() }
+        }
 
-    /// What eframe runs for a window that is not shown: the logic alone.
-    fn hidden(ctx: &egui::Context, host: &mut Host) {
-        let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| host.logic(ctx));
+        /// The main window is shown: the logic, then the frame.
+        fn frame(&mut self, host: &mut Host) {
+            self.kept.extend(host.take_events(egui::ViewportId::ROOT));
+            let input = egui::RawInput { events: std::mem::take(&mut self.kept), ..Default::default() };
+            let mut output = self.ctx.run_ui(input, |ui| {
+                host.logic(ui.ctx());
+                host.show(ui);
+            });
+            output.textures_delta.clear();
+        }
+
+        /// The main window is not shown: the logic alone.
+        fn hidden(&mut self, host: &mut Host) {
+            self.kept.extend(host.take_events(egui::ViewportId::ROOT));
+            let _ = self.ctx.run_logic(&egui::RawInput::default(), |ctx| host.logic(ctx));
+        }
+
+        /// The note window is shown: its own frame, without the logic.
+        fn note_frame(&mut self, host: &mut Host) {
+            let id = host.windows[0].id;
+            let events = host.take_events(id);
+            let info = egui::ViewportInfo { parent: Some(egui::ViewportId::ROOT), ..Default::default() };
+            let input = egui::RawInput { viewport_id: id, viewports: std::iter::once((id, info)).collect(), events, ..Default::default() };
+            let mut output = self.ctx.run_ui(input, |ui| render_child(id, ui));
+            output.textures_delta.clear();
+        }
     }
 
     #[test]
     fn control_requests_are_answered_while_no_window_is_drawn() {
         let (_t, mut host, windows) = two_windows("control-hidden");
-        let ctx = desktop();
-        frame(&ctx, &mut host);
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        desktop.note_frame(&mut host);
         for (window, name) in windows.iter().zip(["From the main window", "From a note window"]) {
             let made = ask(window, "engine.execute", json!({"command": "notebook.create", "params": {"name": name}}));
             let inspected = ask(window, "ui.inspect", json!({}));
-            hidden(&ctx, &mut host);
-            hidden(&ctx, &mut host);
+            desktop.hidden(&mut host);
+            desktop.hidden(&mut host);
             assert!(made.try_recv().expect("answered").is_ok(), "{name}");
             let rows = inspected.try_recv().expect("answered").expect("inspect")["rows"].to_string();
             assert!(rows.contains(name), "{rows}");
@@ -429,30 +452,66 @@ mod tests {
     }
 
     #[test]
+    fn a_note_window_that_is_not_drawn_describes_itself_and_not_the_main_window() {
+        let (_t, mut host, [_, note]) = two_windows("control-note-pass");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        desktop.note_frame(&mut host);
+        for _ in 0..5 {
+            desktop.frame(&mut host);
+        }
+        let inspected = ask(&note, "ui.inspect", json!({}));
+        desktop.frame(&mut host);
+        desktop.frame(&mut host);
+        let passes = inspected.try_recv().expect("answered").expect("inspect")["pass"].as_u64();
+        assert_eq!(passes, Some(desktop.ctx.cumulative_pass_nr_for(host.windows[0].id)));
+        assert_ne!(passes, Some(desktop.ctx.cumulative_pass_nr_for(egui::ViewportId::ROOT)));
+    }
+
+    #[test]
     fn a_request_that_needs_a_frame_waits_for_it_and_holds_up_no_other() {
         let (_t, mut host, [window, _]) = two_windows("control-frame");
-        let ctx = desktop();
-        frame(&ctx, &mut host);
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
         let key = ask(&window, "ui.key", json!({"key": "Escape"}));
+        let new_window = ask(&window, "engine.execute", json!({"command": "window.new"}));
         let commands = ask(&window, "engine.commands", json!({}));
-        hidden(&ctx, &mut host);
-        hidden(&ctx, &mut host);
+        desktop.hidden(&mut host);
+        desktop.hidden(&mut host);
         assert!(commands.try_recv().expect("answered").is_ok());
         assert!(key.try_recv().is_err(), "a key press is not reported done before a frame can take it");
-        frame(&ctx, &mut host);
-        assert!(key.try_recv().expect("answered in the frame").is_ok());
+        assert!(new_window.try_recv().is_err(), "a window is not reported open before a frame can open it");
+    }
+
+    #[test]
+    fn input_that_was_accepted_comes_before_a_later_request() {
+        let (_t, mut host, [window, _]) = two_windows("control-order");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        let cut = ask(&window, "ui.cut", json!({}));
+        desktop.frame(&mut host);
+        assert!(cut.try_recv().expect("answered in the frame").is_ok());
+        // Minimized before the next frame: the window has the event, and nothing has acted on it.
+        let made = ask(&window, "engine.execute", json!({"command": "notebook.create", "params": {"name": "After the cut"}}));
+        for _ in 0..4 {
+            desktop.hidden(&mut host);
+        }
+        assert!(desktop.kept.contains(&egui::Event::Cut));
+        assert!(made.try_recv().is_err(), "the request does not overtake the cut");
+        desktop.frame(&mut host);
+        assert!(made.try_recv().expect("answered in the frame that cuts").is_ok());
     }
 
     #[test]
     fn a_window_that_is_drawn_answers_in_the_frame() {
         let (_t, mut host, [window, _]) = two_windows("control-drawn");
-        let ctx = desktop();
+        let mut desktop = Desktop::new();
         for _ in 0..3 {
-            frame(&ctx, &mut host);
+            desktop.frame(&mut host);
             let commands = ask(&window, "engine.commands", json!({}));
-            hidden(&ctx, &mut host);
+            desktop.hidden(&mut host);
             assert!(commands.try_recv().is_err(), "one logic pass comes before every frame");
-            frame(&ctx, &mut host);
+            desktop.frame(&mut host);
             assert!(commands.try_recv().expect("answered").is_ok());
         }
     }

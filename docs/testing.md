@@ -48,7 +48,7 @@ or `cargo xtask demo both` to request both explicitly. Each can be run alone:
 | MCP tests | `crates/mcp` | The protocol lifecycle over a pipe, the tool list and its schemas, a notebook made, written, searched and checked through the tools, and the errors a tool reports instead of failing. |
 | UI behaviour tests | `crates/ui-egui/tests/ui.rs` | The real window, driven headlessly through the control methods: open a page, toolbar buttons, dialogs, default format, theme, restart with the saved theme, a real TCP control connection, accessibility labels. |
 | Note window tests | `crates/ui-egui/src/windows.rs` | Closing and updating with several windows open, and control requests answered while no window is drawn. |
-| Pixel tests | same file | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
+| Pixel tests | `crates/ui-egui/tests/ui.rs` | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
 | Icon tests | `crates/ui-egui/tests/icons_visual.rs` | Each code-drawn icon is rendered twice by the same renderer and compared; the pairs must match exactly, and negative controls prove the comparison can fail. |
 | Repository gates | `xtask` | Layering, asset attribution, links in documents, no byte order marks, plain punctuation. |
 

@@ -2649,7 +2649,11 @@ pub struct NoteCraftApp {
     control_waiting: Vec<ControlRequest>,
     /// Whether [`Self::logic`] ran since the window was last drawn.
     logic_since_drawn: bool,
+    /// The native window this view was last drawn in, or `None` before its first frame.
+    drawn_in: Option<egui::ViewportId>,
     event_frames: std::collections::VecDeque<Vec<egui::Event>>,
+    /// Whether events left `event_frames` that no drawn frame has taken yet.
+    events_undrawn: bool,
     show_source: bool,
     /// The code view: which of the page's files is picked, and its text while it is read
     /// or edited.
@@ -3120,7 +3124,9 @@ impl NoteCraftApp {
             control_server: None,
             control_waiting: Vec::new(),
             logic_since_drawn: false,
+            drawn_in: None,
             event_frames: std::collections::VecDeque::new(),
+            events_undrawn: false,
             show_source,
             code: crate::codeview::State::default(),
             ribbon_tab: "Home".to_string(),
@@ -21775,7 +21781,9 @@ impl NoteCraftApp {
     /// queued. A click is spread over three frames (move, press, release) the way a real mouse
     /// delivers it. The window's shell calls this once per frame and adds the events to its input.
     pub fn take_events(&mut self) -> Vec<egui::Event> {
-        self.event_frames.pop_front().unwrap_or_default()
+        let events = self.event_frames.pop_front().unwrap_or_default();
+        self.events_undrawn |= !events.is_empty();
+        events
     }
 
     /// The control requests that wait to be answered, in the order they arrived.
@@ -21801,17 +21809,19 @@ impl NoteCraftApp {
     pub(crate) fn logic(&mut self, ctx: &Context) {
         let not_drawn = std::mem::replace(&mut self.logic_since_drawn, true);
         let requests = self.take_control_requests();
-        // Clicks and keys that wait for a frame come before a request that arrived after them.
-        if !not_drawn || !self.event_frames.is_empty() {
-            if !requests.is_empty() {
-                ctx.request_repaint_after(std::time::Duration::from_millis(if not_drawn { 150 } else { 0 }));
+        // Clicks and keys come before a request that arrived after them, and only a drawn frame
+        // takes them: the native window holds on to the events it was given while it is hidden.
+        let input_first = self.events_undrawn || !self.event_frames.is_empty();
+        if !not_drawn || input_first || self.drawn_in.is_none() {
+            if !not_drawn && !requests.is_empty() {
+                ctx.request_repaint();
             }
             self.control_waiting = requests;
             return;
         }
         crate::i18n::set_current(&self.ui_language);
         for req in requests {
-            if answers_without_a_frame(&req.method) {
+            if answers_without_a_frame(&req) {
                 self.handle_control(ctx, req);
             } else {
                 self.control_waiting.push(req);
@@ -21884,7 +21894,7 @@ impl NoteCraftApp {
                     self.date_formats = formats;
                     ctx.request_repaint();
                 }
-                if matches!(id, "window.new" | "window.quick-note")
+                if opens_a_window(id)
                     && let Output::Path(path) = &out
                 {
                     self.window_requests.push(crate::windows::Request { path: path.clone(), quick: id == "window.quick-note", docked: false });
@@ -22106,9 +22116,11 @@ impl NoteCraftApp {
         for n in self.session.tree() {
             walk(self, n, 0, &mut rows);
         }
-        let screen = ctx.content_rect();
+        // Its own window, also when another one is being drawn or none is (`Self::logic`).
+        let viewport = self.drawn_in.unwrap_or_else(|| ctx.viewport_id());
+        let (screen, pixels_per_point) = ctx.input_for(viewport, |i| (i.content_rect(), i.pixels_per_point));
         json!({
-            "window": {"width": screen.width(), "height": screen.height(), "pixelsPerPoint": ctx.pixels_per_point()},
+            "window": {"width": screen.width(), "height": screen.height(), "pixelsPerPoint": pixels_per_point},
             "canvas": {
                 "viewOffset": [self.canvas_pan.x, self.canvas_pan.y],
                 // The sideways scroll bar along the page's bottom and its thumb, as
@@ -22303,7 +22315,7 @@ impl NoteCraftApp {
             },
             // How many frames the window has drawn: read twice, a script sees whether an idle
             // window keeps drawing (issue #949).
-            "pass": ctx.cumulative_pass_nr(),
+            "pass": ctx.cumulative_pass_nr_for(viewport),
             "notebooksFolder": self.shown(self.session.root()),
             "status": {"text": self.status, "error": self.status_is_error},
             "rows": rows,
@@ -22393,6 +22405,8 @@ impl NoteCraftApp {
 
     pub fn show(&mut self, ui: &mut Ui) {
         self.logic_since_drawn = false;
+        self.drawn_in = Some(ui.ctx().viewport_id());
+        self.events_undrawn = false;
         self.move_failed = false;
         crate::date_formats::set_display(ui.ctx(), &self.date_formats);
         if self.backstage != Some("Options") {
@@ -23098,10 +23112,18 @@ fn screenshot_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
 }
 
 /// Whether a control method is answered while the window is not drawn: what a script or an agent
-/// needs to work with the notes. The others wait for a frame, which clicks, keys, screenshots and
-/// closing need.
-fn answers_without_a_frame(method: &str) -> bool {
-    matches!(method, "engine.commands" | "engine.execute" | "ui.inspect" | "ui.open" | "ui.dialog.close")
+/// needs to work with the notes. The others wait for a frame, which clicks, keys, screenshots,
+/// closing and opening another window need.
+fn answers_without_a_frame(req: &ControlRequest) -> bool {
+    match req.method.as_str() {
+        "engine.execute" => !req.params.get("command").and_then(Value::as_str).is_some_and(opens_a_window),
+        method => matches!(method, "engine.commands" | "ui.inspect" | "ui.open" | "ui.dialog.close"),
+    }
+}
+
+/// The engine commands after which the native host opens a window, which it does as it draws.
+fn opens_a_window(command: &str) -> bool {
+    matches!(command, "window.new" | "window.quick-note")
 }
 
 /// Saves a screenshot to `path`, or returns it as base64 PNG in the reply.
