@@ -5,8 +5,14 @@
          The microphone is asked for only when INSERT > Audio is tapped. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- allowBackup is off, as in the egui shell: notebooks and settings stay on the
+         device, out of Auto Backup and device transfer.
+         hasFragileUserData: the notebooks live in the app's own storage, which Android
+         removes with the app. With this, Android 10 and later ask on uninstall whether
+         to keep that data. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
