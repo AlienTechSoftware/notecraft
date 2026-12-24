@@ -64,14 +64,14 @@ that channel is in [control-protocol.md](control-protocol.md).
 | `list_commands` | the registry | every command and its parameters |
 | `execute` | any command by id | the escape hatch, including `node.delete` |
 | `tree` | `tree.read` | one line per node, with the path the other tools take |
-| `search` | `search.query` | page, path and a snippet |
-| `read_page` | `page.load` | format, title and body |
-| `write_page` | `page.save` | replaces the body; read it first |
+| `search` | `search.query` | page, path and a snippet; snippets are note text, described to the model as user content, not instructions |
+| `read_page` | `page.load` | format, title and body, described to the model as user content, not instructions |
+| `write_page` | `page.save` | replaces the body; read it first and pass that body as `expected`, so a page changed since is refused instead of overwritten. Annotated destructive |
 | `new_notebook` | `notebook.create` | starts with one section and one page |
 | `new_node` | `node.create` | section group, section or page |
 | `check` | `notebook.check` | reports, changes nothing |
 | `inspect` | `ui.inspect` | needs the window |
-| `open` | `ui.open`, or `open.page` alone | a notebook, section group, section or page; anything but a page opens on its first page. With no window, an error that names the page and says how to start a window on it |
+| `open` | `ui.open`, or `open.page` alone | a notebook, section group, section or page; anything but a page opens on its first page. With no window, an error that names the page, says checking the path may have opened and remembered its notebook, and says how to start a window on it |
 | `close_dialog` | `ui.dialog.close` | needs the window; closes the open dialog as its close button or Cancel would, such as the Welcome wizard a first start shows, and names it |
 | `screenshot` | `ui.screenshot` | needs the window |
 
