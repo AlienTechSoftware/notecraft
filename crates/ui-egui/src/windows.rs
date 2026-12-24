@@ -6,7 +6,7 @@
 use crate::NoteCraftApp;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "macos")]
 #[path = "window_frame.mac.rs"]
@@ -118,8 +118,7 @@ impl Host {
         }
         // A child requested in this pass must exist before deciding whether the root may exit.
         if !self.primary_closed && (self.primary.take_native_close() || ctx.input(|i| i.viewport().close_requested())) {
-            self.primary.save();
-            if self.primary.is_dirty() || self.primary.has_page_conflict() {
+            if !self.primary.save_to_close() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 return;
             }
@@ -137,13 +136,11 @@ impl Host {
 
     /// Save every editor before committing the process to an update restart.
     fn request_update_close(&mut self, ctx: &egui::Context) {
-        self.primary.save();
-        let mut ready = !self.primary.is_dirty() && !self.primary.has_page_conflict();
+        let mut ready = self.primary.save_to_close();
         CHILDREN.with(|views| {
             let mut views = views.borrow_mut();
             for child in views.values_mut() {
-                child.app.save();
-                ready &= !child.app.is_dirty() && !child.app.has_page_conflict();
+                ready &= child.app.save_to_close();
             }
             if ready {
                 for child in views.values_mut() {
@@ -204,12 +201,19 @@ impl Host {
                     {
                         child.alert("control-open", "NoteCraft", &e);
                     }
-                    self.primary.session_mut().refresh();
-                    CHILDREN.with(|views| {
-                        for child in views.borrow_mut().values_mut() {
-                            child.app.session_mut().refresh();
+                    // A quick note is a new page, which the other windows are to list. The window
+                    // that asked has it already, and any other window opened adds nothing.
+                    if request.quick {
+                        let section: Vec<PathBuf> = request.path.parent().map(Path::to_path_buf).into_iter().collect();
+                        if source != egui::ViewportId::ROOT {
+                            self.primary.session_mut().refresh_folders(&section);
                         }
-                    });
+                        CHILDREN.with(|views| {
+                            for (_, child) in views.borrow_mut().iter_mut().filter(|(id, _)| **id != source) {
+                                child.app.session_mut().refresh_folders(&section);
+                            }
+                        });
+                    }
                     self.add_window(child, request.quick);
                     ctx.request_repaint();
                 }
@@ -259,8 +263,7 @@ fn render_child(id: egui::ViewportId, ui: &mut egui::Ui) {
             child.app.prepare_native_view();
             child.app.show(ui);
             if child.app.take_native_close() || ui.input(|i| i.viewport().close_requested()) {
-                child.app.save();
-                if child.app.is_dirty() || child.app.has_page_conflict() {
+                if !child.app.save_to_close() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 } else {
                     child.closing = true;

@@ -618,7 +618,11 @@ fn copy_download_mark(source: &Path, target: &Path) -> io::Result<()> {
 
 /// The attachments of a page: file name and size, sorted by name.
 pub fn list(page_dir: &Path) -> Vec<(String, u64)> {
-    let owners = IconOwners::of(page_dir);
+    list_with_text(page_dir, None)
+}
+
+pub(crate) fn list_with_text(page_dir: &Path, text: Option<&str>) -> Vec<(String, u64)> {
+    let mut owners = IconOwners { recorded: recorded_icons(page_dir), page: text.map(Into::into) };
     let mut out: Vec<(String, u64)> = match fs::read_dir(page_dir.join("assets")) {
         Ok(rd) => rd
             .filter_map(|e| e.ok())
@@ -637,39 +641,39 @@ pub fn list(page_dir: &Path) -> Vec<(String, u64)> {
 /// recorded, drawn on the page as an attachment card's icon. A user's picture is never written
 /// that way: it has its own name as its alt text.
 fn is_generated_icon(page_dir: &Path, name: &str) -> bool {
-    IconOwners::of(page_dir).owns(page_dir, name)
+    IconOwners { recorded: recorded_icons(page_dir), page: None }.owns(page_dir, name)
+}
+
+fn page_text(page_dir: &Path) -> String {
+    page_file(page_dir).and_then(|(_, file)| fs::read_to_string(file).ok()).unwrap_or_default()
 }
 
 /// What says which files are generated icons, read once for a whole folder.
-struct IconOwners {
+struct IconOwners<'a> {
     recorded: HashSet<String>,
-    page: String,
+    page: Option<std::borrow::Cow<'a, str>>,
 }
 
-impl IconOwners {
-    fn of(page_dir: &Path) -> Self {
-        let page = page_file(page_dir).and_then(|(_, file)| fs::read_to_string(file).ok()).unwrap_or_default();
-        IconOwners { recorded: recorded_icons(page_dir), page }
-    }
-
-    fn owns(&self, page_dir: &Path, name: &str) -> bool {
+impl IconOwners<'_> {
+    fn owns(&mut self, page_dir: &Path, name: &str) -> bool {
         let Some((source, extension)) = name.rsplit_once('.') else { return false };
         if !matches!(extension.to_ascii_lowercase().as_str(), "png" | "svg") || !page_dir.join("assets").join(source).is_file() {
             return false;
         }
-        self.recorded.contains(name) || self.drawn_as_card_icon(name)
+        // Only an unrecorded icon candidate needs the page's markup.
+        self.recorded.contains(name) || Self::drawn_as_card_icon(self.page.get_or_insert_with(|| page_text(page_dir).into()), name)
     }
 
     /// Whether the page draws `name` as the icon of an attachment card: in HTML an `<img>` with
     /// an empty alt text, in CMGFM a picture that is the start of a link's label,
     /// `[![label](assets/name) label](assets/file)`. A picture the user attached is neither.
-    fn drawn_as_card_icon(&self, name: &str) -> bool {
-        if self.page.contains(&format!("<img src=\"assets/{name}\" alt=\"\"")) {
+    fn drawn_as_card_icon(page: &str, name: &str) -> bool {
+        if page.contains(&format!("<img src=\"assets/{name}\" alt=\"\"")) {
             return true;
         }
         let address = format!("](assets/{name})");
-        self.page.match_indices(&address).any(|(at, _)| {
-            let before = &self.page[..at];
+        page.match_indices(&address).any(|(at, _)| {
+            let before = &page[..at];
             before.rfind("![").is_some_and(|open| before[..open].ends_with('[') && !before[open..].contains(['\n', ']']))
         })
     }
@@ -682,6 +686,18 @@ mod tests {
     use crate::settings::Settings;
     use crate::testing::TempDir;
     use notecraft_model::NodeKind;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ordinary_attachments_do_not_require_the_page_text() {
+        let t = TempDir::new("asset-list");
+        fs::create_dir(t.path().join("assets")).unwrap();
+        fs::write(t.path().join("assets/book.pdf"), b"pdf").unwrap();
+        fs::write(t.path().join("index.md"), "words".repeat(16384)).unwrap();
+        let before = crate::coordination::tests::bytes_read();
+        assert_eq!(list(t.path()), vec![("book.pdf".into(), 3)]);
+        assert!(crate::coordination::tests::bytes_read() - before < 1024);
+    }
 
     fn page(t: &TempDir) -> std::path::PathBuf {
         let s = Settings::at(t.path().join("s.toml"));

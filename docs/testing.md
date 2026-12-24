@@ -134,14 +134,22 @@ via the [coverage backstop](../.github/workflows/coverage-backstop.yml).
 Coverage rebuilds the workspace with instrumentation and runs outside `cargo xtask ci`
 and the pre-push hook.
 
-CI restores the Rust dependency cache for the instrumented build and downloads the platform
-binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
-version. On each platform the build/test jobs' one instrumented run of the workspace tests is also
-the coverage run: it includes the UI suite, doc tests and the voice feature. Each job uploads its
-counters and coverage maps, and the Coverage floor job joins them into one report per platform
-([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads, a job checks that
-the packed data gives the same report as its test programs. `xtask` is left out of the report by
-file name. There is no second test run for coverage.
+CI restores the Rust dependency cache for the instrumented build. The cache also keeps the build of
+`vendor/` ([`vendored-build.sh`](../.github/scripts/vendored-build.sh)), so egui and the crates above
+it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. Only `main` saves it,
+and only when everything in it was built.
+
+CI downloads the platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive
+checksum and tool version. On each platform the build/test jobs' one instrumented run of the
+workspace tests is also the coverage run: it includes the UI suite, doc tests and the voice feature.
+Each job uploads its counters and coverage maps, and the Coverage floor job joins them into one
+report per platform ([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads,
+a job checks that the packed data gives the same report as its test programs. `xtask` is left out of
+the report by file name. There is no second test run for coverage.
+
+Dependencies are built without debug information in these jobs only
+([`ci-test.toml`](../.github/ci-test.toml)), which keeps the cache small. A backtrace from CI names
+their functions but not their lines. Local builds and the workspace's own crates keep both.
 
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.
@@ -165,6 +173,25 @@ It reports the runner image and packages already present. The build profile sele
 dependencies. Test and voice profiles include GPU runtime libraries, and packaging adds
 its archive and installer tools. The setup installs missing packages with bounded network
 retries and timeouts.
+
+## Large notebooks
+
+`crates/ui-egui/examples/large_notebooks.rs` measures the real window, without a screen, over a
+notebooks folder of 1,000, 10,000 or 100,000 pages:
+
+```text
+cargo run --release -p notecraft-ui-egui --example large_notebooks -- make DIR 10000
+cargo run --release -p notecraft-ui-egui --example large_notebooks -- measure DIR 5
+```
+
+`make` writes the same folder every time. `measure` prints the milliseconds of each action, the
+processor time an idle window uses and the most memory held. `clicks` presses every control it can
+reach once, and `replay` presses a list of them again, to compare two versions. Some controls open a
+file dialog or a web page: run those two where neither can be reached, on a copy.
+
+It is not part of CI: times on shared machines say too little. What must not grow with a notebook
+is tested by counting instead, such as files read and rows drawn
+(`crates/ui-egui/src/app/large_notebook_tests.rs`, `crates/engine/tests/tree_refresh.rs`).
 
 ## Continuous integration
 
