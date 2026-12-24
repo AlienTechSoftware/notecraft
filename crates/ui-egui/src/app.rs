@@ -6765,7 +6765,10 @@ impl NoteCraftApp {
             // on, so a page put in this one's place meanwhile is found out as a change.
             self.page_revision = opened.revision.clone();
             let migrated = self.absorb_old_sheets(dir);
-            self.sync_ink_reference();
+            // A page that is no longer the one on disk is about to be read again, not changed.
+            if migrated.is_ok() || !self.page_touched {
+                self.sync_ink_reference();
+            }
             // Loading or resuming migration is not a user edit. Undo starts at the
             // displayed blocks and their matching layout, not at the legacy references.
             if let Some(ed) = &mut self.editor
@@ -6856,14 +6859,16 @@ impl NoteCraftApp {
                 None => refused = true,
             }
         }
+        // The page may have been read a while ago, and a sync tool can put another copy there with
+        // the same length and time. The drawing is not for that one, which may be locked: nothing
+        // is written, and the next look at the disk finds the copy (issue #1230).
+        if !transferred.is_empty()
+            && (self.editor.as_ref().is_none_or(Self::other_words_on_disk) || notecraft_store::page::read_only(dir).unwrap_or(true))
+        {
+            self.page_touched = true;
+            return Err(());
+        }
         if let Some(ink) = prepared {
-            // The page may have been read a while ago, and a sync tool can put another copy there
-            // with the same length and time. The ink is not for that one, which may be locked: it
-            // is shown instead (issue #1230).
-            if self.editor.as_ref().is_none_or(Self::other_words_on_disk) || notecraft_store::page::read_only(dir).unwrap_or(true) {
-                self.page_touched = true;
-                return Err(());
-            }
             if let Err(error) = combined.save_prepared(ink) {
                 if let Some(live) = &mut self.pad {
                     live.remember_interrupted_first_save(&error);
@@ -6915,7 +6920,12 @@ impl NoteCraftApp {
                     ed.dirty_since = None;
                     ed.pending_layout = (false, false);
                 }
-                _ => refused = true,
+                _ => {
+                    // Another page may have come in just now: it is looked for, or this one
+                    // could be neither saved nor left.
+                    self.page_touched = true;
+                    refused = true;
+                }
             }
         }
         // Leave the original files alone: a prior page version can still point to them.
@@ -12136,6 +12146,11 @@ impl NoteCraftApp {
         let Some(ed) = self.editor.as_mut() else { return };
         // The folder is asked again: the pen has just written or deleted a file.
         ed.ink_files = notecraft_store::page::ink_files(&ed.dir);
+        // A page locked read only is not changed, not even to name its ink: that could not be
+        // saved, and a page with a change to save cannot be left.
+        if ed.locked {
+            return;
+        }
         let (changed, marks) = Self::name_ink(ed);
         if changed {
             Self::mark_dirty_from_blocks(ed);
@@ -25871,6 +25886,44 @@ mod literal_formatting_tests {
         assert!(!page.join(crate::inkpad::FILE).exists(), "no ink is written into a locked page");
         assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
         assert!(app.editor.as_ref().is_some_and(|ed| ed.locked), "the page on disk is the one shown");
+    }
+
+    /// A sync can bring in ink that a page locked read only does not name.
+    #[test]
+    fn a_locked_page_with_ink_it_does_not_name_can_be_left() {
+        let (temp, mut app, page, _) = page_with_an_old_drawing();
+        notecraft_store::page::save_body(&page, "Words\n").expect("save");
+        notecraft_store::page::set_read_only(&page, true).expect("lock");
+        std::fs::copy(page.join("assets/drawing-1.svg"), page.join(crate::inkpad::FILE)).expect("ink");
+        let locked = std::fs::read_to_string(page.join("index.md")).expect("page");
+        app.open_page_inner(&page);
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.locked));
+        assert_eq!(app.pad.as_ref().map(crate::inkpad::Pad::strokes), Some(1), "its ink is shown");
+        app.open_page_inner(&temp.path().join("other"));
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.dir != page), "another page can be opened");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+    }
+
+    /// The drawing was moved before, but the page still names it, as after a stop between the two.
+    #[test]
+    fn a_page_replaced_after_its_old_drawing_was_moved_is_shown_and_can_be_left() {
+        let (temp, mut app, page, locked) = page_with_an_old_drawing();
+        let stale = std::fs::read_to_string(page.join("index.md")).expect("page");
+        app.open_page_inner(&page);
+        let ink = std::fs::read_to_string(page.join(crate::inkpad::FILE)).expect("the drawing is moved");
+        app.open_page_inner(&temp.path().join("other"));
+        std::fs::write(page.join("index.md"), &stale).expect("the page as it was before");
+        let read = notecraft_store::page::open_page(&page);
+        replace_unseen(&page, &locked);
+        app.fetched = Some((page.clone(), Some(read)));
+        app.open_page_inner(&page);
+        app.check_page_changes();
+        assert!(!app.page_conflict, "nothing was edited here");
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.locked), "the page that came in is shown");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+        assert_eq!(std::fs::read_to_string(page.join(crate::inkpad::FILE)).expect("ink"), ink);
+        app.open_page_inner(&temp.path().join("other"));
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.dir != page), "another page can be opened");
     }
 
     #[test]
