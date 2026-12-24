@@ -98,15 +98,20 @@ impl NoteCraftApp {
 
     /// Finish the title after the body, since a matching first heading is also renamed.
     pub(super) fn save_pending_title(&mut self) {
-        let Some((dir, title, expected)) = self
+        let Some((dir, title, body, id)) = self
             .editor
             .as_ref()
             .filter(|ed| ed.title_buf.trim() != if ed.titled { ed.title.as_str() } else { "" })
-            .map(|ed| (ed.dir.clone(), ed.title_buf.trim().to_string(), ed.saved_body.clone()))
+            .map(|ed| (ed.dir.clone(), ed.title_buf.trim().to_string(), ed.saved_body.clone(), ed.page_id.clone()))
         else {
             return;
         };
-        match self.session.run_with_page("node.title", &params(&[("path", &path_str(&dir)), ("title", &title)]), &dir, &expected) {
+        match self.session.run_with_page(
+            "node.title",
+            &params(&[("path", &path_str(&dir)), ("title", &title)]),
+            &dir,
+            Expected { body: &body, id: Some(id.as_deref().unwrap_or_default()) },
+        ) {
             Ok((_, snapshot)) => {
                 if let Some(ed) = &mut self.editor {
                     ed.titled = !title.is_empty();
@@ -129,6 +134,8 @@ impl NoteCraftApp {
                     }
                 }
                 self.page_revision = snapshot.and_then(|s| s.revision);
+                // The watcher does not tell of this window's own writes.
+                self.search_feed.note(std::slice::from_ref(&dir));
             }
             Err(e) => self.fail(&e),
         }
@@ -158,9 +165,8 @@ impl NoteCraftApp {
         };
         let dir = ed.dir.clone();
         let revision = crate::windows::Revision::read(&dir);
-        if let Ok(now) = &revision
-            && self.page_revision.as_ref() == Some(now)
-        {
+        let as_read = revision.as_ref().is_ok_and(|now| self.page_revision.as_ref() == Some(now));
+        if as_read && !(std::mem::take(&mut self.page_touched) && Self::other_words_on_disk(ed)) {
             return;
         }
         let unavailable = match &revision {
@@ -187,10 +193,12 @@ impl NoteCraftApp {
                 self.editor = None;
                 self.pad = None;
                 self.page_revision = None;
+                self.forget_spelling();
             }
             return;
         }
         if let Ok(now) = revision
+            && !as_read
             && self.page_revision.as_ref().is_some_and(|old| old.same_page(&now))
             && self.pad.as_ref().is_some_and(crate::inkpad::Pad::matches_disk)
         {
@@ -201,8 +209,18 @@ impl NoteCraftApp {
         if self.is_dirty() {
             self.page_conflict = true;
         } else {
+            // Once this view has the new revision, the watcher takes the change for its own.
+            self.search_feed.note(std::slice::from_ref(&dir));
+            self.tree_changes.note(std::slice::from_ref(&dir));
             self.reload_clean_view(&dir);
         }
+    }
+
+    /// Whether the page's file holds another page than the one read, though its size and time are
+    /// the same: a sync tool can put a file there with the time it had elsewhere.
+    pub(super) fn other_words_on_disk(ed: &Editor) -> bool {
+        notecraft_store::page::open_page(&ed.dir)
+            .is_ok_and(|now| now.page.body != ed.saved_body || now.page.title != ed.title || now.id != ed.page_id.as_deref().unwrap_or_default())
     }
 
     fn editor_matches_location(ed: &Editor) -> bool {
@@ -232,12 +250,15 @@ impl NoteCraftApp {
         found
     }
 
-    fn reload_clean_view(&mut self, dir: &Path) {
+    pub(super) fn reload_clean_view(&mut self, dir: &Path) {
         let zoom = self.zoom_percent;
         let pan = self.canvas_pan;
         let caret = self.editor.as_ref().and_then(|e| e.caret.clone());
         self.page_revision = None;
+        // Another page asked for meanwhile is still the one wanted.
+        let coming = self.opening.take();
         self.open_page_inner(dir);
+        self.opening = self.opening.take().or(coming);
         self.zoom_percent = zoom;
         self.canvas_pan = pan;
         if let Some(ed) = &mut self.editor {
