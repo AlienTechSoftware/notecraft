@@ -30,10 +30,11 @@ See [Note windows](note-windows.md) for lifetime and conflict behavior.
 - The window answers within 30 seconds or the caller gets an error.
 - A window that is not drawn, because it is minimized for example, still answers `engine.commands`,
   `engine.execute`, `ui.inspect`, `ui.open` and `ui.dialog.close`. Every other method waits until
-  the window is shown again. So do the commands `window.new` and `window.quick-note`, and any
-  request that follows a click or a key the window has not acted on yet. After 30 seconds the
-  caller gets the error above, but the request is not cancelled: it still runs once the window is
-  shown.
+  the window is shown again, and so do the commands `window.new` and `window.quick-note`.
+  Requests that change something keep their order: behind one that waits, only `engine.commands`
+  and `ui.inspect` are still answered. A click, a key or a paste the window has not acted on yet
+  holds up every request. After 30 seconds the caller gets the error above, but the request is not
+  cancelled: it still runs once the window is shown.
 
 ## Wire format
 

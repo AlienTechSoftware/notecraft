@@ -21809,9 +21809,9 @@ impl NoteCraftApp {
     pub(crate) fn logic(&mut self, ctx: &Context) {
         let not_drawn = std::mem::replace(&mut self.logic_since_drawn, true);
         let requests = self.take_control_requests();
-        // Clicks and keys come before a request that arrived after them, and only a drawn frame
-        // takes them: the native window holds on to the events it was given while it is hidden.
-        let input_first = self.events_undrawn || !self.event_frames.is_empty();
+        // Clicks, keys and a paste come before a request that arrived after them, and only a drawn
+        // frame takes them: the native window holds on to the events it was given while hidden.
+        let input_first = self.events_undrawn || !self.event_frames.is_empty() || self.keyboard_paste_requested;
         if !not_drawn || input_first || self.drawn_in.is_none() {
             if !not_drawn && !requests.is_empty() {
                 ctx.request_repaint();
@@ -21819,11 +21819,23 @@ impl NoteCraftApp {
             self.control_waiting = requests;
             return;
         }
+        if requests.is_empty() {
+            return;
+        }
         crate::i18n::set_current(&self.ui_language);
+        // As a frame does before it acts on anything.
+        self.take_saves(false);
+        self.take_outside_changes(ctx, false);
+        self.check_page_changes();
+        // A request that waits and changes something holds up the later ones that do, so that they
+        // run in the order they arrived.
+        let mut holds_changes = false;
         for req in requests {
-            if answers_without_a_frame(&req) {
+            let only_reads = matches!(req.method.as_str(), "engine.commands" | "ui.inspect" | "ui.screenshot");
+            if answers_without_a_frame(&req) && (only_reads || !holds_changes) {
                 self.handle_control(ctx, req);
             } else {
+                holds_changes |= !only_reads;
                 self.control_waiting.push(req);
             }
         }
@@ -22403,28 +22415,11 @@ impl NoteCraftApp {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui) {
-        self.logic_since_drawn = false;
-        self.drawn_in = Some(ui.ctx().viewport_id());
-        self.events_undrawn = false;
-        self.move_failed = false;
-        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
-        if self.backstage != Some("Options") {
-            crate::date_formats::discard_draft(ui.ctx());
-        }
-        self.ink_text_targets.clear();
-        self.take_saves(false);
-        self.tick_backups(ui.ctx());
-        self.dock_if_asked(ui.ctx());
-        crate::ribbon::sync_recent_fonts(
-            ui.ctx(),
-            || self.session.settings.get(RECENT_FONTS_KEY),
-            |text| {
-                let _ = self.session.settings.set(RECENT_FONTS_KEY, text);
-            },
-        );
+    /// Takes in what other programs and windows changed in the notebooks since the last look.
+    /// Returns whether the open page is among it. `in_front`: whether the window has the focus.
+    fn take_outside_changes(&mut self, ctx: &Context, in_front: bool) -> bool {
         if !self.watcher_woken {
-            let wake_ctx = ui.ctx().clone();
+            let wake_ctx = ctx.clone();
             self.watcher.set_wake(std::sync::Arc::new(move || wake_ctx.request_repaint()));
             self.watcher_woken = true;
         }
@@ -22441,7 +22436,6 @@ impl NoteCraftApp {
         }
         if !WATCHED {
             // What changed while the app was away is found as it comes back.
-            let in_front = ui.input(|i| i.focused);
             if in_front && !self.was_in_front {
                 self.tree_changes.note_all();
             }
@@ -22473,6 +22467,30 @@ impl NoteCraftApp {
                 self.tree_changes.note(page);
             }
         }
+        watched.page
+    }
+
+    pub fn show(&mut self, ui: &mut Ui) {
+        self.logic_since_drawn = false;
+        self.drawn_in = Some(ui.ctx().viewport_id());
+        self.events_undrawn = false;
+        self.move_failed = false;
+        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+        if self.backstage != Some("Options") {
+            crate::date_formats::discard_draft(ui.ctx());
+        }
+        self.ink_text_targets.clear();
+        self.take_saves(false);
+        self.tick_backups(ui.ctx());
+        self.dock_if_asked(ui.ctx());
+        crate::ribbon::sync_recent_fonts(
+            ui.ctx(),
+            || self.session.settings.get(RECENT_FONTS_KEY),
+            |text| {
+                let _ = self.session.settings.set(RECENT_FONTS_KEY, text);
+            },
+        );
+        let page_changed = self.take_outside_changes(ui.ctx(), ui.input(|i| i.focused));
         // Another window's writes are looked for before anything typed or clicked here is acted
         // on, and twice a second besides. Not every frame: each look asks the disk about the page
         // and its ink, and on a synced folder that held up every frame of a scroll or a pinch.
@@ -22490,7 +22508,7 @@ impl NoteCraftApp {
                 )
             })
         });
-        let due = watched.page || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
+        let due = page_changed || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
         if due {
             self.changes_checked_at = Some(now);
             self.check_page_changes();

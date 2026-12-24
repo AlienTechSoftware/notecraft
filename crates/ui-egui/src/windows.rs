@@ -469,7 +469,7 @@ mod tests {
     }
 
     #[test]
-    fn a_request_that_needs_a_frame_waits_for_it_and_holds_up_no_other() {
+    fn a_request_that_needs_a_frame_waits_for_it_while_others_only_read() {
         let (_t, mut host, [window, _]) = two_windows("control-frame");
         let mut desktop = Desktop::new();
         desktop.frame(&mut host);
@@ -500,6 +500,68 @@ mod tests {
         assert!(made.try_recv().is_err(), "the request does not overtake the cut");
         desktop.frame(&mut host);
         assert!(made.try_recv().expect("answered in the frame that cuts").is_ok());
+    }
+
+    #[test]
+    fn requests_that_change_something_keep_their_order() {
+        let (_t, mut host, [window, _]) = two_windows("control-changes");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        let cut = ask(&window, "ui.cut", json!({}));
+        let made = ask(&window, "engine.execute", json!({"command": "notebook.create", "params": {"name": "After the cut"}}));
+        let opened = ask(&window, "ui.open", json!({"path": "after-the-cut"}));
+        let inspected = ask(&window, "ui.inspect", json!({}));
+        for _ in 0..3 {
+            desktop.hidden(&mut host);
+        }
+        assert!(inspected.try_recv().expect("reading does not wait").is_ok());
+        for reply in [&cut, &made, &opened] {
+            assert!(reply.try_recv().is_err(), "nothing overtakes the cut");
+        }
+        desktop.frame(&mut host);
+        for reply in [&cut, &made, &opened] {
+            assert!(reply.try_recv().expect("answered in the frame").is_ok());
+        }
+    }
+
+    #[test]
+    fn a_paste_from_the_keyboard_comes_before_a_later_request() {
+        let (_t, mut host, [window, _]) = two_windows("control-paste");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        for plain in [false, true] {
+            host.queue_keyboard_paste(egui::ViewportId::ROOT, plain);
+            let made = ask(&window, "engine.execute", json!({"command": "notebook.create", "params": {"name": "After the paste"}}));
+            for _ in 0..3 {
+                desktop.hidden(&mut host);
+            }
+            assert!(made.try_recv().is_err(), "the request does not overtake the paste");
+            desktop.frame(&mut host);
+            assert!(made.try_recv().expect("answered in the frame that pastes").is_ok());
+        }
+    }
+
+    #[test]
+    fn a_window_that_is_not_drawn_sees_what_another_program_made() {
+        let (t, mut host, [window, _]) = two_windows("control-outside");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        let settings = notecraft_store::Settings::at(t.path().join("other.toml"));
+        let mut other = notecraft_engine::Session::new(&t.path().join("notebooks"), settings).expect("session");
+        other.run("notebook.create", &notecraft_engine::params_from_json(Some(&json!({"name": "Made elsewhere"})))).expect("notebook");
+        // The system reports the change when it gets to it.
+        let started = std::time::Instant::now();
+        loop {
+            let inspected = ask(&window, "ui.inspect", json!({}));
+            desktop.hidden(&mut host);
+            desktop.hidden(&mut host);
+            let rows = inspected.try_recv().expect("answered").expect("inspect")["rows"].to_string();
+            if rows.contains("Made elsewhere") {
+                return;
+            }
+            assert!(started.elapsed().as_secs() < 20, "{rows}");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
     }
 
     #[test]
