@@ -317,7 +317,7 @@ cargo xtask ci
 |------|---------|
 | Build all | `cargo build --workspace` |
 | Build release | `cargo build --release` |
-| Run full CI gate | `cargo xtask ci` |
+| Run the local gate | `cargo xtask ci` (CI runs more: deny, check-branch, PII, script self-tests, voice and Android clippy, coverage floor; see CONTRIBUTING.md) |
 | Regenerate demo notebook | `cargo xtask demo` |
 | Check demo parity | `cargo xtask demo-check` |
 | Rebuild docs/images | `cargo xtask screenshots` (capture mechanics: [`nc-uiux-testing`](../nc-uiux-testing/SKILL.md)) |

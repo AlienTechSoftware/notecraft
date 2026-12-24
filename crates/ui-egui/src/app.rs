@@ -2881,6 +2881,9 @@ pub struct NoteCraftApp {
     queued_alerts: VecDeque<Dialog>,
     /// The clipboard the app reads and writes. The system's, unless the app was built with another.
     clipboard: Box<dyn crate::clipboard::Board>,
+    /// A large pasted picture being encoded as PNG on a worker thread, and the page it is
+    /// for: encoding it on the window's thread would stall the window.
+    pending_paste_picture: Option<(PathBuf, Receiver<Option<crate::clipboard::Picture>>)>,
     /// Insert > Screen Clipping while it is in progress (issue #172).
     /// Pictures > From Online or From Camera while the picture is on its way (issue #307).
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -3219,6 +3222,7 @@ impl NoteCraftApp {
             muted_alerts: HashSet::new(),
             queued_alerts: VecDeque::new(),
             clipboard: Box::new(crate::clipboard::System),
+            pending_paste_picture: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             picture_job: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -11643,8 +11647,8 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
-        if let Some(picture) = self.clipboard.picture() {
-            self.paste_picture(&dir, picture);
+        if let Some(raw) = self.clipboard.picture_raw() {
+            self.paste_raw_picture(&dir, raw);
             return;
         }
         // Browsers, Word and other editors offer a formatted clipboard flavour as well
@@ -12004,6 +12008,60 @@ impl NoteCraftApp {
         Self::remember_edit(ed);
         self.save_block_marks(marks);
         self.say(crate::i18n::format_message_id("ui.added_the_name_sticker", &[("name", &name)]));
+    }
+
+    /// Puts a picture from the clipboard into the page, encoding it as PNG first. A large
+    /// one is encoded on a worker thread and goes in when it is ready
+    /// ([`Self::poll_paste_picture`]), so the window does not stall on the encode; a small
+    /// one goes in at once, as it always did.
+    fn paste_raw_picture(&mut self, dir: &std::path::Path, raw: crate::clipboard::RawPicture) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if raw.pixels() > crate::clipboard::ENCODE_ON_WORKER_PIXELS {
+            if self.pending_paste_picture.is_some() {
+                self.say(crate::tl_id!("ui.picture_on_its_way"));
+                return;
+            }
+            let (send, answer) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = send.send(crate::clipboard::encode_picture(raw));
+            });
+            self.pending_paste_picture = Some((dir.to_path_buf(), answer));
+            self.say(crate::tl_id!("ui.picture_on_its_way"));
+            return;
+        }
+        match crate::clipboard::encode_picture(raw) {
+            Some(picture) => self.paste_picture(dir, picture),
+            None => self.complain(&crate::i18n::format_message_id(
+                "ui.cannot_save_the_pasted_picture_error",
+                &[("error", "the picture could not be encoded as PNG")],
+            )),
+        }
+    }
+
+    /// Puts a large pasted picture in once its PNG is ready, if the page it was pasted
+    /// into is still the open one.
+    fn poll_paste_picture(&mut self, ctx: &Context) {
+        let Some((_, answer)) = self.pending_paste_picture.as_ref() else { return };
+        let picture = match answer.try_recv() {
+            Ok(picture) => picture,
+            Err(TryRecvError::Empty) => {
+                ctx.request_repaint_after(Duration::from_millis(100));
+                return;
+            }
+            Err(TryRecvError::Disconnected) => None,
+        };
+        let Some((dir, _)) = self.pending_paste_picture.take() else { return };
+        if self.editor.as_ref().is_none_or(|ed| ed.dir != dir) {
+            self.complain(crate::tl_id!("ui.screen_clip_page_changed"));
+            return;
+        }
+        match picture {
+            Some(picture) => self.paste_picture(&dir, picture),
+            None => self.complain(&crate::i18n::format_message_id(
+                "ui.cannot_save_the_pasted_picture_error",
+                &[("error", "the picture could not be encoded as PNG")],
+            )),
+        }
     }
 
     fn paste_picture(&mut self, dir: &std::path::Path, picture: crate::clipboard::Picture) {
@@ -14835,11 +14893,11 @@ impl NoteCraftApp {
                 self.paste_plain();
                 return;
             }
-            let picture = self.clipboard.picture();
-            if let (Some(picture), Some(dir)) = (picture, self.editor.as_ref().map(|e| e.dir.clone())) {
-                self.paste_picture(&dir, picture);
-            } else {
-                self.paste_here();
+            let raw = self.clipboard.picture_raw();
+            match (raw, self.editor.as_ref().map(|e| e.dir.clone())) {
+                (Some(raw), Some(dir)) => self.paste_raw_picture(&dir, raw),
+                (Some(_), None) => self.say(crate::tl_id!("ui.open_a_page_first")),
+                (None, _) => self.paste_here(),
             }
         }
         if all && ours {
@@ -22520,6 +22578,7 @@ impl NoteCraftApp {
         }
         self.poll_control(ctx);
         self.poll_import(ctx);
+        self.poll_paste_picture(ctx);
         #[cfg(feature = "voice")]
         self.poll_voice(ctx);
         if !self.event_frames.is_empty() {
