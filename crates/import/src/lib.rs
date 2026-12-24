@@ -49,7 +49,7 @@ use notecraft_model::text::{Dir, direction};
 use notecraft_model::{NodeKind, PageFormat};
 use notecraft_onenote::{OneError, Page, Section, Toc};
 use notecraft_store::tree::{child_dirs, read_node};
-use notecraft_store::{Settings, assets, ops, page};
+use notecraft_store::{Settings, assets, ops, page, recycle};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -68,7 +68,8 @@ pub enum Existing {
     Skip,
     /// Import beside it, under a name made unique by the store.
     Keep,
-    /// Delete it and import again.
+    /// Import again, then move the old section to the recycle bin. The old section is
+    /// kept, untouched, until the replacement is complete.
     Replace,
 }
 
@@ -313,6 +314,11 @@ pub fn run(options: &Options, progress: &mut dyn FnMut(&Event)) -> Result<Report
         fs::create_dir_all(&options.dest).map_err(|e| format!("cannot create {}: {e}", options.dest.display()))?;
     }
     let total = planned.len();
+    // Notebooks and section groups this run makes, with whether each is a notebook. One
+    // that still holds no section when the run ends is removed again, so a failed import
+    // leaves no empty notebook behind; one that gained a section is kept, even when a
+    // later section failed.
+    let mut created: Vec<(PathBuf, bool)> = Vec::new();
     for (i, item) in planned.iter().enumerate() {
         if options.cancelled.as_ref().is_some_and(|c| c.load(Ordering::Relaxed)) {
             report.cancelled = true;
@@ -323,10 +329,16 @@ pub fn run(options: &Options, progress: &mut dyn FnMut(&Event)) -> Result<Report
         if options.dry_run {
             continue;
         }
-        if let Err(reason) = import_section(options, &settings, item, &fallback, &loaded_tocs, &mut report) {
+        // A section counts only once it is complete: a write failure part way through
+        // must not leave its pages, pictures or tags in the totals.
+        let before = report.clone();
+        if let Err(reason) = import_section(options, &settings, item, &fallback, &loaded_tocs, &mut report, &mut created) {
+            report = before;
             report.skipped.push(Skipped { label, reason, file: Some(item.file.path.clone()) });
         }
     }
+    remove_empty_created(&created);
+    report.notebooks_made = created.iter().filter(|(path, notebook)| *notebook && path.is_dir()).count();
     progress(&Event::Done);
     report.elapsed = started.elapsed();
     Ok(report)
@@ -368,6 +380,41 @@ fn child_by_title(parent: &Path, title: &str, kind: NodeKind) -> Option<PathBuf>
     child_dirs(parent).into_iter().find(|d| read_node(d).is_some_and(|n| n.kind == kind && n.title == title))
 }
 
+/// Removes the notebooks and section groups this run made that hold no section, deepest
+/// first. A notebook or group that was already there is never in the list, and one that
+/// gained a section is kept: only what this run made, and left empty, goes.
+fn remove_empty_created(created: &[(PathBuf, bool)]) {
+    let mut paths: Vec<&PathBuf> = created.iter().map(|(path, _)| path).collect();
+    paths.sort_by_key(|path| std::cmp::Reverse(path.components().count()));
+    for path in paths {
+        if path.is_dir() && !holds_section(path, 0) {
+            let _ = ops::remove_tree(path);
+        }
+    }
+}
+
+fn holds_section(dir: &Path, depth: usize) -> bool {
+    // Past the depth the importer itself makes, keep the folder rather than guess: a
+    // linked folder placed there during the run must not be followed for ever.
+    if depth > 32 {
+        return true;
+    }
+    // Read the folder directly rather than through `child_dirs`, which hides a folder named
+    // `assets`: a section titled "Assets" is kept in exactly such a folder, and would be missed.
+    // A folder that cannot be listed is kept too.
+    let Ok(entries) = fs::read_dir(dir) else { return true };
+    let paths: Vec<PathBuf> = entries.filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
+    // A listing that names an entry twice is torn, and may omit a section: keep the folder.
+    let mut seen = std::collections::HashSet::with_capacity(paths.len());
+    if !paths.iter().all(|path| seen.insert(path)) {
+        return true;
+    }
+    paths
+        .into_iter()
+        .filter(|path| path.is_dir())
+        .any(|child| read_node(&child).is_some_and(|n| n.kind == NodeKind::Section) || holds_section(&child, depth + 1))
+}
+
 struct LoadedToc {
     folders: Vec<String>,
     toc: Toc,
@@ -380,6 +427,7 @@ fn import_section(
     fallback: &str,
     tocs: &[LoadedToc],
     report: &mut Report,
+    created: &mut Vec<(PathBuf, bool)>,
 ) -> Result<(), String> {
     let data = fs::read(&item.file.path).map_err(|e| format!("cannot read the file: {e}"))?;
     let store = match notecraft_onenote::read(&data) {
@@ -411,8 +459,9 @@ fn import_section(
     let notebook = match child_by_title(&options.dest, &notebook_title, NodeKind::Notebook) {
         Some(p) => p,
         None => {
-            report.notebooks_made += 1;
-            ops::create_notebook(&options.dest, &notebook_title, Some(options.format), settings).map_err(|e| e.to_string())?
+            let made = ops::create_notebook(&options.dest, &notebook_title, Some(options.format), settings).map_err(|e| e.to_string())?;
+            created.push((made.clone(), true));
+            made
         }
     };
     if read_node(&notebook).is_some_and(|node| node.color.is_none())
@@ -420,12 +469,17 @@ fn import_section(
     {
         ops::set_color(&notebook, Some(color)).map_err(|e| e.to_string())?;
     }
+    let notebook_path = notebook.clone();
     let mut parent = notebook;
     for group in &folders {
         let title = clean_title(group, "Section group");
         parent = match child_by_title(&parent, &title, NodeKind::SectionGroup) {
             Some(p) => p,
-            None => ops::create_node(&parent, &title, NodeKind::SectionGroup, None, settings).map_err(|e| e.to_string())?,
+            None => {
+                let made = ops::create_node(&parent, &title, NodeKind::SectionGroup, None, settings).map_err(|e| e.to_string())?;
+                created.push((made.clone(), false));
+                made
+            }
         };
     }
 
@@ -434,35 +488,81 @@ fn import_section(
     if let Some(label) = &item.version_label {
         name = format!("{name} ({label})");
     }
+    // Replace writes the new section beside the old one first, in the old one's place
+    // in the order, and moves the old one to the recycle bin only once the replacement
+    // is complete. A write failure then costs the replacement, never the original, and
+    // a locked protected section reaches the bin still sealed instead of being deleted
+    // where it stands. This is the command line's --existing replace; the window always
+    // imports into a new notebook, so no section can match there.
+    let mut replacing: Option<PathBuf> = None;
+    let mut want_order: Option<u32> = None;
     if let Some(existing) = child_by_title(&parent, &name, NodeKind::Section) {
         match options.existing {
             Existing::Skip => return Err("already in the destination".to_string()),
             Existing::Replace => {
-                ops::delete_node(&options.dest, &existing).map_err(|e| e.to_string())?;
+                want_order = read_node(&existing).map(|node| node.order);
+                replacing = Some(existing);
             }
             Existing::Keep => {}
         }
     }
-    let section_dir = ops::create_node(&parent, &name, NodeKind::Section, None, settings).map_err(|e| e.to_string())?;
-    let raw_section_color = section_color_for(&item.file, store.header.file, tocs).or(section.color);
-    if let Some(color) = raw_section_color.and_then(node_color) {
-        ops::set_color(&section_dir, Some(color)).map_err(|e| e.to_string())?;
+    let section_dir = match want_order {
+        Some(order) => ops::create_node_at(&parent, &name, NodeKind::Section, None, settings, Some(order)),
+        None => ops::create_node(&parent, &name, NodeKind::Section, None, settings),
     }
-    let file_data = FileData::new(&store, &data, Some(&item.file.path));
-    // A section with tags is read by the tag reader when that reader can carry all of it. A
-    // section with ink, pictures or files keeps the reader that carries those; if the tag
-    // reader fails, the section is written as before.
-    let tagged = if section.pages.iter().any(|p| has_ink(&p.ink)) || has_pictures_or_files(&file_data, &section) {
-        None
-    } else {
-        tagged::read(&item.file.path, options.format == PageFormat::Cmgfm).unwrap_or(None)
-    };
-    match tagged {
-        Some(pages) => {
-            report.tagged_sections += 1;
-            write_tagged_pages(options, settings, &pages, &section_dir, report)?
+    .map_err(|e| e.to_string())?;
+    let raw_section_color = section_color_for(&item.file, store.header.file, tocs).or(section.color);
+    let written = (|| -> Result<(), String> {
+        if let Some(color) = raw_section_color.and_then(node_color) {
+            ops::set_color(&section_dir, Some(color)).map_err(|e| e.to_string())?;
         }
-        None => write_pages(options, settings, &file_data, &section, &section_dir, report)?,
+        let file_data = FileData::new(&store, &data, Some(&item.file.path));
+        // A section with tags is read by the tag reader when that reader can carry all of it. A
+        // section with ink, pictures or files keeps the reader that carries those; if the tag
+        // reader fails, the section is written as before.
+        let tagged = if section.pages.iter().any(|p| has_ink(&p.ink)) || has_pictures_or_files(&file_data, &section) {
+            None
+        } else {
+            tagged::read(&item.file.path, options.format == PageFormat::Cmgfm).unwrap_or(None)
+        };
+        match tagged {
+            Some(pages) => {
+                report.tagged_sections += 1;
+                write_tagged_pages(options, settings, &pages, &section_dir, report)
+            }
+            None => write_pages(options, settings, &file_data, &section, &section_dir, report),
+        }
+    })();
+    if let Err(reason) = written {
+        // Remove only the section this run made. The section it was replacing, and any
+        // section imported earlier in the run, stays where it was.
+        return Err(match ops::delete_node(&options.dest, &section_dir) {
+            Ok(_) => reason,
+            Err(e) => format!("{reason}; the unfinished section could not be removed from {}: {e}", section_dir.display()),
+        });
+    }
+    if let Some(existing) = &replacing
+        && let Err(e) = recycle::delete(&notebook_path, existing)
+    {
+        // The replacement is complete but the old section could not be moved, for
+        // example because it is protected and unlocked. Keep the original as the one
+        // section of this name, and say why.
+        return Err(match ops::delete_node(&options.dest, &section_dir) {
+            Ok(_) => format!("the existing section was kept because it could not be moved to the recycle bin: {e}"),
+            Err(remove) => {
+                format!(
+                    "the existing section could not be moved to the recycle bin: {e}; the replacement also remains at {}: {remove}",
+                    section_dir.display()
+                )
+            }
+        });
+    }
+    if let Some(existing) = &replacing {
+        // The replacement was made beside the old section, so its folder took the next
+        // free name. Now that the old folder is in the bin, take its name back, so a
+        // repeated Replace does not walk the folder name up a number each time. If the
+        // name was taken again in the meantime, the replacement simply keeps its own.
+        let _ = fs::rename(&section_dir, existing);
     }
     report.sections_imported += 1;
     if section.recovered {
@@ -909,6 +1009,125 @@ mod tests {
         let replaced = run(&o, &mut quiet).expect("replace");
         assert_eq!(replaced.pages, 5);
         assert_eq!(load_tree(&dest.join("work")).map(|n| format!("{n:?}").matches("Start").count()), Some(1), "no duplicate page");
+    }
+
+    /// Replace writes the new section first and moves the old one, with the edits made
+    /// since it was imported, to the notebook recycle bin. One section of the name stays.
+    #[test]
+    fn replace_moves_the_old_section_to_the_recycle_bin() {
+        let t = TempDir::new("import-replace-bin");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        sample(&src);
+        run(&Options::new(&src, &dest), &mut quiet).expect("first");
+        let notebook = dest.join("work");
+        let projects = notebook.join("projects");
+        let start = projects.join("plan").join("start").join("index.html");
+        let edited = format!("{}<p>user edit</p>", fs::read_to_string(&start).expect("page"));
+        fs::write(&start, edited).expect("edit");
+        let mut o = Options::new(&src, &dest);
+        o.existing = Existing::Replace;
+        let replaced = run(&o, &mut quiet).expect("replace");
+        assert_eq!((replaced.sections_imported, replaced.pages), (2, 5), "{replaced}");
+        let plans = child_dirs(&projects).iter().filter(|d| read_node(d).is_some_and(|n| n.title == "Plan")).count();
+        assert_eq!(plans, 1, "one Plan section in the notebook");
+        let body = fs::read_to_string(projects.join("plan").join("start").join("index.html")).expect("new page");
+        assert!(body.contains("hello") && !body.contains("user edit"), "{body}");
+        let binned = recycle::list(&notebook).expect("recycle bin");
+        assert!(binned.iter().any(|item| item.title == "Plan"), "{binned:?}");
+        let kept: Vec<String> = walk(&notebook.join(".notecraft").join("recycle-bin"))
+            .iter()
+            .filter(|p| p.file_name().is_some_and(|n| n == "index.html"))
+            .filter_map(|p| fs::read_to_string(p).ok())
+            .collect();
+        assert!(kept.iter().any(|body| body.contains("user edit")), "the edited original is in the bin: {kept:?}");
+    }
+
+    /// A locked protected section that Replace matches is moved to the recycle bin still
+    /// sealed, not deleted where it stands.
+    #[test]
+    fn replace_moves_a_locked_protected_section_to_the_bin_still_sealed() {
+        let t = TempDir::new("import-replace-locked");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        sample(&src);
+        run(&Options::new(&src, &dest), &mut quiet).expect("first");
+        let notebook = dest.join("work");
+        let plan = notebook.join("projects").join("plan");
+        notecraft_store::protect::protect(&plan, "correct horse").expect("protect and lock");
+        assert!(plan.join(notecraft_store::protect::SEALED).is_file());
+        let mut o = Options::new(&src, &dest);
+        o.existing = Existing::Replace;
+        let replaced = run(&o, &mut quiet).expect("replace");
+        assert_eq!(replaced.sections_imported, 2, "{replaced}");
+        assert!(notebook.join("projects").join("plan").join("start").join("index.html").is_file(), "the replacement is in place");
+        let sealed_in_bin = walk(&notebook.join(".notecraft").join("recycle-bin"))
+            .iter()
+            .any(|p| p.file_name().is_some_and(|n| n == notecraft_store::protect::SEALED));
+        assert!(sealed_in_bin, "the sealed file reached the recycle bin");
+    }
+
+    /// A Replace that cannot write the replacement leaves the original section, edits
+    /// and all, and counts nothing as imported.
+    #[cfg(unix)]
+    #[test]
+    fn a_replace_that_cannot_write_keeps_the_original_section() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = TempDir::new("import-replace-readonly");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        sample(&src);
+        run(&Options::new(&src, &dest), &mut quiet).expect("first");
+        let notebook = dest.join("work");
+        let projects = notebook.join("projects");
+        let start = projects.join("plan").join("start").join("index.html");
+        let edited = format!("{}<p>user edit</p>", fs::read_to_string(&start).expect("page"));
+        fs::write(&start, edited).expect("edit");
+        for dir in [&notebook, &projects] {
+            fs::set_permissions(dir, fs::Permissions::from_mode(0o500)).expect("read only");
+        }
+        let mut o = Options::new(&src, &dest);
+        o.existing = Existing::Replace;
+        let report = run(&o, &mut quiet).expect("the run reports its skips");
+        for dir in [&notebook, &projects] {
+            fs::set_permissions(dir, fs::Permissions::from_mode(0o755)).expect("writable again");
+        }
+        assert_eq!((report.sections_imported, report.pages, report.skipped.len()), (0, 0, 2), "{report}");
+        let body = fs::read_to_string(&start).expect("the original page");
+        assert!(body.contains("user edit"), "the original edit survived: {body}");
+        let plans = child_dirs(&projects).iter().filter(|d| read_node(d).is_some_and(|n| n.title == "Plan")).count();
+        assert_eq!(plans, 1, "one Plan section, the original");
+    }
+
+    /// A fresh import whose writes fail leaves no notebook folder behind, and the report
+    /// does not claim pages from sections that never arrived.
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_fresh_import_leaves_no_notebook_and_counts_no_pages() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = TempDir::new("import-fresh-readonly");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        sample(&src);
+        fs::create_dir_all(&dest).expect("dest");
+        fs::set_permissions(&dest, fs::Permissions::from_mode(0o500)).expect("read only");
+        let report = run(&Options::new(&src, &dest), &mut quiet).expect("the run reports its skips");
+        fs::set_permissions(&dest, fs::Permissions::from_mode(0o755)).expect("writable again");
+        assert_eq!((report.notebooks_made, report.sections_imported, report.pages), (0, 0, 0), "{report}");
+        assert_eq!(fs::read_dir(&dest).expect("dest").count(), 0, "no partial notebook remains");
+    }
+
+    /// Only what this run made, and left holding no section, is removed at the end: a
+    /// notebook that gained a section and a notebook that was already there both stay.
+    #[test]
+    fn a_notebook_or_group_this_run_made_and_left_empty_is_removed() {
+        let t = TempDir::new("import-cleanup-created");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let made = ops::create_notebook(t.path(), "Made", None, &settings).expect("notebook");
+        let group = ops::create_node(&made, "Group", NodeKind::SectionGroup, None, &settings).expect("group");
+        let kept = ops::create_notebook(t.path(), "Kept", None, &settings).expect("notebook");
+        let section = ops::create_node(&kept, "Section", NodeKind::Section, None, &settings).expect("section");
+        let already = ops::create_notebook(t.path(), "Already there", None, &settings).expect("notebook");
+        remove_empty_created(&[(made.clone(), true), (group, false), (kept.clone(), true)]);
+        assert!(!made.exists(), "the empty notebook this run made is gone");
+        assert!(section.is_dir(), "a notebook that gained a section is kept");
+        assert!(already.is_dir(), "a notebook that was already there is kept");
     }
 
     #[test]

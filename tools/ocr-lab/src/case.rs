@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 /// only, so drawings must be rasterised before they can be tested.
 const PICTURE_EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "gif", "bmp"];
 
-/// Pictures under `folder`, recursively, sorted by path.
+/// Pictures under `folder`, recursively, sorted by path. Linked folders are not followed: a link
+/// back to an ancestor would list every picture again under each pass through the link, and two
+/// such links branch without end. A linked picture file is still listed.
 pub fn discover(folder: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     collect(folder, &mut out);
@@ -19,9 +21,15 @@ pub fn discover(folder: &Path) -> Vec<PathBuf> {
 fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
+        // file_type does not follow links, unlike Path::is_dir.
+        let Ok(kind) = entry.file_type() else { continue };
         let path = entry.path();
-        if path.is_dir() {
+        if kind.is_dir() {
             collect(&path, out);
+        } else if kind.is_symlink() && path.is_dir() {
+            // A linked folder: following it can loop, so its pictures are found
+            // through their real folder instead.
+            continue;
         } else if path.extension().and_then(|e| e.to_str()).is_some_and(|e| PICTURE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str())) {
             out.push(path);
         }
@@ -296,6 +304,24 @@ mod tests {
         );
         assert_eq!(Tags::default().nodes(), vec![("picture".to_string(), "untagged".to_string())]);
         assert_eq!(Tags::new("drawing", &["bogus"]).nodes(), vec![("drawing".to_string(), "untagged".to_string())]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn discovery_does_not_follow_linked_folders() {
+        let dir = std::env::temp_dir().join(format!("ocr-lab-discover-{}", crate::unique_suffix()));
+        std::fs::create_dir_all(dir.join("english")).expect("dir");
+        std::fs::write(dir.join("top.png"), b"").expect("picture");
+        std::fs::write(dir.join("english").join("nested.jpg"), b"").expect("picture");
+        // Two links back to the folder itself: following either would list every
+        // picture again, and following both branches without end.
+        std::os::unix::fs::symlink(&dir, dir.join("loop")).expect("loop link");
+        std::os::unix::fs::symlink(&dir, dir.join("loop-again")).expect("second loop link");
+        std::os::unix::fs::symlink(dir.join("english"), dir.join("linked")).expect("folder link");
+        // A linked picture file is still a picture.
+        std::os::unix::fs::symlink(dir.join("top.png"), dir.join("copy.png")).expect("picture link");
+        assert_eq!(discover(&dir), vec![dir.join("copy.png"), dir.join("english").join("nested.jpg"), dir.join("top.png")]);
+        std::fs::remove_dir_all(&dir).expect("clean up");
     }
 
     #[test]
