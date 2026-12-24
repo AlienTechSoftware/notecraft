@@ -79,6 +79,10 @@ pub fn paints(text: &str, page: Option<notecraft_model::Dir>) -> bool {
 /// True when a line has strong characters of both directions in it, which is the only case
 /// egui gets wrong.
 pub fn is_mixed(text: &str) -> bool {
+    // Most text has no letter that could be right to left, and every line drawn asks each frame.
+    if text.is_ascii() {
+        return false;
+    }
     let mut other = false;
     let mut rtl = false;
     for c in text.chars() {
