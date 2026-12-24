@@ -67,8 +67,9 @@ jobs:
       site-artifact-id: ${{ steps.site-upload.outputs.artifact-id }}
       site-sha256: ${{ steps.site.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref || (inputs.deploy && 'main' || github.sha) }}
 
       - name: Record the checked-out commit
@@ -88,21 +89,41 @@ jobs:
 
       - name: Install trunk
         run: |
-          set -eu
-          curl -sSfL https://github.com/trunk-rs/trunk/releases/download/v0.22.0/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
+          set -euo pipefail
+          # Pinned version + SHA-256 from the official release .sha256 asset.
+          archive="$RUNNER_TEMP/trunk-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" https://github.com/trunk-rs/trunk/releases/download/v0.22.0/trunk-x86_64-unknown-linux-gnu.tar.gz
+          echo "f78c1989240c56592d8cfc4df5cc27399a3ff66a3f9cc819e16f1e3d809ce7c2  $archive" | sha256sum -c -
+          sudo tar -xzf "$archive" -C /usr/local/bin trunk
           trunk --version
 
       - name: Install wasm-opt
         run: |
-          set -eu
+          set -euo pipefail
           # Pinned, not apt's binaryen: the Ubuntu runner's packaged version is too old to know
           # --enable-bulk-memory-opt (confirmed live, 2026-11-04: "Unknown option").
-          curl -sSfL https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz | tar -xz -C /tmp
-          sudo cp /tmp/binaryen-version_133/bin/wasm-opt /usr/local/bin/
+          archive="$RUNNER_TEMP/binaryen-version_133-x86_64-linux.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  $archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          sudo cp "$RUNNER_TEMP/binaryen-version_133/bin/wasm-opt" /usr/local/bin/
           wasm-opt --version
 
       - name: Install PyYAML
-        run: pip install --quiet pyyaml
+        # Pinned with PyPI SHA-256 hashes (manylinux x86_64 wheels cp310-cp315 + sdist).
+        run: |
+          pip install --quiet --require-hashes --only-binary=:all: -r /dev/stdin <<'EOF'
+          PyYAML==6.0.5 \
+            --hash=sha256:b8af7b47814023c0a0be0a7d33e1d33100c02d11a3adbd77c04eb9e1d25c32b6 \
+            --hash=sha256:de71486f7196b2a0300b1df9688baefd98f4795ef18d9b67d0b284a62bec6fae \
+            --hash=sha256:16aa9de7f6e3f71936a4bd131b00fe968a35c5964ae7a2af6395c69686860426 \
+            --hash=sha256:7ff4001d34d9ff63ad938638843db68848258d6c7f5d3590b2fd95ace847002e \
+            --hash=sha256:33a42822785818bfb7622680a044ac602ff6552c4fd42b126d6ffeee0829e041 \
+            --hash=sha256:14f372f8aebda41c9b59772dd2bd1dc130c2200b0e8c00772ea9e9ebcff6cf88 \
+            --hash=sha256:0ad91b16a4731b59f48a9cf700b05bd47d4d32f12a86ea239c31e7154c435fc6 \
+            --hash=sha256:22cacb3b1e63564251e61185f2c37af5e5b86766f4c83a08d8eadb1bb799fcef \
+            --hash=sha256:0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4
+          EOF
 
       - name: Resolve workspace version
         id: version

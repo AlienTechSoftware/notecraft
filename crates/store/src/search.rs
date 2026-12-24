@@ -1,25 +1,23 @@
 //! Plain text search across the pages of a notebooks folder.
 
-use crate::page::load_page;
-use crate::tree::{child_dirs, page_file, read_node};
-use notecraft_formats::{boxes, html, render};
+use crate::parallel;
+use crate::tree::{page_file, read_node, whole_listing};
+use crate::{authors, spoken};
+use notecraft_formats::{boxes, frontmatter, html, render};
 use notecraft_model::PageFormat;
+use notecraft_search::{PageIndex, PageTerms};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::SystemTime;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Hit {
     pub path: PathBuf,
     pub title: String,
     pub snippet: String,
-}
-
-fn collect_pages(dir: &Path, out: &mut Vec<PathBuf>) {
-    if page_file(dir).is_some() {
-        out.push(dir.to_path_buf());
-    }
-    for c in child_dirs(dir) {
-        collect_pages(&c, out);
-    }
 }
 
 /// Pages whose title or text contains `needle` (ignoring case). At most `limit` hits.
@@ -35,36 +33,21 @@ pub fn search_in(root: &Path, elsewhere: &[PathBuf], needle: &str, limit: usize)
     if needle.is_empty() || limit == 0 {
         return Vec::new();
     }
-    let mut pages = Vec::new();
-    for nb in child_dirs(root).into_iter().chain(elsewhere.iter().cloned()) {
-        collect_pages(&nb, &mut pages);
-    }
-    let mut seen = std::collections::HashSet::new();
-    pages.retain(|page| seen.insert(std::fs::canonicalize(page).unwrap_or_else(|_| page.clone())));
-    let mut hits = Vec::new();
-    for dir in pages {
-        let Ok(page) = load_page(&dir) else { continue };
-        // The words a reader sees. Markdown is read into blocks and written as the HTML the
-        // same page would be, so both formats are searched the same way: searched as source,
-        // a phrase with a bold word in it, `Hello **world**`, was never found (issue #104).
-        let plain = match page.format {
-            PageFormat::Html => html::strip_tags(&page.body),
-            PageFormat::Cmgfm => html::strip_tags(&render::blocks_to_html(&boxes::read(PageFormat::Cmgfm, &page.body).0)),
-        };
-        let plain = plain.split_whitespace().collect::<Vec<_>>().join(" ");
-        let title = read_node(&dir).map(|i| i.title).unwrap_or_default();
-        let hay: Vec<char> = format!("{title} {plain}").to_lowercase().chars().collect();
-        let n: Vec<char> = needle.chars().collect();
-        if let Some(pos) = (0..hay.len().saturating_sub(n.len().saturating_sub(1))).find(|&i| hay.get(i..i + n.len()) == Some(n.as_slice())) {
-            let from = pos.saturating_sub(30);
-            let snippet: String = hay.iter().skip(from).take(100).collect::<String>().replace('\n', " ");
-            hits.push(Hit { path: dir, title, snippet: snippet.split_whitespace().collect::<Vec<_>>().join(" ") });
-            if hits.len() >= limit {
-                break;
-            }
-        }
-    }
-    hits
+    let snapshot = cache().snapshot(std::iter::once(root).chain(elsewhere.iter().map(PathBuf::as_path)), true, false);
+    let forest = Scan::new(&snapshot).roots(root, elsewhere);
+    let pages = flatten(&forest, true);
+    remember(&snapshot, &pages);
+    pages
+        .iter()
+        .filter_map(|page| {
+            let text = page.plain.as_deref()?;
+            let pos = text.find(&needle)?;
+            let from = text[..pos].char_indices().rev().nth(29).map_or(0, |(i, _)| i);
+            let snippet: String = text[from..].chars().take(100).collect();
+            Some(Hit { path: page.path.clone(), title: page.title.clone(), snippet: snippet.split_whitespace().collect::<Vec<_>>().join(" ") })
+        })
+        .take(limit)
+        .collect()
 }
 
 /// Where a ranked text came from inside a page.
@@ -102,8 +85,6 @@ pub struct Ranked {
 
 /// A text unit of one page, kept beside its index entry.
 struct Piece {
-    page: PathBuf,
-    title: String,
     source: Source,
     text: String,
     /// For picture text: the picture and its lines with their boxes (from the `.ocr.json` file).
@@ -122,16 +103,16 @@ struct OcrReading {
 /// Reads OCR text and line polygons, when they were read from the file `of` (a picture or a
 /// drawing) as it is now. An error only when `of` could not be read to tell.
 fn read_ocr_json(path: &Path, of: &Path) -> std::io::Result<Option<OcrReading>> {
-    let Some(reading) = parse_ocr_json(path) else { return Ok(None) };
+    let text = fs::read_to_string(path)?;
+    let Some(reading) = parse_ocr_json(&text) else { return Ok(None) };
     // Do not index a replaced picture or edited handwriting from an older OCR snapshot. This hash
     // is checked when rebuilding the page's cached search text, not on every keystroke.
-    let current = crate::fingerprint::of_file(of)?;
+    let current = crate::fingerprint::of_file_now(of)?;
     Ok((reading.fingerprint == current).then_some(reading))
 }
 
 /// An OCR file's text and line polygons, whatever the file it was read from is now.
-fn parse_ocr_json(path: &Path) -> Option<OcrReading> {
-    let text = std::fs::read_to_string(path).ok()?;
+fn parse_ocr_json(text: &str) -> Option<OcrReading> {
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
         return None;
@@ -158,43 +139,11 @@ fn parse_ocr_json(path: &Path) -> Option<OcrReading> {
     Some(OcrReading { text, lines, fingerprint })
 }
 
-/// The texts of one page: its own text, then each picture's alt text and OCR text. A picture's
-/// OCR file, `<picture>.ocr.json`, sits in the page's `assets` folder, named after the picture.
-/// With them, whether all of it could be checked: a picture or drawing that could not be read just
-/// now leaves its text out, and may be readable the next time with no change to show for it.
-fn pieces_of(dir: &Path) -> (Vec<Piece>, bool) {
-    let title = read_node(dir).map(|i| i.title).unwrap_or_default();
-    let mut out = Vec::new();
-    if let Ok(page) = load_page(dir) {
-        let plain = match page.format {
-            PageFormat::Html => html::strip_tags(&page.body),
-            PageFormat::Cmgfm => html::strip_tags(&render::blocks_to_html(&boxes::read(PageFormat::Cmgfm, &page.body).0)),
-        };
-        out.push(Piece {
-            page: dir.to_path_buf(),
-            title: title.clone(),
-            source: Source::Page,
-            text: format!("{title} {plain}"),
-            picture: None,
-            lines: Vec::new(),
-            ink_fingerprint: None,
-        });
-        // Alt text lives in the page markup, next to the picture it describes.
-        for (_, alt) in crate::assets::alt_texts(&page.body, page.format) {
-            out.push(Piece {
-                page: dir.to_path_buf(),
-                title: title.clone(),
-                source: Source::Alt,
-                text: alt,
-                picture: None,
-                lines: Vec::new(),
-                ink_fingerprint: None,
-            });
-        }
+fn add_readings(dir: &Path, names: &[PathBuf], out: &mut Vec<Piece>) -> bool {
+    if !names.iter().any(|p| p.to_str().is_some_and(|n| n.ends_with(".ocr.json"))) {
+        return true;
     }
     let assets = dir.join("assets");
-    let mut names: Vec<PathBuf> = std::fs::read_dir(&assets).map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
-    names.sort();
     let mut checked = true;
     // The text read from the page's handwriting is kept in assets too, named after its ink file.
     let inks = crate::page::ink_files(dir);
@@ -210,237 +159,995 @@ fn pieces_of(dir: &Path) -> (Vec<Piece>, bool) {
         } else {
             continue;
         };
-        let reading = read_ocr_json(&file, &of).unwrap_or_else(|e| {
+        let reading = read_ocr_json(file, &of).unwrap_or_else(|e| {
             log::debug!("the text of {name} was left out of the search: {e}");
             checked = false;
             None
         });
         if let Some(OcrReading { text, lines, fingerprint }) = reading {
             let ink_fingerprint = (source == Source::Handwriting).then_some(fingerprint);
-            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines, ink_fingerprint });
+            out.push(Piece { source, text, picture: Some(of), lines, ink_fingerprint });
         }
     }
-    (out, checked)
+    checked
 }
 
-/// Ranks the pages of the notebooks folder (and the notebooks opened from elsewhere) against
-/// `query` with BM25 over each page's text, its alt text and its picture text. One hit per page,
-/// the best of its texts. At most `limit` hits.
-pub fn ranked(root: &Path, elsewhere: &[PathBuf], query: &str, limit: usize) -> Vec<Ranked> {
-    ranked_in(child_dirs(root).into_iter().chain(elsewhere.iter().cloned()), query, limit)
+/// A second write can have the same length and time on a coarse file system.
+pub(crate) const SETTLE: std::time::Duration = std::time::Duration::from_secs(3);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct FileStamp {
+    bytes: u64,
+    modified: SystemTime,
+    // Sync tools can replace a file and preserve its old modification time.
+    #[cfg(unix)]
+    inode: u64,
+    // An in-place sync can even preserve the inode. Setting mtime changes ctime.
+    #[cfg(unix)]
+    changed: (i64, i64),
+    // Windows keeps no such mark. A file put in another's place has its own time of creation;
+    // reading every page and attachment on each search to be surer would cost far too much.
+    #[cfg(not(unix))]
+    created: Option<SystemTime>,
 }
 
-/// Rank one page, or the pages under a notebook or section.
-pub fn ranked_under(scope: &Path, query: &str, limit: usize) -> Vec<Ranked> {
-    if page_file(scope).is_some() { ranked_pages(vec![scope.to_path_buf()], query, limit) } else { ranked_in([scope.to_path_buf()], query, limit) }
+#[cfg(not(target_arch = "wasm32"))]
+fn file_stamp(meta: &fs::Metadata) -> Option<FileStamp> {
+    let modified = meta.modified().ok()?;
+    if SystemTime::now().duration_since(modified).ok()? < SETTLE {
+        return None;
+    }
+    Some(FileStamp {
+        #[cfg(not(unix))]
+        created: meta.created().ok(),
+        bytes: meta.len(),
+        modified,
+        #[cfg(unix)]
+        inode: std::os::unix::fs::MetadataExt::ino(meta),
+        #[cfg(unix)]
+        changed: (std::os::unix::fs::MetadataExt::ctime(meta), std::os::unix::fs::MetadataExt::ctime_nsec(meta)),
+    })
 }
 
-fn ranked_in(roots: impl IntoIterator<Item = PathBuf>, query: &str, limit: usize) -> Vec<Ranked> {
-    if query.split_whitespace().next().is_none() || limit == 0 {
-        return Vec::new();
+#[cfg(target_arch = "wasm32")]
+fn file_stamp(_: &fs::Metadata) -> Option<FileStamp> {
+    None
+}
+
+#[derive(PartialEq, Eq, Clone)]
+struct Stamp {
+    format: PageFormat,
+    main: FileStamp,
+    other: Vec<(PathBuf, FileStamp)>,
+}
+
+fn listing(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    whole_listing(|| fs::read_dir(dir)?.map(|e| e.map(|e| e.path())).collect())
+}
+
+/// Everything derived from one read. Only the candidate tag lines survive parsing,
+/// so a change to the custom tag list does not invalidate the notebook.
+pub(crate) struct Facts {
+    id: usize,
+    pub path: PathBuf,
+    real: PathBuf,
+    stamp: Option<Stamp>,
+    order: u32,
+    pub title: String,
+    plain: Option<String>,
+    pieces: Vec<Piece>,
+    /// The words were let go of: only an index knows them.
+    indexed_only: bool,
+    pub tags: Vec<(usize, String, Option<bool>)>,
+    pub clips: Vec<(spoken::Clip, Vec<String>)>,
+    pub unindexed: Vec<spoken::Unindexed>,
+    authors: authors::Authors,
+}
+
+fn next_id() -> usize {
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+impl Facts {
+    /// The same page without its words, for an index that would not fit in memory with them.
+    fn without_words(&self) -> Self {
+        Self {
+            id: self.id,
+            path: self.path.clone(),
+            real: self.real.clone(),
+            stamp: self.stamp.clone(),
+            order: self.order,
+            title: self.title.clone(),
+            plain: None,
+            pieces: Vec::new(),
+            indexed_only: true,
+            tags: Vec::new(),
+            clips: Vec::new(),
+            unindexed: Vec::new(),
+            authors: authors::Authors::default(),
+        }
+    }
+
+    fn read(path: &Path, real: PathBuf, format: PageFormat, file: &Path, stamp: Option<Stamp>, assets: &[PathBuf]) -> Self {
+        let mut page = Self {
+            id: next_id(),
+            path: path.to_owned(),
+            real,
+            stamp,
+            order: 0,
+            title: String::new(),
+            plain: None,
+            pieces: Vec::new(),
+            indexed_only: false,
+            tags: Vec::new(),
+            clips: Vec::new(),
+            unindexed: Vec::new(),
+            authors: Default::default(),
+        };
+        let text = fs::metadata(file).ok().filter(|m| m.len() <= crate::page::MAX_PAGE_BYTES as u64).and_then(|_| fs::read_to_string(file).ok());
+        if let Some(text) = text {
+            page.parse(format, &text, assets);
+        } else {
+            page.stamp = None;
+            if let Some(info) = read_node(path) {
+                page.title = info.title;
+                page.order = info.order;
+            }
+        }
+        if !add_readings(path, assets, &mut page.pieces) {
+            page.stamp = None;
+        }
+        page
+    }
+
+    fn parse(&mut self, format: PageFormat, text: &str, assets: &[PathBuf]) {
+        let (body, order) = match format {
+            PageFormat::Html => (html::inner(text), html::meta(html::head(text), "notecraft:order")),
+            PageFormat::Cmgfm => {
+                let (head, body) = frontmatter::split_front(text);
+                (body.trim_start_matches('\n').to_string(), frontmatter::value(&head, "order"))
+            }
+        };
+        self.order = order.and_then(|v| v.parse().ok()).unwrap_or(0);
+        self.title = crate::tree::raw_title(format, text).unwrap_or_else(|| crate::tree::UNTITLED_PAGE.to_string());
+        self.authors = authors::read(format, text);
+        let blocks = boxes::read(format, &body).0;
+        let visible = match format {
+            PageFormat::Html => html::strip_tags(&body),
+            PageFormat::Cmgfm => html::strip_tags(&render::blocks_to_html(&blocks)),
+        };
+        let flat = visible.split_whitespace().collect::<Vec<_>>().join(" ");
+        self.plain = Some(format!("{} {flat}", self.title).to_lowercase());
+        self.pieces.push(Piece {
+            source: Source::Page,
+            text: format!("{} {visible}", self.title),
+            picture: None,
+            lines: Vec::new(),
+            ink_fingerprint: None,
+        });
+        for (_, text) in crate::assets::alt_texts(&body, format) {
+            self.pieces.push(Piece { source: Source::Alt, text, picture: None, lines: Vec::new(), ink_fingerprint: None });
+        }
+        self.tags = blocks.iter().enumerate().filter_map(|(i, b)| crate::tags::candidate(b).map(|(line, task)| (i, line, task))).collect();
+        let (clips, unindexed) = spoken::from_blocks(&self.path, &self.title, &blocks, assets);
+        self.clips = clips
+            .into_iter()
+            .map(|clip| {
+                let words = notecraft_search::tokenize(&clip.text);
+                (clip, words)
+            })
+            .collect();
+        self.unindexed = unindexed;
+    }
+
+    fn bytes(&self) -> usize {
+        let mut bytes = size_of::<Self>()
+            + 128
+            + self.path.as_os_str().len()
+            + self.real.as_os_str().len()
+            + self.title.capacity()
+            + self.plain.as_ref().map_or(0, String::capacity)
+            + author_bytes(&self.authors);
+        if let Some(stamp) = &self.stamp {
+            bytes += stamp.other.capacity() * size_of::<(PathBuf, FileStamp)>();
+            for (path, _) in &stamp.other {
+                bytes += path.as_os_str().len();
+            }
+        }
+        bytes += self.pieces.capacity() * size_of::<Piece>();
+        for piece in &self.pieces {
+            bytes += piece.text.capacity()
+                + piece.picture.as_ref().map_or(0, |p| p.as_os_str().len())
+                + piece.ink_fingerprint.as_ref().map_or(0, String::capacity)
+                + piece.lines.capacity() * size_of::<(String, Quad)>()
+                + piece.lines.iter().map(|(s, _)| s.capacity()).sum::<usize>();
+        }
+        bytes += self.tags.capacity() * size_of::<(usize, String, Option<bool>)>() + self.tags.iter().map(|(_, s, _)| s.capacity()).sum::<usize>();
+        bytes += self.clips.capacity() * size_of::<(spoken::Clip, Vec<String>)>() + self.unindexed.capacity() * size_of::<spoken::Unindexed>();
+        for (clip, words) in &self.clips {
+            bytes += clip.page.as_os_str().len()
+                + clip.title.capacity()
+                + clip.recording.capacity()
+                + clip.text.capacity()
+                + words.capacity() * size_of::<String>()
+                + words.iter().map(String::capacity).sum::<usize>();
+        }
+        for clip in &self.unindexed {
+            bytes += clip.page.as_os_str().len() + clip.title.capacity() + clip.recording.capacity();
+        }
+        bytes
+    }
+}
+
+fn author_bytes(names: &authors::Authors) -> usize {
+    names.names.capacity() * size_of::<String>()
+        + names.names.iter().map(String::capacity).sum::<usize>()
+        + names.last.as_ref().map_or(0, String::capacity)
+}
+
+fn resolved(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
+}
+
+// A direct scope or a link can start below the section marker.
+fn locked_scope(path: &Path, real: &Path) -> bool {
+    let locked = |dir: &Path| dir.ancestors().any(|p| crate::protect::state(p) == Some(crate::protect::State::Locked));
+    locked(path) || path != real && locked(real)
+}
+
+struct Branch {
+    path: PathBuf,
+    folder: Option<crate::coordination::FileStamp>,
+    target: Option<PathBuf>,
+    order: u32,
+    page: Option<Arc<Facts>>,
+    children: Vec<Branch>,
+    retry: bool,
+}
+
+impl Branch {
+    fn sort(&mut self) {
+        self.children.sort_by(|a, b| {
+            a.order
+                .cmp(&b.order)
+                .then_with(|| a.path.file_name().unwrap_or_default().to_string_lossy().cmp(&b.path.file_name().unwrap_or_default().to_string_lossy()))
+        });
+    }
+
+    fn bytes(&self) -> usize {
+        size_of::<Self>()
+            + self.path.as_os_str().len()
+            + self.target.as_ref().map_or(0, |p| p.as_os_str().len())
+            + self.children.iter().map(Self::bytes).sum::<usize>()
+            + self.page.as_ref().map_or(0, |p| p.bytes() + 64)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Scope {
+    Container,
+    Subtree,
+    OnlyPage,
+}
+
+#[derive(Default)]
+struct Snapshot {
+    generation: usize,
+    pages: HashMap<PathBuf, Arc<Facts>>,
+}
+
+struct Scan<'a> {
+    cache: &'a Snapshot,
+    checked: AtomicUsize,
+    changed: HashSet<PathBuf>,
+}
+
+impl<'a> Scan<'a> {
+    fn new(cache: &'a Snapshot) -> Self {
+        Self { cache, checked: AtomicUsize::new(0), changed: HashSet::new() }
+    }
+
+    fn branch(&self, dir: &Path, scope: Scope) -> Branch {
+        let real = resolved(dir);
+        self.visit(dir, &real, scope, None, true)
+    }
+
+    fn dirty(&self, path: &Path, real: &Path) -> bool {
+        self.changed.contains(path) || self.changed.contains(real)
+    }
+
+    // Resolve roots and links once. Ordinary children inherit the real parent.
+    fn visit(&self, dir: &Path, real: &Path, scope: Scope, previous: Option<&mut Branch>, check_scope: bool) -> Branch {
+        let target = (dir != real).then(|| real.to_owned());
+        let mut branch = Branch { path: dir.to_owned(), folder: None, target, order: 0, page: None, children: Vec::new(), retry: false };
+        if check_scope && locked_scope(dir, real) {
+            branch.retry = true;
+            return branch;
+        }
+        let paths = listing(dir).unwrap_or_else(|_| {
+            branch.retry = true;
+            Vec::new()
+        });
+        let mut files = Vec::new();
+        let mut children = Vec::new();
+        let mut assets = Vec::new();
+        for path in paths {
+            let Ok(mut meta) = fs::symlink_metadata(&path) else {
+                branch.retry = true;
+                continue;
+            };
+            let linked = meta.file_type().is_symlink();
+            if linked {
+                let Ok(target) = fs::metadata(&path) else {
+                    branch.retry = true;
+                    continue;
+                };
+                meta = target;
+            }
+            if meta.is_file() {
+                files.push((path, meta));
+            } else if meta.is_dir() {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                if name == "assets" {
+                    files.push((path.clone(), meta));
+                    assets = listing(&path).unwrap_or_else(|_| {
+                        branch.retry = true;
+                        Vec::new()
+                    });
+                    assets.sort();
+                } else if !name.starts_with('.') {
+                    let target = if linked {
+                        let target = resolved(&path);
+                        if real.starts_with(&target) || locked_scope(&path, &target) {
+                            continue;
+                        }
+                        target
+                    } else {
+                        real.join(path.file_name().unwrap_or_default())
+                    };
+                    children.push((path, target, crate::coordination::FileStamp::of(&meta)));
+                }
+            }
+        }
+        let main = (scope != Scope::Container).then(|| page_file(dir)).flatten();
+        if let Some((format, file)) = main {
+            let file = &file;
+            self.checked.fetch_add(1, Ordering::Relaxed);
+            let stamp = if branch.retry {
+                None
+            } else {
+                fs::metadata(file).ok().and_then(|meta| file_stamp(&meta)).and_then(|main| {
+                    let mut other = Vec::new();
+                    for (path, m) in &files {
+                        if path != file {
+                            other.push((path.clone(), file_stamp(m)?));
+                        }
+                    }
+                    for path in &assets {
+                        let m = fs::metadata(path).ok()?;
+                        if m.is_file() {
+                            other.push((path.clone(), file_stamp(&m)?));
+                        }
+                    }
+                    other.sort_by(|a, b| a.0.cmp(&b.0));
+                    Some(Stamp { format, main, other })
+                })
+            };
+            let page = match self.cache.pages.get(dir) {
+                Some(page) if !self.dirty(dir, real) && stamp.is_some() && page.stamp == stamp && page.real == real => Arc::clone(page),
+                _ => Arc::new(Facts::read(dir, real.to_owned(), format, file, stamp, &assets)),
+            };
+            branch.order = page.order;
+            branch.retry |= page.stamp.is_none();
+            branch.page = Some(page);
+            if scope == Scope::OnlyPage {
+                return branch;
+            }
+        } else if scope != Scope::Container
+            && let Some(info) = read_node(dir)
+        {
+            branch.order = info.order;
+            if info.protected == Some(crate::protect::State::Locked) {
+                return branch;
+            }
+        }
+        // A sync can replace a subpage without changing its folder name.
+        // The same page file can even belong to a new folder with different children.
+        if let Some(old) = previous
+            && branch.page.is_some()
+            && old.children.len() == children.len()
+        {
+            let listed: HashMap<_, _> = children.iter().map(|(p, t, stamp)| (p, (t, stamp))).collect();
+            if old.children.iter().all(|child| {
+                listed
+                    .get(&child.path)
+                    .is_some_and(|&(target, stamp)| target == child.real() && child.folder.as_ref() == Some(stamp) && child.same_page())
+            }) {
+                branch.children = std::mem::take(&mut old.children);
+                branch.refresh_children(self);
+                return branch;
+            }
+        }
+        branch.children = parallel::map(children, 1, |(path, target, stamp)| {
+            let mut child = self.visit(&path, &target, Scope::Subtree, None, false);
+            child.folder = Some(stamp);
+            child
+        });
+        branch.sort();
+        branch
+    }
+
+    fn roots(&self, root: &Path, elsewhere: &[PathBuf]) -> Vec<Branch> {
+        let mut forest = vec![self.branch(root, Scope::Container)];
+        forest.extend(elsewhere.iter().map(|p| self.branch(p, Scope::Subtree)));
+        forest
+    }
+}
+
+fn flatten(forest: &[Branch], unique: bool) -> Vec<Arc<Facts>> {
+    fn visit<'a>(node: &'a Branch, pages: &mut Vec<Arc<Facts>>, seen: &mut Option<HashSet<&'a Path>>) {
+        if let Some(page) = &node.page
+            && seen.as_mut().is_none_or(|s| s.insert(&page.real))
+        {
+            pages.push(Arc::clone(page));
+        }
+        for child in &node.children {
+            visit(child, pages, seen);
+        }
     }
     let mut pages = Vec::new();
-    for root in roots {
-        collect_pages(&root, &mut pages);
+    let mut seen = unique.then(HashSet::new);
+    for node in forest {
+        visit(node, &mut pages, &mut seen);
     }
-    ranked_pages(pages, query, limit)
+    pages
 }
 
-// ---------- the ranked search cache (issue #460) ----------
-//
-// The search runs on every keystroke. Reading every page, rendering it and tokenizing it each
-// time made typing slow on a large notebook, so what a page contributes is kept between
-// searches, and so is the index built from all of them.
-//
-// The rule for using what is kept: a page's texts come only from files in the page's own folder
-// (its node file and page file) and in its `assets` folder (pictures, `.txt`, `.lines`,
-// `.ocr-hash`). The name, size and modification time of every one of those files is the page's
-// stamp. What is kept for a page is used only while its stamp is unchanged; any edit, added or
-// removed picture, or changed companion file changes it. A file changed so recently that a second
-// change could keep the same time and size is never trusted: a page with such a file is read again
-// on every search until its time has settled.
-
-/// How long after a file's last change its time and size are trusted to tell a later change.
-/// File times on some file systems are only two seconds apart.
-pub(crate) const SETTLE: std::time::Duration = std::time::Duration::from_secs(3);
-/// How many built indexes are kept, one for each set of pages searched (a notebook, a section).
-const KEPT_INDEXES: usize = 4;
-
-/// The name, size and modification time of each file a page's texts are read from.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Stamp(Vec<(std::ffi::OsString, u64, std::time::SystemTime)>);
-
-/// The page's stamp, or `None` when it cannot be trusted: a file's time is missing, in the
-/// future, or too recent to tell a second change from the first.
-fn stamp_of(dir: &Path) -> Option<Stamp> {
-    let now = std::time::SystemTime::now();
-    let mut files = Vec::new();
-    for (folder, prefix) in [(dir.to_path_buf(), ""), (dir.join("assets"), "assets/")] {
-        let Ok(entries) = std::fs::read_dir(&folder) else { continue };
-        for entry in entries {
-            let entry = entry.ok()?;
-            let metadata = entry.metadata().ok()?;
-            if !metadata.is_file() {
-                continue;
-            }
-            let modified = metadata.modified().ok()?;
-            if now.duration_since(modified).map_or(true, |age| age < SETTLE) {
-                return None;
-            }
-            let mut name = std::ffi::OsString::from(prefix);
-            name.push(entry.file_name());
-            files.push((name, metadata.len(), modified));
-        }
-    }
-    files.sort();
-    Some(Stamp(files))
+pub(crate) fn with_pages<T>(scopes: &[PathBuf], only_page: bool, unique: bool, use_pages: impl FnOnce(&[Arc<Facts>]) -> T) -> T {
+    let snapshot = cache().snapshot(scopes.iter().map(PathBuf::as_path), true, only_page);
+    let scan = Scan::new(&snapshot);
+    let scope = if only_page { Scope::OnlyPage } else { Scope::Subtree };
+    let forest: Vec<_> = parallel::map(scopes.iter().collect(), 1, |dir: &PathBuf| scan.branch(dir, scope));
+    let pages = flatten(&forest, unique);
+    remember(&snapshot, &pages);
+    use_pages(&pages)
 }
 
-/// What one page gives the search: its texts, and every word in them.
-struct PageTexts {
-    pieces: Vec<Piece>,
-    words: std::collections::HashSet<String>,
-    /// Whether every picture's and drawing's text could be checked. If not, this is not kept.
-    checked: bool,
+// Charge the allocation sizes we retain, including text, line data and index
+// postings. The current request can be larger. It is answered in full and then
+// released. Overlapping scopes are charged separately, even for shared pages.
+const MAX_BYTES: usize = 512 * 1024 * 1024;
+const MAX_PAGES: usize = 120_000;
+/// The tests share the cache, and would push each other's out.
+const KEPT_INDEXES: usize = if cfg!(test) { 1_000 } else { 4 };
+
+#[cfg(test)]
+thread_local!(static ROOM: std::cell::Cell<usize> = const { std::cell::Cell::new(MAX_BYTES) });
+
+/// How much an index and the words of its pages may take together.
+fn room() -> usize {
+    #[cfg(test)]
+    return ROOM.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    MAX_BYTES
 }
 
-fn texts_of(dir: &Path) -> PageTexts {
-    let (pieces, checked) = pieces_of(dir);
-    let words = pieces.iter().flat_map(|piece| notecraft_search::tokenize(&piece.text)).collect();
-    PageTexts { pieces, words, checked }
+struct Names {
+    real: PathBuf,
+    format: PageFormat,
+    stamp: FileStamp,
+    authors: authors::Authors,
 }
 
-/// An index over a set of pages, and the pages' texts in the order the index numbers them.
-struct Built {
-    key: Vec<(PathBuf, Stamp)>,
-    pages: Vec<std::sync::Arc<PageTexts>>,
-    /// For each unit of the index: the page and the piece within it.
-    units: Vec<(usize, usize)>,
-    index: notecraft_search::Index,
+struct Active {
+    scopes: HashSet<PathBuf>,
+    forgotten: HashSet<PathBuf>,
 }
 
 #[derive(Default)]
 struct Cache {
-    pages: std::collections::HashMap<PathBuf, (Stamp, std::sync::Arc<PageTexts>)>,
-    built: std::collections::VecDeque<std::sync::Arc<Built>>,
+    pages: HashMap<PathBuf, Arc<Facts>>,
+    names: HashMap<PathBuf, Arc<Names>>,
+    active: HashMap<usize, Active>,
+    built: VecDeque<Built>,
+    bytes: usize,
+}
+
+impl Cache {
+    // Only overlapping requests can replace each other's results.
+    fn begin<'a>(&mut self, scopes: impl Iterator<Item = &'a Path>) -> usize {
+        let generation = next_id();
+        let scopes = scopes.map(Path::to_owned).collect();
+        self.active.insert(generation, Active { scopes, forgotten: HashSet::new() });
+        generation
+    }
+
+    fn snapshot<'a>(&mut self, scopes: impl Iterator<Item = &'a Path>, reuse: bool, only_page: bool) -> Snapshot {
+        let generation = self.begin(scopes);
+        let scopes = &self.active[&generation].scopes;
+        let mut pages = HashMap::new();
+        if reuse && only_page {
+            for dir in scopes {
+                if let Some(page) = self.pages.get(dir) {
+                    pages.insert(dir.clone(), page.clone());
+                }
+            }
+        } else if reuse {
+            for (path, page) in &self.pages {
+                if path.ancestors().any(|dir| scopes.contains(dir)) {
+                    pages.insert(path.clone(), page.clone());
+                }
+            }
+        }
+        Snapshot { generation, pages }
+    }
+
+    fn remember(&mut self, pages: &[Arc<Facts>]) {
+        for page in pages {
+            if let Some(names) = self.names.remove(&page.path) {
+                self.bytes -= names.bytes(&page.path);
+            }
+            if self.pages.get(&page.path).is_some_and(|old| old.id == page.id) {
+                continue;
+            }
+            if let Some(old) = self.pages.remove(&page.path) {
+                self.bytes -= old.bytes();
+            }
+            if page.stamp.is_some() && !page.indexed_only {
+                self.bytes += page.bytes();
+                self.pages.insert(page.path.clone(), Arc::clone(page));
+            }
+        }
+    }
+
+    /// Lets go of a page's facts, unless newer ones have been put there.
+    fn let_go(&mut self, path: &Path, id: usize) {
+        if self.pages.get(path).is_some_and(|p| p.id == id)
+            && let Some(old) = self.pages.remove(path)
+        {
+            self.bytes -= old.bytes();
+        }
+    }
+
+    fn count_bytes(&mut self) {
+        self.bytes = self.pages.values().map(|p| p.bytes()).sum::<usize>() + self.names.iter().map(|(path, n)| n.bytes(path)).sum::<usize>();
+    }
+
+    fn trim(&mut self) {
+        let of_pages = self.bytes;
+        let of_indexes = |cache: &Self| cache.built.iter().map(|b| b.bytes).sum::<usize>();
+        // An index somebody searches again and again is worth more than the pages: it takes far
+        // longer to make.
+        while self.built.len() > KEPT_INDEXES || of_pages + of_indexes(self) > MAX_BYTES {
+            let Some(index) = self.built.iter().rposition(|b| b.key.feed == 0) else { break };
+            self.built.remove(index);
+        }
+        if self.pages.len() + self.names.len() > MAX_PAGES || of_pages + of_indexes(self) > MAX_BYTES {
+            self.pages = HashMap::new();
+            self.names = HashMap::new();
+            self.bytes = 0;
+        }
+        while self.built.len() > KEPT_INDEXES || of_indexes(self) > MAX_BYTES {
+            self.built.pop_back();
+        }
+    }
+}
+
+/// The cache, unless a section that what was found is in has been locked since.
+fn not_forgotten<'a>(
+    generation: usize,
+    mut destinations: impl Iterator<Item = &'a PathBuf>,
+) -> Option<(std::sync::MutexGuard<'static, Cache>, HashSet<PathBuf>)> {
+    let mut cache = cache();
+    let Active { scopes, forgotten } = cache.active.remove(&generation)?;
+    let kept = forgotten.is_empty() || !destinations.any(|p| p.ancestors().any(|d| forgotten.contains(d)));
+    kept.then_some((cache, scopes))
+}
+
+// A section may have been locked, or another window may have stored
+// newer data, while the workers were reading the snapshot.
+fn for_publication<'a>(generation: usize, destinations: impl Iterator<Item = &'a PathBuf>) -> Option<std::sync::MutexGuard<'static, Cache>> {
+    let (mut cache, scopes) = not_forgotten(generation, destinations)?;
+    cache.active.retain(|_, other| {
+        !scopes.iter().any(|p| p.ancestors().any(|d| other.scopes.contains(d)))
+            && !other.scopes.iter().any(|p| p.ancestors().any(|d| scopes.contains(d)))
+    });
+    Some(cache)
+}
+
+/// Keeps what a scan found, and lets go of what was known in its folders and is not there any
+/// more: the text of a page moved since would otherwise outlive the locking of its section.
+fn remember(before: &Snapshot, pages: &[Arc<Facts>]) {
+    if let Some(mut cache) = for_publication(before.generation, pages.iter().map(|p| &p.real)) {
+        let there: HashSet<&Path> = pages.iter().map(|p| p.path.as_path()).collect();
+        for (path, old) in before.pages.iter().filter(|(path, _)| !there.contains(path.as_path())) {
+            cache.let_go(path, old.id);
+        }
+        cache.remember(pages);
+        cache.trim();
+    }
 }
 
 fn cache() -> std::sync::MutexGuard<'static, Cache> {
-    static CACHE: std::sync::OnceLock<std::sync::Mutex<Cache>> = std::sync::OnceLock::new();
-    let lock = CACHE.get_or_init(|| std::sync::Mutex::new(Cache::default()));
-    // A search that panicked part way left nothing half-written that matters: start again.
+    static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
+    let lock = CACHE.get_or_init(Mutex::default);
     lock.lock().unwrap_or_else(|poisoned| {
         let mut guard = poisoned.into_inner();
         *guard = Cache::default();
+        lock.clear_poison();
         guard
     })
 }
 
-/// Forgets what was read for searching from every page under `dir`, for a section just locked
-/// with a password (issue #523): nothing it held stays in memory for the next search.
-pub fn forget_under(dir: &Path) {
-    crate::fingerprint::forget_under(dir);
-    let mut cache = cache();
-    cache.pages.retain(|page, _| !page.starts_with(dir));
-    cache.built.retain(|built| !built.key.iter().any(|(page, _)| page.starts_with(dir)));
+impl Names {
+    fn bytes(&self, path: &Path) -> usize {
+        size_of::<Self>() + 64 + path.as_os_str().len() + self.real.as_os_str().len() + author_bytes(&self.authors)
+    }
 }
 
-/// The index over `pages`, built now or kept from an earlier search of the same, unchanged pages.
-fn built_for(pages: &[PathBuf]) -> std::sync::Arc<Built> {
-    let stamps: Vec<Option<Stamp>> = pages.iter().map(|dir| stamp_of(dir)).collect();
-    let settled: Option<Vec<(PathBuf, Stamp)>> =
-        pages.iter().zip(&stamps).map(|(dir, stamp)| stamp.clone().map(|stamp| (dir.clone(), stamp))).collect();
-    if let Some(key) = &settled
-        && let Some(built) = cache().built.iter().find(|built| &built.key == key)
-    {
-        return std::sync::Arc::clone(built);
-    }
-    let texts: Vec<std::sync::Arc<PageTexts>> = pages
-        .iter()
-        .zip(stamps)
-        .map(|(dir, stamp)| {
-            let Some(stamp) = stamp else { return std::sync::Arc::new(texts_of(dir)) };
-            if let Some((kept, texts)) = cache().pages.get(dir)
-                && *kept == stamp
-            {
-                return std::sync::Arc::clone(texts);
-            }
-            let texts = std::sync::Arc::new(texts_of(dir));
-            if texts.checked {
-                cache().pages.insert(dir.clone(), (stamp, std::sync::Arc::clone(&texts)));
-            }
-            texts
-        })
-        .collect();
-    let settled = settled.filter(|_| texts.iter().all(|page| page.checked));
-    let mut units = Vec::new();
-    let mut texts_in_order = Vec::new();
-    for (page, page_texts) in texts.iter().enumerate() {
-        for (piece, text) in page_texts.pieces.iter().enumerate() {
-            units.push((page, piece));
-            texts_in_order.push(notecraft_search::Unit { id: texts_in_order.len().to_string(), text: text.text.clone() });
-        }
-    }
-    let index = notecraft_search::Index::build(&texts_in_order);
-    let built = std::sync::Arc::new(Built { key: settled.clone().unwrap_or_default(), pages: texts, units, index });
-    let mut cache = cache();
-    if settled.is_some() {
-        cache.built.push_front(std::sync::Arc::clone(&built));
-        cache.built.truncate(KEPT_INDEXES);
-    }
-    // Pages that neither this search nor a kept index uses are forgotten, so deleted and renamed
-    // pages do not pile up, whether or not this index could be kept.
-    let Cache { pages: kept, built: indexes } = &mut *cache;
-    let in_use: std::collections::HashSet<&PathBuf> = indexes.iter().flat_map(|built| built.key.iter().map(|(dir, _)| dir)).chain(pages).collect();
-    kept.retain(|dir, _| in_use.contains(dir));
-    built
-}
-
-fn ranked_pages(mut pages: Vec<PathBuf>, query: &str, limit: usize) -> Vec<Ranked> {
-    if query.split_whitespace().next().is_none() || limit == 0 {
-        return Vec::new();
-    }
-    let mut seen = std::collections::HashSet::new();
-    pages.retain(|page| seen.insert(std::fs::canonicalize(page).unwrap_or_else(|_| page.clone())));
-    let built = built_for(&pages);
-    // A page qualifies when every word of the query appears somewhere on it: its title, its text,
-    // its alt text or the text read from its pictures. The ranking then orders the matches.
-    let wanted: Vec<String> = {
-        let mut words = notecraft_search::tokenize(query);
-        words.sort();
-        words.dedup();
-        words
+/// Author-only requests need only the main file. Do not open assets or render
+/// page bodies to build the list, even when search has not run yet.
+pub(crate) fn page_authors<'a>(dirs: impl Iterator<Item = &'a Path>) -> Vec<authors::Authors> {
+    let dirs: Vec<_> = dirs.collect();
+    let (generation, cached) = {
+        let mut cache = cache();
+        let cached: Vec<_> = dirs.iter().map(|&dir| (cache.pages.get(dir).cloned(), cache.names.get(dir).cloned())).collect();
+        (cache.begin(dirs.iter().copied()), cached)
     };
-    let mut best: Vec<Ranked> = Vec::new();
-    for hit in built.index.search(query, usize::MAX) {
-        let Some(&(page, i)) = hit.id.parse::<usize>().ok().and_then(|unit| built.units.get(unit)) else { continue };
-        let page_texts = &built.pages[page];
-        let piece = &page_texts.pieces[i];
-        if best.iter().any(|r| r.path == piece.page) || !wanted.iter().all(|w| page_texts.words.contains(w)) {
-            continue;
+    // Many pages share the same section. Check its ancestors once per
+    // request, even when the caller still has a tree from before locking.
+    let mut parents = HashMap::new();
+    for parent in dirs.iter().filter_map(|dir| dir.parent()) {
+        parents.entry(parent).or_insert_with(|| locked_scope(parent, &resolved(parent)));
+    }
+    let results: Vec<_> = parallel::map(dirs.iter().zip(cached).collect(), 1, |(&dir, (page, names))| {
+        if dir.parent().is_some_and(|p| parents[p]) || dir.is_symlink() && locked_scope(dir, &resolved(dir)) {
+            return (authors::Authors::default(), None);
         }
-        let snippet = snippet_around(&piece.text, &wanted);
-        let boxes: Vec<Quad> = piece
-            .lines
-            .iter()
-            .filter(|(words, _)| notecraft_search::tokenize(words).iter().any(|w| wanted.contains(w)))
-            .map(|(_, quad)| *quad)
-            .collect();
-        best.push(Ranked {
-            path: piece.page.clone(),
-            title: piece.title.clone(),
-            source: piece.source,
-            snippet,
-            score: hit.score,
-            picture: piece.picture.clone(),
-            boxes,
-            ink_fingerprint: piece.ink_fingerprint.clone(),
-        });
-        if best.len() >= limit {
-            break;
+        let Some((format, path)) = page_file(dir) else { return (authors::Authors::default(), None) };
+        let stamp = fs::metadata(&path).ok().and_then(|m| file_stamp(&m));
+        if let Some(stamp) = stamp {
+            if let Some(page) = page
+                && page.stamp.as_ref().is_some_and(|s| s.format == format && s.main == stamp)
+            {
+                return (page.authors.clone(), None);
+            }
+            if let Some(names) = names
+                && (names.format, names.stamp) == (format, stamp)
+            {
+                return (names.authors.clone(), None);
+            }
+        }
+        let Ok(text) = fs::read_to_string(&path) else { return (authors::Authors::default(), None) };
+        let authors = authors::read(format, &text);
+        let keep = stamp.map(|stamp| Names { real: resolved(dir), format, stamp, authors: authors.clone() });
+        (authors, keep)
+    });
+    let (out, keep): (Vec<_>, Vec<_>) = results.into_iter().unzip();
+    // Names alone replace nothing a search under way has found: each says which file it is from.
+    if let Some((mut cache, _)) = not_forgotten(generation, keep.iter().flatten().map(|n| &n.real)) {
+        for (dir, names) in dirs.into_iter().zip(keep) {
+            if let Some(names) = names {
+                cache.bytes += names.bytes(dir);
+                if let Some(old) = cache.names.insert(dir.to_owned(), Arc::new(names)) {
+                    cache.bytes -= old.bytes(dir);
+                }
+            }
+        }
+        cache.trim();
+    }
+    out
+}
+
+/// Drop every copy, including an index built through a notebook link. Pages moved into `dir` since
+/// they were last read are known by where they were: [`forget_missing`] lets go of those.
+pub fn forget_under(dir: &Path) {
+    let real = resolved(dir);
+    let mut cache = cache();
+    // A scan may discover a link into this section after we forget it.
+    // Check its resolved destinations before accepting the results.
+    cache.active.retain(|_, active| {
+        active.forgotten.insert(real.clone());
+        !active.scopes.iter().any(|scope| scope.starts_with(dir) || dir.starts_with(scope))
+    });
+    crate::fingerprint::forget_under(dir);
+    crate::fingerprint::forget_under(&real);
+    let under = |path: &Path, canonical: &Path| path.starts_with(dir) || canonical.starts_with(&real);
+    cache.pages.retain(|path, p| !under(path, &p.real));
+    cache.names.retain(|path, n| !under(path, &n.real));
+    cache.built.retain(|b| !b.pages.iter().any(|p| under(&p.path, &p.real)));
+    cache.count_bytes();
+}
+
+/// Drop every copy of what is not on disk any more: it may have been moved into a section locked
+/// since. Every page kept is looked at on disk, so not for the window's thread.
+pub fn forget_missing() {
+    let known: HashSet<PathBuf> = {
+        let cache = cache();
+        let built = cache.built.iter().flat_map(|b| &b.pages).map(|p| &p.path);
+        cache.pages.keys().chain(cache.names.keys()).chain(built).cloned().collect()
+    };
+    let missing: HashSet<PathBuf> = known.into_iter().filter(|path| fs::metadata(path).is_err()).collect();
+    if missing.is_empty() {
+        return;
+    }
+    let mut cache = cache();
+    cache.pages.retain(|path, _| !missing.contains(path));
+    cache.names.retain(|path, _| !missing.contains(path));
+    cache.built.retain(|b| !b.pages.iter().any(|p| missing.contains(&p.path)));
+    cache.count_bytes();
+}
+
+#[derive(PartialEq, Eq)]
+struct Key {
+    root: PathBuf,
+    elsewhere: Vec<PathBuf>,
+    scoped: bool,
+    feed: usize,
+}
+
+struct Built {
+    key: Key,
+    forest: Vec<Branch>,
+    pages: Vec<Arc<Facts>>,
+    order: HashMap<usize, usize>,
+    index: PageIndex,
+    bytes: usize,
+    retry: bool,
+}
+
+impl Branch {
+    fn same_page(&self) -> bool {
+        let Some(stamp) = self.page.as_ref().and_then(|p| p.stamp.as_ref()) else { return false };
+        page_file(&self.path)
+            .is_some_and(|(format, path)| format == stamp.format && fs::metadata(&path).ok().and_then(|m| file_stamp(&m)) == Some(stamp.main))
+    }
+
+    fn needs_retry(&self) -> bool {
+        self.retry || self.children.iter().any(Self::needs_retry)
+    }
+
+    fn real(&self) -> &PathBuf {
+        self.target.as_ref().unwrap_or(&self.path)
+    }
+
+    fn refresh(&mut self, scan: &Scan<'_>, scope: Scope) {
+        if self.retry || scan.dirty(&self.path, self.real()) {
+            let dir = self.path.clone();
+            let folder = fs::metadata(&dir).ok().map(|m| crate::coordination::FileStamp::of(&m));
+            *self = scan.visit(&dir, &resolved(&dir), scope, Some(self), true);
+            self.folder = folder;
+        } else {
+            self.refresh_children(scan);
         }
     }
-    best
+
+    fn refresh_children(&mut self, scan: &Scan<'_>) {
+        parallel::map(self.children.iter_mut().collect(), 1, |child: &mut Branch| child.refresh(scan, Scope::Subtree));
+        self.sort();
+    }
+}
+
+impl Built {
+    fn new(key: Key) -> Self {
+        Self { key, forest: Vec::new(), pages: Vec::new(), order: HashMap::new(), index: PageIndex::default(), bytes: 0, retry: false }
+    }
+
+    /// The pages whose attachments, or the words read from them, are not as they were indexed.
+    fn pictures_read_since(&self) -> Vec<PathBuf> {
+        let watched = |path: &Path| path.ends_with("assets") || path.extension().is_some_and(|e| e == "json");
+        let as_it_was = |(path, was): &(PathBuf, FileStamp)| fs::metadata(path).ok().and_then(|m| file_stamp(&m)).as_ref() == Some(was);
+        let with_pictures: Vec<_> = self.pages.iter().filter(|p| p.stamp.as_ref().is_some_and(|s| s.other.iter().any(|(f, _)| watched(f)))).collect();
+        let changed = |page: &Arc<Facts>| {
+            let stamp = page.stamp.as_ref()?;
+            (!stamp.other.iter().filter(|(path, _)| watched(path)).all(as_it_was)).then(|| page.path.clone())
+        };
+        parallel::map(with_pictures, 32, changed).into_iter().flatten().collect()
+    }
+
+    fn update(&mut self, cache: &Snapshot, changed: &[PathBuf], removed: &mut Vec<Arc<Facts>>) -> (usize, usize) {
+        // A lock can arrive above a watched root. The feed only knows
+        // about the folders below it, so check the boundary on every call.
+        if self.key.feed != 0 && self.forest.iter().any(|node| locked_scope(&node.path, &resolved(&node.path))) {
+            self.forest.clear();
+        }
+        // Nobody says when words are read from a picture on a page that is not open.
+        let read_since = if self.key.feed == 0 || self.forest.is_empty() { Vec::new() } else { self.pictures_read_since() };
+        if self.key.feed != 0 && !self.forest.is_empty() && changed.is_empty() && read_since.is_empty() && !self.retry {
+            return (0, 0);
+        }
+        let mut scan = Scan::new(cache);
+        for dir in changed.iter().chain(&read_since) {
+            let path = if dir.ends_with("assets") { dir.parent().unwrap_or(dir) } else { dir };
+            scan.changed.insert(path.to_owned());
+            scan.changed.insert(resolved(path));
+        }
+        if self.key.scoped {
+            self.forest = vec![scan.branch(&self.key.root, Scope::OnlyPage)];
+        } else if self.key.feed == 0 || self.forest.is_empty() {
+            self.forest = scan.roots(&self.key.root, &self.key.elsewhere);
+        } else {
+            for (i, node) in self.forest.iter_mut().enumerate() {
+                node.refresh(&scan, if i == 0 { Scope::Container } else { Scope::Subtree });
+            }
+        }
+        let checked = scan.checked.load(Ordering::Relaxed);
+        self.retry = self.forest.iter().any(Branch::needs_retry);
+        let pages = flatten(&self.forest, true);
+        if self.key.feed == 0 {
+            self.forest = Vec::new();
+            if pages.len() == self.pages.len() && pages.iter().zip(&self.pages).all(|(a, b)| a.id == b.id) {
+                return (checked, 0);
+            }
+        }
+        let order: HashMap<_, _> = pages.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
+        for old in &self.pages {
+            if !order.contains_key(&old.id) {
+                self.index.remove(old.id);
+                removed.push(old.clone());
+            }
+        }
+        let changed_pages: Vec<_> = pages.iter().filter(|p| !self.order.contains_key(&p.id)).collect();
+        let indexed = changed_pages.len();
+        // Tokenize in bounded batches. Do not stage a second notebook of strings.
+        for batch in changed_pages.chunks(256) {
+            let additions: Vec<_> = parallel::map(batch.to_vec(), 1, |p| (p.id, PageTerms::new(p.pieces.iter().map(|piece| piece.text.as_str()))));
+            for (id, terms) in additions {
+                self.index.replace(id, terms);
+            }
+        }
+        self.order = order;
+        self.pages = pages;
+        let data = if self.forest.is_empty() {
+            self.pages.iter().map(|p| p.bytes() + 64).sum::<usize>()
+        } else {
+            self.forest.iter().map(Branch::bytes).sum()
+        };
+        self.bytes = self.index.estimated_bytes() + data;
+        (checked, indexed)
+    }
+
+    /// Lets go of the words of every page. The index still knows where each is.
+    fn drop_words(&mut self) {
+        fn visit(node: &mut Branch, of: &HashMap<usize, Arc<Facts>>) {
+            if let Some(page) = &mut node.page {
+                *page = of.get(&page.id).map_or_else(|| Arc::new(page.without_words()), Arc::clone);
+            }
+            node.children.iter_mut().for_each(|child| visit(child, of));
+        }
+        for page in self.pages.iter_mut().filter(|page| !page.indexed_only) {
+            *page = Arc::new(page.without_words());
+        }
+        let of: HashMap<_, _> = self.pages.iter().map(|page| (page.id, Arc::clone(page))).collect();
+        self.forest.iter_mut().for_each(|node| visit(node, &of));
+        self.bytes = self.index.estimated_bytes() + self.forest.iter().map(Branch::bytes).sum::<usize>();
+    }
+
+    fn ranked_pages(&self, wanted: &[String], limit: usize) -> Vec<Ranked> {
+        self.index
+            .best(wanted, limit, |id| self.order[&id])
+            .into_iter()
+            .filter_map(|(id, i, score)| {
+                let mut page = Arc::clone(&self.pages[self.order[&id]]);
+                let mut i = i;
+                if page.indexed_only {
+                    let now = Scan::new(&Snapshot::default()).branch(&page.path, Scope::OnlyPage).page?;
+                    if now.stamp.is_none() || now.stamp != page.stamp {
+                        // Changed since, and nobody has said so yet.
+                        let has = |piece: &Piece, words: &[String]| notecraft_search::match_ranges(&piece.text, words).next().is_some();
+                        if !wanted.iter().all(|word| now.pieces.iter().any(|piece| has(piece, std::slice::from_ref(word)))) {
+                            return None;
+                        }
+                        i = now.pieces.iter().position(|piece| has(piece, wanted))?;
+                    }
+                    page = now;
+                }
+                let piece = page.pieces.get(i)?;
+                let boxes =
+                    piece.lines.iter().filter(|(words, _)| notecraft_search::match_ranges(words, wanted).next().is_some()).map(|(_, q)| *q).collect();
+                Some(Ranked {
+                    path: page.path.clone(),
+                    title: page.title.clone(),
+                    source: piece.source,
+                    snippet: snippet_around(&piece.text, wanted),
+                    score,
+                    picture: piece.picture.clone(),
+                    boxes,
+                    ink_fingerprint: piece.ink_fingerprint.clone(),
+                })
+            })
+            .collect()
+    }
+}
+
+/// One caller's change feed. Only an opaque number and work counts live here.
+/// Dropping a feed or starting another window never shares a dirty list.
+#[derive(Default)]
+pub struct Changes {
+    id: usize,
+    /// Pages checked on the last call.
+    pub checked: usize,
+    /// Pages added to the index on the last call.
+    pub indexed: usize,
+}
+
+impl Drop for Changes {
+    fn drop(&mut self) {
+        if self.id != 0 {
+            cache().built.retain(|b| b.key.feed != self.id);
+        }
+    }
+}
+
+impl Changes {
+    /// Like [ranked], with a complete list of changed folders since the previous
+    /// call. Pass an empty slice for no changes. Report each edited page or
+    /// its assets folder, and the parent for additions, removals or moves.
+    /// After missed events, report all roots including external notebooks.
+    /// Fresh and unreadable pages are always retried.
+    pub fn ranked(&mut self, root: &Path, elsewhere: &[PathBuf], query: &str, limit: usize, changed: &[PathBuf]) -> Vec<Ranked> {
+        if self.id == 0 {
+            self.id = next_id();
+        }
+        self.run(root, elsewhere, query, limit, false, changed)
+    }
+
+    fn run(&mut self, root: &Path, elsewhere: &[PathBuf], query: &str, limit: usize, scoped: bool, changed: &[PathBuf]) -> Vec<Ranked> {
+        let mut wanted = notecraft_search::tokenize(query);
+        wanted.sort();
+        wanted.dedup();
+        self.checked = 0;
+        self.indexed = 0;
+        if wanted.is_empty() || limit == 0 {
+            if self.id != 0 {
+                cache().built.retain(|b| b.key.feed != self.id);
+            }
+            return Vec::new();
+        }
+        let key = Key { root: root.to_owned(), elsewhere: elsewhere.to_vec(), scoped, feed: self.id };
+        let mut cache = cache();
+        if self.id != 0 {
+            // A changed set of roots starts a new baseline for this caller.
+            cache.built.retain(|b| b.key.feed != self.id || b.key == key);
+        }
+        let mut built = cache.built.iter().position(|b| b.key == key).and_then(|i| cache.built.remove(i)).unwrap_or_else(|| Built::new(key));
+        let refresh = self.id == 0 || built.forest.is_empty() || !changed.is_empty() || built.retry;
+        let snapshot = cache.snapshot(std::iter::once(root).chain(elsewhere.iter().map(PathBuf::as_path)), refresh, scoped);
+        drop(cache);
+        let mut removed = Vec::new();
+        (self.checked, self.indexed) = built.update(&snapshot, changed, &mut removed);
+        let hits = built.ranked_pages(&wanted, limit);
+        // With the words of very many pages there is no room for an index beside them, and each
+        // search would make it again. The few pages found are read again instead.
+        let words: usize = built.pages.iter().map(|p| p.bytes()).sum();
+        if self.id != 0 && built.bytes + words > room() {
+            built.drop_words();
+        }
+        if let Some(mut cache) = for_publication(snapshot.generation, built.pages.iter().map(|p| &p.real)) {
+            for old in removed {
+                cache.let_go(&old.path, old.id);
+            }
+            if self.indexed != 0 {
+                cache.remember(&built.pages);
+            }
+            if built.pages.len() <= MAX_PAGES && built.bytes <= MAX_BYTES {
+                cache.built.push_front(built);
+            }
+            cache.trim();
+        }
+        hits
+    }
+}
+
+/// Rank all open notebooks. Without a change feed every call checks disk.
+pub fn ranked(root: &Path, elsewhere: &[PathBuf], query: &str, limit: usize) -> Vec<Ranked> {
+    Changes::default().run(root, elsewhere, query, limit, false, &[])
+}
+
+/// Rank one page alone, or a whole section or notebook.
+pub fn ranked_under(scope: &Path, query: &str, limit: usize) -> Vec<Ranked> {
+    Changes::default().run(scope, &[], query, limit, true, &[])
 }
 
 /// Byte ranges of whole words in a displayed excerpt that match the query.
@@ -504,6 +1211,433 @@ mod tests {
         let b = ops::create_node(&a, "Minutes", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("b");
         save_body(&b, "# Minutes\n\n- [ ] Review the caf\u{e9} budget\n").expect("save");
         root
+    }
+
+    #[test]
+    fn a_section_moved_and_locked_without_a_search_between_leaves_no_text() {
+        let t = TempDir::new("moved-locked");
+        let (was, now) = (t.path().join("book/plans"), t.path().join("book/other"));
+        fs::create_dir_all(was.join("page")).unwrap();
+        fs::write(was.join("page/index.md"), "budget").unwrap();
+        age(t.path(), 60);
+        let mut feed = Changes::default();
+        assert_eq!(feed.ranked(t.path(), &[], "budget", 10, &[]).len(), 1);
+        fs::rename(&was, &now).unwrap();
+        forget_under(&now);
+        forget_missing();
+        let cache = cache();
+        assert!(!cache.pages.contains_key(&was.join("page")));
+        assert!(!cache.built.iter().any(|b| b.pages.iter().any(|p| p.path.starts_with(&was))));
+    }
+
+    #[test]
+    fn asking_who_wrote_a_page_does_not_undo_a_search_under_way() {
+        let t = TempDir::new("authors-search");
+        let page = t.path().join("page");
+        fs::create_dir_all(&page).unwrap();
+        fs::write(page.join("index.md"), "---\nauthors: Writer\n---\nbudget").unwrap();
+        age(t.path(), 60);
+        let search = cache().begin(std::iter::once(t.path()));
+        assert_eq!(authors::of(&page).names, ["Writer"]);
+        assert!(for_publication(search, std::iter::empty()).is_some());
+    }
+
+    #[test]
+    fn words_read_from_a_picture_later_are_found_by_a_feed() {
+        let t = TempDir::new("feed-picture");
+        let page = t.path().join("page");
+        let assets = page.join("assets");
+        fs::create_dir_all(&assets).unwrap();
+        fs::write(page.join("index.md"), "![](assets/receipt.png)").unwrap();
+        fs::write(assets.join("receipt.png"), PICTURE).unwrap();
+        age(t.path(), 60);
+        let mut feed = Changes::default();
+        assert!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).is_empty());
+        let words = |word| ocr_json_for(&[(word, corners([0.0, 0.0, 9.0, 0.0, 9.0, 9.0, 0.0, 9.0]))]);
+        fs::write(assets.join("receipt.png.ocr.json"), words("Sourdough")).unwrap();
+        assert_eq!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).len(), 1, "read for the first time");
+        fs::write(assets.join("receipt.png.ocr.json"), words("Croissant")).unwrap();
+        assert_eq!(feed.ranked(t.path(), &[], "Croissant", 10, &[]).len(), 1, "read again");
+        assert!(feed.ranked(t.path(), &[], "Sourdough", 10, &[]).is_empty());
+    }
+
+    #[test]
+    fn an_index_too_large_to_keep_with_its_words_finds_the_same() {
+        let t = TempDir::new("feed-no-words");
+        let root = fixture(&t);
+        for n in 0..12 {
+            let page = root.join(format!("extra-{n}"));
+            fs::create_dir_all(&page).unwrap();
+            fs::write(page.join("index.md"), format!("# Extra {n}\n\nThe budget of {n} and butter.\n\nMore budget.")).unwrap();
+        }
+        age(&root, 60);
+        let found = |feed: &mut Changes, words: &str, changed: &[PathBuf]| format!("{:?}", feed.ranked(&root, &[], words, 20, changed));
+        let (mut whole, mut small) = (Changes::default(), Changes::default());
+        for words in ["budget", "butter", "budget 7", "missing"] {
+            let expected = found(&mut whole, words, &[]);
+            ROOM.with(|room| room.set(0));
+            assert_eq!(found(&mut small, words, &[]), expected, "{words}");
+            ROOM.with(|room| room.set(MAX_BYTES));
+        }
+        ROOM.with(|room| room.set(0));
+        assert!(cache().built.iter().any(|b| b.key.feed == small.id && b.pages.iter().all(|p| p.indexed_only && p.pieces.is_empty())));
+        found(&mut small, "budget", &[]);
+        assert_eq!((small.checked, small.indexed), (0, 0), "the index was kept");
+        // One page changes: it alone is indexed again. Before anybody says so, what it says now is shown.
+        let page = root.join("extra-3");
+        fs::write(page.join("index.md"), "# Extra 3\n\nA new paragraph.\n\nThe budget moved.").unwrap();
+        age(&page, 30);
+        let hits = small.ranked(&root, &[], "budget", 20, &[]);
+        assert!(hits.iter().find(|h| h.path == page).is_none_or(|h| h.snippet.contains("moved")), "{hits:?}");
+        let hits = small.ranked(&root, &[], "budget butter", 20, &[]);
+        assert!(hits.len() == 11 && hits.iter().all(|h| h.path != page), "it has one of the words only: {hits:?}");
+        let hits = small.ranked(&root, &[], "paragraph", 20, std::slice::from_ref(&page));
+        assert_eq!((hits.len(), small.indexed), (1, 1));
+        // The other lists still have the words.
+        assert!(!search(&root, "budget", 20).is_empty());
+        ROOM.with(|room| room.set(MAX_BYTES));
+    }
+
+    #[test]
+    fn a_page_moved_away_leaves_no_text_where_it_was() {
+        let t = TempDir::new("moved-search");
+        let (was, now) = (t.path().join("book/plans"), t.path().join("book/other"));
+        fs::create_dir_all(was.join("page")).unwrap();
+        fs::write(was.join("page/index.md"), "budget").unwrap();
+        age(t.path(), 60);
+        assert_eq!(search(t.path(), "budget", 10).len(), 1);
+        assert!(cache().pages.contains_key(&was.join("page")));
+        fs::rename(&was, &now).unwrap();
+        assert_eq!(search(t.path(), "budget", 10).len(), 1);
+        assert!(cache().pages.contains_key(&now.join("page")), "it is known where it is now");
+        assert!(!cache().pages.contains_key(&was.join("page")), "its text is still kept under the old place");
+    }
+
+    #[test]
+    fn a_warm_feed_cannot_bypass_a_newly_locked_ancestor() {
+        let t = TempDir::new("locked-feed");
+        let section = t.path().join("section");
+        let root = section.join("folder");
+        let page = root.join("page");
+        fs::create_dir_all(&page).unwrap();
+        fs::write(page.join("index.md"), "---\nauthors: Writer\n---\nbudget").unwrap();
+        age(&root, 60);
+        let mut feed = Changes::default();
+        assert_eq!(feed.ranked(&root, &[], "budget", 10, &[]).len(), 1);
+        assert_eq!(authors::of(&page).names, ["Writer"]);
+        fs::write(section.join("_node.toml"), "protected = \"true\"\n").unwrap();
+        assert!(feed.ranked(&root, &[], "budget", 10, &[section]).is_empty());
+        assert!(authors::of(&page).unknown());
+    }
+
+    #[test]
+    fn locked_scopes_hide_synced_pages_and_recordings() {
+        let t = TempDir::new("locked-search");
+        let section = t.path().join("section");
+        let parent = section.join("parent");
+        let page = parent.join("page");
+        fs::create_dir_all(&page).unwrap();
+        fs::write(page.join("index.md"), "- [ ] budget\n\n[Meeting.wav](assets/Meeting.wav)\n\n\\[00:00:01.520 - 00:00:05.321\\] budget").unwrap();
+        assert_eq!(spoken::page_clips(&page).0.len(), 1);
+        assert_eq!(crate::tags::find(std::slice::from_ref(&page), true, 10).len(), 1);
+        assert_eq!(ranked_under(&page, "budget", 10).len(), 1);
+        fs::write(section.join("_node.toml"), "protected = \"true\"\n").unwrap();
+        forget_under(&section);
+        let check = |scope: &Path| {
+            assert!(ranked_under(scope, "budget", 10).is_empty());
+            let dirs = &[scope.to_owned()];
+            assert!(search_in(&parent, dirs, "budget", 10).is_empty());
+            assert!(ranked(&parent, dirs, "budget", 10).is_empty());
+            assert!(Changes::default().ranked(&parent, dirs, "budget", 10, &[]).is_empty());
+            for only in [true, false] {
+                assert!(crate::tags::find(dirs, only, 10).is_empty());
+            }
+            assert!(spoken::page_clips(scope).0.is_empty());
+            assert!(spoken::search(dirs.iter().cloned(), "budget", 10).clips.is_empty());
+        };
+        check(&page);
+        check(&parent);
+        #[cfg(unix)]
+        {
+            let link = t.path().join("link");
+            std::os::unix::fs::symlink(&page, &link).unwrap();
+            check(&link);
+            assert!(search(t.path(), "budget", 10).is_empty());
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn another_search_and_forget_can_finish_during_a_scan() {
+        let t = TempDir::new("search-in-flight");
+        let root = fixture(&t);
+        age(&root, 60);
+        let other = TempDir::new("search-worker");
+        let other_root = fixture(&other);
+        // Pause the outer scan at the section marker. The worker must be
+        // free to finish a search and forget the old scope before it resumes.
+        let marker = root.join("_node.toml");
+        assert!(std::process::Command::new("mkfifo").arg(&marker).status().unwrap().success());
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+        std::thread::scope(|scope| {
+            let scan = scope.spawn(|| search(&root, "budget", 10));
+            let writer = fs::File::options().write(true).open(&marker).unwrap();
+            pool.install(|| {
+                assert_eq!(ranked(&other_root, &[], "budget", 10).len(), 1);
+                forget_under(&root);
+            });
+            drop(writer);
+            scan.join().unwrap();
+        });
+        assert!(!cache().pages.keys().any(|path| path.starts_with(&root)));
+    }
+
+    // Reset access times so a single page read (including a header) is visible.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn settled_pages_are_not_opened_again_by_search_or_lists() {
+        let t = TempDir::new("search-work");
+        let root = fixture(&t);
+        age(&root, 60);
+        let tree = crate::tree::load_notebooks(&root);
+        let book = tree[0].path.clone();
+        let parent = &tree[0].children[0];
+        let files = [&parent.path, &parent.children[0].path].map(|p| page_file(p).expect("page").1);
+        let reset = || {
+            for path in &files {
+                let times = std::fs::FileTimes::new().set_accessed(std::time::UNIX_EPOCH);
+                std::fs::File::options().write(true).open(path).expect("file").set_times(times).expect("reset");
+            }
+        };
+        let reads = || files.iter().filter(|p| p.metadata().expect("file").accessed().expect("time") != std::time::UNIX_EPOCH).count();
+        reset();
+        assert_eq!(search(&root, "budget", 20).len(), 1);
+        if reads() == 0 {
+            return; // A noatime mount cannot count reads.
+        }
+        assert_eq!(reads(), 2);
+        reset();
+        // Resetting atime also advances ctime. Record that change in the fixture
+        // before measuring, or the reset itself looks like a sync edit.
+        {
+            let mut cache = cache();
+            for path in &files {
+                let entry = cache.pages.get_mut(path.parent().expect("page")).expect("settled page");
+                let page = Arc::get_mut(entry).expect("only the substring cache");
+                let stamp = page.stamp.as_mut().expect("stamp");
+                stamp.main.changed = file_stamp(&path.metadata().expect("file")).expect("settled").changed;
+            }
+        }
+        assert_eq!(ranked(&root, &[], "budget", 20).len(), 1);
+        assert_eq!(reads(), 0, "ranking");
+        assert_eq!(search_in(&root, &[], "budget", 20).len(), 1);
+        assert_eq!(reads(), 0, "substring");
+        assert_eq!(crate::tags::find(std::slice::from_ref(&book), false, 20).len(), 1);
+        assert_eq!(reads(), 0, "tags");
+        assert!(crate::spoken::search([book], "budget", 20).clips.is_empty());
+        assert_eq!(reads(), 0, "transcripts");
+        assert_eq!(crate::authors::pages(&tree).len(), 2);
+        assert_eq!(reads(), 0, "authors");
+        save_body(&parent.children[0].path, "bucket").expect("edit");
+        let times = std::fs::FileTimes::new().set_accessed(std::time::UNIX_EPOCH);
+        std::fs::File::options().write(true).open(&files[1]).expect("file").set_times(times).expect("reset");
+        assert_eq!(ranked(&root, &[], "bucket", 20).len(), 1);
+        assert_eq!(reads(), 1, "only the fresh page");
+    }
+
+    #[test]
+    fn change_feed_checks_only_dirty_or_unsettled_pages() {
+        let t = TempDir::new("search-change-feed");
+        let root = fixture(&t);
+        age(&root, 60);
+        let mut feed = Changes::default();
+        let hits = feed.ranked(&root, &[], "budget", 20, &[]);
+        let page = &hits[0].path;
+        assert_eq!((feed.checked, feed.indexed), (2, 2));
+        assert_eq!(feed.ranked(&root, &[], "budget", 20, &[]), hits);
+        assert_eq!((feed.checked, feed.indexed), (0, 0));
+        save_body(page, "bucket").expect("save");
+        // A second window's ordinary query must not consume this window's changes.
+        let second = std::thread::scope(|scope| scope.spawn(|| ranked(&root, &[], "bucket", 20)).join().expect("second window"));
+        assert_eq!(second.len(), 1);
+        assert_eq!(feed.ranked(&root, &[], "bucket", 20, std::slice::from_ref(page)).len(), 1);
+        assert_eq!((feed.checked, feed.indexed), (1, 1));
+        assert_eq!(feed.ranked(&root, &[], "bucket", 20, &[]), second);
+        save_body(page, "budget").expect("immediate edit");
+        assert_eq!(feed.ranked(&root, &[], "budget", 20, &[]).len(), 1);
+        assert_eq!((feed.checked, feed.indexed), (1, 1));
+        forget_under(page);
+        std::fs::remove_dir_all(page).expect("removed");
+        assert!(feed.ranked(&root, &[], "budget", 20, &[]).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn replacing_a_folder_can_change_descendants_but_keep_the_same_page_file() {
+        let t = TempDir::new("search-replaced-folder");
+        let root = fixture(&t);
+        let page = ranked(&root, &[], "budget", 10)[0].path.clone();
+        let replacement = t.path().join("replacement");
+        fs::create_dir_all(replacement.join("notes")).unwrap();
+        fs::hard_link(page.join("index.md"), replacement.join("index.md")).unwrap();
+        fs::write(replacement.join("notes/index.md"), "addition").unwrap();
+        age(&root, 60);
+        let mut feed = Changes::default();
+        assert!(feed.ranked(&root, &[], "addition", 10, &[]).is_empty());
+        fs::rename(&page, t.path().join("previous")).unwrap();
+        fs::rename(&replacement, &page).unwrap();
+        assert_eq!(feed.ranked(&root, &[], "addition", 10, &[page.parent().unwrap().to_owned()]).len(), 1);
+    }
+
+    #[test]
+    fn a_replaced_subpage_is_found_when_its_parent_is_reported() {
+        let t = TempDir::new("search-replaced");
+        let root = fixture(&t);
+        age(&root, 60);
+        let mut feed = Changes::default();
+        let page = feed.ranked(&root, &[], "budget", 10, &[])[0].path.clone();
+        let parent = page.parent().unwrap().to_owned();
+        fs::remove_dir_all(&page).unwrap();
+        fs::create_dir(&page).unwrap();
+        fs::write(page.join("index.md"), "replacement").unwrap();
+        assert_eq!(feed.ranked(&root, &[], "replacement", 10, &[parent]).len(), 1);
+        assert!(feed.ranked(&root, &[], "budget", 10, &[]).is_empty());
+    }
+
+    #[test]
+    fn refreshing_a_parent_page_leaves_its_settled_subpage_alone() {
+        let t = TempDir::new("search-parent-change");
+        let root = fixture(&t);
+        age(&root, 60);
+        let mut feed = Changes::default();
+        let hits = feed.ranked(&root, &[], "budget", 10, &[]);
+        let parent = hits[0].path.parent().expect("parent").to_owned();
+        save_body(&parent, "<p>Revised</p>").expect("edit");
+        assert_eq!(feed.ranked(&root, &[], "revised", 10, std::slice::from_ref(&parent)).len(), 1);
+        assert_eq!((feed.checked, feed.indexed), (1, 1));
+        assert_eq!(feed.ranked(&root, &[], "budget", 10, &[])[0].path, hits[0].path);
+        assert_eq!((feed.checked, feed.indexed), (1, 1));
+        let added = parent.join("added");
+        fs::create_dir(&added).expect("folder");
+        fs::write(added.join("index.md"), "budget").expect("page");
+        assert_eq!(feed.ranked(&root, &[], "budget", 10, std::slice::from_ref(&parent)).len(), 2);
+        fs::remove_dir_all(&added).expect("remove");
+        assert_eq!(feed.ranked(&root, &[], "budget", 10, &[parent]).len(), 1);
+    }
+
+    #[test]
+    fn page_names_follow_the_filesystem_for_search_and_tags() {
+        let t = TempDir::new("search-case");
+        let page = t.path().join("page");
+        fs::create_dir(&page).unwrap();
+        fs::write(page.join("INDEX.MD"), "- [ ] budget").unwrap();
+        let visible = usize::from(page_file(&page).is_some());
+        assert_eq!(ranked_under(&page, "budget", 10).len(), visible);
+        assert_eq!(crate::tags::find(&[page], true, 10).len(), visible);
+    }
+
+    // Windows keeps no time of the last change that a program cannot set.
+    #[cfg(unix)]
+    #[test]
+    fn restored_times_do_not_hide_changed_text_tags_or_authors() {
+        let t = TempDir::new("search-same-time");
+        let page = t.path();
+        let path = page.join("index.md");
+        for word in ["budget", "bucket"] {
+            fs::write(&path, format!("---\nauthors: {word}\n---\n- [ ] {word}\n")).unwrap();
+            fs::File::options().write(true).open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+            assert_eq!(ranked_under(page, word, 10).len(), 1);
+            assert_eq!(authors::of(page).names, [word]);
+            assert_eq!(crate::tags::find(&[page.to_owned()], true, 10)[0].text, word);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_in_place_can_restore_an_old_time_and_size() {
+        let t = TempDir::new("search-sync");
+        let root = fixture(&t);
+        age(&root, 60);
+        let page = &ranked(&root, &[], "budget", 20)[0].path;
+        let file = page_file(page).expect("file").1;
+        let before = file_stamp(&file.metadata().expect("metadata")).expect("settled");
+        let stamp = before.modified;
+        let text = fs::read_to_string(&file).expect("read");
+        fs::write(&file, text.replace("budget", "bucket")).expect("synced");
+        fs::File::options().write(true).open(&file).expect("open").set_modified(stamp).expect("restore mtime");
+        if before == file_stamp(&file.metadata().expect("metadata")).expect("settled") {
+            return; // This mount has no finer change counter.
+        }
+        assert_eq!(ranked(&root, &[], "bucket", 20).len(), 1);
+        assert_eq!(crate::tags::find(std::slice::from_ref(page), true, 20)[0].text, "Review the caf\u{e9} bucket");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn forgetting_the_real_section_also_drops_linked_pages_and_authors() {
+        let t = TempDir::new("search-linked");
+        let root = fixture(&t);
+        age(&root, 60);
+        let linked = t.path().join("linked");
+        fs::create_dir(&linked).expect("root");
+        let book = root.join("nb");
+        let alias = linked.join("alias");
+        std::os::unix::fs::symlink(&book, &alias).expect("link");
+        let tree = crate::tree::load_notebooks(&linked);
+        assert_eq!(crate::authors::pages(&tree).len(), 2);
+        assert!(cache().names.keys().any(|p| p.starts_with(&alias)));
+        let mut feed = Changes::default();
+        let hits = feed.ranked(&linked, std::slice::from_ref(&book), "budget", 10, &[]);
+        assert_eq!(hits.len(), 1);
+        let page = &hits[0].path;
+        assert!(page.starts_with(&alias));
+        assert_eq!(crate::authors::of(&book.join(page.strip_prefix(&alias).expect("page"))), authors::Authors::default());
+        forget_under(&book);
+        let cache = cache();
+        assert!(!cache.names.keys().any(|p| p.starts_with(&book) || p.starts_with(&alias)));
+        assert!(!cache.pages.contains_key(page));
+        assert!(cache.built.iter().all(|b| b.key.feed != feed.id));
+    }
+
+    #[test]
+    fn generated_notebook_preserves_ranked_results() {
+        let t = TempDir::new("search-generated");
+        let root = t.path().join("root");
+        let nb = root.join("book");
+        for i in 0..83 {
+            let dir = nb.join(format!("page-{i}"));
+            std::fs::create_dir_all(&dir).expect("folder");
+            let word = if i % 3 == 0 { "jam" } else { "butter" };
+            let body = "bread ".repeat(i % 5);
+            let text = format!(
+                r#"<html><head><title>Page {}</title></head><body><p>{body}</p><img src="assets/p.png" alt="{word} toast"></body></html>"#,
+                i % 7,
+            );
+            std::fs::write(dir.join("index.html"), text).expect("page");
+        }
+        age(&root, 60);
+        let mut feed = Changes::default();
+        assert_eq!(feed.ranked(&root, &[], "toast", 20, &[]).len(), 20);
+        {
+            let cache = cache();
+            let built = cache.built.iter().find(|b| b.key.feed == feed.id).expect("index");
+            let facts = built.pages.iter().map(|p| p.bytes()).sum::<usize>();
+            let bytes = built.bytes + facts;
+            eprintln!(
+                "{} pages, {} bytes of facts, {} index, {} charged with sharing",
+                built.pages.len(),
+                facts,
+                built.index.estimated_bytes(),
+                bytes
+            );
+            assert!(bytes / built.pages.len() < MAX_BYTES / 100_000);
+        }
+        for query in ["bread", "jam toast", "bread jam", "page bread toast", "butter", "1", "missing"] {
+            let all = ranked(&root, &[], query, 100);
+            for limit in [1, 7, 20, 100] {
+                assert_eq!(ranked(&root, &[], query, limit), all[..limit.min(all.len())]);
+            }
+        }
     }
 
     #[test]
@@ -891,6 +2025,16 @@ mod tests {
             let path = entry.expect("entry").path();
             if path.is_dir() {
                 age(&path, minutes_ago);
+                // What is in the folder of attachments is told by the folder's own time.
+                #[cfg(not(windows))]
+                let folder = std::fs::File::open(&path);
+                #[cfg(windows)]
+                let folder = {
+                    use std::os::windows::fs::OpenOptionsExt as _;
+                    // The right to change its times, and the flag a folder is opened with.
+                    std::fs::File::options().access_mode(0x100).custom_flags(0x0200_0000).open(&path)
+                };
+                folder.expect("folder").set_modified(when).expect("set the time");
             } else {
                 std::fs::File::options().write(true).open(&path).expect("file").set_modified(when).expect("set the time");
             }
