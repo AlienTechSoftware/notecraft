@@ -28,6 +28,10 @@ See [Note windows](note-windows.md) for lifetime and conflict behavior.
 - A line is at most 1 MiB. A connection idle for 30 seconds is dropped. Junk, a wrong key or an
   over-long line gets one error reply and the connection closes.
 - The window answers within 30 seconds or the caller gets an error.
+- A window that is not drawn, because it is minimized for example, still answers `engine.commands`,
+  `engine.execute`, `ui.inspect`, `ui.open` and `ui.dialog.close`. Every other method waits until
+  the window is shown again. After 30 seconds the caller gets the error above, but the request is
+  not cancelled: it still runs once the window is shown.
 
 ## Wire format
 

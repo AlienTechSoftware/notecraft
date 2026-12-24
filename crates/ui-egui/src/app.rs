@@ -2645,6 +2645,10 @@ pub struct NoteCraftApp {
     redact_paths: bool,
     control: Option<Receiver<ControlRequest>>,
     control_server: Option<ControlServer>,
+    /// Control requests that arrived while the window was not drawn, for its next frame.
+    control_waiting: Vec<ControlRequest>,
+    /// Whether [`Self::logic`] ran since the window was last drawn.
+    logic_since_drawn: bool,
     event_frames: std::collections::VecDeque<Vec<egui::Event>>,
     show_source: bool,
     /// The code view: which of the page's files is picked, and its text while it is read
@@ -3114,6 +3118,8 @@ impl NoteCraftApp {
             redact_paths: false,
             control: None,
             control_server: None,
+            control_waiting: Vec::new(),
+            logic_since_drawn: false,
             event_frames: std::collections::VecDeque::new(),
             show_source,
             code: crate::codeview::State::default(),
@@ -21772,15 +21778,44 @@ impl NoteCraftApp {
         self.event_frames.pop_front().unwrap_or_default()
     }
 
-    fn poll_control(&mut self, ctx: &Context) {
-        let mut pending = Vec::new();
+    /// The control requests that wait to be answered, in the order they arrived.
+    fn take_control_requests(&mut self) -> Vec<ControlRequest> {
+        let mut requests = std::mem::take(&mut self.control_waiting);
         if let Some(rx) = &self.control {
-            while let Ok(req) = rx.try_recv() {
-                pending.push(req);
-            }
+            requests.extend(rx.try_iter());
         }
-        for req in pending {
+        requests
+    }
+
+    fn poll_control(&mut self, ctx: &Context) {
+        for req in self.take_control_requests() {
             self.handle_control(ctx, req);
+        }
+    }
+
+    /// Answers control requests while the window is not drawn: minimized, or behind others on a
+    /// system that then stops asking for frames (issue #1225). The native host calls this before
+    /// every frame, and also when no frame follows. So it answers from the second call without a
+    /// frame in between: a window that is drawn keeps answering in the frame, after the clicks and
+    /// keys that came first.
+    pub(crate) fn logic(&mut self, ctx: &Context) {
+        let not_drawn = std::mem::replace(&mut self.logic_since_drawn, true);
+        let requests = self.take_control_requests();
+        // Clicks and keys that wait for a frame come before a request that arrived after them.
+        if !not_drawn || !self.event_frames.is_empty() {
+            if !requests.is_empty() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(if not_drawn { 150 } else { 0 }));
+            }
+            self.control_waiting = requests;
+            return;
+        }
+        crate::i18n::set_current(&self.ui_language);
+        for req in requests {
+            if answers_without_a_frame(&req.method) {
+                self.handle_control(ctx, req);
+            } else {
+                self.control_waiting.push(req);
+            }
         }
     }
 
@@ -22357,6 +22392,7 @@ impl NoteCraftApp {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
+        self.logic_since_drawn = false;
         self.move_failed = false;
         crate::date_formats::set_display(ui.ctx(), &self.date_formats);
         if self.backstage != Some("Options") {
@@ -23059,6 +23095,13 @@ fn screenshot_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
         return Err(bad());
     }
     Ok(path)
+}
+
+/// Whether a control method is answered while the window is not drawn: what a script or an agent
+/// needs to work with the notes. The others wait for a frame, which clicks, keys, screenshots and
+/// closing need.
+fn answers_without_a_frame(method: &str) -> bool {
+    matches!(method, "engine.commands" | "engine.execute" | "ui.inspect" | "ui.open" | "ui.dialog.close")
 }
 
 /// Saves a screenshot to `path`, or returns it as base64 PNG in the reply.

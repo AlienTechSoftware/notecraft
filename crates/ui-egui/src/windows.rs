@@ -166,11 +166,22 @@ impl Host {
     }
 
     /// The logic pass queues a real render pass; it never initializes native viewports itself.
+    /// It also answers control requests for the windows that are not drawn.
     pub fn logic(&mut self, ctx: &egui::Context) {
         if self.primary_closed {
             ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
             ctx.request_repaint_after(std::time::Duration::from_millis(150));
+        } else {
+            self.primary.logic(ctx);
         }
+        CHILDREN.with(|views| {
+            let Ok(mut views) = views.try_borrow_mut() else { return };
+            for window in &self.windows {
+                if let Some(child) = views.get_mut(&window.id).filter(|child| !child.closing) {
+                    child.app.logic(ctx);
+                }
+            }
+        });
     }
 
     fn show_windows(&mut self, ctx: &egui::Context) {
@@ -354,5 +365,95 @@ mod tests {
             output.viewport_commands.values().flatten().any(|c| matches!(c, egui::ViewportCommand::RequestPaintWhileHidden)),
             "new native windows must be initialized from a full rendering pass"
         );
+    }
+
+    use crate::control::ControlRequest;
+    use serde_json::{Value, json};
+    use std::sync::mpsc::{Receiver, Sender, channel};
+
+    /// A window with one more note window, and the sender of each one's control requests.
+    fn two_windows(label: &str) -> (notecraft_store::testing::TempDir, Host, [Sender<ControlRequest>; 2]) {
+        let t = notecraft_store::testing::TempDir::new(label);
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let session = notecraft_engine::Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let ((to_primary, primary_requests), (to_child, child_requests)) = (channel(), channel());
+        let primary = NoteCraftApp::new(session).with_requests(primary_requests);
+        let child = primary.child_window(&Request { path: primary.session().root().to_path_buf(), quick: false, docked: false }).expect("child");
+        let mut host = Host::new(primary);
+        host.add_window(child.with_requests(child_requests), false);
+        (t, host, [to_primary, to_child])
+    }
+
+    fn ask(window: &Sender<ControlRequest>, method: &str, params: Value) -> Receiver<Result<Value, String>> {
+        let (request, reply) = ControlRequest::new(method, params);
+        window.send(request).expect("the window takes requests");
+        reply
+    }
+
+    /// A desktop's context: a note window is a window of its own, not drawn inside the main one.
+    fn desktop() -> egui::Context {
+        let ctx = egui::Context::default();
+        ctx.set_embed_viewports(false);
+        ctx
+    }
+
+    /// What eframe runs for a main window that is shown: the logic, then the frame.
+    fn frame(ctx: &egui::Context, host: &mut Host) {
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            host.logic(ui.ctx());
+            host.show(ui);
+        });
+        output.textures_delta.clear();
+    }
+
+    /// What eframe runs for a window that is not shown: the logic alone.
+    fn hidden(ctx: &egui::Context, host: &mut Host) {
+        let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| host.logic(ctx));
+    }
+
+    #[test]
+    fn control_requests_are_answered_while_no_window_is_drawn() {
+        let (_t, mut host, windows) = two_windows("control-hidden");
+        let ctx = desktop();
+        frame(&ctx, &mut host);
+        for (window, name) in windows.iter().zip(["From the main window", "From a note window"]) {
+            let made = ask(window, "engine.execute", json!({"command": "notebook.create", "params": {"name": name}}));
+            let inspected = ask(window, "ui.inspect", json!({}));
+            hidden(&ctx, &mut host);
+            hidden(&ctx, &mut host);
+            assert!(made.try_recv().expect("answered").is_ok(), "{name}");
+            let rows = inspected.try_recv().expect("answered").expect("inspect")["rows"].to_string();
+            assert!(rows.contains(name), "{rows}");
+        }
+    }
+
+    #[test]
+    fn a_request_that_needs_a_frame_waits_for_it_and_holds_up_no_other() {
+        let (_t, mut host, [window, _]) = two_windows("control-frame");
+        let ctx = desktop();
+        frame(&ctx, &mut host);
+        let key = ask(&window, "ui.key", json!({"key": "Escape"}));
+        let commands = ask(&window, "engine.commands", json!({}));
+        hidden(&ctx, &mut host);
+        hidden(&ctx, &mut host);
+        assert!(commands.try_recv().expect("answered").is_ok());
+        assert!(key.try_recv().is_err(), "a key press is not reported done before a frame can take it");
+        frame(&ctx, &mut host);
+        assert!(key.try_recv().expect("answered in the frame").is_ok());
+    }
+
+    #[test]
+    fn a_window_that_is_drawn_answers_in_the_frame() {
+        let (_t, mut host, [window, _]) = two_windows("control-drawn");
+        let ctx = desktop();
+        for _ in 0..3 {
+            frame(&ctx, &mut host);
+            let commands = ask(&window, "engine.commands", json!({}));
+            hidden(&ctx, &mut host);
+            assert!(commands.try_recv().is_err(), "one logic pass comes before every frame");
+            frame(&ctx, &mut host);
+            assert!(commands.try_recv().expect("answered").is_ok());
+        }
     }
 }
