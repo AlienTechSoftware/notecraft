@@ -676,9 +676,10 @@ browser build has not been tried on a physical phone.
   the open page its rule lines or squares and a pale colour behind the words. View's
   Page colour opens the same colour palette directly, including No colour. Both choices are
   written into that page's head (`notecraft:paper`, `notecraft:page-color`), so a page
-  keeps them and another page is not touched. The window's own rule-lines setting stays as
-  what a page with none of its own is drawn on. **Not built:** a rule line colour, and
-  "always create pages with rule lines".
+  keeps them and another page is not touched. A page with no paper of its own is plain,
+  whatever another page was given, and choosing None writes `none` into the page, so it is
+  still plain when reopened (#1106). **Not built:** a rule line colour, and "always create
+  pages with rule lines".
 - **One title, not two.** A page carries its title in its head, and the window draws it in
   the title area above the words. A new page's body no longer repeats it. A page from
   before this, or one written by hand, may still open with that title as a heading; the
