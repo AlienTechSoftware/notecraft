@@ -2,7 +2,9 @@
 //! Repository tasks, run as `cargo xtask <task>`.
 //!
 //! ```text
-//! ci        fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check
+//! ci        the local gate: fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check.
+//!           CI runs more (cargo deny, check-branch, PII, script self-tests, voice and Android
+//!           clippy, coverage floor); CONTRIBUTING.md lists the CI-only checks.
 //! fmt       cargo fmt --check
 //! clippy    cargo clippy --workspace --all-targets -- -D warnings
 //! test      cargo test --workspace
@@ -687,9 +689,13 @@ fn run_test(root: &Path, recorder: &mut devx_timing::Recorder) -> Result<(), Str
     recorder.measure("ui-tests", || cargo(root, &["test", "-p", "notecraft-ui-egui"]))
 }
 
+/// The local gate, in order. CI runs these and more; the CI-only checks are
+/// listed in CONTRIBUTING.md, and a test below keeps that list honest.
+const CI_TASKS: &[&str] = &["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"];
+
 fn run_ci(root: &Path) -> Result<(), String> {
     let mut recorder = devx_timing::Recorder::new(root, "ci");
-    for task in ["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"] {
+    for task in CI_TASKS.iter().copied() {
         println!("\n== {task} ==");
         let result = match task {
             "test" => run_test(root, &mut recorder),
@@ -1172,5 +1178,18 @@ mod tests {
     #[test]
     fn this_repository_passes_its_own_layer_check() {
         assert_eq!(layers(&root()), Ok(()));
+    }
+
+    #[test]
+    fn the_ci_only_checks_are_documented() {
+        // `cargo xtask ci` is the local gate, not the whole of CI. Every
+        // CI-only check stays named in CONTRIBUTING.md so a green local run
+        // is never mistaken for a green pull request. Add a CI job, add it
+        // here and there.
+        let contributing = fs::read_to_string(root().join("CONTRIBUTING.md")).expect("CONTRIBUTING.md");
+        for check in ["cargo deny", "check-branch", "PII scan", "script self-tests", "voice feature", "Android clippy", "coverage floor"] {
+            assert!(contributing.contains(check), "CONTRIBUTING.md does not list the CI-only check: {check}");
+            assert!(!CI_TASKS.contains(&check), "{check} is in the local gate; take it off the CI-only list");
+        }
     }
 }
