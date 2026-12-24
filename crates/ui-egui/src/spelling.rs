@@ -298,8 +298,18 @@ impl Proofing {
     pub fn proofer(&mut self) -> &mut Proofer {
         if self.proofer.is_none() {
             let tag = self.language();
-            let personal = Personal::load(&self.personal_path);
+            // A personal dictionary that cannot be read is reported and held
+            // as unreadable, so adding a word refuses instead of rewriting
+            // the file from an empty list and losing the words in it.
+            let (personal, personal_problem) = match Personal::load(&self.personal_path) {
+                Ok(personal) => (personal, None),
+                Err(e) => {
+                    let why = format!("{}: {e}", self.personal_path.display());
+                    (Personal::unreadable(&self.personal_path, &why), Some(why))
+                }
+            };
             let (mut proofer, problem) = Proofer::open(self.catalog(), &tag, personal);
+            let problem = problem.or(personal_problem);
             for word in &self.ignored {
                 proofer.ignore(word);
             }
