@@ -6764,11 +6764,13 @@ impl NoteCraftApp {
             // As it was read, before anything is written: only a save of this window's own moves it
             // on, so a page put in this one's place meanwhile is found out as a change.
             self.page_revision = opened.revision.clone();
+            let touched = std::mem::take(&mut self.page_touched);
             let migrated = self.absorb_old_sheets(dir);
-            // A page that is no longer the one on disk is about to be read again, not changed.
+            // A page found not to be the one on disk is about to be read again, not changed.
             if migrated.is_ok() || !self.page_touched {
                 self.sync_ink_reference();
             }
+            self.page_touched |= touched;
             // Loading or resuming migration is not a user edit. Undo starts at the
             // displayed blocks and their matching layout, not at the legacy references.
             if let Some(ed) = &mut self.editor
@@ -25902,6 +25904,22 @@ mod literal_formatting_tests {
         app.open_page_inner(&temp.path().join("other"));
         assert!(app.editor.as_ref().is_some_and(|ed| ed.dir != page), "another page can be opened");
         assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+    }
+
+    /// The watcher saw the ink come in, and the page also names an old drawing that is missing.
+    #[test]
+    fn ink_that_a_sync_brings_in_is_named_beside_a_missing_old_drawing() {
+        let (_temp, mut app, page, _) = page_with_an_old_drawing();
+        let sheet = page.join("assets/drawing-1.svg");
+        let ink = std::fs::read(&sheet).expect("drawing");
+        std::fs::remove_file(&sheet).expect("the old drawing is missing");
+        app.open_page_inner(&page);
+        std::fs::write(page.join(crate::inkpad::FILE), ink).expect("ink comes in");
+        app.page_touched = true;
+        app.check_page_changes();
+        app.save_now();
+        let saved = notecraft_store::page::load_page(&page).expect("page").body;
+        assert!(saved.contains(crate::inkpad::FILE), "the page names its ink: {saved}");
     }
 
     /// The drawing was moved before, but the page still names it, as after a stop between the two.
