@@ -66,7 +66,10 @@ When something there should be scriptable, it becomes an engine command.
    `page.save`. `store::page::save_body` keeps the page's metadata, refreshes `updated`, and
    writes through a temporary file and a rename.
 5. **Tree changes** (`node.create`, `node.demote`, `node.promote`, `node.move_up`, `node.move_down`, `node.delete`, `node.title`, `notebook.create`) make the
-   session reload the tree from disk, so the UI always shows what is on disk.
+   session read what they changed from disk again, so the UI always shows what is on disk. A
+   command notes the folders it touched (`Session::touched`), and once it has given up the writer
+   only those are read; after a command that notes nothing, every notebook is.
+   `Session::refresh_folders` does the same for folders changed by another program.
 
 ## Themes
 
