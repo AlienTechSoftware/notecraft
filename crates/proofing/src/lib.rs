@@ -550,8 +550,8 @@ pub struct Personal {
 impl Personal {
     /// The words in `path`, or none when it is not there yet. A file that is there but cannot be
     /// read (not UTF-8, no permission) is an error, so the caller can say so and go on with
-    /// [`Personal::unreadable`]. The browser has no files, so there the words last until the
-    /// page is closed.
+    /// [`Personal::unreadable`]. The browser has no files, so there the words last as long as
+    /// this value does.
     pub fn load(path: &Path) -> std::io::Result<Personal> {
         match std::fs::read_to_string(path) {
             Ok(text) => Ok(Personal { path: Some(path.to_path_buf()), words: personal_words(&text) }),
@@ -574,7 +574,8 @@ impl Personal {
 
     /// Adds a word to the ones in the file and writes the list. What the file holds now counts,
     /// not what it held when it was loaded: another window may have added words since, or the
-    /// file may not have been there yet. Only when it is not there now are the words in memory
+    /// file may not have been there yet. Only when it is not there now, or has nothing at all in
+    /// it because another program is part way through writing it, are the words in memory
     /// written. A file that cannot be read, or may not be written, is left as it is and the word
     /// is not kept in memory either: saying it was added when it was not saved would be untrue.
     ///
@@ -592,16 +593,19 @@ impl Personal {
         // Held until the rename, so the read and the write are one step for every window.
         let _lock = PersonalLock::take(&target);
         // Opened for writing too: the rename below would replace even a read-only file.
-        let (mut words, permissions) = match std::fs::OpenOptions::new().read(true).write(true).open(&target) {
+        let (saved, permissions) = match std::fs::OpenOptions::new().read(true).write(true).open(&target) {
             Ok(mut file) => {
                 let mut text = String::new();
                 std::io::Read::read_to_string(&mut file, &mut text)?;
-                (personal_words(&text), Some(file.metadata()?.permissions()))
+                let words = (!text.trim().is_empty()).then(|| personal_words(&text));
+                (words, Some(file.metadata()?.permissions()))
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (self.words.clone(), None),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (None, None),
             Err(e) => return Err(e),
         };
-        if words.insert(word.to_string()) || permissions.is_none() {
+        let restore = saved.is_none();
+        let mut words = saved.unwrap_or_else(|| self.words.clone());
+        if words.insert(word.to_string()) || restore {
             write_personal(&target, &words, permissions)?;
         }
         self.words = words;
@@ -1139,6 +1143,23 @@ mod tests {
     }
 
     #[test]
+    fn a_dictionary_emptied_by_another_program_is_written_from_memory() {
+        let t = Folder::new("emptied");
+        std::fs::write(t.dictionary(), "foo\nteh\n").expect("dictionary");
+        let mut personal = Personal::load(&t.dictionary()).expect("personal dictionary");
+        std::fs::write(t.dictionary(), "").expect("emptied");
+        personal.add("teh").expect("a word known already still writes the list again");
+        assert_eq!(saved(&t.dictionary()), ["foo", "teh"]);
+        std::fs::write(t.dictionary(), "").expect("emptied");
+        personal.add("one").expect("added");
+        assert_eq!(saved(&t.dictionary()), ["foo", "one", "teh"]);
+        // A list with its heading and no words was emptied on purpose.
+        std::fs::write(t.dictionary(), "# My words\n").expect("cleared");
+        personal.add("two").expect("added");
+        assert_eq!(saved(&t.dictionary()), ["two"]);
+    }
+
+    #[test]
     fn a_word_that_could_not_be_saved_stays_misspelt_until_the_file_is_repaired() {
         let t = Folder::new("repaired");
         std::fs::write(t.dictionary(), b"on\ncaf\xe9\n").expect("dictionary");
@@ -1169,6 +1190,18 @@ mod tests {
         personal.add("teh").expect_err("the file may not be written");
         assert!(!personal.contains("teh"));
         assert_eq!(saved(&t.dictionary()), ["foo"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_private_dictionary_stays_private() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = Folder::new("private");
+        std::fs::write(t.dictionary(), "foo\n").expect("dictionary");
+        std::fs::set_permissions(t.dictionary(), std::fs::Permissions::from_mode(0o600)).expect("private");
+        Personal::load(&t.dictionary()).expect("personal dictionary").add("teh").expect("added");
+        let mode = std::fs::metadata(t.dictionary()).expect("dictionary").permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
     }
 
     #[cfg(unix)]
