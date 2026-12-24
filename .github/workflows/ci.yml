@@ -222,15 +222,23 @@ jobs:
       - name: Restore instrumented Rust build
         id: coverage-cache
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        env:
-          # Match the environment hash of the former standalone coverage job, so its caches serve.
-          CARGO_BUILD_JOBS: "2"
         with:
-          shared-key: coverage-v2-coverage
+          # Never take the hash of vendor/ out of this key. vendored-build.sh gives these sources an
+          # old date, so Cargo would not notice a change to them if the build came from other ones.
+          # The key and the restore prefix both have the hash. The script also compares git's tree
+          # id. ci-test.toml decides how the dependencies are built, so other settings do not fit.
+          shared-key: coverage-v3-${{ hashFiles('vendor/**', '.github/ci-test.toml') }}
           workspaces: . -> target/llvm-cov-target
+          cache-directories: target/vendored-build
+          # A saved cache is never replaced, so save only a complete one. The runner evaluates this
+          # again when the job ends, and a step below sets CACHE_COMPLETE when all is built.
           # Compare with true: rust-cache reads an empty value as a yes.
-          save-if: ${{ matrix.saves-cache == true && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+          save-if: ${{ matrix.saves-cache == true && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && env.CACHE_COMPLETE == 'true' }}
           cache-on-failure: true
+      - name: Restore the build of vendored crates
+        env:
+          EXACT_CACHE_HIT: ${{ steps.coverage-cache.outputs.cache-hit }}
+        run: bash .github/scripts/vendored-build.sh restore
       - name: Install pinned coverage tool
         env:
           COV_ARCHIVE: ${{ matrix.host.archive }}
@@ -253,6 +261,13 @@ jobs:
           cargo llvm-cov clean --workspace
           # Plain cargo test keeps stable Rust's doc tests alongside unit and integration tests.
           bash .github/scripts/ci-test.sh build "$PART" "$UI_TENTHS"
+      # Only when main is about to save a new cache, and before a test can fail. A cache without
+      # this build would keep every later run slow.
+      - name: Keep the build of vendored crates
+        id: keep-vendored-build
+        if: matrix.saves-cache && github.ref == 'refs/heads/main' && steps.coverage-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: bash .github/scripts/vendored-build.sh save
       # The tests build with the voice feature, so the default features are checked on their own.
       # Linux uses workspace clippy and Windows checks in the parallel voice job. Reuse the timing
       # wrapper binary from the build, avoiding a second plain build. It finds the repository by
@@ -292,7 +307,8 @@ jobs:
       # Only when main is about to save a new cache. The Windows part that saves it has not
       # compiled the dependencies of the other parts, so build the rest first.
       - name: Complete the instrumented cache
-        if: always() && matrix.saves-cache && github.ref == 'refs/heads/main' && steps.coverage-cache.outputs.cache-hit != 'true'
+        id: complete-cache
+        if: ${{ !cancelled() && steps.keep-vendored-build.outcome == 'success' }}
         continue-on-error: true
         env: *instrumented
         run: |
@@ -300,6 +316,10 @@ jobs:
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
           bash .github/scripts/ci-test.sh build main
+      # Without this the job saves no cache, whether it passes, fails or is cancelled.
+      - name: Mark the instrumented cache as complete
+        if: ${{ !cancelled() && steps.complete-cache.outcome == 'success' }}
+        run: echo "CACHE_COMPLETE=true" >> "$GITHUB_ENV"
       - name: Record coverage cache result
         if: always()
         env:
