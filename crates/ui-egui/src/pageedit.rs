@@ -1396,7 +1396,7 @@ pub fn without_marks(text: &str) -> String {
     spans
         .iter()
         .map(|s| match &s.image {
-            Some(src) => format!("![{}]({src})", s.text),
+            Some(src) => notecraft_formats::render::markdown_image(&s.text, src),
             None if s.math => format!("${}$", s.text),
             None => s.text.clone(),
         })
