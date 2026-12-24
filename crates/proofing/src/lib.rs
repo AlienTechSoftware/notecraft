@@ -16,6 +16,8 @@
 //! between words (Chinese, Japanese, Thai) has no spelling check at all ([`Status::NotChecked`]).
 
 mod hunspell;
+mod paragraphs;
+mod suggestions;
 mod thesaurus;
 
 #[cfg(windows)]
@@ -39,7 +41,7 @@ mod native {
 pub use hunspell::Hunspell;
 pub use thesaurus::{Meaning, Thesaurus};
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use unicode_script::{Script, UnicodeScript};
@@ -340,6 +342,7 @@ pub enum Source {
 #[derive(Clone, Debug, Default)]
 pub struct Catalog {
     spelling: Vec<(String, Source)>,
+    files: hunspell::FileCache,
     thesauri: Vec<(String, PathBuf)>,
 }
 
@@ -418,6 +421,30 @@ impl Catalog {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// Prepare the selected dictionary before opening the pane. On native
+    /// builds a worker can call this on a clone of the window's catalog.
+    /// Returns true if this call parsed a dictionary. Native checkers stay
+    /// on their own thread. On the web, open directly or preload inline.
+    pub fn preload(&self, tag: &str) -> Result<bool, String> {
+        if script_of_language(tag).is_none() {
+            return Ok(false);
+        }
+        let Some((_, source)) = self.source(tag) else { return Ok(false) };
+        if let Source::Hunspell { aff, dic } = source {
+            return self.files.preload(aff, dic);
+        }
+        let Some(loaded) = self.dictionary(source) else { return Ok(false) };
+        loaded.map(|(_, parsed)| parsed)
+    }
+
+    fn dictionary(&self, source: &Source) -> Option<Result<(Hunspell, bool), String>> {
+        match source {
+            Source::Hunspell { aff, dic } => Some(self.files.load(aff, dic)),
+            Source::BundledPtBr => Some(Hunspell::bundled()),
+            Source::Native => None,
         }
     }
 
@@ -553,16 +580,51 @@ impl Personal {
     }
 }
 
+/// Work since this checker was opened. Cache hits do not count.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Work {
+    pub paragraphs: usize,
+    pub suggestions: usize,
+}
+
+// Only the immutable Hunspell dictionary can travel to a worker.
+// In particular a Windows COM checker stays on the thread that opened it.
+enum Checker {
+    Dictionary(Hunspell),
+    Local(Box<dyn Engine>),
+}
+
+impl Checker {
+    fn as_engine(&self) -> &dyn Engine {
+        match self {
+            Self::Dictionary(h) => h,
+            Self::Local(engine) => engine.as_ref(),
+        }
+    }
+}
+
+// The checker has no section or lock events. Keep two independent
+// fingerprints for cache lookups so the keys never own the page text.
+type TextKey = [u64; 2];
+
+fn text_key(text: &str) -> TextKey {
+    use std::hash::{BuildHasher, RandomState};
+    static KEYS: std::sync::OnceLock<[RandomState; 2]> = std::sync::OnceLock::new();
+    KEYS.get_or_init(Default::default).each_ref().map(|key| key.hash_one(text))
+}
+
 /// Checks words in one language.
 pub struct Proofer {
     tag: String,
     script: Option<Script>,
-    engine: Option<Box<dyn Engine>>,
+    engine: Option<Checker>,
     native: bool,
     personal: Personal,
     ignored: HashSet<String>,
-    known: RefCell<HashMap<String, bool>>,
-    suggested: RefCell<HashMap<String, Vec<String>>>,
+    paragraphs: RefCell<paragraphs::Paragraphs>,
+    work: Cell<Work>,
+    known: RefCell<HashMap<TextKey, bool>>,
+    suggestions: RefCell<suggestions::Suggestions>,
 }
 
 impl std::fmt::Debug for Proofer {
@@ -579,17 +641,10 @@ impl Proofer {
         let mut problem = None;
         let (tag, engine, native) = match (script, catalog.source(tag)) {
             (None, _) | (_, None) => (tag.to_string(), None, false),
-            (Some(_), Some((found, Source::Native))) => (found.to_string(), native::engine(found), true),
-            (Some(_), Some((found, source))) => match match source {
-                Source::Hunspell { aff, dic } => Hunspell::open(aff, dic),
-                Source::BundledPtBr => Hunspell::from_texts(
-                    include_str!("../../../assets/dictionaries/pt_BR.aff"),
-                    include_str!("../../../assets/dictionaries/pt_BR.dic"),
-                ),
-                Source::Native => unreachable!("native checkers are handled above"),
-            } {
-                Ok(h) => (found.to_string(), Some(Box::new(h) as Box<dyn Engine>), false),
-                Err(e) => {
+            (Some(_), Some((found, source))) => match catalog.dictionary(source) {
+                None => (found.to_string(), native::engine(found).map(Checker::Local), true),
+                Some(Ok((h, _))) => (found.to_string(), Some(Checker::Dictionary(h)), false),
+                Some(Err(e)) => {
                     problem = Some(e);
                     (found.to_string(), None, false)
                 }
@@ -602,8 +657,10 @@ impl Proofer {
             native,
             personal,
             ignored: HashSet::new(),
+            paragraphs: RefCell::default(),
+            work: Cell::default(),
             known: RefCell::new(HashMap::new()),
-            suggested: RefCell::new(HashMap::new()),
+            suggestions: RefCell::default(),
         };
         (proofer, problem)
     }
@@ -613,13 +670,20 @@ impl Proofer {
         Proofer {
             tag: tag.to_string(),
             script: script_of_language(tag),
-            engine: Some(engine),
+            engine: Some(Checker::Local(engine)),
             native: false,
             personal,
             ignored: HashSet::new(),
+            paragraphs: RefCell::default(),
+            work: Cell::default(),
             known: RefCell::new(HashMap::new()),
-            suggested: RefCell::new(HashMap::new()),
+            suggestions: RefCell::default(),
         }
+    }
+
+    /// Counts actual checks and suggestion requests, including background work.
+    pub fn work(&self) -> Work {
+        self.work.get()
     }
 
     /// The language it checks.
@@ -644,61 +708,44 @@ impl Proofer {
     /// True when `word` is spelt right, was added or ignored, or is not this language's to
     /// judge. Always true when there is no checker.
     pub fn is_correct(&self, word: &str) -> bool {
+        self.engine.is_none() || !self.in_script(word) || self.correct_in_script(word)
+    }
+
+    fn correct_in_script(&self, word: &str) -> bool {
         let Some(engine) = &self.engine else { return true };
-        if !self.in_script(word) || self.ignored.contains(word) || self.personal.contains(word) {
+        if self.ignored.contains(word) || self.personal.contains(word) {
             return true;
         }
-        if let Some(known) = self.known.borrow().get(word) {
+        let key = text_key(word);
+        if let Some(known) = self.known.borrow().get(&key) {
             return *known;
         }
-        let plain = word.replace('\u{2019}', "'");
-        let ok = engine.check(word) || (plain != word && engine.check(&plain));
-        self.known.borrow_mut().insert(word.to_string(), ok);
+        let engine = engine.as_engine();
+        let ok = engine.check(word) || word.contains('\u{2019}') && engine.check(&word.replace('\u{2019}', "'"));
+        // Bound the word cache even for very long pasted text.
+        if word.len() <= 128 {
+            let mut known = self.known.borrow_mut();
+            if known.len() >= 4096 {
+                known.clear();
+            }
+            known.insert(key, ok);
+        }
         ok
     }
 
-    /// The words of `text` that are spelt wrong, as character ranges (see [`words`]), and how
-    /// many words were passed over for being in another script.
-    pub fn misspelled(&self, text: &str, prose: &[(usize, usize)]) -> (Vec<(usize, usize)>, usize) {
-        let mut wrong = Vec::new();
-        let mut other = 0;
-        if self.engine.is_none() {
-            return (wrong, other);
-        }
-        let chars: Vec<char> = text.chars().collect();
-        let ranges = if self.tag.eq_ignore_ascii_case("pt-BR") { pt_br_words(text, prose) } else { words(text, prose) };
-        for (a, b) in ranges {
-            let word: String = chars[a..b].iter().collect();
-            if !self.in_script(&word) {
-                other += 1;
-            } else if !self.is_correct(&word)
-                && !(self.tag.eq_ignore_ascii_case("pt-BR")
-                    && word.contains('-')
-                    && word.split('-').all(|part| !part.is_empty() && self.is_correct(part)))
-            {
-                wrong.push((a, b));
-            }
-        }
-        (wrong, other)
-    }
-
-    /// Words `word` may have been meant to be, best first, at most `max`. Asked once per word.
-    pub fn suggest(&self, word: &str, max: usize) -> Vec<String> {
-        let Some(engine) = &self.engine else { return Vec::new() };
-        if let Some(found) = self.suggested.borrow().get(word) {
-            return found.iter().take(max).cloned().collect();
-        }
-        let mut found = engine.suggest(word);
-        found.dedup();
-        found.retain(|s| s != word);
-        let out = found.iter().take(max).cloned().collect();
-        self.suggested.borrow_mut().insert(word.to_string(), found);
-        out
+    /// Discard page text and join any pending suggestion before locking a
+    /// section. Explicit session ignores and the personal dictionary survive.
+    pub fn clear_page(&mut self) {
+        self.known.get_mut().clear();
+        self.suggestions = RefCell::default();
+        self.paragraphs = RefCell::default();
     }
 
     /// Passes over a word everywhere until the app is closed.
     pub fn ignore(&mut self, word: &str) {
-        self.ignored.insert(word.to_string());
+        if self.ignored.insert(word.to_string()) {
+            self.paragraphs.get_mut().accept(word, false);
+        }
     }
 
     /// The words ignored so far.
@@ -708,7 +755,10 @@ impl Proofer {
 
     /// Adds a word to the person's dictionary, so it is right from now on, in every language.
     pub fn add(&mut self, word: &str) -> std::io::Result<()> {
-        self.personal.add(word)
+        // Personal keeps the word in memory even if writing the file fails.
+        let result = self.personal.add(word);
+        self.paragraphs.get_mut().accept(word, true);
+        result
     }
 
     /// The person's dictionary, to carry over to a proofer for another language.
