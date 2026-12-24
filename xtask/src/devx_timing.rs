@@ -1,6 +1,7 @@
 //! Timings for the developer validation pipeline. Local history stays under `target/`.
 
 use serde_json::{Value, json};
+use std::ffi::OsString;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -50,7 +51,10 @@ impl Recorder {
         println!("$ {command}");
         let root = self.root.clone();
         self.measure(name, || {
-            let status = Command::new(program).args(args).current_dir(root).status().map_err(|error| format!("cannot run {command}: {error}"))?;
+            let mut child = Command::new(program);
+            child.args(args).current_dir(root);
+            without_own_package(&mut child, std::env::vars_os().map(|(name, _)| name));
+            let status = child.status().map_err(|error| format!("cannot run {command}: {error}"))?;
             if status.success() { Ok(()) } else { Err(format!("{command} failed with {status}")) }
         })
     }
@@ -104,6 +108,17 @@ pub fn run_timed_command(root: &Path, args: &[String]) -> Result<(), String> {
     let result = recorder.run_command(phase, program, command_args);
     recorder.finish(result.is_ok());
     result
+}
+
+/// `cargo xtask` starts this program with xtask's own package in the environment. A nested cargo
+/// must not see it: `ring`'s build script reruns when `CARGO_PKG_VERSION_PATCH` changes, so each
+/// version bump rebuilt `ring`, `rustls` and `ureq` in every CI run, on an exact cache hit.
+fn without_own_package(command: &mut Command, names: impl Iterator<Item = OsString>) {
+    for name in names {
+        if name.to_str().is_some_and(|name| name.starts_with("CARGO_PKG_") || name.starts_with("CARGO_MANIFEST_")) {
+            command.env_remove(name);
+        }
+    }
 }
 
 fn parse_command_args(args: &[String]) -> Result<(&str, &str, &[String]), String> {
@@ -324,6 +339,15 @@ mod tests {
         assert!(parse_command_args(&["build".into(), "cargo".into()]).is_err());
         assert!(parse_command_args(&["--".into(), "cargo".into()]).is_err());
         assert!(parse_command_args(&["build".into(), "--".into()]).is_err());
+    }
+
+    #[test]
+    fn a_timed_command_does_not_inherit_the_xtask_package() {
+        let mut command = Command::new("cargo");
+        let names = ["CARGO_PKG_VERSION_PATCH", "CARGO_MANIFEST_DIR", "CARGO_BUILD_JOBS", "PATH"];
+        without_own_package(&mut command, names.into_iter().map(OsString::from));
+        let removed: Vec<_> = command.get_envs().filter(|(_, value)| value.is_none()).map(|(name, _)| name).collect();
+        assert_eq!(removed, ["CARGO_MANIFEST_DIR", "CARGO_PKG_VERSION_PATCH"]);
     }
 
     #[test]

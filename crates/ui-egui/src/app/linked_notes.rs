@@ -34,6 +34,14 @@ pub(super) struct LinkedNotes {
     listed: Option<(PathBuf, Option<crate::windows::Revision>, Vec<LinkedParagraph>)>,
 }
 
+impl LinkedNotes {
+    /// Lets go of what was read from a page in `section`, which was locked.
+    pub fn forget_in(&mut self, section: &std::path::Path) {
+        self.base.take_if(|(page, _)| page.starts_with(section));
+        self.listed.take_if(|(page, _, _)| page.starts_with(section));
+    }
+}
+
 impl NoteCraftApp {
     /// Review > Linked Notes: shows or hides the pane.
     pub fn toggle_linked_notes(&mut self) {
