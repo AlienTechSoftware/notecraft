@@ -24,7 +24,7 @@
 //!   still and lifted in place opens the row's menu without clicking it first (issue #792).
 //! - A second finger turns a held or panning finger into a two-finger gesture: egui's own pinch
 //!   and two-finger scroll take it from there.
-//! - A pen (a contact that reports a force) always writes. Every finger on the glass when it
+//! - A pen (a contact that reports a finite force) always writes. Every finger on the glass when it
 //!   comes down, and every finger that comes down while it is down, is a palm: it is cancelled
 //!   and goes no further until it lifts. When a finger was there first, the window layer follows
 //!   that finger and not the pen, so the pen's pointer is made here.
@@ -146,7 +146,10 @@ impl Router {
             match event {
                 Event::Touch { id, phase, pos, force, .. } => {
                     self.settle_pen(&mut follow, &mut out);
-                    let pen = force.is_some() || crate::stylus::is_eraser(id) || self.pen.is_some_and(|p| p.id == id);
+                    // A non-finite force is no pen contact, as in the stylus reader: a driver
+                    // that normalises by a zero maximum reports NaN or infinity for a finger,
+                    // and counting it as a pen would palm every other finger until it lifts.
+                    let pen = force.is_some_and(|f| f.is_finite()) || crate::stylus::is_eraser(id) || self.pen.is_some_and(|p| p.id == id);
                     follow = if pen {
                         tap_to_type = None;
                         let list = phase == TouchPhase::Start && matches!(target(pos).0, Drag::List);
@@ -749,6 +752,26 @@ mod tests {
         let after = routed(&mut r, contact(3, TouchPhase::End, palm, None, false), 0.1, true);
         assert!(after.is_empty(), "{after:?}");
         assert!(!r.fingers_down());
+    }
+
+    #[test]
+    fn a_nonfinite_force_is_a_finger_not_a_pen() {
+        for force in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            let mut r = Router::default();
+            // The junk-force contact comes down where fingers pan; the window layer follows it.
+            routed(&mut r, contact(1, TouchPhase::Start, AT, Some(force), true), 0.0, true);
+            assert!(r.pen.is_none(), "force {force} is no pen contact");
+            assert!(matches!(r.finger(TouchId(1)), Some(Finger::Held { .. })), "it is held as a finger: {:?}", r.fingers);
+            // A second finger is not palmed under it: both go to the two-finger gesture.
+            let other = AT + Vec2::new(80.0, 0.0);
+            let second = routed(&mut r, contact(2, TouchPhase::Start, other, None, false), 0.02, true);
+            assert!(
+                second.iter().any(|e| matches!(e, Event::Touch { id: TouchId(2), phase: TouchPhase::Start, .. })),
+                "the second finger reaches egui: {second:?}"
+            );
+            assert_eq!(r.finger(TouchId(1)), Some(Finger::Gesture));
+            assert_eq!(r.finger(TouchId(2)), Some(Finger::Gesture));
+        }
     }
 
     #[test]

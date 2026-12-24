@@ -9,6 +9,8 @@ use unicode_script::{Script, UnicodeScript};
 use unicode_segmentation::UnicodeSegmentation;
 
 use std::{collections::HashMap, ops::Range};
+mod pages;
+pub use pages::{PageIndex, PageTerms};
 
 /// BM25 parameters: the usual defaults.
 const K1: f64 = 1.2;
@@ -189,6 +191,56 @@ mod tests {
 
     fn unit(id: &str, text: &str) -> Unit {
         Unit { id: id.to_string(), text: text.to_string() }
+    }
+
+    #[test]
+    fn page_scores_match_the_full_ranking_across_edits_and_limits() {
+        let mut index = PageIndex::default();
+        let mut pages = Vec::new();
+        for i in 0..137 {
+            let texts = vec![
+                format!("{} item {}", "bread ".repeat(i % 5), i % 7),
+                if i % 3 == 0 { "jam bread" } else { "jam" }.to_string(),
+                if i % 2 == 0 { "jam" } else { "" }.to_string(),
+            ];
+            index.replace(i, PageTerms::new(texts.iter().map(String::as_str)));
+            pages.push(texts);
+        }
+        for change in [None, Some(2), Some(102)] {
+            if let Some(i) = change {
+                pages[i] = if i == 2 { vec![] } else { vec!["bread jam jam jam".to_string()] };
+                index.replace(i, PageTerms::new(pages[i].iter().map(String::as_str)));
+            }
+            let mut units = Vec::new();
+            let mut positions = Vec::new();
+            for (p, texts) in pages.iter().enumerate() {
+                for (i, text) in texts.iter().enumerate() {
+                    positions.push((p, i));
+                    units.push(unit(&units.len().to_string(), text));
+                }
+            }
+            let flat = Index::build(&units);
+            for query in ["bread", "jam bread jam", "item 3 jam", "missing", ""] {
+                let mut words = tokenize(query);
+                words.sort();
+                words.dedup();
+                let mut expected = Vec::new();
+                for hit in flat.search(query, units.len()) {
+                    let (page, piece) = positions[hit.id.parse::<usize>().expect("id")];
+                    if expected.iter().any(|&(p, _, _)| p == page) {
+                        continue;
+                    }
+                    let all = tokenize(&pages[page].join(" "));
+                    if words.iter().all(|w| all.contains(w)) {
+                        expected.push((page, piece, hit.score));
+                    }
+                }
+                for limit in [0, 1, 20, 200] {
+                    let got = index.best(&words, limit, |p| p);
+                    assert_eq!(got, expected[..limit.min(expected.len())], "{query} {limit}");
+                }
+            }
+        }
     }
 
     #[test]
