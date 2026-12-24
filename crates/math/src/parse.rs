@@ -49,16 +49,34 @@ const MAX_LEN: usize = 4000;
 const MAX_DEPTH: usize = 48;
 
 pub fn parse(src: &str) -> Node {
+    parse_reporting_cut(src).0
+}
+
+/// Parses `src`, and says whether anything was cut to keep the parser bounded: input past
+/// `MAX_LEN` characters, or nesting past `MAX_DEPTH`. A cut formula is still laid out, but
+/// the caller can show that part of it is missing instead of losing it silently.
+pub(crate) fn parse_reporting_cut(src: &str) -> (Node, bool) {
+    // The root row is the first level, so `depth` counts it the way the groups and operands
+    // under it are counted: a chain of `MAX_DEPTH` levels, the root included, is the most.
+    parse_at(src, 1)
+}
+
+/// Parses a row that sits at `depth` levels; the groups, operands and index rows inside it
+/// count on from there against `MAX_DEPTH`.
+fn parse_at(src: &str, depth: usize) -> (Node, bool) {
+    let cut = src.chars().count() > MAX_LEN;
     let chars: Vec<char> = src.chars().take(MAX_LEN).collect();
-    let mut p = Parser { chars, pos: 0, depth: 0 };
+    let mut p = Parser { chars, pos: 0, depth, cut };
     let nodes = p.row(None);
-    Node::Row(nodes)
+    (Node::Row(nodes), p.cut)
 }
 
 struct Parser {
     chars: Vec<char>,
     pos: usize,
     depth: usize,
+    /// Something was cut: the length cap, or a depth cap.
+    cut: bool,
 }
 
 fn greek(name: &str) -> Option<&'static str> {
@@ -220,30 +238,47 @@ impl Parser {
         }
     }
 
-    /// The argument of `^`, `_` or a command: a group, or one token.
+    /// The argument of `^`, `_` or a command: a group, or one token. Each operand is one
+    /// level of nesting, so a chain like `\frac\frac\frac...` or `\sqrt\sqrt...`, which
+    /// recurses through here without any braces, is bounded like braced nesting is.
     fn operand(&mut self) -> Node {
+        if self.depth >= MAX_DEPTH {
+            self.cut = true;
+            return Node::Row(Vec::new());
+        }
+        self.depth += 1;
         self.skip_space();
-        match self.peek() {
+        let node = match self.peek() {
             Some('{') => {
                 self.pos += 1;
-                self.group_body()
+                self.group_contents()
             }
             Some(_) => match self.atom() {
                 Some(n) => n,
                 None => Node::Row(Vec::new()),
             },
             None => Node::Row(Vec::new()),
-        }
+        };
+        self.depth -= 1;
+        node
     }
 
     /// After an opening brace: the contents, consuming the closing brace.
     fn group_body(&mut self) -> Node {
         if self.depth >= MAX_DEPTH {
+            self.cut = true;
             return Node::Text(String::new());
         }
         self.depth += 1;
-        let nodes = self.row(Some('}'));
+        let node = self.group_contents();
         self.depth -= 1;
+        node
+    }
+
+    /// The contents of a group whose opening brace is already consumed and whose level the
+    /// caller has already counted, consuming the closing brace.
+    fn group_contents(&mut self) -> Node {
+        let nodes = self.row(Some('}'));
         if self.peek() == Some('}') {
             self.pos += 1;
         }
@@ -364,7 +399,18 @@ impl Parser {
                         }
                         s.push(c);
                     }
-                    Some(Box::new(parse(&s)))
+                    // The index is parsed at this depth, not from zero, so nested
+                    // `\sqrt[\sqrt[...]]` indexes count against the same cap. The sqrt is one
+                    // level and its index row is the next, so the index starts two levels down,
+                    // and it is cut once the sqrt's own level has reached the cap.
+                    if self.depth + 1 >= MAX_DEPTH {
+                        self.cut = true;
+                        Some(Box::new(Node::Row(Vec::new())))
+                    } else {
+                        let (index, cut) = parse_at(&s, self.depth + 2);
+                        self.cut |= cut;
+                        Some(Box::new(index))
+                    }
                 } else {
                     None
                 };
@@ -378,6 +424,7 @@ impl Parser {
             "left" => {
                 let open = self.delimiter();
                 if self.depth >= MAX_DEPTH {
+                    self.cut = true;
                     return Node::Text(String::new());
                 }
                 self.depth += 1;
@@ -551,5 +598,41 @@ mod tests {
             Node::Row(v) => assert_eq!(v.len(), MAX_LEN),
             other => panic!("{other:?}"),
         }
+        assert!(parse_reporting_cut(&long).1, "the cut is reported");
+        assert!(!parse_reporting_cut("x + y").1, "a short formula is not cut");
+        assert!(!parse_reporting_cut(&"x".repeat(MAX_LEN)).1, "exactly at the cap is not cut");
+    }
+
+    /// The deepest nesting in a tree, counting the root row as one level.
+    fn tree_depth(node: &Node) -> usize {
+        let child = match node {
+            Node::Row(children) => children.iter().map(tree_depth).max().unwrap_or(0),
+            Node::Frac(a, b) => tree_depth(a).max(tree_depth(b)),
+            Node::Sqrt { index, body } => index.as_deref().map_or(0, tree_depth).max(tree_depth(body)),
+            Node::Script { base, sub, sup } => {
+                [Some(&**base), sub.as_deref(), sup.as_deref()].into_iter().flatten().map(tree_depth).max().unwrap_or(0)
+            }
+            Node::Big { sub, sup, .. } => [sub.as_deref(), sup.as_deref()].into_iter().flatten().map(tree_depth).max().unwrap_or(0),
+            Node::Delim { body, .. } => tree_depth(body),
+            _ => 0,
+        };
+        child + 1
+    }
+
+    #[test]
+    fn operand_chains_are_bounded_and_report_the_cut() {
+        // No braces anywhere: the recursion is operand to atom to command to operand.
+        for src in ["\\frac".repeat(700), "\\sqrt".repeat(700), "\\sqrt[".repeat(700)] {
+            let (node, cut) = parse_reporting_cut(&src);
+            assert!(cut, "the depth cut is reported");
+            assert!(tree_depth(&node) <= MAX_DEPTH + 2, "depth {} past the cap", tree_depth(&node));
+        }
+        // Braced nesting past the cap reports the cut too.
+        let deep = format!("{}x{}", "{".repeat(200), "}".repeat(200));
+        assert!(parse_reporting_cut(&deep).1);
+        // Ordinary nesting is untouched.
+        let (node, cut) = parse_reporting_cut("\\frac{1}{\\frac{1}{2}} + \\sqrt[3]{x}");
+        assert!(!cut);
+        assert!(tree_depth(&node) <= MAX_DEPTH);
     }
 }
