@@ -140,6 +140,12 @@ tags: []
   `<span style="font-size: Npt">text</span>` form, where N is 8 through 72. This is a
   subset of CommonMark and GFM, not a full implementation. See `crates/formats/src/markdown.rs`
   for the exact list.
+- Image descriptions quote `[` and `]`. When a description ends with backslashes, the label
+  uses the balanced suffix ` [[nc-alt-v2:terminal-backslash-run]]` to mark the quoted final run.
+  Unmarked legacy labels retain their literal final backslashes. The image target stays unchanged;
+  older NoteCraft versions may show the suffix and quoted backslashes literally, but still read and
+  rewrite the picture. The previous proposed `"nc-alt-v1"` destination title is read for compatibility
+  and is not emitted again.
 - Table cell line breaks use `<br>` in both page formats, so a multiline CSV value stays
   in one cell. LF is the default. `<br data-nc-break="crlf">` and
   `<br data-nc-break="cr">` preserve CRLF and CR bytes without HTML whitespace folding.
