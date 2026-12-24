@@ -218,7 +218,7 @@ impl NoteCraftApp {
 
     /// Whether the page's file holds another page than the one read, though its size and time are
     /// the same: a sync tool can put a file there with the time it had elsewhere.
-    fn other_words_on_disk(ed: &Editor) -> bool {
+    pub(super) fn other_words_on_disk(ed: &Editor) -> bool {
         notecraft_store::page::open_page(&ed.dir)
             .is_ok_and(|now| now.page.body != ed.saved_body || now.page.title != ed.title || now.id != ed.page_id.as_deref().unwrap_or_default())
     }
