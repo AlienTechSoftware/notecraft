@@ -2087,6 +2087,8 @@
 @id	ui.linked_notes_unlink	[[RLI]]$$$Remove link@@@[[PDI]]
 @id	ui.section_lock_save_first	[[RLI]]$$$The open page in this section could not be saved, so the section was not locked.@@@[[PDI]]
 @id	ui.section_lock_failed	[[RLI]]$$$The section could not be locked.@@@[[PDI]]
+@id	ui.section_lock_discard_about	[[RLI]]$$$You can keep editing, or discard unsaved changes and lock the section with its last saved content.@@@[[PDI]]
+@id	ui.section_lock_discard	[[RLI]]$$$Discard changes and lock@@@[[PDI]]
 @id	ui.section_protected	[[RLI]]$$$The section is protected with a password and locked.@@@[[PDI]]
 @id	ui.section_wrong_password	[[RLI]]$$$That password is not right. Passwords are case-sensitive.@@@[[PDI]]
 @id	ui.section_unlocked	[[RLI]]$$$The section is unlocked.@@@[[PDI]]
