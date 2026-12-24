@@ -117,6 +117,8 @@ pub struct Proofing {
     proofer: Option<Proofer>,
     /// Why the chosen language's dictionary could not be read, when it could not.
     problem: Option<String>,
+    /// The same for the person's own words.
+    personal_problem: Option<String>,
     thesauri: HashMap<String, Result<Rc<Thesaurus>, String>>,
     /// The language chosen; empty is Automatic.
     chosen: String,
@@ -139,6 +141,7 @@ impl Proofing {
             prepared: None,
             proofer: None,
             problem: None,
+            personal_problem: None,
             thesauri: HashMap::new(),
             chosen,
             system: sys_locale::get_locale(),
@@ -298,25 +301,24 @@ impl Proofing {
     pub fn proofer(&mut self) -> &mut Proofer {
         if self.proofer.is_none() {
             let tag = self.language();
-            // A personal dictionary that cannot be read is reported and held
-            // as unreadable, so adding a word refuses instead of rewriting
-            // the file from an empty list and losing the words in it.
+            // A personal dictionary that cannot be read is reported, and adding a word
+            // refuses until it can be.
             let (personal, personal_problem) = match Personal::load(&self.personal_path) {
                 Ok(personal) => (personal, None),
                 Err(e) => {
                     let why = format!("{}: {e}", self.personal_path.display());
-                    (Personal::unreadable(&self.personal_path, &why), Some(why))
+                    (Personal::unreadable(&self.personal_path), Some(why))
                 }
             };
             let (mut proofer, problem) = Proofer::open(self.catalog(), &tag, personal);
-            let problem = problem.or(personal_problem);
             for word in &self.ignored {
                 proofer.ignore(word);
             }
-            if let Some(problem) = &problem {
+            for problem in problem.iter().chain(&personal_problem) {
                 log::warn!("proofing: {problem}");
             }
             self.problem = problem;
+            self.personal_problem = personal_problem;
             self.proofer = Some(proofer);
         }
         self.proofer.get_or_insert_with(|| Proofer::open(&Catalog::default(), "en-US", Personal::default()).0)
@@ -325,7 +327,7 @@ impl Proofing {
     /// What the checker can do, and why not when it cannot.
     pub fn status(&mut self) -> (Status, Option<String>) {
         let status = self.proofer().status();
-        (status, self.problem.clone())
+        (status, self.problem.clone().or_else(|| self.personal_problem.clone()))
     }
 
     /// Passes over a word everywhere until NoteCraft is closed.
@@ -336,7 +338,10 @@ impl Proofing {
 
     /// Adds a word to the person's dictionary.
     pub fn add(&mut self, word: &str) -> std::io::Result<()> {
-        self.proofer().add(word)
+        self.proofer().add(word)?;
+        // The file was just read and written, so whatever was wrong with it is over.
+        self.personal_problem = None;
+        Ok(())
     }
 
     /// The thesaurus for `tag`, read the first time it is asked. `Ok(None)` when there is none
@@ -408,6 +413,24 @@ mod tests {
         assert_eq!(tag, "en-US");
         assert!(!th.lookup("happy").is_empty());
         let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn an_unreadable_personal_dictionary_is_reported_until_a_word_is_saved_again() {
+        let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
+        let t = notecraft_store::testing::TempDir::new("personal-dictionary");
+        let words = t.path().join("dictionary.txt");
+        std::fs::write(&words, b"caf\xe9\n").expect("dictionary");
+        let mut p = Proofing::new(&t.path().join("settings.toml"), String::new()).with_folders(vec![dicts], Some("en-US"));
+        assert!(p.status().1.is_some_and(|why| why.contains("dictionary.txt")));
+        p.add("speling").expect_err("the file is still unreadable");
+        assert!(p.status().1.is_some(), "still reported");
+        assert!(!p.proofer().is_correct("speling"));
+        std::fs::write(&words, "szat\n").expect("repaired");
+        p.add("speling").expect("saved");
+        assert_eq!(p.status().1, None);
+        assert!(p.proofer().is_correct("szat"), "a word from the file is known without a restart");
+        assert_eq!(std::fs::read_to_string(&words).expect("dictionary").lines().skip(1).collect::<Vec<_>>(), ["speling", "szat"]);
     }
 
     #[test]
