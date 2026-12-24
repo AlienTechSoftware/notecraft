@@ -72,6 +72,39 @@ pub fn row_menu<R>(resp: &Response, add: impl FnOnce(&mut Ui) -> R) -> Option<eg
     shown
 }
 
+/// What `read` gave as the menu or dialog asking for it opened, kept for as long as it is asked
+/// for in every frame: a menu's rows must not read the disk each time they are drawn.
+pub fn on_opening<T: Clone + Send + Sync + 'static>(ctx: &egui::Context, id: Id, read: impl FnOnce() -> T) -> T {
+    let all = Id::new("read-on-opening").with(ctx.viewport_id());
+    let pass = ctx.cumulative_pass_nr();
+    let kept = ctx.data_mut(|d| {
+        let all = d.get_temp_mut_or_default::<Openings>(all);
+        // What was read for a menu or dialog that has closed since is let go of.
+        all.0.retain(|_, kept| pass.saturating_sub(kept.last) <= 1);
+        all.0.get(&id).and_then(|kept| kept.value.downcast_ref::<T>().cloned())
+    });
+    let value = kept.unwrap_or_else(read);
+    let kept = Opened { last: pass, value: std::sync::Arc::new(value.clone()) };
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Openings>(all).0.insert(id, kept));
+    value
+}
+
+/// What was read on opening, whatever it is, and the frame it was last asked for in.
+#[derive(Clone)]
+struct Opened {
+    last: u64,
+    value: std::sync::Arc<dyn std::any::Any + Send + Sync>,
+}
+
+/// All of them in one window.
+#[derive(Clone, Default)]
+struct Openings(std::collections::HashMap<Id, Opened>);
+
+/// Lets go of all that [`on_opening`] keeps: what is open reads it again.
+pub fn forget_openings(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.remove_by_type::<Openings>());
+}
+
 /// A round button, `size` points across, with one glyph in it: an opener such as a picture's (>). The
 /// corner radius is more than half the size, so it is a true circle at any size. `enabled` greys it.
 pub fn round_button(ui: &mut Ui, glyph: &str, size: f32, enabled: bool) -> Response {

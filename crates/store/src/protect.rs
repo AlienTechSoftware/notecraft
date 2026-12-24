@@ -82,6 +82,35 @@ fn open_or_locked(section: &Path) -> State {
     if mark(section).as_deref() == Some("open") { State::Unlocked } else { State::Locked }
 }
 
+/// Whether `dir` is or holds a section that may have readable content of a protected one: it is
+/// unlocked, or part way through locking or unlocking, which [`state`] calls locked. The mark is
+/// the last thing to go when a section is locked. Every folder is looked at, as it is on disk now
+/// and whatever it says it is: one put there by hand, or whose file is damaged, counts too. So
+/// does what cannot be looked at. Only the app's own folders are left out, the many old versions
+/// of pages among them, and pages' attachments. A mark left behind in a section with no password
+/// and no sealed file says nothing.
+pub(crate) fn may_be_open_in(dir: &Path) -> bool {
+    use std::io::ErrorKind::NotFound;
+    let absent = |name: &str| matches!(fs::symlink_metadata(dir.join(name)), Err(e) if e.kind() == NotFound);
+    if !absent(OPEN_MARK) && !(read_node(dir).is_some_and(|n| n.protected.is_none()) && absent(SEALED)) {
+        return true;
+    }
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) => return e.kind() != NotFound,
+    };
+    // A folder of attachments with a node file is one that somebody made a section of.
+    let left_out = |name: &std::ffi::OsStr| name == ".notecraft" || (crate::page::is_page_assets(dir, name) && absent("assets/_node.toml"));
+    for entry in entries {
+        match entry.and_then(|e| Ok((e.file_type()?.is_dir() && !left_out(&e.file_name())).then(|| e.path()))) {
+            Ok(Some(folder)) if may_be_open_in(&folder) => return true,
+            Err(e) if e.kind() != NotFound => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
 /// The protected section `path` is in, or is: the nearest folder at or above it that is one.
 pub fn section_of(path: &Path) -> Option<PathBuf> {
     path.ancestors().find(|dir| is_protected(dir)).map(Path::to_path_buf)
@@ -100,8 +129,13 @@ pub fn refuse_if_locked(path: &Path) -> Result<()> {
 
 /// Every protected section under `root` (a notebook or a folder of them), at any depth.
 pub fn protected_sections(root: &Path) -> Vec<PathBuf> {
+    protected_in(tree::load_tree(root).as_slice())
+}
+
+/// Every protected section among `nodes` and below them, as the tree has them. No file is read.
+pub fn protected_in(nodes: &[tree::Node]) -> Vec<PathBuf> {
     fn walk(node: &tree::Node, out: &mut Vec<PathBuf>) {
-        if node.info.kind == NodeKind::Section && is_protected(&node.path) {
+        if node.info.kind == NodeKind::Section && node.info.protected.is_some() {
             out.push(node.path.clone());
         }
         for child in &node.children {
@@ -109,10 +143,20 @@ pub fn protected_sections(root: &Path) -> Vec<PathBuf> {
         }
     }
     let mut out = Vec::new();
-    if let Some(node) = tree::load_tree(root) {
-        walk(&node, &mut out);
+    for node in nodes {
+        walk(node, &mut out);
     }
     out
+}
+
+/// What [`recover_in`] found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Recovered {
+    /// The sections left unlocked, whose password is needed to seal what was written into them.
+    pub open: Vec<PathBuf>,
+    /// The sections that were part way and were tidied: the tree is to read these again. With none,
+    /// nothing on disk was changed.
+    pub changed: Vec<PathBuf>,
 }
 
 /// After the program stopped with sections unlocked (issue #523): every protected section under
@@ -120,19 +164,32 @@ pub fn protected_sections(root: &Path) -> Vec<PathBuf> {
 /// holds all of it. Returns the sections left unlocked, whose password is needed to seal what
 /// was written into them.
 pub fn recover(root: &Path) -> Vec<PathBuf> {
-    let mut open = Vec::new();
-    for section in protected_sections(root) {
+    recover_in(tree::load_tree(root).as_slice()).open
+}
+
+/// [`recover`] for notebooks already in memory: only the marks of their protected sections are read.
+pub fn recover_in(notebooks: &[tree::Node]) -> Recovered {
+    let mut found = Recovered::default();
+    for section in protected_in(notebooks) {
         match mark(&section).as_deref() {
-            Some("open") => open.push(section),
+            // The tree may be older than the folder: a password taken away since, or a mark a sync
+            // tool brought back, must not cost the only copy of the pages.
+            Some(_) if !is_protected(&section) => {}
+            Some("open") => found.open.push(section),
+            Some(_) if !section.join(SEALED).is_file() => {
+                log::warn!("{} has no sealed file, so its pages are left as they are", section.display());
+            }
             Some(_) => {
                 if let Err(e) = tidy(&section) {
                     log::warn!("could not finish locking {}: {e}", section.display());
                 }
+                // Even when it could not be finished, some of it may be gone.
+                found.changed.push(section);
             }
             None => {}
         }
     }
-    open
+    found
 }
 
 /// A section's content: every file and folder in it but the ones a locked section keeps.
@@ -891,6 +948,44 @@ mod tests {
             assert!(!page.exists());
             assert!(readable(&book).is_empty());
         }
+    }
+
+    /// The tree can be older than the folder, and a sync tool can bring an old mark back.
+    #[test]
+    fn recovery_never_deletes_pages_that_are_not_in_a_sealed_file() {
+        let t = TempDir::new("protect-recover-stale");
+        let (book, section, _) = notebook(&t, PageFormat::Html);
+        let plain = tree::load_tree(&section).expect("tree").children;
+        assert!(!plain.is_empty(), "the section has pages");
+        protect(&section, "pw").expect("protect");
+        let old = [tree::load_tree(&book).expect("tree")];
+        unprotect(&section, "pw").expect("take the password away");
+        set_mark(&section, "sealed").expect("an old mark arrives");
+        assert_eq!(recover_in(&old), Recovered::default(), "it has no password any more");
+        assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
+
+        set_protected(&section, true).expect("protected again, with its sealed file not here yet");
+        assert_eq!(recover_in(&old), Recovered::default());
+        assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
+    }
+
+    #[test]
+    fn recovery_from_the_tree_in_memory_says_what_it_changed() {
+        let t = TempDir::new("protect-recover-in");
+        let (book, section, _) = notebook(&t, PageFormat::Html);
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let left_open = ops::create_node(&book, "Left open", NodeKind::Section, None, &settings).expect("section");
+        for section in [&section, &left_open] {
+            protect(section, "pw").expect("protect");
+        }
+        let load = || [tree::load_tree(&book).expect("tree")];
+        assert_eq!(recover_in(&load()), Recovered::default(), "both locked: nothing to do");
+        drop(unlock(&section, "pw").expect("unlock"));
+        drop(unlock(&left_open, "pw").expect("unlock"));
+        set_mark(&section, "sealed").expect("stopped part way through locking");
+        assert_eq!(recover_in(&load()), Recovered { open: vec![left_open.clone()], changed: vec![section.clone()] });
+        assert_eq!(state(&section), Some(State::Locked));
+        assert_eq!(recover_in(&load()), Recovered { open: vec![left_open], changed: vec![] }, "nothing more to tidy");
     }
 
     #[test]
