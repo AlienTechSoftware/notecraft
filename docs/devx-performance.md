@@ -10,8 +10,9 @@ code.
 same gate before pushing. The pre-push hook itself runs only the fast checks: branch freshness,
 PII, and formatting of the changed files. `cargo xtask ci` records the duration of each phase, including separate
 workspace and UI phases. Only tests that need the shared pixel renderer take its lock. `cargo xtask test` records those two test phases. The Linux, Windows, and
-macOS CI build/test job wraps its instrumented `cargo test --workspace --no-run` (the build) and
-`cargo test --workspace` (the run) and adds their durations to the GitHub Actions summary.
+macOS CI build/test jobs wrap their instrumented `cargo test --workspace --no-run` (the build) and
+`cargo test --workspace` (the run) and add their durations to the GitHub Actions summary. Each
+part of a platform's tests keeps its own history.
 
 For another command, use:
 
@@ -31,6 +32,18 @@ Do not add the durations of concurrent jobs to estimate elapsed time.
 
 The Windows default-feature check runs on the existing Windows voice runner while the
 instrumented tests build. Its compilation report is in `cargo-timings-windows-check-<attempt>`.
+On macOS it runs in `build/test (macos, ui)`. The instrumented builds are in
+`cargo-timings-<platform>-<part>-<attempt>`.
+
+The slowest job sets the time of a full run, so compare the slowest job of each run, not the
+median of each job, and count every job, the voice jobs included. To even the parts out, move
+tenths of the UI suite between them in the `ci.yml` matrix. Hosted macOS jobs sometimes wait five
+or ten minutes for a runner (26 of 166 jobs sampled in December 2026), and each further macOS job
+is one more chance of that wait.
+
+A job's Rust cache is saved only when `Cargo.lock`, the toolchain or the cache key changes. When
+a job starts to build something new, change its key as well, or every run compiles that part again.
+
 The coverage build and test commands share [.github/scripts/ci-test.sh](../.github/scripts/ci-test.sh).
 Only those commands use [the test profile overrides](../.github/ci-test.toml). Local development
 and release builds keep the workspace profiles.
