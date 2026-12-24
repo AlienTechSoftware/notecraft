@@ -440,13 +440,15 @@ pub fn prepare_update(
     let asset = asset.clone();
     crate::install::bind_artifact_version(app, release, &asset)?;
     let mut job = Job { http, paths, stop, phase, install_locations: &Default::default(), replace: false };
-    let file = install::download(release, &asset, &mut job)?;
+    #[cfg_attr(not(any(target_os = "linux", windows)), allow(unused_variables))]
+    let (file, sha256) = install::download(release, &asset, &mut job)?;
     #[cfg(windows)]
     windows_precheck(app, install, paths, &file)?;
-    // The installer's hash as it is now, after the download was checked. The Windows helper checks
-    // the file against it again just before it runs, after the wait for this app to exit.
+    // The published hash the download was checked against. The Windows helper checks the
+    // file against it again just before it runs, after the wait for this app to exit, so a
+    // file swapped in the cache in between is refused rather than run.
     #[cfg(windows)]
-    let expect = crate::http::sha256_file(&file)?;
+    let expect = sha256.clone();
     // The restart ends this process: nothing else may be under way.
     last()?;
     phase(JobPhase::Installing);
@@ -472,7 +474,7 @@ pub fn prepare_update(
             Install::AppImage(path) => Ok(appimage_restart(app, paths, release, file, path.clone(), pid)),
             #[cfg(target_os = "linux")]
             Install::Package(kind, exe) => {
-                let result = install::linux::install_package(*kind, &file, None, stop, phase);
+                let result = install::linux::install_package(*kind, &file, &sha256, None, stop, phase);
                 let _ = std::fs::remove_file(&file);
                 result?;
                 Ok(relaunch_after_exit(app, pid, &[exe.as_os_str()]))
@@ -486,7 +488,7 @@ pub fn prepare_update(
                     // would install a second one beside it.
                     None => return Err(format!("this copy of {} can't update itself; download the new version instead", app.name)),
                 };
-                let result = install::linux::update_flatpak_bundle(&file, &app.bundle_id(), system, stop, phase);
+                let result = install::linux::update_flatpak_bundle(&file, &sha256, &app.bundle_id(), system, stop, phase);
                 let _ = std::fs::remove_file(&file);
                 result?;
                 relaunch_flatpak_after_exit(app)
