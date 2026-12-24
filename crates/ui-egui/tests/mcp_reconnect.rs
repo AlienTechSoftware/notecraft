@@ -134,6 +134,22 @@ impl Drop for Window {
     }
 }
 
+/// True when the test may run in this process. The client uses `NOTECRAFT_CONTROL_KEY` before the
+/// key file, so on a machine that sets it the test runs in a process of its own without it. This
+/// process keeps its environment, which the other tests share.
+fn runs_here(test: &str) -> bool {
+    const KEY: &str = "NOTECRAFT_CONTROL_KEY";
+    if std::env::var_os(KEY).is_none() {
+        return true;
+    }
+    let program = std::env::current_exe().expect("this program");
+    let output = Command::new(program).args(["--exact", test, "--nocapture"]).env_remove(KEY).output().expect("test process");
+    let said = String::from_utf8_lossy(&output.stdout);
+    // A name that matches no test succeeds too, so look for the one that ran.
+    assert!(output.status.success() && said.contains("1 passed"), "{said}{}", String::from_utf8_lossy(&output.stderr));
+    false
+}
+
 fn connect(window: &Window, folder: &Path) -> Remote {
     Remote::connect(window.port, folder).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -149,6 +165,9 @@ fn tree(remote: &mut Remote) -> String {
 /// Waits for the control channel's real idle limit, 30 seconds.
 #[test]
 fn a_connection_dropped_for_being_idle_is_opened_again() {
+    if !runs_here("a_connection_dropped_for_being_idle_is_opened_again") {
+        return;
+    }
     let t = TempDir::new("mcp-reconnect-idle");
     let window = Window::open(t.path(), 0, None);
     let mut remote = connect(&window, t.path());
@@ -160,6 +179,9 @@ fn a_connection_dropped_for_being_idle_is_opened_again() {
 
 #[test]
 fn a_window_that_started_again_is_reached_with_its_new_key() {
+    if !runs_here("a_window_that_started_again_is_reached_with_its_new_key") {
+        return;
+    }
     let t = TempDir::new("mcp-reconnect-key");
     let first = Window::open(t.path(), 0, None);
     let (port, old_key) = (first.port, first.key(t.path()));
@@ -175,6 +197,9 @@ fn a_window_that_started_again_is_reached_with_its_new_key() {
 
 #[test]
 fn a_request_that_may_have_run_is_not_sent_again() {
+    if !runs_here("a_request_that_may_have_run_is_not_sent_again") {
+        return;
+    }
     let t = TempDir::new("mcp-reconnect-once");
     let first = Window::open(t.path(), 0, Some("notebook.create"));
     let port = first.port;
@@ -190,6 +215,9 @@ fn a_request_that_may_have_run_is_not_sent_again() {
 
 #[test]
 fn a_window_that_is_gone_is_reported_and_nothing_is_sent() {
+    if !runs_here("a_window_that_is_gone_is_reported_and_nothing_is_sent") {
+        return;
+    }
     let t = TempDir::new("mcp-reconnect-gone");
     let window = Window::open(t.path(), 0, None);
     let mut remote = connect(&window, t.path());

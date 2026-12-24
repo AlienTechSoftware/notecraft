@@ -116,5 +116,6 @@ bad `--connect` is reported rather than hung on.
 
 `crates/ui-egui/tests/mcp_reconnect.rs` connects the server to a real window in a process of its
 own. It tests that a connection the window dropped for being idle is opened again, that a window
-started again is reached with its new key, that a request that may have run is not sent twice, and
-that a closed window is reported. The idle test waits for the real 30 seconds.
+started again is reached with its new key, that a request is not sent again when the window ends
+before it answers, and that a closed window is reported. The idle test waits for the real 30
+seconds. A reply lost while the window keeps running is not tested.
