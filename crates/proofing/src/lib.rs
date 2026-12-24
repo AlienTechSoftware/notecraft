@@ -567,6 +567,11 @@ impl Personal {
         Personal { path: Some(path.to_path_buf()), words: BTreeSet::new() }
     }
 
+    /// Whether the words are kept in a file, not only in memory.
+    pub fn has_file(&self) -> bool {
+        self.path.is_some()
+    }
+
     /// True when the word was added, as written or in small letters.
     pub fn contains(&self, word: &str) -> bool {
         self.words.contains(word) || self.words.contains(&word.to_lowercase())
@@ -627,7 +632,7 @@ fn personal_words(text: &str) -> BTreeSet<String> {
 /// would put a regular file in its place.
 fn linked_file(path: &Path) -> std::io::Result<PathBuf> {
     let mut file = path.to_path_buf();
-    for _ in 0..32 {
+    for _ in 0..=32 {
         let Ok(next) = std::fs::read_link(&file) else { return Ok(file) };
         file = file.parent().unwrap_or(Path::new("")).join(next);
     }
@@ -645,7 +650,15 @@ fn write_personal(target: &Path, words: &BTreeSet<String>, permissions: Option<s
     static STAGING_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let seq = STAGING_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let staging = target.with_file_name(format!(".dictionary-{}-{nonce}-{seq}.tmp", std::process::id()));
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&staging)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    // A private dictionary's words are private in the staging file too, from the start.
+    #[cfg(unix)]
+    if let Some(permissions) = &permissions {
+        use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
+        options.mode(permissions.mode());
+    }
+    let mut file = options.open(&staging)?;
     let written = (|| {
         std::io::Write::write_all(&mut file, text.as_bytes())?;
         if let Some(permissions) = permissions {
@@ -665,8 +678,9 @@ fn write_personal(target: &Path, words: &BTreeSet<String>, permissions: Option<s
 struct PersonalLock(std::fs::File);
 
 impl PersonalLock {
-    /// Waits for the lock. None where the folder's file system has no locks: refusing every word
-    /// there would be worse than two windows adding one at the very same moment.
+    /// Waits for the lock. None where the folder's file system has no locks, or the lock file
+    /// cannot be opened: refusing every word there would be worse than two windows adding one at
+    /// the very same moment.
     fn take(dictionary: &Path) -> Option<PersonalLock> {
         let mut name = dictionary.file_name()?.to_os_string();
         name.push(".lock");
@@ -869,7 +883,8 @@ impl Proofer {
         Ok(())
     }
 
-    /// The person's dictionary, to carry over to a proofer for another language.
+    /// The person's dictionary, to carry over to a proofer for another language when it has no
+    /// file to be read from again.
     pub fn personal(&self) -> &Personal {
         &self.personal
     }

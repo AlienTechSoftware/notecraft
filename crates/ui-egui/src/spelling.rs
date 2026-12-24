@@ -119,6 +119,8 @@ pub struct Proofing {
     problem: Option<String>,
     /// The same for the person's own words.
     personal_problem: Option<String>,
+    /// The person's own words where they have no file (the browser), for the next checker.
+    session_words: Option<Personal>,
     thesauri: HashMap<String, Result<Rc<Thesaurus>, String>>,
     /// The language chosen; empty is Automatic.
     chosen: String,
@@ -142,6 +144,7 @@ impl Proofing {
             proofer: None,
             problem: None,
             personal_problem: None,
+            session_words: None,
             thesauri: HashMap::new(),
             chosen,
             system: sys_locale::get_locale(),
@@ -303,7 +306,7 @@ impl Proofing {
             let tag = self.language();
             // A personal dictionary that cannot be read is reported, and adding a word
             // refuses until it can be.
-            let (personal, personal_problem) = match Personal::load(&self.personal_path) {
+            let (personal, personal_problem) = match self.session_words.clone().map_or_else(|| Personal::load(&self.personal_path), Ok) {
                 Ok(personal) => (personal, None),
                 Err(e) => {
                     let why = format!("{}: {e}", self.personal_path.display());
@@ -339,6 +342,7 @@ impl Proofing {
     /// Adds a word to the person's dictionary.
     pub fn add(&mut self, word: &str) -> std::io::Result<()> {
         self.proofer().add(word)?;
+        self.session_words = Some(self.proofer().personal()).filter(|personal| !personal.has_file()).cloned();
         // The file was just read and written, so whatever was wrong with it is over.
         self.personal_problem = None;
         Ok(())
@@ -431,6 +435,21 @@ mod tests {
         assert_eq!(p.status().1, None);
         assert!(p.proofer().is_correct("szat"), "a word from the file is known without a restart");
         assert_eq!(std::fs::read_to_string(&words).expect("dictionary").lines().skip(1).collect::<Vec<_>>(), ["speling", "szat"]);
+    }
+
+    #[test]
+    fn words_added_without_a_file_outlast_a_change_of_language() {
+        let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
+        let t = notecraft_store::testing::TempDir::new("session-words");
+        let mut p = Proofing::new(&t.path().join("settings.toml"), "en-US".to_string()).with_folders(vec![dicts], Some("en-US"));
+        // As in the browser: a checker whose personal words have no file.
+        p.proofer = Some(proofer());
+        p.add("speling").expect("kept in memory");
+        p.choose("fr-FR");
+        assert_eq!(p.status().0, Status::NoDictionary);
+        p.choose("en-US");
+        assert!(p.proofer().is_correct("speling"));
+        assert!(!t.path().join("dictionary.txt").exists());
     }
 
     #[test]
