@@ -204,18 +204,24 @@ Developer ID signing and notarization before public macOS distribution.
 
 ## In-app updates
 
-File > About and File > Options have **Check for updates** (`crates/ui-egui/src/update.rs`,
-issue #253). Nothing is fetched until it is pressed. It reads GitHub's
-`releases/latest`, and when that release is newer than the running version it downloads the
-file for this computer, checks it against the SHA-256 GitHub gives with the file (or the
-release's `SHA256SUMS.txt`), and puts it in place:
+File > About and File > Options have **Check for updates** (issue #253), and a start can
+check too. Both open the shared `craft-update` prompt (`crates/ui-egui/src/update_prompt.rs`
+over `crates/craft-update`); there is no second updater. Nothing is fetched until a check
+runs. It reads GitHub's `releases/latest`, and when that release is newer than the running
+version it downloads the file for this computer, checks it against the SHA-256 GitHub gives
+with the file (or the release's `SHA256SUMS.txt`), and puts it in place. The checksum is
+checked again at install time: on Linux a system package or system Flatpak bundle is copied
+by root into a folder only root can write to, the copy is checked against the published
+SHA-256, and only the checked copy is installed, so swapping the download in the user's
+cache while the password prompt is up installs nothing.
 
 | Install | File it downloads | What happens |
 |---|---|---|
 | Windows, in Program Files | `notecraft-<version>-windows-x64.msi` | NoteCraft closes, `msiexec /passive` upgrades it, NoteCraft starts again |
 | Windows, anywhere else | `notecraft-<version>-windows-x64-portable.zip` | NoteCraft closes, the zip is copied over its folder, NoteCraft starts again |
 | Linux AppImage | `notecraft-<version>-linux-<arch>.AppImage` | NoteCraft closes, the new AppImage replaces the old one and starts |
-| Linux deb or rpm (`/usr/bin`) | `notecraft-<version>-linux-<arch>.deb` / `.rpm` | handed to the system's software installer |
+| Linux deb, rpm or Arch package | `notecraft-<version>-linux-<arch>.deb` / `.rpm` / `.pkg.tar.zst` | installed by the system's package tool through the polkit prompt, from the root-checked copy above |
+| Linux Flatpak | `notecraft-<version>-linux-<arch>.flatpak` | reinstalled on the same (per-user or system) installation; a system install goes through the polkit prompt and the root-checked copy above |
 | macOS app bundle | `NoteCraft-<version>-macos-<arch>.dmg` | NoteCraft closes, the bundle is replaced and starts; if it cannot be, the disk image opens |
 | anything else (web, Android, a build) | none | the releases page is offered |
 
