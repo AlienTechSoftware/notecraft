@@ -1,7 +1,8 @@
 //! Reading and writing the content of a page.
 
+use crate::coordination::Expected;
 use crate::error::{Result, StoreError};
-use crate::tree::{page_file, raw_title, read_node};
+use crate::tree::{page_file, raw_title};
 use notecraft_formats::{boxes, frontmatter, html};
 use notecraft_model::{Container, Dir, PageFormat, container, id::new_id, justify, kv, tablecols, time::iso_now};
 use std::fs;
@@ -72,18 +73,169 @@ const MAX_VERSIONS: usize = 50;
 const MAX_VERSION_BYTES: u64 = 128 * 1024 * 1024;
 const VERSION_INTERVAL_NS: u128 = 5 * 60 * 1_000_000_000;
 
-pub fn load_page(dir: &Path) -> Result<Page> {
+/// The editor's inputs from one page file. Nothing is cached beyond the caller's use.
+#[derive(Debug)]
+pub struct OpenedPage {
+    pub page: Page,
+    pub id: String,
+    pub updated: Option<String>,
+    pub authors: crate::authors::Authors,
+    pub blocks: Vec<notecraft_formats::markdown::Block>,
+    pub containers: Vec<Container>,
+    pub arranged: bool,
+    pub columns: tablecols::Widths,
+    pub justified: justify::Justified,
+    pub appearance: (Option<String>, Option<String>),
+    pub rule_colour: Option<String>,
+    pub background: Option<String>,
+    pub paper_size: Option<notecraft_model::paper::Paper>,
+    pub attachments: Vec<(String, u64)>,
+    pub ink_files: Vec<String>,
+    pub revision: Option<crate::coordination::Revision>,
+}
+
+/// A body-only snapshot and a full editor open share the same bounded read.
+/// Get the revision from the open handle. A sync may replace the path while we parse.
+pub(crate) struct PageFile {
+    format: PageFormat,
+    text: String,
+    metadata: fs::Metadata,
+}
+
+pub(crate) fn read_page_file(dir: &Path) -> Result<PageFile> {
+    use std::io::Read as _;
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
-    let meta = fs::metadata(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    if meta.len() > MAX_PAGE_BYTES as u64 {
+    let input = fs::File::open(&file).map_err(|e| StoreError::io("open", &file, e))?;
+    let metadata = input.metadata().map_err(|e| StoreError::io("read", &file, e))?;
+    if metadata.len() > MAX_PAGE_BYTES as u64 {
         return Err(StoreError::invalid("this page is too large to open"));
     }
-    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let body = body_of(format, &text);
-    let has_title = raw_title(format, &text).is_some();
-    let title = read_node(dir).map(|i| i.title).unwrap_or_default();
-    let read_only = read_only_in(format, &text);
-    Ok(Page { format, title, has_title, body, dir: read_direction(&text, format), read_only })
+    let mut text = String::with_capacity(metadata.len() as usize);
+    input.take(MAX_PAGE_BYTES as u64 + 1).read_to_string(&mut text).map_err(|e| StoreError::io("read", &file, e))?;
+    if text.len() > MAX_PAGE_BYTES {
+        return Err(StoreError::invalid("this page is too large to open"));
+    }
+    Ok(PageFile { format, text, metadata })
+}
+
+impl PageFile {
+    pub(crate) fn revision(&self, dir: &Path) -> Option<crate::coordination::Revision> {
+        crate::coordination::Revision::from_metadata(dir, &self.metadata).ok()
+    }
+
+    pub(crate) fn body(&self) -> String {
+        body_of(self.format, &self.text)
+    }
+
+    fn page(&self, head: &Head<'_>) -> Page {
+        let format = self.format;
+        let title = raw_title(format, &head.text);
+        Page {
+            format,
+            has_title: title.is_some(),
+            title: title.unwrap_or_else(|| crate::tree::UNTITLED_PAGE.to_string()),
+            body: self.body(),
+            dir: read_direction(&head.text, format),
+            read_only: read_only_in(format, &head.text),
+        }
+    }
+}
+
+pub fn load_page(dir: &Path) -> Result<Page> {
+    let source = read_page_file(dir)?;
+    Ok(source.page(&Head::of(source.format, &source.text)))
+}
+
+/// The page's body, and its id, or nothing when it has none.
+pub(crate) fn body_and_id(dir: &Path) -> Result<(String, String)> {
+    let source = read_page_file(dir)?;
+    let id = Head::of(source.format, &source.text).value("notecraft:id", "id").unwrap_or_default();
+    Ok((source.body(), id))
+}
+
+/// Open for editing. Keep the distinction between an empty arrangement and
+/// a page which has never had boxes. In-body boxes supersede the old header.
+pub fn open_page(dir: &Path) -> Result<OpenedPage> {
+    let source = read_page_file(dir)?;
+    let head = Head::of(source.format, &source.text);
+    let page = source.page(&head);
+    let (blocks, in_text) = boxes::read(page.format, &page.body);
+    let arranged = in_text.is_some();
+    let containers = in_text.unwrap_or_else(|| head.legacy_containers());
+    Ok(OpenedPage {
+        id: head.value("notecraft:id", "id").unwrap_or_default(),
+        updated: head.trimmed("notecraft:updated", "updated"),
+        authors: crate::authors::read(page.format, &head.text),
+        blocks,
+        arranged: arranged || !containers.is_empty(),
+        containers,
+        columns: head.columns(),
+        justified: head.justified(),
+        appearance: head.appearance(),
+        rule_colour: head.trimmed(RULES_META, RULES_KEY),
+        background: head.trimmed(BACKGROUND_META, BACKGROUND_KEY),
+        paper_size: head.paper_size(),
+        attachments: crate::assets::list_with_text(dir, Some(&source.text)),
+        ink_files: ink_files(dir),
+        revision: source.revision(dir),
+        page,
+    })
+}
+
+// Only split the Markdown front matter once for the layout and appearance fields.
+struct Head<'a> {
+    format: PageFormat,
+    text: std::borrow::Cow<'a, str>,
+}
+
+impl<'a> Head<'a> {
+    fn of(format: PageFormat, text: &'a str) -> Self {
+        let text = match format {
+            PageFormat::Html => html::head(text).into(),
+            PageFormat::Cmgfm => {
+                // Avoid copying a large body to get a few lines of metadata.
+                match frontmatter::front_end(text.as_bytes()) {
+                    Some(end) => text[..end].trim_start_matches('\u{feff}').into(),
+                    None => frontmatter::split_front(text).0.into(),
+                }
+            }
+        };
+        Self { format, text }
+    }
+
+    fn value(&self, meta: &str, key: &str) -> Option<String> {
+        match self.format {
+            PageFormat::Html => html::meta(&self.text, meta),
+            PageFormat::Cmgfm => frontmatter::value(&self.text, key),
+        }
+    }
+
+    fn trimmed(&self, meta: &str, key: &str) -> Option<String> {
+        self.value(meta, key).map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+    }
+
+    fn legacy_containers(&self) -> Vec<Container> {
+        self.value(BOXES_META, BOXES_KEY).map(|r| container::parse(&r)).unwrap_or_default()
+    }
+
+    fn appearance(&self) -> (Option<String>, Option<String>) {
+        // A leading # starts a front matter comment. Put it back on hex colours.
+        let colour =
+            self.trimmed(COLOUR_META, COLOUR_KEY).map(|c| if c.len() == 6 && c.chars().all(|x| x.is_ascii_hexdigit()) { format!("#{c}") } else { c });
+        (self.trimmed(PAPER_META, PAPER_KEY), colour)
+    }
+
+    fn paper_size(&self) -> Option<notecraft_model::paper::Paper> {
+        self.value(PAPER_SIZE_META, PAPER_SIZE_KEY).and_then(|r| notecraft_model::paper::Paper::parse(&r))
+    }
+
+    fn columns(&self) -> tablecols::Widths {
+        self.value(COLUMNS_META, COLUMNS_KEY).map(|r| tablecols::parse(&r)).unwrap_or_default()
+    }
+
+    fn justified(&self) -> justify::Justified {
+        self.value(JUSTIFY_META, JUSTIFY_KEY).map(|r| justify::parse(&r)).unwrap_or_default()
+    }
 }
 
 /// Saved versions of the page's main file, newest first.
@@ -666,11 +818,7 @@ pub fn containers(dir: &Path) -> Result<Vec<Container>> {
     if let (_, Some(in_the_text)) = boxes::read(format, &body_of(format, &text)) {
         return Ok(in_the_text);
     }
-    let raw = match format {
-        PageFormat::Html => html::meta(&text, BOXES_META),
-        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, BOXES_KEY),
-    };
-    Ok(raw.map(|r| container::parse(&r)).unwrap_or_default())
+    Ok(Head::of(format, &text).legacy_containers())
 }
 
 /// Arranges the page's blocks in these boxes, by writing them into the page's own text as
@@ -781,18 +929,7 @@ const COLOUR_META: &str = "notecraft:page-color";
 pub fn appearance(dir: &Path) -> Result<(Option<String>, Option<String>)> {
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let read = |meta: &str, key: &str| {
-        match format {
-            PageFormat::Html => html::meta(&text, meta),
-            PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, key),
-        }
-        .map(|v| v.trim().to_string())
-        .filter(|v| !v.is_empty())
-    };
-    // A hex colour is written without its `#` (in front matter a `#` starts a comment), so it is
-    // given back with one.
-    let colour = read(COLOUR_META, COLOUR_KEY).map(|c| if c.len() == 6 && c.chars().all(|x| x.is_ascii_hexdigit()) { format!("#{c}") } else { c });
-    Ok((read(PAPER_META, PAPER_KEY), colour))
+    Ok(Head::of(format, &text).appearance())
 }
 
 /// Writes them into the page's own file. `None` takes the line out again.
@@ -835,11 +972,7 @@ const BACKGROUND_META: &str = "notecraft:background";
 pub fn background(dir: &Path) -> Result<Option<String>> {
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let raw = match format {
-        PageFormat::Html => html::meta(&text, BACKGROUND_META),
-        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, BACKGROUND_KEY),
-    };
-    Ok(raw.map(|v| v.trim().to_string()).filter(|v| !v.is_empty()))
+    Ok(Head::of(format, &text).trimmed(BACKGROUND_META, BACKGROUND_KEY))
 }
 
 /// Writes the background picture into the page's own file. `None` takes the line out again.
@@ -873,12 +1006,7 @@ const RULES_META: &str = "notecraft:rule-color";
 pub fn rule_colour(dir: &Path) -> Result<Option<String>> {
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    Ok(match format {
-        PageFormat::Html => html::meta(&text, RULES_META),
-        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, RULES_KEY),
-    }
-    .map(|v| v.trim().to_string())
-    .filter(|v| !v.is_empty()))
+    Ok(Head::of(format, &text).trimmed(RULES_META, RULES_KEY))
 }
 
 /// Writes it into the page's own file, beside the paper. `None` takes the line out again.
@@ -912,11 +1040,7 @@ const PAPER_SIZE_META: &str = "notecraft:paper-size";
 pub fn paper_size(dir: &Path) -> Result<Option<notecraft_model::paper::Paper>> {
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let raw = match format {
-        PageFormat::Html => html::meta(&text, PAPER_SIZE_META),
-        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, PAPER_SIZE_KEY),
-    };
-    Ok(raw.and_then(|r| notecraft_model::paper::Paper::parse(&r)))
+    Ok(Head::of(format, &text).paper_size())
 }
 
 /// Writes it into the page's own file. `None` takes the line out, which is Auto.
@@ -951,11 +1075,7 @@ const COLUMNS_META: &str = "notecraft:columns";
 pub fn table_columns(dir: &Path) -> Result<tablecols::Widths> {
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let raw = match format {
-        PageFormat::Html => html::meta(&text, COLUMNS_META),
-        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, COLUMNS_KEY),
-    };
-    Ok(raw.map(|r| tablecols::parse(&r)).unwrap_or_default())
+    Ok(Head::of(format, &text).columns())
 }
 
 /// Writes them into the page's own file, beside the arrangement of its boxes.
@@ -1033,11 +1153,7 @@ const JUSTIFY_META: &str = "notecraft:justify";
 pub fn justified(dir: &Path) -> Result<justify::Justified> {
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let raw = match format {
-        PageFormat::Html => html::meta(&text, JUSTIFY_META),
-        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, JUSTIFY_KEY),
-    };
-    Ok(raw.map(|r| justify::parse(&r)).unwrap_or_default())
+    Ok(Head::of(format, &text).justified())
 }
 
 /// Writes them into the page's own file, beside the table column widths.
@@ -1071,8 +1187,8 @@ pub fn save_body_checked(dir: &Path, body: &str, expected: &str) -> Result<Strin
 
 /// [`save_body_checked`], noting `author` as having changed the page when a name is given
 /// (issue #292).
-pub fn save_body_checked_by(dir: &Path, body: &str, expected: &str, author: Option<&str>) -> Result<String> {
-    save_body_with_layout(dir, body, Some(expected), author, None, None)
+pub fn save_body_checked_by<'a>(dir: &Path, body: &str, expected: impl Into<Expected<'a>>, author: Option<&str>) -> Result<String> {
+    save_body_expecting(dir, body, Some(expected.into()), author, None, None)
 }
 
 pub fn save_body(dir: &Path, body: &str) -> Result<String> {
@@ -1096,10 +1212,21 @@ pub fn save_body_with_layout(
     columns: Option<&tablecols::Widths>,
     justified: Option<&justify::Justified>,
 ) -> Result<String> {
+    save_body_expecting(dir, body, expected.map(Expected::from), author, columns, justified)
+}
+
+fn save_body_expecting(
+    dir: &Path,
+    body: &str,
+    expected: Option<Expected<'_>>,
+    author: Option<&str>,
+    columns: Option<&tablecols::Widths>,
+    justified: Option<&justify::Justified>,
+) -> Result<String> {
     let writer = crate::coordination::page_writer(dir)?;
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     if let Some(expected) = expected
-        && load_page(dir)?.body != expected
+        && !expected.is(dir)?
     {
         return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload the newer page."));
     }
@@ -1168,6 +1295,40 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     write_atomic_file(path, text)
 }
 
+/// Changes the file of the node at `dir` with `change`, for a change that is not to what a page
+/// says, such as its place among its siblings: no version of the page is kept. So nothing may be
+/// lost by it either: a save waits, and when another program writes the file meanwhile, the
+/// change is made again to what that wrote. Nothing is written when `change` changes nothing.
+pub(crate) fn change_unversioned(dir: &Path, file: &Path, change: impl Fn(&str) -> String) -> Result<()> {
+    const TRIES: usize = 5;
+    let writer = crate::coordination::page_writer(dir)?;
+    let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
+    for _ in 0..TRIES {
+        let was = fs::read_to_string(file).map_err(|e| StoreError::io("read", file, e))?;
+        let text = change(&was);
+        if text == was || replace_unchanged(file, &was, &text)? {
+            return Ok(());
+        }
+    }
+    Err(StoreError::invalid("another program keeps changing this page; try again in a moment"))
+}
+
+/// Puts `text` in `path` if it still holds `was`, and says whether it did.
+fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
+    if text.len() > MAX_PAGE_BYTES {
+        return Err(StoreError::invalid("this page is too large to save"));
+    }
+    let tmp = path.with_extension("tmp-write");
+    fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
+    let same = fs::read_to_string(path).is_ok_and(|now| now == was);
+    let put = if same { fs::rename(&tmp, path) } else { Ok(()) };
+    if !same || put.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    put.map_err(|e| StoreError::io("replace", path, e))?;
+    Ok(same)
+}
+
 fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
     let tmp = path.with_extension("tmp-write");
     fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
@@ -1179,6 +1340,113 @@ fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use crate::ops;
+    use crate::settings::Settings;
+    use crate::testing::TempDir;
+    use crate::tree::read_node;
+    use notecraft_model::NodeKind;
+
+    /// What a sync tool delivers while a page is given its place is kept, words and all.
+    #[test]
+    fn a_save_does_not_go_into_a_page_put_in_place_of_the_one_opened() {
+        let t = TempDir::new("page-replaced");
+        let page = t.path().join("page");
+        fs::create_dir(&page).unwrap();
+        fs::write(page.join("index.md"), "---\nid: first\n---\n").unwrap();
+        let opened = load_page(&page).unwrap().body;
+        let of_first = Expected { body: &opened, id: Some("first") };
+        fs::write(page.join("index.md"), "---\nid: second\n---\n").unwrap();
+        assert_eq!(load_page(&page).unwrap().body, opened, "both are empty");
+        assert!(save_body_checked_by(&page, "Words", of_first, None).is_err());
+        assert_eq!(load_page(&page).unwrap().body, opened);
+        save_body_checked_by(&page, "Words", Expected { body: &opened, id: Some("second") }, None).unwrap();
+    }
+
+    #[test]
+    fn changing_a_pages_place_keeps_what_another_program_wrote_meanwhile() {
+        for format in PageFormat::ALL {
+            let (_tmp, dir) = setup("place-race", format);
+            let file = dir.join(format.file_name());
+            let arrived = std::cell::Cell::new(false);
+            change_unversioned(&dir, &file, |text| {
+                if !arrived.replace(true) {
+                    fs::write(&file, format!("{text}\nfrom another computer")).expect("the other program");
+                }
+                format!("{text}\nmoved")
+            })
+            .expect("change");
+            let now = fs::read_to_string(&file).expect("read");
+            assert!(now.ends_with("from another computer\nmoved"), "{now}");
+            assert!(!file.with_extension("tmp-write").exists());
+        }
+    }
+
+    #[test]
+    fn opening_once_returns_the_same_editor_data_in_both_formats() {
+        for format in PageFormat::ALL {
+            let (_tmp, dir) = setup("open-once", format);
+            let body = match format {
+                PageFormat::Html => r#"<p>Words</p><img src="assets/book.pdf.png" alt="">"#,
+                PageFormat::Cmgfm => "Words\n\n[![book](assets/book.pdf.png) book](assets/book.pdf)",
+            };
+            let widths = tablecols::parse("0:210,290");
+            let mut marks = justify::Justified::default();
+            marks.set_align(1, Some(justify::Align::Center));
+            save_body_with_layout(&dir, body, None, Some("A Writer"), Some(&widths), Some(&marks)).unwrap();
+            set_direction(&dir, Some(Dir::Rtl)).unwrap();
+            set_appearance(&dir, Some("college"), Some("#abc123")).unwrap();
+            set_rule_colour(&dir, Some("red")).unwrap();
+            set_background(&dir, Some("dogs")).unwrap();
+            set_paper_size(&dir, Some(notecraft_model::paper::Paper::new(notecraft_model::paper::Size::A5))).unwrap();
+            fs::write(dir.join("assets/book.pdf"), b"book").unwrap();
+            fs::write(dir.join("assets/book.pdf.png"), b"icon").unwrap();
+            let file = dir.join(format.file_name());
+            let text = fs::read_to_string(&file).unwrap();
+            let padding = "x".repeat(16384);
+            let large = match format {
+                PageFormat::Html => html::set_meta(&text, "notecraft:other", &padding),
+                PageFormat::Cmgfm => text.replacen("---\n", &format!("---\nother: {padding}\n"), 1),
+            };
+            fs::write(&file, &large).unwrap();
+            #[cfg(target_os = "linux")]
+            let before = crate::coordination::tests::bytes_read();
+            let opened = open_page(&dir).unwrap();
+            #[cfg(target_os = "linux")]
+            assert!(crate::coordination::tests::bytes_read() - before < large.len() as u64 + 1024);
+            assert_eq!(opened.page, load_page(&dir).unwrap());
+            assert_eq!(opened.id, read_node(&dir).unwrap().id);
+            assert_eq!(opened.updated, crate::read_state::page_stamp(&dir));
+            assert_eq!(opened.authors, crate::authors::of(&dir));
+            assert_eq!(opened.columns, table_columns(&dir).unwrap());
+            assert_eq!(opened.justified, justified(&dir).unwrap());
+            assert_eq!(opened.appearance, appearance(&dir).unwrap());
+            assert_eq!(opened.rule_colour, rule_colour(&dir).unwrap());
+            assert_eq!(opened.background, background(&dir).unwrap());
+            assert_eq!(opened.paper_size, paper_size(&dir).unwrap());
+            assert_eq!(opened.containers, containers(&dir).unwrap());
+            assert!(!opened.arranged);
+            assert_eq!(opened.blocks, boxes::read(format, &opened.page.body).0);
+            assert_eq!(opened.attachments, vec![("book.pdf".to_string(), 4)]);
+            assert_eq!(opened.ink_files, ink_files(&dir));
+            assert_eq!(opened.revision, crate::coordination::Revision::read(&dir).ok());
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn loading_a_page_reads_even_a_large_header_once() {
+        use crate::coordination::tests::bytes_read;
+        let t = crate::testing::TempDir::new("page-read-once");
+        let text = format!("---\nid: known\nother: {}\ntitle: Words\n---\nBody", "x".repeat(65536));
+        fs::write(t.path().join("index.md"), &text).unwrap();
+        let before = bytes_read();
+        let page = load_page(t.path()).unwrap();
+        assert_eq!(page.title, "Words");
+        assert_eq!(page.body, "Body");
+        assert!(bytes_read() - before < text.len() as u64 + 1024);
+    }
+
     #[test]
     fn a_checked_page_save_updates_body_and_layout_together_in_both_formats() {
         let t = crate::testing::TempDir::new("page-body-layout");
@@ -1571,12 +1839,6 @@ mod tests {
         assert!(load_page(&page).is_ok());
     }
 
-    use super::*;
-    use crate::ops;
-    use crate::settings::Settings;
-    use crate::testing::TempDir;
-    use notecraft_model::NodeKind;
-
     fn setup(label: &str, format: PageFormat) -> (TempDir, std::path::PathBuf) {
         let t = TempDir::new(label);
         let s = Settings::at(t.path().join("s.toml"));
@@ -1771,6 +2033,9 @@ mod tests {
             };
             fs::write(&file, &older).expect("write");
             assert_eq!(containers(&dir).expect("read").len(), 1, "{format:?}: the older line is read");
+            let opened = open_page(&dir).unwrap();
+            assert!(opened.arranged);
+            assert_eq!(opened.containers, containers(&dir).unwrap());
 
             // A plain body does not touch it.
             save_body(&dir, "one\n").expect("save plain");
@@ -1782,6 +2047,9 @@ mod tests {
                 notecraft_formats::boxes::write(format, &notecraft_formats::markdown::parse("one\n"), Some(&[Container::new(10.0, 10.0, 300.0, 1)]));
             save_body(&dir, &body).expect("save boxed");
             let now = fs::read_to_string(&file).expect("read");
+            let opened = open_page(&dir).unwrap();
+            assert!(opened.arranged);
+            assert_eq!(opened.containers, containers(&dir).unwrap());
             assert!(!now.contains("0,0,300,1"), "{format:?}: the older line is gone:\n{now}");
             assert_eq!(
                 containers(&dir).expect("read"),

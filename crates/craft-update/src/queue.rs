@@ -13,10 +13,30 @@ use crate::protocol::CANCELLED;
 
 type Outcome = Result<(), String>;
 
+/// One job's target: a package name to remove, or a downloaded file to install. A file
+/// carries the SHA-256 it was verified against when it was downloaded, so the root side
+/// can check the copy it installs against the same digest (see `install::linux`); a plain
+/// target has none and is never treated as a verified file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Target {
+    pub value: OsString,
+    pub sha256: Option<String>,
+}
+
+impl Target {
+    pub fn plain(value: OsString) -> Target {
+        Target { value, sha256: None }
+    }
+
+    pub fn verified(value: OsString, sha256: String) -> Target {
+        Target { value, sha256: Some(sha256) }
+    }
+}
+
 struct Waiting {
     id: u64,
     command: Vec<OsString>,
-    target: OsString,
+    target: Target,
 }
 
 struct State {
@@ -114,10 +134,10 @@ impl Queue {
     pub fn batched(
         &self,
         command: Vec<OsString>,
-        target: OsString,
+        target: Target,
         cancelled: &dyn Fn() -> bool,
         turn: &mut dyn FnMut(bool),
-        exec: &dyn Fn(&[OsString], &[OsString]) -> Outcome,
+        exec: &dyn Fn(&[OsString], &[Target]) -> Outcome,
     ) -> Outcome {
         let mut state = self.lock();
         let id = state.next_id;
@@ -157,7 +177,7 @@ impl Queue {
             turn(false);
         }
         let others = batch.iter().map(|w| w.id).filter(|other| *other != id).collect();
-        let targets: Vec<OsString> = batch.into_iter().map(|w| w.target).collect();
+        let targets: Vec<Target> = batch.into_iter().map(|w| w.target).collect();
         let mut call = Turn { queue: self, others, outcome: Err("the system installer was interrupted".into()) };
         let outcome = exec(&command, &targets);
         call.outcome.clone_from(&outcome);
@@ -177,6 +197,10 @@ mod tests {
         OsString::from(s)
     }
 
+    fn tgt(s: &str) -> Target {
+        Target::plain(os(s))
+    }
+
     fn line(parts: &[&str]) -> Vec<OsString> {
         parts.iter().map(|p| os(p)).collect()
     }
@@ -194,8 +218,8 @@ mod tests {
     struct Calls(Mutex<Vec<Vec<OsString>>>);
 
     impl Calls {
-        fn record(&self, command: &[OsString], targets: &[OsString]) {
-            let mut targets = targets.to_vec();
+        fn record(&self, command: &[OsString], targets: &[Target]) {
+            let mut targets: Vec<OsString> = targets.iter().map(|t| t.value.clone()).collect();
             targets.sort();
             self.0.lock().unwrap().push(command.iter().cloned().chain(targets).collect());
         }
@@ -212,7 +236,7 @@ mod tests {
     fn behind_a_running_install(
         queue: &Queue,
         jobs: &[(Vec<OsString>, &str)],
-        exec: &(dyn Fn(&[OsString], &[OsString]) -> Outcome + Sync),
+        exec: &(dyn Fn(&[OsString], &[Target]) -> Outcome + Sync),
     ) -> Vec<Option<Outcome>> {
         let (started, has_started) = mpsc::channel();
         let (release, released) = mpsc::channel::<()>();
@@ -235,7 +259,7 @@ mod tests {
                                 turned.send(()).unwrap();
                             }
                         };
-                        queue.batched(command.clone(), os(target), &|| false, &mut turn, exec)
+                        queue.batched(command.clone(), tgt(target), &|| false, &mut turn, exec)
                     })
                 })
                 .collect();
@@ -274,14 +298,14 @@ mod tests {
                 let (queue, enter, handled) = (&queue, &enter, &handled);
                 scope.spawn(move || {
                     std::thread::sleep(Duration::from_millis(i % 5));
-                    let exec = |_: &[OsString], targets: &[OsString]| {
+                    let exec = |_: &[OsString], targets: &[Target]| {
                         enter();
                         handled.fetch_add(targets.len(), Ordering::SeqCst);
                         Ok(())
                     };
                     match i % 3 {
-                        0 => queue.batched(install(), os(&format!("{i}.deb")), &|| false, &mut |_| {}, &exec).unwrap(),
-                        1 => queue.batched(remove(), os(&format!("app{i}")), &|| false, &mut |_| {}, &exec).unwrap(),
+                        0 => queue.batched(install(), tgt(&format!("{i}.deb")), &|| false, &mut |_| {}, &exec).unwrap(),
+                        1 => queue.batched(remove(), tgt(&format!("app{i}")), &|| false, &mut |_| {}, &exec).unwrap(),
                         _ => queue
                             .alone(&|| false, &mut |_| {}, || {
                                 enter();
@@ -306,7 +330,7 @@ mod tests {
         std::thread::scope(|scope| {
             let (queue, calls) = (&queue, &calls);
             let first = scope.spawn(move || {
-                queue.batched(install(), os("a.deb"), &|| false, &mut |_| panic!("the first job never waits"), &|command, targets| {
+                queue.batched(install(), tgt("a.deb"), &|| false, &mut |_| panic!("the first job never waits"), &|command, targets| {
                     calls.record(command, targets);
                     started.send(()).unwrap();
                     released.recv().unwrap();
@@ -315,7 +339,7 @@ mod tests {
             });
             has_started.recv().unwrap();
             let second = scope.spawn(move || {
-                queue.batched(install(), os("b.deb"), &|| false, &mut |waiting| turned.send(waiting).unwrap(), &|command, targets| {
+                queue.batched(install(), tgt("b.deb"), &|| false, &mut |waiting| turned.send(waiting).unwrap(), &|command, targets| {
                     calls.record(command, targets);
                     Ok(())
                 })
@@ -356,14 +380,14 @@ mod tests {
                         turned.send(waiting).unwrap();
                     };
                     // The call lasts until both jobs know it is under way.
-                    let exec = |_: &[OsString], targets: &[OsString]| {
+                    let exec = |_: &[OsString], targets: &[Target]| {
                         assert_eq!(targets.len(), 2);
                         while installing.load(Ordering::SeqCst) < 2 {
                             std::thread::sleep(Duration::from_millis(1));
                         }
                         Ok(())
                     };
-                    assert_eq!(queue.batched(install(), os(file), &|| false, &mut turn, &exec), Ok(()));
+                    assert_eq!(queue.batched(install(), tgt(file), &|| false, &mut turn, &exec), Ok(()));
                 });
             }
             assert!(turns.recv().unwrap() && turns.recv().unwrap());
@@ -402,16 +426,16 @@ mod tests {
                 });
             });
             has_started.recv().unwrap();
-            let exec = |command: &[OsString], targets: &[OsString]| {
+            let exec = |command: &[OsString], targets: &[Target]| {
                 calls.record(command, targets);
                 Ok(())
             };
             let turned_too = turned.clone();
             let leaving = scope.spawn(move || {
-                queue.batched(install(), os("a.deb"), &|| cancel.load(Ordering::SeqCst), &mut |waiting| turned.send(waiting).unwrap(), &exec)
+                queue.batched(install(), tgt("a.deb"), &|| cancel.load(Ordering::SeqCst), &mut |waiting| turned.send(waiting).unwrap(), &exec)
             });
             let staying =
-                scope.spawn(move || queue.batched(install(), os("b.deb"), &|| false, &mut |waiting| turned_too.send(waiting).unwrap(), &exec));
+                scope.spawn(move || queue.batched(install(), tgt("b.deb"), &|| false, &mut |waiting| turned_too.send(waiting).unwrap(), &exec));
             assert!(turns.recv().unwrap() && turns.recv().unwrap());
             cancel.store(true, Ordering::SeqCst);
             // It leaves while the other install is still running, without waiting for its turn.
@@ -473,7 +497,7 @@ mod tests {
                                 turned.send(()).unwrap();
                             }
                         };
-                        queue.batched(command.clone(), os(target), &|| cancel.load(Ordering::SeqCst), &mut turn, &|_, targets| {
+                        queue.batched(command.clone(), tgt(target), &|| cancel.load(Ordering::SeqCst), &mut turn, &|_, targets| {
                             assert_eq!(targets.len(), 2);
                             in_call.send(()).unwrap();
                             finished.lock().unwrap().recv().unwrap();
@@ -507,6 +531,6 @@ mod tests {
         // The job that made the call unwound; the other was told.
         assert!(results.contains(&None), "{results:?}");
         assert!(results.contains(&Some(Err("the system installer was interrupted".to_string()))), "{results:?}");
-        assert_eq!(queue.batched(install(), os("c.deb"), &|| false, &mut |_| {}, &|_, _| Ok(())), Ok(()));
+        assert_eq!(queue.batched(install(), tgt("c.deb"), &|| false, &mut |_| {}, &|_, _| Ok(())), Ok(()));
     }
 }
