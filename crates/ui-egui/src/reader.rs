@@ -67,6 +67,8 @@ impl Focus {
 /// The reader while it is open, kept by the window between frames.
 #[derive(Clone, Debug)]
 pub struct Reader {
+    /// The page read, to be put away with its section.
+    pub page: Option<std::path::PathBuf>,
     pub lines: Vec<Line>,
     /// Text size in points.
     pub size: f32,
@@ -119,6 +121,7 @@ impl Reader {
     /// holds handwriting, which the reader cannot show as words.
     pub fn new(title: &str, blocks: &[Block], has_ink: bool) -> Self {
         Self {
+            page: None,
             lines: lines(title, blocks, has_ink),
             size: 22.0,
             spacing: 1.7,

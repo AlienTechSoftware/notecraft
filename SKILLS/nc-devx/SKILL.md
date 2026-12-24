@@ -399,7 +399,9 @@ The GitHub workflow keeps the expensive checks separate so failures identify the
 phase. Desktop test builds use two compiler jobs on Linux, three on macOS and four on Windows.
 They reduce dev/test debug information to lower linker memory and disk pressure. Linux prints
 CPU count, memory and disk capacity before building. The Windows voice job also checks the
-default workspace while the instrumented tests build on the other Windows runner.
+default workspace while the instrumented tests build on the other Windows runners. Each platform
+runs its tests in parallel parts, listed in the build/test matrix;
+`.github/scripts/test-ci-parts.sh` checks that they run every test once.
 The test job may retry only errors that identify runner infrastructure pressure (`No space left
 on device`, linker I/O failure, `Bus error`, or signal 7 on Linux; on macOS, `hdiutil: attach
 failed - Resource temporarily unavailable` when the disk-image install test is the only failure,
