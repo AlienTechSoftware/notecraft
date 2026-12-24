@@ -5896,7 +5896,7 @@ impl NoteCraftApp {
             && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
-            && !self.ribbon_peek
+            && !(self.ribbon_peek && self.ribbon_folded())
             && !crate::floating::list_open(ctx)
             && !egui::Popup::is_any_open(ctx)
             && crate::keytips::level(ctx) == crate::keytips::Level::Off

@@ -2844,6 +2844,17 @@ fn a_box_of_a_folded_ribbon_gives_the_keyboard_back() {
     assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has it back");
 }
 
+/// Issue #1000: folding the ribbon with its text box in use takes the box away, not the caret.
+#[test]
+fn folding_the_ribbon_from_its_box_gives_the_keyboard_back() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-fold-from-box");
+    let at = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has the keyboard");
+}
+
 /// Issue #1000: Tab goes on from a text box of the ribbon to its other controls, and never into the
 /// page, where the next Tab would indent the item the caret is in.
 #[test]
@@ -2875,6 +2886,33 @@ fn the_theme_window_keeps_the_keyboard_from_the_page() {
     let theme = h.get_all_by_label("Theme").map(|n| n.rect()).find(|r| r.max.y < 200.0).expect("the button").center();
     click_and_settle(&mut h, theme);
     assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has the keyboard once the window is closed");
+}
+
+/// Issue #1000: closing one window over the page while another is still open is not the end of it.
+#[test]
+fn closing_the_video_leaves_the_keyboard_with_the_theme_window() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-theme-video");
+    let ctx = h.ctx.clone();
+    h.state_mut().follow_link(&ctx, "https://media.example.org/a.mp4");
+    settle(&mut h);
+    let closers = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("Close").map(|n| n.rect().center()).collect::<Vec<_>>();
+    let [close] = closers(&h)[..] else { panic!("the player has the only close button: {:?}", closers(&h)) };
+    // Out from under where the theme window opens.
+    let bar = close - egui::vec2(120.0, 0.0);
+    drag(&mut h, bar, bar + egui::vec2(-300.0, 250.0));
+    let [close_video] = closers(&h)[..] else { panic!("the player is still open: {:?}", closers(&h)) };
+    ask(&mut h, "ui.caret", json!({"block": 1, "offset": 3})).expect("caret");
+    settle(&mut h);
+    for control in ["View", "Theme"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    let before = h.state().body().map(str::to_owned);
+    click_and_settle(&mut h, close_video);
+    assert!(!closers(&h).contains(&close_video), "the player is closed");
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("text");
+    settle(&mut h);
+    assert_eq!(h.state().body().map(str::to_owned), before, "the theme window still has the keyboard");
 }
 
 /// Issue #1000: Escape puts the format painter down and leaves the caret for the next command.
@@ -20876,6 +20914,29 @@ fn a_dialog_a_menu_or_a_list_keeps_tab_and_escape_from_the_picked_items() {
             assert!(!look_at(&mut h)["page"]["across"].is_null(), "{case}: the lines stay picked");
         }
     }
+}
+
+/// Issue #1081: a tab clicked in Full Page View shows its commands over the page. Once the view is
+/// left the ribbon is no longer over anything, and Tab moves the picked items again.
+#[test]
+fn tab_moves_picked_items_after_a_ribbon_shown_over_the_page_unfolds() {
+    let (_t, app, s) = sample_app("ui-tab-across-unfolded");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F11"})).expect("full page view");
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F11"})).expect("back");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.trim_end().ends_with("  - one item\n  - two item"), "both items moved:\n{body}");
 }
 
 /// Issue #1081: with nothing open over the page, Escape lets go of the picked lines, and Tab goes

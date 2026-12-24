@@ -2,6 +2,7 @@
 //! from a text box on any click outside it, so every click on the ribbon hid the caret. The page has
 //! it back as soon as nothing the click opened needs it: at once after a plain command or a click on
 //! empty ribbon, and otherwise once the menu or window is closed or the ribbon's text box is left.
+//! After Tab the keyboard is on its way through the ribbon, so a button that has it then keeps it.
 
 use std::path::PathBuf;
 
@@ -21,10 +22,10 @@ pub(super) struct RibbonFocus {
 /// The keyboard as the page's caret had it when the ribbon was pressed.
 struct Borrowed {
     page: PathBuf,
-    /// The ribbon as it was pressed. A folded ribbon is gone from the frame that closes it on.
+    /// The ribbon as it was pressed. Folded away since, it is no longer where its text box was.
     ribbon: egui::Rangef,
     /// The windows that were already open over the page.
-    windows: usize,
+    windows: Vec<egui::LayerId>,
     /// Tab was pressed since, so a button of the ribbon has the keyboard because it was asked to.
     tabbed: bool,
 }
@@ -35,8 +36,8 @@ impl Default for RibbonFocus {
     }
 }
 
-fn open_windows(ctx: &Context) -> usize {
-    ctx.memory(|m| m.areas().visible_layer_ids().iter().filter(|layer| layer.order == egui::Order::Middle).count())
+fn open_windows(ctx: &Context) -> Vec<egui::LayerId> {
+    ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|layer| layer.order == egui::Order::Middle).collect())
 }
 
 impl NoteCraftApp {
@@ -67,7 +68,8 @@ impl NoteCraftApp {
     }
 
     /// Escape puts the format painter down before the page can take the key for leaving its words: the
-    /// painter was taken from the ribbon, and the caret is where it was. A menu open over it closes first.
+    /// painter was taken from the ribbon, and the caret is where it was. While a menu is open this
+    /// leaves the key alone, and `paint_formatting` puts the painter down.
     pub(super) fn put_painter_down(&mut self, ctx: &Context) {
         if self.painter.is_none()
             || !self.ribbon_focus.caret_had_it
@@ -109,7 +111,7 @@ impl NoteCraftApp {
         if held
             || released
             || self.page_covered(ctx)
-            || open_windows(ctx) > borrowed.windows
+            || open_windows(ctx).iter().any(|window| !borrowed.windows.contains(window))
             || crate::floating::list_open(ctx)
             || egui::Popup::is_any_open(ctx)
             || crate::keytips::level(ctx) != crate::keytips::Level::Off
