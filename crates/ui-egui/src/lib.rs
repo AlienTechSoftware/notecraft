@@ -55,6 +55,7 @@ pub mod update_card;
 pub mod update_prompt;
 pub mod usage;
 // Android has no `rfd`: app.rs reaches this stand-in under that name there.
+pub mod changed;
 pub mod diagramview;
 #[cfg(target_os = "android")]
 #[path = "filepicker.android.rs"]
@@ -71,8 +72,15 @@ pub mod hscroll;
 pub mod i18n;
 pub mod icons;
 pub mod imagemenu;
+pub mod intree;
 pub mod keytips;
 pub mod language_flag;
+pub mod longlist;
+pub mod navrows;
+pub mod offthread;
+pub mod ownstyles;
+pub mod pagelists;
+pub mod searching;
 pub mod turn;
 pub mod versions;
 pub mod window_place;
