@@ -11,6 +11,12 @@ window. Run everything the way the gate does:
 cargo xtask ci
 ```
 
+CI runs more than `cargo xtask ci`. The CI-only checks are the `cargo deny` dependency
+policy, `cargo xtask check-branch`, the PII scan, the script self-tests (CI retry policy,
+nightly version selection, macOS notarization handling, moderation pattern check), clippy
+with the voice feature, the Android clippy job, and the coverage floor. A green local
+gate does not promise a green pull request.
+
 The dependency policy in `deny.toml` is checked by CI's `deny` job, not by `cargo xtask ci`. Run it
 locally with the pinned tool:
 

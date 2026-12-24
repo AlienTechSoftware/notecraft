@@ -2881,6 +2881,9 @@ pub struct NoteCraftApp {
     queued_alerts: VecDeque<Dialog>,
     /// The clipboard the app reads and writes. The system's, unless the app was built with another.
     clipboard: Box<dyn crate::clipboard::Board>,
+    /// A large pasted picture being encoded as PNG on a worker thread, and the page it is
+    /// for: encoding it on the window's thread would stall the window.
+    pending_paste_picture: Option<(PathBuf, Receiver<Option<crate::clipboard::Picture>>)>,
     /// Insert > Screen Clipping while it is in progress (issue #172).
     /// Pictures > From Online or From Camera while the picture is on its way (issue #307).
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -3219,6 +3222,7 @@ impl NoteCraftApp {
             muted_alerts: HashSet::new(),
             queued_alerts: VecDeque::new(),
             clipboard: Box::new(crate::clipboard::System),
+            pending_paste_picture: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             picture_job: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -6637,7 +6641,6 @@ impl NoteCraftApp {
                 self.scroll_page = Some(dir.to_path_buf());
             }
             let blocks = opened.blocks;
-            let old_sheets = blocks.iter().any(|b| matches!(b, notecraft_formats::Block::Image { src, .. } if crate::inkpad::is_old_sheet(src)));
             let audit = notecraft_formats::boxes::span_audit(&page.body, &blocks);
             log::debug!("page read span audit: page={:?} raw_span_tags={} styled_spans={}", dir, audit.raw_tags, audit.styled);
             // What the editor will show and edit: any block whose edit text still carries markup
@@ -6762,8 +6765,16 @@ impl NoteCraftApp {
             self.pad = Some(crate::inkpad::Pad::of_page(dir));
             // Another page, another history: nothing undone on the last one is redone here.
             self.undone.clear();
+            // As it was read, before anything is written: only a save of this window's own moves it
+            // on, so a page put in this one's place meanwhile is found out as a change.
+            self.page_revision = opened.revision.clone();
+            let touched = std::mem::take(&mut self.page_touched);
             let migrated = self.absorb_old_sheets(dir);
-            self.sync_ink_reference();
+            // A page found not to be the one on disk is about to be read again, not changed.
+            if migrated.is_ok() || !self.page_touched {
+                self.sync_ink_reference();
+            }
+            self.page_touched |= touched;
             // Loading or resuming migration is not a user edit. Undo starts at the
             // displayed blocks and their matching layout, not at the legacy references.
             if let Some(ed) = &mut self.editor
@@ -6780,7 +6791,6 @@ impl NoteCraftApp {
             self.remember_last_page(dir, another_page);
             self.remember_section_page(dir);
             // Opened, so read (issue #291). An old drawing taken in changed the page's file.
-            self.page_revision = if old_sheets { crate::windows::Revision::read(dir).ok() } else { opened.revision.clone() };
             if self.page_revision.is_some() && self.page_revision == opened.revision {
                 self.note_read_as(dir, &opened.id, opened.updated.as_deref(), true);
             } else {
@@ -6855,6 +6865,15 @@ impl NoteCraftApp {
                 None => refused = true,
             }
         }
+        // The page may have been read a while ago, and a sync tool can put another copy there with
+        // the same length and time. The drawing is not for that one, which may be locked: nothing
+        // is written, and the next look at the disk finds the copy (issue #1230).
+        if !transferred.is_empty()
+            && (self.editor.as_ref().is_none_or(Self::other_words_on_disk) || notecraft_store::page::read_only(dir).unwrap_or(true))
+        {
+            self.page_touched = true;
+            return Err(());
+        }
         if let Some(ink) = prepared {
             if let Err(error) = combined.save_prepared(ink) {
                 if let Some(live) = &mut self.pad {
@@ -6899,13 +6918,20 @@ impl NoteCraftApp {
             }
             match self.session.run_with_page("page.save", &save, dir, ed.expected()) {
                 Ok((Output::Text(saved_at), snapshot)) => {
-                    ed.saved_body = snapshot.map_or(body, |saved| saved.body);
+                    let (saved, revision) = snapshot.map_or((body, None), |saved| (saved.body, saved.revision));
+                    ed.saved_body = saved;
+                    self.page_revision = revision;
                     self.search_feed.note(&[dir.to_path_buf()]);
                     ed.last_saved = Some(saved_at);
                     ed.dirty_since = None;
                     ed.pending_layout = (false, false);
                 }
-                _ => refused = true,
+                _ => {
+                    // Another page may have come in just now: it is looked for, or this one
+                    // could be neither saved nor left.
+                    self.page_touched = true;
+                    refused = true;
+                }
             }
         }
         // Leave the original files alone: a prior page version can still point to them.
@@ -11621,8 +11647,8 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
-        if let Some(picture) = self.clipboard.picture() {
-            self.paste_picture(&dir, picture);
+        if let Some(raw) = self.clipboard.picture_raw() {
+            self.paste_raw_picture(&dir, raw);
             return;
         }
         // Browsers, Word and other editors offer a formatted clipboard flavour as well
@@ -11984,6 +12010,60 @@ impl NoteCraftApp {
         self.say(crate::i18n::format_message_id("ui.added_the_name_sticker", &[("name", &name)]));
     }
 
+    /// Puts a picture from the clipboard into the page, encoding it as PNG first. A large
+    /// one is encoded on a worker thread and goes in when it is ready
+    /// ([`Self::poll_paste_picture`]), so the window does not stall on the encode; a small
+    /// one goes in at once, as it always did.
+    fn paste_raw_picture(&mut self, dir: &std::path::Path, raw: crate::clipboard::RawPicture) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if raw.pixels() > crate::clipboard::ENCODE_ON_WORKER_PIXELS {
+            if self.pending_paste_picture.is_some() {
+                self.say(crate::tl_id!("ui.picture_on_its_way"));
+                return;
+            }
+            let (send, answer) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = send.send(crate::clipboard::encode_picture(raw));
+            });
+            self.pending_paste_picture = Some((dir.to_path_buf(), answer));
+            self.say(crate::tl_id!("ui.picture_on_its_way"));
+            return;
+        }
+        match crate::clipboard::encode_picture(raw) {
+            Some(picture) => self.paste_picture(dir, picture),
+            None => self.complain(&crate::i18n::format_message_id(
+                "ui.cannot_save_the_pasted_picture_error",
+                &[("error", "the picture could not be encoded as PNG")],
+            )),
+        }
+    }
+
+    /// Puts a large pasted picture in once its PNG is ready, if the page it was pasted
+    /// into is still the open one.
+    fn poll_paste_picture(&mut self, ctx: &Context) {
+        let Some((_, answer)) = self.pending_paste_picture.as_ref() else { return };
+        let picture = match answer.try_recv() {
+            Ok(picture) => picture,
+            Err(TryRecvError::Empty) => {
+                ctx.request_repaint_after(Duration::from_millis(100));
+                return;
+            }
+            Err(TryRecvError::Disconnected) => None,
+        };
+        let Some((dir, _)) = self.pending_paste_picture.take() else { return };
+        if self.editor.as_ref().is_none_or(|ed| ed.dir != dir) {
+            self.complain(crate::tl_id!("ui.screen_clip_page_changed"));
+            return;
+        }
+        match picture {
+            Some(picture) => self.paste_picture(&dir, picture),
+            None => self.complain(&crate::i18n::format_message_id(
+                "ui.cannot_save_the_pasted_picture_error",
+                &[("error", "the picture could not be encoded as PNG")],
+            )),
+        }
+    }
+
     fn paste_picture(&mut self, dir: &std::path::Path, picture: crate::clipboard::Picture) {
         let name = crate::clipboard::picture_name();
         let (w, h) = (picture.width, picture.height);
@@ -12126,6 +12206,11 @@ impl NoteCraftApp {
         let Some(ed) = self.editor.as_mut() else { return };
         // The folder is asked again: the pen has just written or deleted a file.
         ed.ink_files = notecraft_store::page::ink_files(&ed.dir);
+        // A page locked read only is not changed, not even to name its ink: that could not be
+        // saved, and a page with a change to save cannot be left.
+        if ed.locked {
+            return;
+        }
         let (changed, marks) = Self::name_ink(ed);
         if changed {
             Self::mark_dirty_from_blocks(ed);
@@ -14808,11 +14893,11 @@ impl NoteCraftApp {
                 self.paste_plain();
                 return;
             }
-            let picture = self.clipboard.picture();
-            if let (Some(picture), Some(dir)) = (picture, self.editor.as_ref().map(|e| e.dir.clone())) {
-                self.paste_picture(&dir, picture);
-            } else {
-                self.paste_here();
+            let raw = self.clipboard.picture_raw();
+            match (raw, self.editor.as_ref().map(|e| e.dir.clone())) {
+                (Some(raw), Some(dir)) => self.paste_raw_picture(&dir, raw),
+                (Some(_), None) => self.say(crate::tl_id!("ui.open_a_page_first")),
+                (None, _) => self.paste_here(),
             }
         }
         if all && ours {
@@ -22493,6 +22578,7 @@ impl NoteCraftApp {
         }
         self.poll_control(ctx);
         self.poll_import(ctx);
+        self.poll_paste_picture(ctx);
         #[cfg(feature = "voice")]
         self.poll_voice(ctx);
         if !self.event_frames.is_empty() {
@@ -25810,6 +25896,129 @@ mod literal_formatting_tests {
             assert_eq!(crate::inkpad::Pad::of_page(&page).strokes(), 1, "no duplicate on restart");
         }
         assert_eq!(std::fs::read_to_string(sheet).expect("source kept for earlier versions"), original);
+    }
+
+    /// A page with an old drawing beside it, and the text of that page locked read only: as long
+    /// as its own, with the same id and saved time.
+    fn page_with_an_old_drawing() -> (notecraft_store::testing::TempDir, NoteCraftApp, PathBuf, String) {
+        let (temp, mut app, page) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
+        // Another page is shown, as when this one is chosen in the page list.
+        let other = temp.path().join("other");
+        std::fs::create_dir(&other).expect("other page");
+        std::fs::write(other.join("index.md"), "---\nid: other\n---\n\nOther\n").expect("other page");
+        app.open_page_inner(&other);
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.dir == other));
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(10.0, 20.0, 1.0), notecraft_ink::Dab::new(60.0, 20.0, 1.0)];
+        assert!(drawing.add(stroke));
+        std::fs::create_dir_all(page.join("assets")).expect("assets");
+        std::fs::write(page.join("assets/drawing-1.svg"), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable))
+            .expect("old sheet");
+        notecraft_store::page::save_body(&page, "![Old drawing](assets/drawing-1.svg)\n\nWords\n").expect("save");
+        let file = page.join("index.md");
+        let open = std::fs::read_to_string(&file).expect("page");
+        notecraft_store::page::set_read_only(&page, true).expect("lock");
+        let locked = std::fs::read_to_string(&file).expect("locked page");
+        let longer = "x".repeat(locked.len() - open.len());
+        std::fs::write(&file, open.replace("Words", &format!("Words{longer}"))).expect("page as long as the locked one");
+        (temp, app, page, locked)
+    }
+
+    /// Puts `text` in the page's place as a sync tool does that keeps the time of a file.
+    fn replace_unseen(page: &Path, text: &str) {
+        let file = page.join("index.md");
+        let before = crate::windows::Revision::read(page).expect("revision");
+        let time = std::fs::metadata(&file).and_then(|m| m.modified()).expect("time");
+        std::fs::write(&file, text).expect("replace");
+        std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(time)).expect("time");
+        assert_eq!(crate::windows::Revision::read(page).expect("revision"), before, "it looks the same from outside");
+    }
+
+    #[test]
+    fn an_old_drawing_is_not_moved_into_a_locked_page_that_came_in_after_the_read() {
+        let (_temp, mut app, page, locked) = page_with_an_old_drawing();
+        let read = notecraft_store::page::open_page(&page);
+        assert!(read.as_ref().is_ok_and(|read| !read.page.read_only));
+        replace_unseen(&page, &locked);
+        app.fetched = Some((page.clone(), Some(read)));
+        app.open_page_inner(&page);
+        app.check_page_changes();
+        assert!(!page.join(crate::inkpad::FILE).exists(), "no ink is written into a locked page");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.locked), "the page on disk is the one shown");
+    }
+
+    /// A sync can bring in ink that a page locked read only does not name.
+    #[test]
+    fn a_locked_page_with_ink_it_does_not_name_can_be_left() {
+        let (temp, mut app, page, _) = page_with_an_old_drawing();
+        notecraft_store::page::save_body(&page, "Words\n").expect("save");
+        notecraft_store::page::set_read_only(&page, true).expect("lock");
+        std::fs::copy(page.join("assets/drawing-1.svg"), page.join(crate::inkpad::FILE)).expect("ink");
+        let locked = std::fs::read_to_string(page.join("index.md")).expect("page");
+        app.open_page_inner(&page);
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.locked));
+        assert_eq!(app.pad.as_ref().map(crate::inkpad::Pad::strokes), Some(1), "its ink is shown");
+        app.open_page_inner(&temp.path().join("other"));
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.dir != page), "another page can be opened");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+    }
+
+    /// The watcher saw the ink come in, and the page also names an old drawing that is missing.
+    #[test]
+    fn ink_that_a_sync_brings_in_is_named_beside_a_missing_old_drawing() {
+        let (_temp, mut app, page, _) = page_with_an_old_drawing();
+        let sheet = page.join("assets/drawing-1.svg");
+        let ink = std::fs::read(&sheet).expect("drawing");
+        std::fs::remove_file(&sheet).expect("the old drawing is missing");
+        app.open_page_inner(&page);
+        std::fs::write(page.join(crate::inkpad::FILE), ink).expect("ink comes in");
+        app.page_touched = true;
+        app.check_page_changes();
+        app.save_now();
+        let saved = notecraft_store::page::load_page(&page).expect("page").body;
+        assert!(saved.contains(crate::inkpad::FILE), "the page names its ink: {saved}");
+    }
+
+    /// The drawing was moved before, but the page still names it, as after a stop between the two.
+    #[test]
+    fn a_page_replaced_after_its_old_drawing_was_moved_is_shown_and_can_be_left() {
+        let (temp, mut app, page, locked) = page_with_an_old_drawing();
+        let stale = std::fs::read_to_string(page.join("index.md")).expect("page");
+        app.open_page_inner(&page);
+        let ink = std::fs::read_to_string(page.join(crate::inkpad::FILE)).expect("the drawing is moved");
+        app.open_page_inner(&temp.path().join("other"));
+        std::fs::write(page.join("index.md"), &stale).expect("the page as it was before");
+        let read = notecraft_store::page::open_page(&page);
+        replace_unseen(&page, &locked);
+        app.fetched = Some((page.clone(), Some(read)));
+        app.open_page_inner(&page);
+        app.check_page_changes();
+        assert!(!app.page_conflict, "nothing was edited here");
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.locked), "the page that came in is shown");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+        assert_eq!(std::fs::read_to_string(page.join(crate::inkpad::FILE)).expect("ink"), ink);
+        app.open_page_inner(&temp.path().join("other"));
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.dir != page), "another page can be opened");
+    }
+
+    #[test]
+    fn an_old_drawing_is_not_moved_into_a_page_replaced_while_it_was_prepared() {
+        let (temp, mut app, page, locked) = page_with_an_old_drawing();
+        let sheet = page.join("assets/drawing-1.svg");
+        let away = temp.path().join("away.svg");
+        // Opened with the drawing still on its way, so nothing is moved yet.
+        std::fs::rename(&sheet, &away).expect("away");
+        app.open_page_inner(&page);
+        std::fs::rename(&away, &sheet).expect("back");
+        replace_unseen(&page, &locked);
+        assert!(app.absorb_old_sheets(&page).is_err());
+        assert!(!page.join(crate::inkpad::FILE).exists(), "no ink is written into a locked page");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), locked);
+        assert!(app.pad.as_ref().is_some_and(|pad| pad.strokes() == 0 && !pad.dirty));
+        app.check_page_changes();
+        assert!(app.editor.as_ref().is_some_and(|ed| ed.locked), "the page that came in is shown");
     }
 
     #[test]

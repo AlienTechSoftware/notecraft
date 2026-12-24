@@ -2,7 +2,9 @@
 //! Repository tasks, run as `cargo xtask <task>`.
 //!
 //! ```text
-//! ci        fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check
+//! ci        the local gate: fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check.
+//!           CI runs more (cargo deny, check-branch, PII, script self-tests, voice and Android
+//!           clippy, coverage floor); CONTRIBUTING.md lists the CI-only checks.
 //! fmt       cargo fmt --check
 //! clippy    cargo clippy --workspace --all-targets -- -D warnings
 //! test      cargo test --workspace
@@ -74,6 +76,9 @@ const LAYERS: &[(&str, u8)] = &[
     ("notecraft-android-bindgen", 7),
     ("xtask", 7),
     ("notecraft-demo", 7),
+    // The OCR lab is a tool, never shipped; like the apps it may use the UI crates.
+    // If it moves out of this repository (issue #1007), this entry goes with it.
+    ("notecraft-ocr-lab", 7),
 ];
 
 /// Crates that nothing below the UI layer (6) may depend on.
@@ -91,24 +96,112 @@ fn cargo(root: &Path, args: &[&str]) -> Result<(), String> {
     if status.success() { Ok(()) } else { Err(format!("cargo {} failed", args.first().copied().unwrap_or(""))) }
 }
 
-/// The dependency names listed in the `[dependencies]` table of a Cargo.toml (not dev or build).
+/// The real package name in a dependency value, when it renames the key:
+/// `alias = { package = "egui", ... }` names `egui`.
+fn renamed_package(value: &str) -> Option<String> {
+    for (i, _) in value.match_indices("package") {
+        let before_ok = i == 0 || matches!(value.as_bytes()[i - 1], b'{' | b',' | b' ' | b'\t');
+        let Some(rest) = value[i + "package".len()..].trim_start().strip_prefix('=') else { continue };
+        if before_ok && let Some(name) = rest.trim_start().strip_prefix('"') {
+            return name.split('"').next().map(str::to_string);
+        }
+    }
+    None
+}
+
+/// Whether a table header is a normal-dependencies table: `[dependencies]`,
+/// `[target.'cfg(...)'.dependencies]`, or the table form of one entry,
+/// `[dependencies.NAME]` / `[target.'cfg(...)'.dependencies.NAME]`, which
+/// returns the entry name. Dev and build dependencies are not layer
+/// dependencies, in any form.
+fn dependency_table(header: &str) -> Option<Option<String>> {
+    let inner = header.trim().strip_prefix('[')?.strip_suffix(']')?.trim();
+    if inner == "dependencies" {
+        return Some(None);
+    }
+    if let Some(name) = inner.strip_prefix("dependencies.") {
+        return Some(Some(name.trim().trim_matches('"').trim_matches('\'').to_string()));
+    }
+    if inner.starts_with("target.") {
+        if inner.ends_with(".dependencies") {
+            return Some(None);
+        }
+        if let Some((_, name)) = inner.rsplit_once(".dependencies.") {
+            return Some(Some(name.trim().trim_matches('"').trim_matches('\'').to_string()));
+        }
+    }
+    None
+}
+
+/// The dependency package names in a Cargo.toml: every normal dependency,
+/// plain, target-specific, table-form, dotted (`egui.workspace = true`) and
+/// renamed (`alias = { package = "egui" }`). Not dev or build dependencies.
 fn dependencies(toml: &str) -> Vec<String> {
     let toml = toml.trim_start_matches('\u{feff}');
-    let mut in_deps = false;
     let mut out = Vec::new();
+    // The entry whose table we are in, for `[dependencies.NAME]`; a
+    // `package = "..."` line inside renames it.
+    let mut table_entry: Option<String> = None;
+    let mut in_deps = false;
+    // Bracket depth of a value that spans lines, so its continuation lines
+    // are not read as new entries.
+    let mut depth = 0i32;
+    let mut pending: Option<String> = None;
     for line in toml.lines() {
         let t = line.trim();
-        if t.starts_with('[') {
-            in_deps = t == "[dependencies]";
+        if depth > 0 {
+            depth += t.matches(['{', '[']).count() as i32 - t.matches(['}', ']']).count() as i32;
+            if let Some(real) = renamed_package(t) {
+                pending = Some(real);
+            }
+            if depth <= 0
+                && let Some(name) = pending.take()
+            {
+                out.push(name);
+            }
             continue;
         }
-        if in_deps
-            && !t.is_empty()
-            && !t.starts_with('#')
-            && let Some((name, _)) = t.split_once('=')
-        {
-            out.push(name.trim().to_string());
+        if t.starts_with('[') {
+            if let Some(name) = table_entry.take() {
+                out.push(name);
+            }
+            match dependency_table(t) {
+                Some(entry) => {
+                    in_deps = entry.is_none();
+                    table_entry = entry;
+                }
+                None => in_deps = false,
+            }
+            continue;
         }
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        if table_entry.is_some() {
+            if t.split('=').next().map(str::trim) == Some("package")
+                && let Some(real) = renamed_package(t)
+            {
+                table_entry = Some(real);
+            }
+            continue;
+        }
+        if in_deps && let Some((key, value)) = t.split_once('=') {
+            // A dotted key names the dependency first: `egui.workspace = true`.
+            let key = key.trim().trim_matches('"').trim_matches('\'');
+            let name = renamed_package(value).unwrap_or_else(|| key.split('.').next().unwrap_or(key).trim().to_string());
+            depth = value.matches(['{', '[']).count() as i32 - value.matches(['}', ']']).count() as i32;
+            if depth > 0 {
+                pending = Some(name);
+            } else {
+                out.push(name);
+            }
+        }
+    }
+    if let Some(name) = table_entry {
+        out.push(name);
+    }
+    if let Some(name) = pending {
+        out.push(name);
     }
     out
 }
@@ -122,11 +215,80 @@ fn package_name(toml: &str) -> Option<String> {
             in_pkg = t == "[package]";
             continue;
         }
-        if in_pkg && let Some(v) = t.strip_prefix("name") {
-            return v.split_once('=').map(|(_, v)| v.trim().trim_matches('"').to_string());
+        if in_pkg
+            && let Some((key, value)) = t.split_once('=')
+            && key.trim() == "name"
+        {
+            return Some(value.trim().trim_matches('"').to_string());
         }
     }
     None
+}
+
+/// The quoted strings of a `key = [ "...", ... ]` array in the `[workspace]`
+/// table of the root manifest, which may span lines.
+fn workspace_array(toml: &str, key: &str) -> Vec<String> {
+    let mut in_workspace = false;
+    let mut collecting = false;
+    let mut out = Vec::new();
+    for line in toml.lines() {
+        let t = line.trim();
+        if t.starts_with('[') && !collecting {
+            in_workspace = t == "[workspace]";
+            continue;
+        }
+        if !in_workspace {
+            continue;
+        }
+        if !collecting {
+            let Some((k, value)) = t.split_once('=') else { continue };
+            if k.trim() != key {
+                continue;
+            }
+            collecting = true;
+            let value = value.trim();
+            out.extend(value.split('"').skip(1).step_by(2).map(str::to_string));
+            if value.contains(']') {
+                break;
+            }
+            continue;
+        }
+        out.extend(t.split('"').skip(1).step_by(2).map(str::to_string));
+        if t.contains(']') {
+            break;
+        }
+    }
+    out
+}
+
+/// The manifest of every workspace member, from the root manifest's
+/// `members` (with `/*` globs expanded and `exclude` honoured), so a crate
+/// cannot escape the layer check by living outside `crates/` and `apps/`.
+fn member_manifests(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let text = fs::read_to_string(root.join("Cargo.toml")).map_err(|e| format!("Cargo.toml: {e}"))?;
+    let members = workspace_array(&text, "members");
+    if members.is_empty() {
+        return Err("Cargo.toml: no workspace members found".into());
+    }
+    let exclude = workspace_array(&text, "exclude");
+    let mut manifests = Vec::new();
+    for member in &members {
+        if let Some(dir) = member.strip_suffix("/*") {
+            let rd = fs::read_dir(root.join(dir)).map_err(|e| format!("{dir}: {e}"))?;
+            for entry in rd.filter_map(|e| e.ok()) {
+                let rel = format!("{dir}/{}", entry.file_name().to_string_lossy());
+                let manifest = entry.path().join("Cargo.toml");
+                if manifest.is_file() && !exclude.contains(&rel) {
+                    manifests.push(manifest);
+                }
+            }
+        } else {
+            manifests.push(root.join(member).join("Cargo.toml"));
+        }
+    }
+    manifests.sort();
+    manifests.dedup();
+    Ok(manifests)
 }
 
 fn layer_of(name: &str) -> Option<u8> {
@@ -156,20 +318,7 @@ fn layer_problems(toml: &str) -> Vec<String> {
 
 fn layers(root: &Path) -> Result<(), String> {
     let mut problems = Vec::new();
-    let mut manifests: Vec<PathBuf> = Vec::new();
-    for dir in ["crates", "apps"] {
-        if let Ok(rd) = fs::read_dir(root.join(dir)) {
-            manifests.extend(rd.filter_map(|e| e.ok()).map(|e| e.path().join("Cargo.toml")).filter(|p| p.is_file()));
-        }
-    }
-    manifests.push(root.join("xtask").join("Cargo.toml"));
-    manifests.push(root.join("docs").join("demo").join("scripts").join("Cargo.toml"));
-    // The Android app shell: one crate at the top of its own folder (AGENTS.md, platforms).
-    manifests.push(root.join("android").join("Cargo.toml"));
-    // The Kotlin phone app's native library and binding generator, beside its Gradle project.
-    for crate_dir in ["bridge", "bindgen"] {
-        manifests.push(root.join("mobile-ui").join("kotlin-android").join(crate_dir).join("Cargo.toml"));
-    }
+    let manifests = member_manifests(root)?;
     for m in &manifests {
         let text = fs::read_to_string(m).map_err(|e| format!("{}: {e}", m.display()))?;
         problems.extend(layer_problems(&text));
@@ -285,15 +434,16 @@ fn relative_links(markdown: &str) -> Vec<String> {
 
 fn docs(root: &Path) -> Result<(), String> {
     let mut files = Vec::new();
-    files_under(root, &root.join("docs"), &mut files)?;
-    // The Welcome notebook's content files are laid out by `cargo xtask demo`; their links
-    // are relative to the pages they become, and the generator checks every one against the
-    // built notebook. The built notebook under docs/demo/DemoNotebook is checked here.
-    let content = root.join("docs").join("demo").join("scripts").join("content");
-    files.retain(|f| !f.starts_with(&content));
-    for name in ["README.md", "AGENTS.md", "CLAUDE.md", "ROADMAP.md", "ATTRIBUTION.md"] {
-        files.push(root.join(name));
-    }
+    files_under(root, root, &mut files)?;
+    // Every Markdown file in the tree is checked, with three exclusions:
+    // - The Welcome notebook's content files are laid out by `cargo xtask demo`; their links
+    //   are relative to the pages they become, and the generator checks every one against the
+    //   built notebook. The built notebook under docs/demo/DemoNotebook is checked here.
+    // - `vendor/` holds patched dependencies, not our documentation.
+    // - `SKILLS/` holds agent skill files, which cross-reference each other by skill name
+    //   and carry example markup; they are not repository documentation links.
+    let excluded = [root.join("docs").join("demo").join("scripts").join("content"), root.join("vendor"), root.join("SKILLS")];
+    files.retain(|f| !excluded.iter().any(|dir| f.starts_with(dir)));
     let mut problems = BTreeMap::new();
     let mut checked = 0;
     for f in files.iter().filter(|f| f.extension().is_some_and(|e| e == "md") && f.is_file()) {
@@ -539,9 +689,13 @@ fn run_test(root: &Path, recorder: &mut devx_timing::Recorder) -> Result<(), Str
     recorder.measure("ui-tests", || cargo(root, &["test", "-p", "notecraft-ui-egui"]))
 }
 
+/// The local gate, in order. CI runs these and more; the CI-only checks are
+/// listed in CONTRIBUTING.md, and a test below keeps that list honest.
+const CI_TASKS: &[&str] = &["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"];
+
 fn run_ci(root: &Path) -> Result<(), String> {
     let mut recorder = devx_timing::Recorder::new(root, "ci");
-    for task in ["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"] {
+    for task in CI_TASKS.iter().copied() {
         println!("\n== {task} ==");
         let result = match task {
             "test" => run_test(root, &mut recorder),
@@ -940,22 +1094,78 @@ mod tests {
     #[test]
     fn the_layer_table_covers_every_crate_of_this_repo() {
         let root = root();
-        let mut manifests = Vec::new();
-        for dir in ["crates", "apps"] {
-            if let Ok(rd) = fs::read_dir(root.join(dir)) {
-                manifests.extend(rd.filter_map(|e| e.ok()).map(|e| e.path().join("Cargo.toml")).filter(|p| p.is_file()));
-            }
-        }
+        let manifests = member_manifests(&root).expect("workspace members");
         assert!(manifests.len() >= 8, "found {} crates", manifests.len());
-        manifests.push(root.join("android").join("Cargo.toml"));
-        for crate_dir in ["bridge", "bindgen"] {
-            manifests.push(root.join("mobile-ui").join("kotlin-android").join(crate_dir).join("Cargo.toml"));
-        }
+        assert!(
+            manifests.iter().any(|m| m.to_string_lossy().replace('\\', "/").ends_with("tools/ocr-lab/Cargo.toml")),
+            "the OCR lab is a workspace member and must be scanned: {manifests:?}"
+        );
         for m in manifests {
             let text = fs::read_to_string(&m).expect("manifest");
             let name = package_name(&text).expect("name");
             assert!(layer_of(&name).is_some(), "{name} is missing from LAYERS");
         }
+    }
+
+    #[test]
+    fn every_dependency_form_is_read() {
+        let toml = "[package]\nname = \"notecraft-store\"\n\
+            [dependencies]\nnotecraft-model = { workspace = true }\n\
+            egui.workspace = true\n\
+            alias = { package = \"rfd\", workspace = true }\n\
+            [target.'cfg(windows)'.dependencies]\nnotecraft-engine = { workspace = true }\n\
+            [dependencies.winit]\nworkspace = true\n\
+            [target.'cfg(unix)'.dependencies.eframe]\nworkspace = true\n\
+            [dev-dependencies]\negui_kittest = { workspace = true }\n\
+            [target.'cfg(windows)'.dev-dependencies]\nnotecraft-mcp = { workspace = true }\n\
+            [build-dependencies]\nnotecraft-engine = { workspace = true }\n";
+        assert_eq!(
+            dependencies(toml),
+            vec!["notecraft-model", "egui", "rfd", "notecraft-engine", "winit", "eframe"],
+            "target, table-form, dotted and renamed dependencies count; dev and build do not"
+        );
+        // Each form is a layer problem for a crate below the UI layer.
+        assert_eq!(layer_problems(toml).len(), 5, "{:?}", layer_problems(toml));
+        let renamed_table = "[package]\nname = \"notecraft-store\"\n[dependencies.pretty]\npackage = \"egui\"\nworkspace = true\n";
+        assert_eq!(dependencies(renamed_table), vec!["egui"]);
+        assert_eq!(layer_problems(renamed_table).len(), 1);
+    }
+
+    #[test]
+    fn layers_scans_every_workspace_member() {
+        let tree = TestTree::new();
+        fs::write(tree.0.join("Cargo.toml"), "[workspace]\nmembers = [\"crates/*\", \"tools/ocr-lab\"]\nexclude = [\"crates/placeholder\"]\n")
+            .expect("root manifest");
+        for (dir, name, deps) in [
+            ("crates/model", "notecraft-model", ""),
+            ("crates/placeholder", "mystery", "egui = { workspace = true }\n"),
+            ("tools/ocr-lab", "notecraft-ocr-lab", "eframe = { workspace = true }\nnotecraft-ui-egui = { workspace = true }\n"),
+        ] {
+            fs::create_dir_all(tree.0.join(dir)).expect("member folder");
+            fs::write(tree.0.join(dir).join("Cargo.toml"), format!("[package]\nname = \"{name}\"\n[dependencies]\n{deps}")).expect("member manifest");
+        }
+        assert_eq!(layers(&tree.0), Ok(()), "the tool counts as an app; the excluded placeholder is not a member");
+        // A member that is not in LAYERS fails, wherever it lives.
+        fs::write(tree.0.join("tools/ocr-lab/Cargo.toml"), "[package]\nname = \"mystery-tool\"\n[dependencies]\neframe = { workspace = true }\n")
+            .expect("unlisted tool");
+        assert!(layers(&tree.0).is_err());
+    }
+
+    #[test]
+    fn docs_checks_markdown_outside_docs() {
+        let tree = TestTree::new();
+        for dir in ["packaging", "SKILLS/example", "vendor/dep", "crates/model"] {
+            fs::create_dir_all(tree.0.join(dir)).expect("folder");
+        }
+        fs::write(tree.0.join("packaging/guide.md"), "[ok](../crates/model/README.md)").expect("good link");
+        fs::write(tree.0.join("crates/model/README.md"), "readme").expect("readme");
+        // The documented exclusions do not fail the gate.
+        fs::write(tree.0.join("SKILLS/example/SKILL.md"), "[skill](other-skill)").expect("skill file");
+        fs::write(tree.0.join("vendor/dep/README.md"), "[gone](missing.md)").expect("vendored readme");
+        assert_eq!(docs(&tree.0), Ok(()));
+        fs::write(tree.0.join("packaging/guide.md"), "[gone](missing.md)").expect("broken link");
+        let err = docs(&tree.0).expect_err("a broken link outside docs/ fails");
+        assert!(err.contains("guide.md"), "{err}");
     }
 
     #[test]
@@ -968,5 +1178,18 @@ mod tests {
     #[test]
     fn this_repository_passes_its_own_layer_check() {
         assert_eq!(layers(&root()), Ok(()));
+    }
+
+    #[test]
+    fn the_ci_only_checks_are_documented() {
+        // `cargo xtask ci` is the local gate, not the whole of CI. Every
+        // CI-only check stays named in CONTRIBUTING.md so a green local run
+        // is never mistaken for a green pull request. Add a CI job, add it
+        // here and there.
+        let contributing = fs::read_to_string(root().join("CONTRIBUTING.md")).expect("CONTRIBUTING.md");
+        for check in ["cargo deny", "check-branch", "PII scan", "script self-tests", "voice feature", "Android clippy", "coverage floor"] {
+            assert!(contributing.contains(check), "CONTRIBUTING.md does not list the CI-only check: {check}");
+            assert!(!CI_TASKS.contains(&check), "{check} is in the local gate; take it off the CI-only list");
+        }
     }
 }
