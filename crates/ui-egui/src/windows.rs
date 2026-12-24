@@ -97,6 +97,11 @@ impl Host {
         self.with_view(id, NoteCraftApp::take_events).unwrap_or_default()
     }
 
+    /// Tells a window of the native input its next frame gets.
+    pub fn note_input(&mut self, raw: &egui::RawInput) {
+        self.with_view(raw.viewport_id, |app| app.note_input(&raw.events));
+    }
+
     fn add_window(&mut self, mut app: NoteCraftApp, quick: bool) {
         app.prepare_native_view();
         self.next += 1;
@@ -539,6 +544,47 @@ mod tests {
             desktop.frame(&mut host);
             assert!(made.try_recv().expect("answered in the frame that pastes").is_ok());
         }
+    }
+
+    #[test]
+    fn input_from_the_system_comes_before_a_later_request() {
+        let (_t, mut host, [window, _]) = two_windows("control-native");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        // Losing the focus is not input, nor is the input method that goes away with it.
+        let no_preview = egui::Event::Ime(egui::ImeEvent::Preedit { text: String::new(), active_range_chars: None });
+        let typed = egui::Event::Ime(egui::ImeEvent::Commit("é".into()));
+        let events = [
+            (egui::Event::WindowFocused(false), false),
+            (egui::Event::PointerGone, false),
+            (no_preview, false),
+            (typed, true),
+            (egui::Event::Cut, true),
+        ];
+        for (event, waits) in events {
+            host.note_input(&egui::RawInput { events: vec![event.clone()], ..Default::default() });
+            desktop.kept.push(event.clone());
+            let made = ask(&window, "engine.execute", json!({"command": "notebook.create", "params": {"name": "After the input"}}));
+            for _ in 0..3 {
+                desktop.hidden(&mut host);
+            }
+            assert_eq!(made.try_recv().is_err(), waits, "{event:?}");
+            desktop.frame(&mut host);
+            assert!(!waits || made.try_recv().expect("answered in the frame").is_ok());
+        }
+    }
+
+    #[test]
+    fn a_screenshot_that_waits_does_not_keep_the_notes_from_being_written() {
+        let (_t, mut host, [window, _]) = two_windows("control-screenshot");
+        let mut desktop = Desktop::new();
+        desktop.frame(&mut host);
+        let picture = ask(&window, "ui.screenshot", json!({}));
+        let made = ask(&window, "engine.execute", json!({"command": "notebook.create", "params": {"name": "Meanwhile"}}));
+        desktop.hidden(&mut host);
+        desktop.hidden(&mut host);
+        assert!(made.try_recv().expect("answered").is_ok());
+        assert!(picture.try_recv().is_err(), "there is no picture of a window that is not drawn");
     }
 
     #[test]

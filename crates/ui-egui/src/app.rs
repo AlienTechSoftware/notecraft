@@ -2652,7 +2652,7 @@ pub struct NoteCraftApp {
     /// The native window this view was last drawn in, or `None` before its first frame.
     drawn_in: Option<egui::ViewportId>,
     event_frames: std::collections::VecDeque<Vec<egui::Event>>,
-    /// Whether events left `event_frames` that no drawn frame has taken yet.
+    /// Whether the window was given input that no drawn frame has taken yet.
     events_undrawn: bool,
     show_source: bool,
     /// The code view: which of the page's files is picked, and its text while it is read
@@ -21780,10 +21780,18 @@ impl NoteCraftApp {
     /// The input events for the next frame, from clicks, keys and text that control requests
     /// queued. A click is spread over three frames (move, press, release) the way a real mouse
     /// delivers it. The window's shell calls this once per frame and adds the events to its input.
+    ///
+    /// The shell tells of the native input it passes on with [`Self::note_input`].
     pub fn take_events(&mut self) -> Vec<egui::Event> {
         let events = self.event_frames.pop_front().unwrap_or_default();
         self.events_undrawn |= !events.is_empty();
         events
+    }
+
+    /// Notes the native input for the next frame, which may not be drawn for a while. What an input
+    /// method only previews is not in the page yet; it sends an empty preview as it goes away.
+    pub fn note_input(&mut self, events: &[egui::Event]) {
+        self.events_undrawn |= events.iter().any(|e| acts_on_the_page(e) && !matches!(e, egui::Event::Ime(egui::ImeEvent::Preedit { .. })));
     }
 
     /// The control requests that wait to be answered, in the order they arrived.
@@ -21825,10 +21833,12 @@ impl NoteCraftApp {
         crate::i18n::set_current(&self.ui_language);
         // As a frame does before it acts on anything.
         self.take_saves(false);
+        self.take_ink_save(false);
         self.take_outside_changes(ctx, false);
         self.check_page_changes();
         // A request that waits and changes something holds up the later ones that do, so that they
-        // run in the order they arrived.
+        // run in the order they arrived. A screenshot changes nothing: it shows the window as it is
+        // when it is drawn again, and until then it does not keep the notes from being written.
         let mut holds_changes = false;
         for req in requests {
             let only_reads = matches!(req.method.as_str(), "engine.commands" | "ui.inspect" | "ui.screenshot");
@@ -22495,19 +22505,7 @@ impl NoteCraftApp {
         // on, and twice a second besides. Not every frame: each look asks the disk about the page
         // and its ink, and on a synced folder that held up every frame of a scroll or a pinch.
         let now = ui.input(|i| i.time);
-        let acting = ui.input(|i| {
-            i.events.iter().any(|e| {
-                matches!(
-                    e,
-                    egui::Event::Key { pressed: true, .. }
-                        | egui::Event::Text(_)
-                        | egui::Event::Paste(_)
-                        | egui::Event::Cut
-                        | egui::Event::Ime(_)
-                        | egui::Event::PointerButton { pressed: true, .. }
-                )
-            })
-        });
+        let acting = ui.input(|i| i.events.iter().any(acts_on_the_page));
         let due = page_changed || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
         if due {
             self.changes_checked_at = Some(now);
@@ -23127,6 +23125,19 @@ fn screenshot_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
         return Err(bad());
     }
     Ok(path)
+}
+
+/// Whether an event is something typed, pasted, cut or clicked, which may change the page.
+fn acts_on_the_page(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key { pressed: true, .. }
+            | egui::Event::Text(_)
+            | egui::Event::Paste(_)
+            | egui::Event::Cut
+            | egui::Event::Ime(_)
+            | egui::Event::PointerButton { pressed: true, .. }
+    )
 }
 
 /// Whether a control method is answered while the window is not drawn: what a script or an agent
@@ -25812,6 +25823,38 @@ mod literal_formatting_tests {
             assert_eq!(original.body, "<p>words saved elsewhere</p>");
             assert_eq!(original.title, original_title);
         }
+    }
+
+    /// A drawing being written holds back changes from outside until the write is taken in, and a
+    /// window that is not drawn has to do that too before it answers.
+    #[test]
+    fn a_window_that_is_not_drawn_takes_in_a_finished_drawing() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        let original = notecraft_formats::markdown::parse("Words");
+        let (_temp, app, path) = opened_literal_page(&original, PageFormat::Html);
+        let (requests, received) = std::sync::mpsc::channel();
+        let mut app = app.with_requests(received);
+        let ctx = Context::default();
+        ctx.run_ui(egui::RawInput::default(), |ui| app.show(ui)).textures_delta.clear();
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
+        let pad = app.pad.as_mut().expect("open ink");
+        pad.drawing.strokes.push(mark);
+        pad.dirty = true;
+        app.start_ink_save();
+        assert!(app.ink_saving.is_some());
+        let started = Instant::now();
+        while app.ink_saving.is_some() {
+            assert!(started.elapsed().as_secs() < 20, "the write is never taken in");
+            let (request, reply) = ControlRequest::new("ui.inspect", json!({}));
+            requests.send(request).expect("the window takes requests");
+            app.logic(&ctx);
+            app.logic(&ctx);
+            assert!(reply.try_recv().expect("answered").is_ok());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(path.join(crate::inkpad::FILE).is_file());
+        assert!(!app.pad.as_ref().expect("open ink").dirty);
     }
 
     #[test]
