@@ -5896,6 +5896,7 @@ impl NoteCraftApp {
             && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
+            && !self.ribbon_peek
             && !crate::floating::list_open(ctx)
             && !egui::Popup::is_any_open(ctx)
             && crate::keytips::level(ctx) == crate::keytips::Level::Off
@@ -10531,7 +10532,6 @@ impl NoteCraftApp {
             // shows them, so the page does not jump down and back. Using one, clicking anywhere
             // else or Escape folds it away again.
             let screen = ui.ctx().content_rect();
-            crate::floating::note_list_open(ui.ctx());
             let area = egui::Area::new(egui::Id::new("ribbon-peek"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(screen.min.x, self.band_bottom))
@@ -22685,6 +22685,7 @@ impl NoteCraftApp {
         // After the typing put back, so a space or Enter in it can ask for an answer too.
         self.calculator_keys(ctx);
         self.note_ribbon_press(ctx);
+        self.put_painter_down(ctx);
         self.switch_by_device(ctx);
         self.claim_eraser_press(ctx);
         self.pen_keys(ctx);
