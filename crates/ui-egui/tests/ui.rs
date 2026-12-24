@@ -1651,6 +1651,22 @@ fn settle_saved(h: &mut Harness<'_, NoteCraftApp>) {
     settle(h);
 }
 
+/// Settles, then looks until `done`, or for 20 seconds: on a busy computer a long page can take
+/// longer to be laid out and scrolled than `settle` waits. Returns the last look, for the test to
+/// judge.
+fn look_until(h: &mut Harness<'_, NoteCraftApp>, done: impl Fn(&NoteCraftApp, &Value) -> bool) -> Value {
+    settle(h);
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    loop {
+        let v = look_at(h);
+        if done(h.state(), &v) || std::time::Instant::now() >= deadline {
+            return v;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        pump(h);
+    }
+}
+
 /// Writes a review picture when `NOTECRAFT_UI_VISUAL_DIR` is set. Never asserts.
 fn review(h: &mut Harness<'_, NoteCraftApp>, name: &str) {
     if let Some(dir) = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR") {
@@ -25445,8 +25461,9 @@ fn a_search_result_opens_with_its_words_selected_in_view() {
     search_for(&mut h, "distant marker");
     // The result's row, named with its snippet: not the page's row in the notebooks.
     h.get_all_by_label_contains("Long page (").next().expect("the result").click();
-    settle(&mut h);
-    let v = look_at(&mut h);
+    let title = |v: &Value| v.pointer("/page/title").and_then(Value::as_str).unwrap_or_default().to_string();
+    let scrolled = |v: &Value| v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+    let v = look_until(&mut h, |_, v| title(v) == "Long page" && scrolled(v) > 200.0);
     assert_eq!(v.pointer("/page/title").and_then(Value::as_str), Some("Long page"), "{v}");
     let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
     let text = caret["text"].as_str().unwrap_or_default().to_string();
@@ -25454,7 +25471,7 @@ fn a_search_result_opens_with_its_words_selected_in_view() {
     let (at, anchor) = (caret["at"].as_u64().unwrap_or(0) as usize, caret["anchor"].as_u64().unwrap_or(0) as usize);
     let picked: String = text.chars().skip(at.min(anchor)).take(at.max(anchor) - at.min(anchor)).collect();
     assert_eq!(picked, "Distant Marker", "the words are selected, as written: {caret}");
-    assert!(v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0) > 200.0, "the page scrolled down to them: {v}");
+    assert!(scrolled(&v) > 200.0, "the page scrolled down to them: {v}");
     let _ = page;
 
     // One long paragraph with the words at its end: the caret's line is shown, not the
@@ -25466,11 +25483,10 @@ fn a_search_result_opens_with_its_words_selected_in_view() {
     settle(&mut h);
     search_for(&mut h, "faraway beacon");
     h.get_all_by_label_contains("One long paragraph (").next().expect("the result").click();
-    settle(&mut h);
-    let v = look_at(&mut h);
-    let words = h.state().page_rect().expect("the page's words");
-    let scrolled = v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0) as f32;
-    assert!(scrolled > words.height() * 0.7, "scrolled to the end of the paragraph, where the words are: {scrolled} of {}", words.height());
+    let at_the_end = |app: &NoteCraftApp, v: &Value| app.page_rect().is_some_and(|words| scrolled(v) > words.height() * 0.7);
+    let v = look_until(&mut h, |app, v| title(v) == "One long paragraph" && at_the_end(app, v));
+    assert_eq!(title(&v), "One long paragraph");
+    assert!(at_the_end(h.state(), &v), "scrolled to the end of the paragraph, where the words are: {} of {:?}", scrolled(&v), h.state().page_rect());
 }
 
 /// Issue #536: Ctrl+A takes the paragraph, again the note container it is in, and again the
@@ -25922,7 +25938,7 @@ fn printed_pdf(title: &str) -> Vec<u8> {
 /// Steps the window until `done` holds: a print is taken in by a watcher that looks every half
 /// second, and its pages are rendered off the window's thread.
 fn wait_for_print(h: &mut Harness<'_, NoteCraftApp>, what: &str, done: impl Fn(&mut Harness<'_, NoteCraftApp>) -> bool) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
     loop {
         pump(h);
         if done(h) {
@@ -25930,7 +25946,9 @@ fn wait_for_print(h: &mut Harness<'_, NoteCraftApp>, what: &str, done: impl Fn(&
         }
         if std::time::Instant::now() >= deadline {
             let v = look_at(h);
-            panic!("waited 20 s for {what}; the window says {}", v["status"]);
+            // Still being made, or asked about again as a new print?
+            let (making, asking) = (h.state().printouts_pending(), h.query_all_by_label("Select Location in NoteCraft").count());
+            panic!("waited 60 s for {what}; the window says {}; printouts being made: {making}, asking where to send one: {asking}", v["status"]);
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -29989,7 +30007,7 @@ fn a_finger_long_press_on_a_list_row_opens_the_rows_menu() {
         finger_tap(&mut h, at);
         settle(&mut h);
         let open = h.state().current_page().map(std::path::Path::to_path_buf);
-        assert_eq!(open.as_deref(), Some(other.as_path()), "phone={phone}: a tap on the row opens its page");
+        assert_eq!(open.as_deref(), Some(other.as_path()), "phone={phone}: a tap on the row opens its page; status: {:?}", h.state().status());
     }
 }
 

@@ -928,7 +928,7 @@ fn a_search_made_as_a_section_is_locked_does_not_show_a_page_just_moved_into_it(
         app.hits.len()
     };
     assert_eq!(found(&mut app), 1);
-    std::fs::rename(&was, &now).expect("moved by another program");
+    notecraft_store::testing::move_folder(&was, &now).expect("moved by another program");
     app.protect_section(&large.section, "a password").expect("locked");
     app.finish_search();
     assert!(app.hits.is_empty(), "{:?}", app.hits);

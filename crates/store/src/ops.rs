@@ -164,6 +164,7 @@ pub fn create_untitled_page(parent: &Path, explicit: Option<PageFormat>, want_or
 /// in it move together; the pages it leaves keep their numbers, so only it is written.
 pub fn make_subpage(path: &Path) -> Result<PathBuf> {
     let page = canonical_page(path)?;
+    let id = read_node(&page).map(|n| n.id).unwrap_or_default();
     let parent = page.parent().ok_or_else(|| StoreError::invalid("a page has no parent"))?;
     let siblings = tree::children(parent);
     let index =
@@ -177,7 +178,9 @@ pub fn make_subpage(path: &Path) -> Result<PathBuf> {
     }
     let order = next_order(target_parent)?;
     let target_name = unique_child(target_parent, &tree::folder_name(&page));
-    fs::rename(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
+    // Both must still be the pages they were: the one to move, and the one it goes below.
+    let same = || still_page(&page, &id) && still_page(target_parent, &previous.id) && !target_name.exists();
+    rename_folder_while(&page, &target_name, same).map_err(|e| StoreError::io("move page", &target_name, e))?;
     set_node_order(&target_name, order)?;
     Ok(target_name)
 }
@@ -185,6 +188,7 @@ pub fn make_subpage(path: &Path) -> Result<PathBuf> {
 /// Promotes a subpage to its grandparent, immediately after its former parent.
 pub fn promote_subpage(path: &Path) -> Result<PathBuf> {
     let page = canonical_page(path)?;
+    let id = read_node(&page).map(|n| n.id).unwrap_or_default();
     let parent = page.parent().ok_or_else(|| StoreError::invalid("a page has no parent"))?.to_path_buf();
     if !read_node(&parent).is_some_and(|info| info.kind == NodeKind::Page) {
         return Err(StoreError::invalid("this page is not a subpage"));
@@ -200,7 +204,8 @@ pub fn promote_subpage(path: &Path) -> Result<PathBuf> {
         .ok_or_else(|| StoreError::invalid("the parent page is not in its parent's tree"))?;
     let order = order_at(&mut siblings, parent_index + 1)?;
     let target_name = unique_child(&target_parent, &tree::folder_name(&page));
-    fs::rename(&page, &target_name).map_err(|e| StoreError::io("move page", &target_name, e))?;
+    rename_folder_while(&page, &target_name, || still_page(&page, &id) && !target_name.exists())
+        .map_err(|e| StoreError::io("move page", &target_name, e))?;
     set_node_order(&target_name, order)?;
     Ok(target_name)
 }
@@ -476,6 +481,7 @@ fn relocate(from: &Path, to: &Path) -> std::result::Result<bool, MoveError> {
     if to.exists() {
         return Err(move_name_taken(to));
     }
+    // Tried once: copying works while a file is open, and many pages may move in one go.
     if fs::rename(from, to).is_ok() {
         return Ok(true);
     }
@@ -871,6 +877,75 @@ pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
     Ok(count)
 }
 
+/// Whether the item with this id is still the one at `path`: another may have come in its place.
+/// One without an id cannot be told from another one without.
+pub(crate) fn still_there(path: &Path, id: &str) -> bool {
+    !id.is_empty() && read_node(path).is_some_and(|now| now.id == id)
+}
+
+fn still_page(path: &Path, id: &str) -> bool {
+    still_there(path, id) && read_node(path).is_some_and(|now| now.kind == NodeKind::Page)
+}
+
+thread_local! {
+    static ONCE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `work` with every folder move in it tried only once. A caller that must not stand still,
+/// such as the window, asks [`StoreError::is_busy`] of the error and tries again itself later.
+pub fn trying_once<T>(work: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            ONCE.set(self.0);
+        }
+    }
+    let _restore = Restore(ONCE.replace(true));
+    work()
+}
+
+/// How long to wait before each new try of a busy move, in milliseconds.
+pub const BUSY_WAITS: [u64; 5] = [20, 40, 80, 160, 320];
+
+/// Renames a folder. Windows refuses that while anything has a file or folder in it open: a virus
+/// scanner, a sync client or one of our own readers may have one for a moment. So a refusal is
+/// tried again for a little over half a second, unless the caller does that ([`trying_once`]).
+pub(crate) fn rename_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+    rename_folder_while(from, to, || true)
+}
+
+/// As [`rename_folder`], but after a wait it is tried only while `allowed` says so: another window
+/// may have unlocked a section meanwhile, say.
+pub(crate) fn rename_folder_while(from: &Path, to: &Path, allowed: impl Fn() -> bool) -> std::io::Result<()> {
+    let waits: &[u64] = if ONCE.get() { &[] } else { &BUSY_WAITS };
+    rename_while_busy(cfg!(windows), waits, allowed, || fs::rename(from, to))
+}
+
+/// A move refused to the end because its folder is busy fails with `ErrorKind::ResourceBusy`.
+fn rename_while_busy(
+    windows: bool,
+    waits: &[u64],
+    allowed: impl Fn() -> bool,
+    mut rename: impl FnMut() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    // Access denied, and a sharing violation.
+    const BUSY: [i32; 2] = [5, 32];
+    let is_busy = |e: &std::io::Error| windows && e.raw_os_error().is_some_and(|code| BUSY.contains(&code));
+    let mut done = rename();
+    for wait in waits {
+        match &done {
+            Err(e) if is_busy(e) => log::info!("a folder is busy, trying its move again in {wait} ms: {e}"),
+            _ => return done,
+        }
+        std::thread::sleep(std::time::Duration::from_millis(*wait));
+        // Not allowed can also mean that a file to ask could not be read just now.
+        if allowed() {
+            done = rename();
+        }
+    }
+    done.map_err(|e| if is_busy(&e) { std::io::Error::new(std::io::ErrorKind::ResourceBusy, e) } else { e })
+}
+
 /// Deletes a folder and everything in it. `fs::remove_dir_all` fails on a VirtualBox shared
 /// folder with OS error 234 ("More data is available"), because the share does not support
 /// the directory query it uses; the folder is then emptied entry by entry instead.
@@ -1107,6 +1182,98 @@ mod tests {
 
     fn node_children(parent: &Path) -> Vec<PathBuf> {
         tree::children(parent).into_iter().map(|(child, _)| child).collect()
+    }
+
+    #[test]
+    fn a_busy_folder_is_tried_again_and_then_given_up() {
+        let tries = |windows: bool, code: i32, free_after: usize| {
+            let mut n = 0;
+            let done = rename_while_busy(
+                windows,
+                &BUSY_WAITS,
+                || true,
+                || {
+                    n += 1;
+                    if n > free_after { Ok(()) } else { Err(std::io::Error::from_raw_os_error(code)) }
+                },
+            );
+            (n, done.is_ok())
+        };
+        assert_eq!(tries(true, 32, 2), (3, true), "free on the third try");
+        assert_eq!(tries(true, 5, 100), (6, false), "never free");
+        assert_eq!(tries(true, 3, 100), (1, false), "another error is not a busy folder");
+        assert_eq!(tries(false, 5, 100), (1, false), "only Windows refuses a busy folder");
+    }
+
+    #[test]
+    fn a_busy_folder_is_not_moved_once_that_is_no_longer_allowed() {
+        let n = std::cell::Cell::new(0);
+        let busy = || {
+            n.set(n.get() + 1);
+            if n.get() > 2 { Ok(()) } else { Err(std::io::Error::from_raw_os_error(32)) }
+        };
+        assert!(rename_while_busy(true, &BUSY_WAITS, || n.get() < 2, busy).is_err());
+        assert_eq!(n.get(), 2, "not tried a third time, which would have moved it");
+
+        let (n, asked) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+        let busy_once = || {
+            n.set(n.get() + 1);
+            if n.get() > 1 { Ok(()) } else { Err(std::io::Error::from_raw_os_error(32)) }
+        };
+        let later = || {
+            asked.set(asked.get() + 1);
+            asked.get() > 2
+        };
+        assert!(rename_while_busy(true, &BUSY_WAITS, later, busy_once).is_ok(), "what could not be read at first can be now");
+    }
+
+    #[test]
+    fn a_folder_that_stays_busy_is_worth_another_try_and_other_errors_are_not() {
+        let fails = |code: i32| {
+            let done = rename_while_busy(true, &[], || true, || Err(std::io::Error::from_raw_os_error(code)));
+            StoreError::io("move", Path::new("page"), done.expect_err("refused"))
+        };
+        assert!(fails(5).is_busy() && fails(32).is_busy());
+        assert!(!fails(3).is_busy());
+    }
+
+    #[test]
+    fn a_page_that_took_the_place_of_another_is_not_taken_for_it() {
+        let t = TempDir::new("replaced-page");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let notebook = create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
+        let page = create_node(&notebook, "Page", NodeKind::Page, None, &settings).expect("page");
+        let id = read_node(&page).expect("page").id;
+        assert!(still_page(&page, &id));
+        fs::rename(&page, t.path().join("aside")).expect("moved away");
+        let other = create_node(&notebook, "Page", NodeKind::Page, None, &settings).expect("other page");
+        assert_eq!(other, page, "it has the same place");
+        assert!(!still_page(&page, &id));
+        // One without an id cannot be told from another one without.
+        fs::write(page.join("index.html"), "<p>made by hand</p>").expect("page");
+        assert_eq!(read_node(&page).expect("page").id, "");
+        assert!(!still_page(&page, ""));
+    }
+
+    /// The refusal itself, on a real disk.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_moves_once_the_file_open_in_it_is_closed() {
+        let t = TempDir::new("busy-folder");
+        let (from, to) = (t.path().join("from"), t.path().join("to"));
+        fs::create_dir(&from).expect("folder");
+        fs::write(from.join("index.md"), "words").expect("file");
+        let open = fs::File::open(from.join("index.md")).expect("open");
+        assert!(fs::rename(&from, &to).is_err(), "Windows refuses while a file in it is open");
+        let once = trying_once(|| rename_folder(&from, &to)).map_err(|e| StoreError::io("move", &from, e));
+        assert!(once.expect_err("tried once").is_busy());
+        let reader = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            drop(open);
+        });
+        rename_folder(&from, &to).expect("moved once it was closed");
+        reader.join().expect("reader");
+        assert!(to.join("index.md").is_file() && !from.exists());
     }
 
     #[test]
