@@ -621,15 +621,21 @@ impl Pad {
 
     /// Throws away what the press under way has done: a second finger made it a scroll
     /// (`touch.rs`). A line, a shape or a lasso loop being drawn goes, and what the eraser has
-    /// rubbed out comes back. Held ink that was moved stays where it got to.
-    pub(crate) fn drop_stroke(&mut self) {
+    /// rubbed out comes back. Held ink that was moved stays where it got to. True when ink came
+    /// back, which the window has to name and save again.
+    pub(crate) fn drop_stroke(&mut self) -> bool {
         self.drawing_now = None;
         self.shape_rest.clear();
         self.shape_from = None;
         self.shape_spread = 0.0;
         self.loop_now.clear();
-        if let Some(before) = self.before_rub.take() {
-            self.drawing.strokes = before;
+        match self.before_rub.take() {
+            Some(before) if before != self.drawing.strokes => {
+                self.drawing.strokes = before;
+                self.dirty = true;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -4086,7 +4092,9 @@ mod tests {
         rub(&mut pad, egui::Event::PointerMoved(egui::pos2(100.0, 40.0)));
         rub(&mut pad, button(100.0, 40.0, true));
         assert!(pad.drawing.strokes.is_empty(), "rubbed out");
-        pad.drop_stroke();
+        pad.dirty = false;
+        assert!(pad.drop_stroke(), "ink came back");
+        assert!(pad.dirty, "and is saved again, whatever a save wrote in between");
         rub(&mut pad, button(100.0, 40.0, false));
         assert_eq!(pad.drawing.strokes, before);
         assert!(!pad.settle(), "nothing to undo");

@@ -4406,8 +4406,12 @@ impl NoteCraftApp {
         self.ink_text_tap = tap.filter(|&at| on_page(at) && on_text(at));
         if self.touch.take_dropped_stroke()
             && let Some(pad) = self.pad.as_mut()
+            && pad.drop_stroke()
         {
-            pad.drop_stroke();
+            // Rubbing out the last stroke took the ink's line out of the page: name it again.
+            self.ink_changes += 1;
+            self.ink_save_at = Some(Instant::now() + INK_SAVE_AFTER);
+            self.expect_ink_file();
         }
         // A finger held still turns into a mouse after a while: a frame is asked for then, as
         // nothing else may come to wake the window.
