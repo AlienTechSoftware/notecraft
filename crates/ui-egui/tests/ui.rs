@@ -2757,6 +2757,34 @@ fn ribbon_click_keeps_the_picked_words() {
     assert_eq!(caret_offsets(&mut h), (Some(6), Some(3)), "Shift+Right adds to the words that were picked");
 }
 
+/// Issue #1051: the font size box takes the keyboard from the page, and egui stops painting what
+/// is picked without it, so the words looked let go of.
+#[test]
+fn picked_words_stay_painted_while_the_font_size_box_has_the_keyboard() {
+    fn filled(shape: &egui::Shape, fill: egui::Color32) -> bool {
+        match shape {
+            egui::Shape::Text(text) if text.galley.text() == "Second line" => {
+                text.galley.rows.iter().any(|row| row.row.visuals.mesh.vertices.iter().any(|v| v.color == fill))
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().any(|s| filled(s, fill)),
+            _ => false,
+        }
+    }
+    let painted = |h: &Harness<'_, NoteCraftApp>| h.output().shapes.iter().any(|c| filled(&c.shape, LIGHT.visuals().selection.bg_fill));
+    let (_t, mut h) = caret_in_a_line("ui-size-box-highlight");
+    assert!(!painted(&h), "control: nothing is picked");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert!(painted(&h), "control: the picked letters are painted");
+    let words = h.ctx.memory(|m| m.focused());
+    let size_box = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size_box);
+    assert_ne!(h.ctx.memory(|m| m.focused()), words, "control: the size box has the keyboard");
+    assert!(painted(&h), "the picked letters are still painted");
+}
+
 /// Issue #1000: a menu or a text box of the ribbon has the keyboard while it is in use, and the page
 /// has it back when that is over.
 #[test]
@@ -21000,6 +21028,37 @@ fn tab_still_moves_between_controls_outside_the_page_words() {
     settle(&mut h);
     let now = h.ctx.memory(|m| m.focused());
     assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
+/// Issue #1081: a click on bare space gave the keyboard to nobody and left the caret in its line,
+/// so Tab went to the first control of the window. It goes back to the words and indents the item.
+#[test]
+fn tab_after_a_click_on_bare_space_goes_back_to_the_words() {
+    let (_t, mut h) = caret_in("ui-tab-bare-space", "<ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let words = h.ctx.memory(|m| m.focused());
+    // The middle of the footer, between the save state and the default format.
+    let bare = egui::pos2(950.0, h.get_by_label("Notebook details").rect().center().y);
+    click_and_settle(&mut h, bare);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_eq!(h.ctx.memory(|m| m.focused()), words, "the words have the keyboard again");
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "the caret is where it was");
+    let body = h.state().body().unwrap_or_default().split_whitespace().collect::<String>();
+    assert_eq!(body, "<ul><li>oneitem<ul><li>seconditem</li></ul></li></ul>", "Tab put the item in a level");
+}
+
+/// With the notebooks filling a narrow window the line the caret was in is not drawn, so Tab is
+/// not taken for it.
+#[test]
+fn tab_is_left_to_the_controls_while_the_caret_line_is_not_shown() {
+    let (_t, mut h) = caret_in("ui-tab-line-away", "<ul><li>one item</li><li>second item</li></ul>", 390.0);
+    let back = h.get_by_label("NOTEBOOKS").rect().center();
+    click_and_settle(&mut h, back);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab went to a control");
 }
 
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.

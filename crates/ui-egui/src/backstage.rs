@@ -1394,9 +1394,9 @@ fn general_options(
     settings_ui::card(ui, crate::tl_id!("ui.language_and_region"), t, |rows| {
         let label = crate::tl_id!("ui.interface_language");
         rows.named_row(label, None, |ui| {
-            let automatic = crate::tl_id!("ui.automatic_system_language");
+            let automatic = crate::language_flag::automatic_language_row(ui);
             let selected = if ui_language == crate::i18n::AUTO {
-                automatic.to_string()
+                automatic.clone()
             } else {
                 languages.iter().find(|language| language.code == ui_language).map_or_else(
                     || crate::tl_id!("ui.english").to_string(),
@@ -1409,7 +1409,7 @@ fn general_options(
                 .selected_text(selected)
                 .popup_style(crate::theme::picker_popup_style(*t))
                 .show_ui(ui, |ui| {
-                    if ui.selectable_label(ui_language == crate::i18n::AUTO, automatic).clicked() {
+                    if ui.selectable_label(ui_language == crate::i18n::AUTO, automatic.as_str()).clicked() {
                         acts.push(Act::SetUiLanguage(crate::i18n::AUTO.into()));
                         ui.close();
                     }

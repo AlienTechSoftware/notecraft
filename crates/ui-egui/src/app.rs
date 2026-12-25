@@ -2809,6 +2809,9 @@ pub struct NoteCraftApp {
     ribbon_peek: bool,
     /// Whether a widget had the keyboard when the last frame ended (see `leave_picked_lines`).
     control_had_keyboard: bool,
+    /// The page whose words had the keyboard last. Another control or Escape ends that; a click on
+    /// bare space, which gives the keyboard to nobody, does not (see `words_left_behind`).
+    words_had_keyboard: Option<PathBuf>,
     /// Where the band with the tab names ends, which is where a shown-over ribbon starts.
     band_bottom: f32,
     /// Where the ribbon was drawn last, and the page a click on it took the keyboard from.
@@ -3194,6 +3197,7 @@ impl NoteCraftApp {
             ribbon_layout: session_ribbon_layout,
             ribbon_peek: false,
             control_had_keyboard: false,
+            words_had_keyboard: None,
             band_bottom: 0.0,
             ribbon_focus: ribbon_focus::RibbonFocus::default(),
             zoom_percent: 100,
@@ -4372,6 +4376,7 @@ impl NoteCraftApp {
             ribbon::Pointer::Write => Drag::PanOrClick,
             ribbon::Pointer::Pan => Drag::Pointer,
             ribbon::Pointer::Draw if draws => Drag::Ink,
+            ribbon::Pointer::Erase | ribbon::Pointer::Lasso | ribbon::Pointer::Shape(_) if draws => Drag::Tool,
             ribbon::Pointer::Draw | ribbon::Pointer::Erase | ribbon::Pointer::Lasso | ribbon::Pointer::Shape(_) if !draws => Drag::Pan,
             _ if !draws => Drag::PanOrClick,
             _ => Drag::Pointer,
@@ -4415,6 +4420,15 @@ impl NoteCraftApp {
             }
         });
         self.ink_text_tap = tap.filter(|&at| on_page(at) && on_text(at));
+        if self.touch.take_dropped_stroke()
+            && let Some(pad) = self.pad.as_mut()
+            && pad.drop_stroke()
+        {
+            // Rubbing out the last stroke took the ink's line out of the page: name it again.
+            self.ink_changes += 1;
+            self.ink_save_at = Some(Instant::now() + INK_SAVE_AFTER);
+            self.expect_ink_file();
+        }
         // A finger held still turns into a mouse after a while: a frame is asked for then, as
         // nothing else may come to wake the window.
         if let Some(at) = self.touch.wakes_at() {
@@ -5904,11 +5918,10 @@ impl NoteCraftApp {
             || ctx.memory(|m| m.top_modal_layer()).is_some()
     }
 
-    /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
-    /// so it is while no control has it and no menu or list is open over them.
-    fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
+    /// Whether no control has the keyboard and no menu or list is open over the page, so that a key
+    /// pressed now can be the page's.
+    fn nobody_has_keys(&self, ctx: &Context) -> bool {
         !self.show_source
-            && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
             && !(self.ribbon_peek && self.ribbon_folded())
@@ -5917,12 +5930,44 @@ impl NoteCraftApp {
             && crate::keytips::level(ctx) == crate::keytips::Level::Off
     }
 
+    /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
+    /// so it is while nobody else has it.
+    fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
+        self.editor.as_ref().is_some_and(Editor::spanning) && self.nobody_has_keys(ctx)
+    }
+
+    /// The caret's own text box, when its words had the keyboard last and nobody has it now: a
+    /// click on bare space took it and gave it to no control. Not while something the ribbon
+    /// opened has borrowed it, a drawing tool is out, or a box or picture is selected.
+    fn words_left_behind(&self, ctx: &Context) -> Option<egui::Id> {
+        let ed = self.editor.as_ref().filter(|ed| ed.caret.is_some() && self.words_had_keyboard.as_deref() == Some(ed.dir.as_path()))?;
+        let theirs = self.nobody_has_keys(ctx)
+            && !self.ribbon_focus.has_borrowed()
+            && !self.keyboard_put_away()
+            && matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+            && crate::containers::selected(ctx, &ed.dir).is_none()
+            && crate::containers::selected_object(ctx, &ed.dir).is_none();
+        // The box must have been drawn last frame. With the list or a pane filling a narrow window
+        // it is not, and a Tab taken for it would do nothing.
+        pageedit::caret_widget(ctx).filter(|&id| theirs && ctx.read_response(id).is_some())
+    }
+
+    /// Whether this frame's click was on a floating window or a pane beside the page. It may give
+    /// the keyboard to no control, but it left the words, so Tab is not theirs after it.
+    fn clicked_beside_page(&self, ctx: &Context) -> bool {
+        let Some(at) = ctx.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_click())) else { return false };
+        // The page's own scroll bar is beside its view and is not a pane.
+        ctx.layer_id_at(at).is_some_and(|layer| layer.order != egui::Order::Background)
+            || self.page_view.is_some_and(|view| !view.x_range().contains(at.x) && !self.page_scroll_strip.is_some_and(|bar| bar.contains(at)))
+    }
+
     /// Tab and Shift+Tab in the page's words belong to the page (issue #1081). egui reads them, before
     /// any widget is drawn, as going to the next control, so the caret left the line and what was
     /// typed next was lost. That move is called off here while the caret's own text box has the
-    /// keyboard; the line or the table then acts on the key itself. With lines picked no text box
-    /// has the keyboard, so their list items are moved here. Escape leaves the words
-    /// ([`Self::leave_picked_lines`] for lines picked), and Tab goes between controls again.
+    /// keyboard; the line or the table then acts on the key itself. After a click on bare space the
+    /// caret's words get the keyboard back with it. With lines picked no text box has the keyboard,
+    /// so their list items are moved here. Escape leaves the words ([`Self::leave_picked_lines`]
+    /// for lines picked), and Tab goes between controls again.
     fn page_tab(&mut self, ctx: &Context) {
         let plain = |m: &Modifiers| !m.command && !m.ctrl && !m.alt;
         let Some(back) = ctx.input(|i| {
@@ -5942,10 +5987,12 @@ impl NoteCraftApp {
             return;
         }
         let focused = ctx.memory(|m| m.focused());
-        if self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx) {
+        let left = self.words_left_behind(ctx);
+        if left.is_none() && (self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx)) {
             return;
         }
         let Some(caret) = ed.caret.as_ref() else { return };
+        let (at, anchor) = caret.selection;
         // A list item, code and a table cell have a use for Tab. Any other line has no level to
         // change (docs/gaps.md), and the status line says so, as Increase Indent does.
         let used = caret.cell.is_some()
@@ -5953,6 +6000,20 @@ impl NoteCraftApp {
         ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
         if !used {
             self.say(crate::tl_id!("ui.only_a_list_item_can_be_indented"));
+        }
+        if let Some(id) = left {
+            // Before the page is drawn, so the line has the keyboard when it reads this Tab. A code
+            // block reads it ahead of its text box.
+            ctx.memory_mut(|m| m.request_focus(id));
+            // The box let go of the picked words when it lost the keyboard.
+            if let Some(mut state) = egui::TextEdit::load_state(ctx, id) {
+                state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                    primary: egui::text::CCursor::new(at),
+                    secondary: egui::text::CCursor::new(anchor),
+                    h_pos: None,
+                }));
+                state.store(ctx, id);
+            }
         }
     }
 
@@ -15524,7 +15585,7 @@ impl NoteCraftApp {
             // height even when every language would fit on screen.
             ui.set_max_height(room);
             egui::ScrollArea::vertical().max_height(room).show(ui, |ui| {
-                let automatic = crate::tl_id!("ui.automatic_system_language");
+                let automatic = crate::language_flag::automatic_language_row(ui);
                 if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
                     picked = Some(crate::i18n::AUTO.to_string());
                 }
@@ -22905,7 +22966,20 @@ impl NoteCraftApp {
 
     fn finish_editor_frame(&mut self, ctx: &Context) {
         self.return_keyboard_from_ribbon(ctx);
-        self.control_had_keyboard = ctx.memory(|m| m.focused()).is_some();
+        let focused = ctx.memory(|m| m.focused());
+        self.control_had_keyboard = focused.is_some();
+        if focused.is_some() {
+            let words = self.editor.as_ref().filter(|_| focused == pageedit::caret_widget(ctx)).map(|ed| ed.dir.as_path());
+            if self.words_had_keyboard.as_deref() != words {
+                self.words_had_keyboard = words.map(Path::to_path_buf);
+            }
+        } else if ctx.input(|i| i.key_pressed(Key::Escape))
+            || self.clicked_beside_page(ctx)
+            // A list or pane over the page ends it too: a click there is beside no page view.
+            || pageedit::caret_widget(ctx).is_none_or(|id| ctx.read_response(id).is_none())
+        {
+            self.words_had_keyboard = None;
+        }
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.
