@@ -574,10 +574,18 @@ impl Session {
         result
     }
 
-    /// Stores bytes (for example a pasted picture) as an attachment of a page.
-    /// Returns the relative link, `assets/<name>`.
+    /// Stores bytes (for example a pasted picture or a sticker) as an attachment
+    /// of a page. Returns the relative link, `assets/<name>`.
+    ///
+    /// This is the bytes route beside the `page.attach` command, which copies a
+    /// file from disk: command parameters are text, so bytes held in memory
+    /// cannot travel through the registry. It goes through the same confinement
+    /// and the same writer lock as a command, so the window never writes into a
+    /// page's folder behind the engine's back.
     pub fn attach_bytes(&mut self, page: &str, name: &str, bytes: &[u8]) -> Result<String, EngineError> {
         let dir = self.resolve(page)?;
+        let writer = notecraft_store::coordination::writer(&self.root)?;
+        let _write = writer.lock().map_err(|_| StoreError::invalid("the notebook writer is unavailable"))?;
         guarded(|| notecraft_store::assets::attach_bytes(&dir, name, bytes).map_err(EngineError::from))?
     }
 }

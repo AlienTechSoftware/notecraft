@@ -12055,7 +12055,7 @@ impl NoteCraftApp {
         // The same sticker twice on a page is one file, not a copy for each.
         let file = format!("sticker-{}.svg", sticker.id);
         let have = std::fs::read(dir.join("assets").join(&file)).is_ok_and(|b| b == sticker.svg);
-        let attached = if have { Ok(format!("assets/{file}")) } else { notecraft_store::assets::attach_bytes(&dir, &file, sticker.svg) };
+        let attached = if have { Ok(format!("assets/{file}")) } else { self.session.attach_bytes(&path_str(&dir), &file, sticker.svg) };
         let link = match attached {
             Ok(link) => link,
             Err(e) => {
@@ -12144,7 +12144,7 @@ impl NoteCraftApp {
         let name = crate::clipboard::picture_name();
         let (w, h) = (picture.width, picture.height);
         log::debug!("clipboard image paste received: width={w} height={h} bytes={}", picture.png.len());
-        match notecraft_store::assets::attach_bytes(dir, &name, &picture.png) {
+        match self.session.attach_bytes(&path_str(dir), &name, &picture.png) {
             Ok(link) => {
                 log::debug!("clipboard image paste attached: name={name:?} link={link:?}");
                 self.read_pictures(dir);
@@ -12777,29 +12777,29 @@ impl NoteCraftApp {
             return;
         }
         // A named colour replaces a custom one; a paper change alone keeps the custom colour.
+        // Either way it is one `page.paper` command: the custom colour travels with the
+        // paper, so there is no second write to put it back, and a failure is reported
+        // by `run` instead of being dropped.
         let named = colour.is_some();
         let kept_custom = if named { None } else { ed.custom_colour };
-        let dir = ed.dir.clone();
         let (path, paper, colour) = (path_str(&ed.dir), paper.or(ed.paper), colour.unwrap_or(ed.colour));
+        let custom = kept_custom.map(crate::colour_picker::hex);
         let mut pairs: Vec<(&str, &str)> = vec![("path", path.as_str()), ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none"))];
         // A page with no paper of its own is left without one: `none` is written only when it
         // is chosen (#1106), not when only the colour changes.
         if let Some(paper) = paper {
             pairs.push(("paper", paper.id()));
         }
-        if self.run("page.paper", &params(&pairs)).is_some() {
-            if let Some(c) = kept_custom {
-                // The command above wrote the named colour, which removed the custom one from the
-                // page's file: put it back.
-                let hex = crate::colour_picker::hex(c);
-                let _ = notecraft_store::page::set_appearance(&dir, paper.map(ribbon::RuleLines::id), Some(&hex));
-            }
-            if let Some(ed) = self.editor.as_mut() {
-                ed.paper = paper;
-                ed.colour = colour;
-                if named {
-                    ed.custom_colour = None;
-                }
+        if let Some(hex) = custom.as_deref() {
+            pairs.push(("custom", hex));
+        }
+        if self.run("page.paper", &params(&pairs)).is_some()
+            && let Some(ed) = self.editor.as_mut()
+        {
+            ed.paper = paper;
+            ed.colour = colour;
+            if named {
+                ed.custom_colour = None;
             }
         }
     }
@@ -12849,17 +12849,15 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
-        let dir = ed.dir.clone();
-        let paper = ed.paper.map(ribbon::RuleLines::id);
+        let path = path_str(&ed.dir);
+        let paper = ed.paper.map(ribbon::RuleLines::id).unwrap_or("none");
         let hex = crate::colour_picker::hex(c);
-        match notecraft_store::page::set_appearance(&dir, paper, Some(&hex)) {
-            Ok(()) => {
-                if let Some(ed) = self.editor.as_mut() {
-                    ed.custom_colour = Some(c);
-                    ed.colour = None;
-                }
-            }
-            Err(_) => self.say(crate::tl_id!("ui.page_is_read_only")),
+        let pairs = [("path", path.as_str()), ("paper", paper), ("color", "none"), ("custom", hex.as_str())];
+        if self.run("page.paper", &params(&pairs)).is_some()
+            && let Some(ed) = self.editor.as_mut()
+        {
+            ed.custom_colour = Some(c);
+            ed.colour = None;
         }
     }
 
@@ -24886,6 +24884,30 @@ mod keep_boxes_tests {
             h.state_mut().paste_picture(&page, crate::clipboard::Picture { png, width: 1, height: 1 });
             assert_kept(&mut h, &format!("html={html} picture"), was, 1);
         }
+    }
+
+    /// A custom page colour is kept through a paper change by the one
+    /// `page.paper` command, and a change that cannot be written is reported
+    /// with the page left as it was, not dropped in silence.
+    #[test]
+    fn a_custom_page_colour_survives_a_paper_change_and_a_failure_is_reported() {
+        let (_t, page, mut h) = two_boxes(true, "page-paper-custom");
+        let custom = egui::Color32::from_rgb(0xa1, 0xb2, 0xc3);
+        h.state_mut().set_page_custom_colour(custom);
+        assert_eq!(notecraft_store::page::appearance(&page).expect("appearance").1.as_deref(), Some("#a1b2c3"));
+        h.state_mut().set_page_appearance(Some(ribbon::RuleLines::GridSmall), None);
+        let (paper, colour) = notecraft_store::page::appearance(&page).expect("appearance");
+        assert_eq!((paper.as_deref(), colour.as_deref()), (Some("grid-small"), Some("#a1b2c3")), "paper and custom colour in one write");
+        let ed = h.state().editor.as_ref().expect("editor");
+        assert_eq!((ed.paper, ed.custom_colour), (Some(ribbon::RuleLines::GridSmall), Some(custom)));
+        // The page's folder goes away under the window while it has unsaved edits: the next change
+        // fails, says so, and the editor keeps the paper it had. A clean view of a deleted page is
+        // let go on purpose (check_page_changes), so the window must hold edits for this case.
+        h.state_mut().editor.as_mut().expect("editor").dirty_since = Some(Instant::now());
+        std::fs::remove_dir_all(&page).expect("the page folder goes away");
+        h.state_mut().set_page_appearance(Some(ribbon::RuleLines::Wide), None);
+        assert!(h.state().status_is_error, "the failure is reported: {}", h.state().status);
+        assert_eq!(h.state().editor.as_ref().map(|e| e.paper), Some(Some(ribbon::RuleLines::GridSmall)), "the paper is unchanged");
     }
 
     #[test]
