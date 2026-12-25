@@ -21015,6 +21015,19 @@ fn tab_after_a_click_on_bare_space_goes_back_to_the_words() {
     assert_eq!(body, "<ul><li>oneitem<ul><li>seconditem</li></ul></li></ul>", "Tab put the item in a level");
 }
 
+/// With the notebooks filling a narrow window the line the caret was in is not drawn, so Tab is
+/// not taken for it.
+#[test]
+fn tab_is_left_to_the_controls_while_the_caret_line_is_not_shown() {
+    let (_t, mut h) = caret_in("ui-tab-line-away", "<ul><li>one item</li><li>second item</li></ul>", 390.0);
+    let back = h.get_by_label("NOTEBOOKS").rect().center();
+    click_and_settle(&mut h, back);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab went to a control");
+}
+
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
 #[test]
 fn window_capture_actions_are_available_in_view() {

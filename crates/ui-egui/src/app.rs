@@ -5911,20 +5911,29 @@ impl NoteCraftApp {
         self.editor.as_ref().is_some_and(Editor::spanning) && self.nobody_has_keys(ctx)
     }
 
-    /// Whether the caret is still in words that had the keyboard last, and nobody has it now: a
+    /// The caret's own text box, when its words had the keyboard last and nobody has it now: a
     /// click on bare space took it and gave it to no control. Not while something the ribbon
     /// opened has borrowed it, a drawing tool is out, or a box or picture is selected.
-    fn words_left_behind(&self, ctx: &Context) -> bool {
-        self.nobody_has_keys(ctx)
+    fn words_left_behind(&self, ctx: &Context) -> Option<egui::Id> {
+        let ed = self.editor.as_ref().filter(|ed| ed.caret.is_some() && self.words_had_keyboard.as_deref() == Some(ed.dir.as_path()))?;
+        let theirs = self.nobody_has_keys(ctx)
             && !self.ribbon_focus.has_borrowed()
             && !self.keyboard_put_away()
             && matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
-            && self.editor.as_ref().is_some_and(|ed| {
-                ed.caret.is_some()
-                    && self.words_had_keyboard.as_deref() == Some(ed.dir.as_path())
-                    && crate::containers::selected(ctx, &ed.dir).is_none()
-                    && crate::containers::selected_object(ctx, &ed.dir).is_none()
-            })
+            && crate::containers::selected(ctx, &ed.dir).is_none()
+            && crate::containers::selected_object(ctx, &ed.dir).is_none();
+        // The box must have been drawn last frame. With the list or a pane filling a narrow window
+        // it is not, and a Tab taken for it would do nothing.
+        pageedit::caret_widget(ctx).filter(|&id| theirs && ctx.read_response(id).is_some())
+    }
+
+    /// Whether this frame's click was on a floating window or a pane beside the page. It may give
+    /// the keyboard to no control, but it left the words, so Tab is not theirs after it.
+    fn clicked_beside_page(&self, ctx: &Context) -> bool {
+        let Some(at) = ctx.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_click())) else { return false };
+        // The page's own scroll bar is beside its view and is not a pane.
+        ctx.layer_id_at(at).is_some_and(|layer| layer.order != egui::Order::Background)
+            || self.page_view.is_some_and(|view| !view.x_range().contains(at.x) && !self.page_scroll_strip.is_some_and(|bar| bar.contains(at)))
     }
 
     /// Tab and Shift+Tab in the page's words belong to the page (issue #1081). egui reads them, before
@@ -5954,10 +5963,11 @@ impl NoteCraftApp {
         }
         let focused = ctx.memory(|m| m.focused());
         let left = self.words_left_behind(ctx);
-        if !left && (self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx)) {
+        if left.is_none() && (self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx)) {
             return;
         }
         let Some(caret) = ed.caret.as_ref() else { return };
+        let (at, anchor) = caret.selection;
         // A list item, code and a table cell have a use for Tab. Any other line has no level to
         // change (docs/gaps.md), and the status line says so, as Increase Indent does.
         let used = caret.cell.is_some()
@@ -5966,9 +5976,19 @@ impl NoteCraftApp {
         if !used {
             self.say(crate::tl_id!("ui.only_a_list_item_can_be_indented"));
         }
-        if left {
-            // Before the page is drawn, so the line has the keyboard when it reads this Tab.
-            self.resume_edit();
+        if let Some(id) = left {
+            // Before the page is drawn, so the line has the keyboard when it reads this Tab. A code
+            // block reads it ahead of its text box.
+            ctx.memory_mut(|m| m.request_focus(id));
+            // The box let go of the picked words when it lost the keyboard.
+            if let Some(mut state) = egui::TextEdit::load_state(ctx, id) {
+                state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                    primary: egui::text::CCursor::new(at),
+                    secondary: egui::text::CCursor::new(anchor),
+                    h_pos: None,
+                }));
+                state.store(ctx, id);
+            }
         }
     }
 
@@ -22846,7 +22866,7 @@ impl NoteCraftApp {
             if self.words_had_keyboard.as_deref() != words {
                 self.words_had_keyboard = words.map(Path::to_path_buf);
             }
-        } else if ctx.input(|i| i.key_pressed(Key::Escape)) {
+        } else if ctx.input(|i| i.key_pressed(Key::Escape)) || self.clicked_beside_page(ctx) {
             self.words_had_keyboard = None;
         }
         self.frame_edges(ctx);
