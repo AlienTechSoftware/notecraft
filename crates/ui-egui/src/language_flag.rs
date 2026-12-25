@@ -73,6 +73,7 @@ mod tests {
             let row = automatic_language_row(ui);
             assert!(row.contains(readable_name(ui, &code, &name)), "{row}");
         });
+        crate::i18n::set_current("en");
     }
 
     #[test]
