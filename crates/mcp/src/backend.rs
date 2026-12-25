@@ -1,6 +1,6 @@
 //! Where the tools land: a notebooks folder opened here, or a running window.
 
-use notecraft_engine::{Session, commands_json, output_json, params_from_json};
+use notecraft_engine::{InvocationOrigin, Session, commands_json, output_json, params_from_json};
 use notecraft_store::Settings;
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
@@ -47,7 +47,10 @@ impl Backend for Headless {
             "engine.commands" => Ok(commands_json()),
             "engine.execute" => {
                 let id = params.get("command").and_then(Value::as_str).ok_or("missing command")?;
-                let out = self.session.run(id, &params_from_json(params.get("params"))).map_err(|e| e.to_string())?;
+                let out = self
+                    .session
+                    .run_with_origin(id, &params_from_json(params.get("params")), InvocationOrigin::Automation)
+                    .map_err(|e| e.to_string())?;
                 Ok(output_json(&out))
             }
             m if m.starts_with("ui.") || m == "app.quit" => Err(NEEDS_APP.to_string()),
