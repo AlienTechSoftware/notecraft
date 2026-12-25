@@ -29,3 +29,13 @@ fn a_literal_break_tag_and_inline_code_are_not_changed() {
     assert_eq!(markdown::parse(&render::blocks_to_markdown(&original)), original);
     assert_eq!(markdown::parse(&html::to_markdown(&render::blocks_to_html(&original))), original);
 }
+
+#[test]
+fn a_line_break_inside_code_in_a_cell_stays_a_break_in_both_page_formats() {
+    let code = |text: &str| markdown::Span { text: text.into(), code: true, ..Default::default() };
+    let page = |cell| vec![markdown::Block::Table { head: vec![cell], rows: Vec::new(), emoji: Vec::new() }];
+    let original = page(vec![code("a\nb")]);
+    let lines = page(vec![code("a"), markdown::Span { text: "\n".into(), ..Default::default() }, code("b")]);
+    assert_eq!(markdown::parse(&render::blocks_to_markdown(&original)), lines);
+    assert_eq!(markdown::parse(&html::to_markdown(&render::blocks_to_html(&original))), lines);
+}

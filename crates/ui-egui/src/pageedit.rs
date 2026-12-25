@@ -1005,7 +1005,7 @@ pub fn link_caret_range(blocks: &mut [Block], caret: &mut Caret, (start, end, hr
 /// the caret keep their own formatting. The first line replaces the selection; with more than
 /// one line, each further line is a new paragraph after the caret's block and the last one
 /// takes the words that followed the caret, where the caret is left. In a table's cell the
-/// lines are joined with spaces. Returns how many blocks went in after the caret's block.
+/// lines stay lines of that cell. Returns how many blocks went in after the caret's block.
 pub fn insert_plain_lines(blocks: &mut Vec<Block>, caret: &mut Caret, lines: &[&str]) -> usize {
     let at = caret.block;
     let Some(block) = blocks.get_mut(at) else { return 0 };
@@ -1020,8 +1020,9 @@ pub fn insert_plain_lines(blocks: &mut Vec<Block>, caret: &mut Caret, lines: &[&
     };
     let joined;
     let lines = if caret.cell.is_some() && lines.len() > 1 {
-        joined = lines.join(" ");
-        vec![joined.as_str()]
+        joined = lines.join("\n");
+        // A copied line ends with a line break, which is not an empty line of the cell.
+        vec![joined.trim_end_matches('\n')]
     } else {
         lines.to_vec()
     };
@@ -1864,16 +1865,20 @@ fn table(
                                 // the blink went on from the old cell, sometimes dark for half a blink.
                                 note_caret_widget(ui.ctx(), id);
                                 let out = steady_blink(ui, (at.0, (r, c), &at.1, at.2), |ui| {
-                                    egui::TextEdit::singleline(&mut GraphemeBuffer(&mut caret.text))
+                                    // Enter and Alt+Enter start a new line in the cell, and the row
+                                    // grows with it (issue #1206).
+                                    egui::TextEdit::multiline(&mut GraphemeBuffer(&mut caret.text))
                                         .id(id)
                                         .frame(egui::Frame::NONE)
+                                        .desired_rows(1)
                                         .horizontal_align(halign)
                                         .desired_width(inner)
                                         .font(egui::FontId::proportional(14.5 * zoom))
                                         .layouter(&mut layouter)
                                         .show(ui)
                                 });
-                                let restore_range = caret.focus && caret.selection.0 != caret.selection.1;
+                                // Words put in by a command, a paste say, leave the caret after them.
+                                let restore_range = caret.focus && (caret.place.take().is_some() || caret.selection.0 != caret.selection.1);
                                 if caret.focus {
                                     out.response.request_focus();
                                     caret.focus = false;
@@ -4971,14 +4976,30 @@ fn commit(blocks: &mut [Block], caret: &mut Option<Caret>) {
     }
 }
 
-fn inline_paste_spans<'a>(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &'a [Block]) -> Option<&'a [Span]> {
+/// The words a paste puts in at the caret, or `None` when it goes in as blocks of its own. A
+/// table's cell takes several paragraphs as lines of the cell (issue #1206).
+fn inline_paste_spans(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &[Block]) -> Option<Vec<Span>> {
+    if caret.is_some_and(|c| c.block == at && c.cell.is_some() && c.span.is_none()) {
+        let mut spans = Vec::new();
+        for (i, block) in pasted.iter().enumerate() {
+            let Block::Paragraph(line, emoji) = block else { return None };
+            if !emoji.is_empty() {
+                return None;
+            }
+            if i > 0 {
+                spans.push(Span { text: "\n".into(), ..Default::default() });
+            }
+            spans.extend_from_slice(line);
+        }
+        return (!spans.is_empty()).then_some(spans);
+    }
     let [Block::Paragraph(spans, emoji)] = pasted else { return None };
     (emoji.is_empty()
         && !spans.is_empty()
         && !spans.iter().any(|span| span.text.contains(['\r', '\n']))
         && caret.is_some_and(|c| c.block == at && c.cell.is_none())
         && blocks.get(at).and_then(spans_of).is_some())
-    .then_some(spans.as_slice())
+    .then(|| spans.clone())
 }
 
 /// [`apply`], and the table widths the page keeps move with their tables when the action puts
@@ -5172,18 +5193,24 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                 && let Some(c) = caret.as_mut()
                 && let Some(block) = blocks.get_mut(at)
             {
-                let mut current = c.inline.take().unwrap_or_else(|| InlineEdit::new(block, true));
+                let mut current = c.ensure_inline(block).clone();
                 let _ = current.parse(&c.text);
                 let len = current.text().chars().count();
                 let from = c.selection.0.min(c.selection.1).min(len);
                 let to = c.selection.0.max(c.selection.1).min(len);
-                let inserted = InlineEdit::from_spans(spans);
+                let inserted = InlineEdit::from_spans(&spans);
                 let end = from + inserted.text().chars().count();
                 let mut result = current.slice(0..from);
                 result.join(inserted);
                 result.join(current.slice(to..len));
                 let text = result.text().to_owned();
-                result.write(block, &text);
+                if let Some(cell) = c.cell {
+                    if let Some(value) = cell_spans_mut(block, cell) {
+                        *value = result.spans().to_vec();
+                    }
+                } else {
+                    result.write(block, &text);
+                }
                 c.text = text;
                 c.selection = (end, end);
                 c.place = Some(end);

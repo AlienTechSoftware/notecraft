@@ -128,6 +128,37 @@ fn frame(ctx: &egui::Context, blocks: &mut Vec<Block>, caret: &mut Option<Caret>
     }
 }
 
+/// Issue #1206: Enter and Alt+Enter each start a new line in a table cell, several pasted lines go
+/// into the cell too, and both page formats keep them.
+#[test]
+fn a_table_cell_holds_several_lines_in_both_page_formats() {
+    let head = vec![vec![Span { text: "Day".into(), ..Default::default() }]];
+    let mut blocks = vec![Block::Table { head, rows: vec![vec![Vec::new()]], emoji: Vec::new() }];
+    let mut caret = Some(Caret { cell: Some((1, 0)), focus: true, ..Default::default() });
+    let ctx = egui::Context::default();
+    let enter = |modifiers| egui::Event::Key { key: Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers };
+    frame(&ctx, &mut blocks, &mut caret, vec![]);
+    for event in [
+        egui::Event::Text("one".into()),
+        enter(egui::Modifiers::NONE),
+        egui::Event::Text("two".into()),
+        enter(egui::Modifiers::ALT),
+        egui::Event::Text("three".into()),
+    ] {
+        frame(&ctx, &mut blocks, &mut caret, vec![event]);
+    }
+    assert_eq!(cell_text(&blocks[0], (1, 0)).as_deref(), Some("one\ntwo\nthree"));
+
+    paste_at(&mut blocks, &mut caret, 0, vec![literal(" and"), literal("four")]);
+    assert_eq!(blocks.len(), 1, "the pasted lines are in the cell, not under the table");
+    assert_eq!(cell_text(&blocks[0], (1, 0)).as_deref(), Some("one\ntwo\nthree and\nfour"));
+
+    let markdown = notecraft_formats::render::blocks_to_markdown(&blocks);
+    assert_eq!(notecraft_formats::markdown::parse(&markdown), blocks);
+    let html = notecraft_formats::render::blocks_to_html(&blocks);
+    assert_eq!(notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&html)), blocks);
+}
+
 #[test]
 fn the_real_widget_keeps_literals_across_edits_and_accepts_new_markdown() {
     let original = "世界 *literal* $5 or $6 [x](y) ";
