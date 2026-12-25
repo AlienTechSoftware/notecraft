@@ -1441,6 +1441,14 @@ fn params(pairs: &[(&str, &str)]) -> Params {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
+fn run_local_ui(h: &mut Harness<'_, NoteCraftApp>, command: &str, p: &[(&str, &str)]) {
+    h.state_mut()
+        .session_mut()
+        .run_with_origin(command, &params(p), InvocationOrigin::LocalUi)
+        .unwrap_or_else(|e| panic!("{command}: {e}"));
+    h.run();
+}
+
 fn session(t: &TempDir) -> Session {
     let settings = Settings::at(t.path().join("settings.toml"));
     settings.set("privacy_welcome_seen", "true").expect("test settings");
@@ -4195,13 +4203,13 @@ fn a_notebook_opened_from_elsewhere_joins_the_others() {
         }
     };
 
-    ask(&mut h, "engine.execute", json!({"command": "notebook.open", "params": {"path": made.to_string_lossy()}})).expect("open");
+    run_local_ui(&mut h, "notebook.open", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before + 1, "it joined the others rather than replacing them");
     assert!(h.state().session().tree().iter().any(|n| n.info.title == "Elsewhere"));
 
     // Closing it leaves the rest alone.
-    ask(&mut h, "engine.execute", json!({"command": "notebook.close", "params": {"path": made.to_string_lossy()}})).expect("close");
+    run_local_ui(&mut h, "notebook.close", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before, "and goes away again without taking anything with it");
     assert!(made.is_dir(), "the folder is untouched");
@@ -9312,7 +9320,7 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     let page = s.md_page.to_string_lossy().into_owned();
     let dropped = t.path().join("picture.png");
     std::fs::write(&dropped, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": dropped.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &dropped.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -9352,7 +9360,7 @@ fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
     let page = page_of(&mut h, &s, "Pictures", "Words.\n");
     let source = t.path().join("unreferenced.png");
     std::fs::write(&source, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
