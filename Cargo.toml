@@ -99,7 +99,8 @@ accesskit_winit = { path = "vendor/accesskit_winit" }
 # eframe 0.37.0 refuses accesskit with NativeActivity for the same reason; the patch drops that check.
 eframe = { path = "vendor/eframe" }
 # epaint 0.37.0 lays the words of a right-to-left label out left to right when the space between
-# them comes from another face (#857). See its NOTECRAFT.md.
+# them comes from another face (#857), and draws letters that also have a one-colour bitmap in white
+# (#1069). See its NOTECRAFT.md.
 epaint = { path = "vendor/epaint" }
 
 [workspace.lints.rust]
