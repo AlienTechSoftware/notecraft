@@ -2431,20 +2431,34 @@ fn paint_on_card(painter: &egui::Painter, pad: &mut Pad, zoom: f32, feather: f32
     painter.add(egui_wgpu::Callback::new_paint_callback(painter.clip_rect(), Draw { page: outlines.page, runs: draw, offset: at }));
 }
 
+/// The widest stretch, in screen points, that [`fewer_readings`] may open between two readings.
+/// The curve drawn through the readings bows out beside a short stretch by up to about 2/27 of a
+/// long one next to it, so this keeps the bow within a third of a screen point (issue #1232).
+#[cfg(not(target_arch = "wasm32"))]
+const SCREEN_GAP: f32 = 4.0;
+
 /// A stroke with the readings dropped that cannot show at `zoom`: those within a third of a
-/// screen point of the line through the rest, pressure counted as width. At full size and
-/// larger the stroke is kept as it is.
+/// screen point of the line through the rest, pressure counted as width, as long as dropping one
+/// opens no stretch wider than [`SCREEN_GAP`]. At full size and larger the stroke is kept as it is.
 #[cfg(not(target_arch = "wasm32"))]
 fn fewer_readings(stroke: &Stroke, zoom: f32) -> std::borrow::Cow<'_, Stroke> {
     if zoom >= 1.0 || stroke.dabs.len() < 3 || stroke.tool == notecraft_ink::Tool::BrushPen {
         return std::borrow::Cow::Borrowed(stroke);
     }
     let tolerance = 0.33 / zoom.max(0.01);
+    let gap = SCREEN_GAP / zoom.max(0.01);
     let half = stroke.width / 2.0;
     let points: Vec<[f32; 3]> = stroke.dabs.iter().map(|d| [d.x, d.y, d.pressure * half]).collect();
     let keep = notecraft_ink::thin::keep(&points, tolerance);
     let mut lean = stroke.clone();
-    lean.dabs = stroke.dabs.iter().zip(keep).filter_map(|(d, k)| k.then_some(*d)).collect();
+    lean.dabs.clear();
+    let mut following = stroke.dabs.iter().skip(1);
+    for (dab, kept) in stroke.dabs.iter().zip(keep) {
+        let next = following.next();
+        if kept || lean.dabs.last().zip(next).is_some_and(|(last, next)| (next.x - last.x).hypot(next.y - last.y) > gap) {
+            lean.dabs.push(*dab);
+        }
+    }
     std::borrow::Cow::Owned(lean)
 }
 
@@ -3249,6 +3263,29 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    /// Issue #1232: zoomed out, a box had lines sticking out past its corners and bulging sides.
+    /// The straight runs were thinned away, and the curve bowed between the readings left.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_box_zoomed_out_keeps_straight_sides() {
+        use notecraft_ink::shapes::{self, Shape};
+        // A square, and a rounded box as wide as the one in the report.
+        for (kind, width) in [(Shape::Square, 200.0), (Shape::RoundedRectangle, 1000.0)] {
+            // Fed to the stroke as the shape tool does it.
+            let mut drawn = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+            for dab in shapes::trace(kind, (0.0, 0.0), (width, 200.0), 0.6) {
+                drawn.add(dab);
+            }
+            for d in shape::centre_every(&fewer_readings(&drawn, 0.5), 1.0) {
+                assert!(d.x > -1.0 && d.x < width + 1.0 && d.y > -1.0 && d.y < 201.0, "{kind:?} sticks out at {},{}", d.x, d.y);
+                // The sides are straight: away from the corners every point is on one of them.
+                let corner = d.x.min(width - d.x) < 45.0 && d.y.min(200.0 - d.y) < 45.0;
+                let off = d.x.abs().min((width - d.x).abs()).min(d.y.abs()).min((200.0 - d.y).abs());
+                assert!(corner || off < 1.0, "{kind:?} bows at {},{}", d.x, d.y);
+            }
+        }
     }
 
     #[test]
