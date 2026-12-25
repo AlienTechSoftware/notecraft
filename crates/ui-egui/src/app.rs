@@ -11913,7 +11913,14 @@ impl NoteCraftApp {
             return;
         };
         let words = if let Some(open) = ed.across.filter(|a| !a.inside_one_block()) {
-            pageedit::copied_span(&ed.blocks, open).map(|b| notecraft_formats::render::blocks_to_text(&b)).unwrap_or_default()
+            // The task takes the words alone, without the list marks a copy keeps.
+            let words_only = |b: notecraft_formats::Block| match b {
+                notecraft_formats::Block::Item { spans, emoji, .. } => notecraft_formats::Block::Paragraph(spans, emoji),
+                other => other,
+            };
+            pageedit::copied_span(&ed.blocks, open)
+                .map(|b| notecraft_formats::render::blocks_to_text(&b.into_iter().map(words_only).collect::<Vec<_>>()))
+                .unwrap_or_default()
         } else if let Some(caret) = ed.caret.as_ref() {
             let picked = caret.selection.0 != caret.selection.1;
             let block = ed.blocks.get(caret.block);
@@ -15113,7 +15120,12 @@ impl NoteCraftApp {
                 return;
             }
             let Some(copied) = pageedit::copied_span(&ed.blocks, open) else { return };
-            self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
+            let text = notecraft_formats::render::blocks_to_text(&copied);
+            // Ctrl+V hands the page the plain text alone, so list lines are remembered whole (#1107).
+            if copied.iter().any(|b| matches!(b, notecraft_formats::Block::Item { .. })) {
+                pageedit::remember_copied(&text, &copied);
+            }
+            self.pending_copy = Some(text);
             self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
             if cut {
                 // The page before the cut is a step of its own, widths and justification with
@@ -26196,6 +26208,31 @@ mod literal_formatting_tests {
         let ed = app.editor.as_ref().expect("editor");
         assert_eq!(ed.blocks, original);
         assert!(ed.dirty_since.is_none());
+    }
+
+    /// Issue #1107: to-do lines copied together paste with their boxes.
+    #[test]
+    fn copying_to_do_lines_keeps_their_boxes() {
+        let line = |done, depth, text: &str| Block::Item {
+            ordered: false,
+            number: 0,
+            task: Some(done),
+            depth,
+            spans: vec![Span { text: text.into(), ..Default::default() }],
+            emoji: Vec::new(),
+            style: None,
+        };
+        let page = vec![line(false, 0, "plum"), line(false, 1, "pear"), line(true, 2, "apple")];
+        let (_temp, mut app, _path) = opened_literal_page(&page, notecraft_model::PageFormat::Html);
+        let ed = app.editor.as_mut().expect("editor");
+        ed.across = Some(pageedit::Across { from: (1, 0), to: (2, pageedit::block_text(&ed.blocks[2]).len()) });
+        app.clipboard("copy");
+        // Copied without their parent, the sub-lines start at the margin.
+        let copied = vec![line(false, 0, "pear"), line(true, 1, "apple")];
+        // The Paste button reads the HTML; Ctrl+V hands the page the plain text.
+        let html = app.pending_copy_html.as_deref().expect("html");
+        assert_eq!(pageedit::pasted_blocks(pageedit::pasted(html)), copied);
+        assert_eq!(pageedit::blocks_to_paste(app.pending_copy.as_deref().expect("text")), copied);
     }
 
     #[test]
