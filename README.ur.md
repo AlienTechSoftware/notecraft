@@ -97,7 +97,7 @@
 - **آپ اندر جھانک سکتے ہیں۔** OneNote کا ایک سیکشن ایک ہی بائنری فائل ہے، اور ٹیکسٹ ایڈیٹر میں اس میں صرف شور نظر آتا ہے۔
   NoteCraft کا صفحہ سورس ویو صفحے کی ہر فائل کی فہرست دیتا ہے اور دکھاتا ہے کہ ہر ایک میں کیا ہے: اس کے ہیڈ سمیت صفحے کا متن، ڈرائنگ، تصاویر، تاکہ آپ کسی کی بات پر یقین کیے بغیر جانچ سکیں کہ آپ کے نوٹس میں کیا ہے۔
   [صفحے کے اندر دیکھیں](docs/how-to/look-inside-a-page.md) دیکھیں۔
-- **ہم آہنگی آپ کی اپنی ہے۔** نوٹ بک کو اس فولڈر میں رکھیں جسے OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، Syncthing یا iCloud پہلے ہی دیکھ رہا ہے۔ Windows، macOS اور Linux پر File > New اور File > Open آپ کے لیے OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud اور iCloud کے فولڈرز تلاش کر لیتے ہیں۔ جو فولڈر نہ ملے، جیسے Syncthing کا، یا Android پر کسی sync ایپ کا، وہ Browse سے کھولا جاتا ہے۔ NoteCraft کا کوئی سرور یا اکاؤنٹ نہیں ہے۔
+- **ہم آہنگی آپ کی اپنی ہے۔** نوٹ بک کو اس فولڈر میں رکھیں جسے OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud، Syncthing یا iCloud پہلے ہی دیکھ رہا ہے۔ Windows، macOS اور Linux پر File > New اور File > Open آپ کے لیے OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud اور iCloud کے فولڈرز تلاش کر لیتے ہیں۔ جو فولڈر نہ ملے، جیسے Syncthing کا، یا Android پر کسی sync ایپ کا، وہ Browse سے کھولا جاتا ہے۔ NoteCraft کا کوئی سرور یا اکاؤنٹ نہیں ہے۔
 - **گہرائی کی کوئی حد نہیں۔** نوٹ لینے والی ایپس عموماً ذیلی صفحات کو ایک یا تین سطحوں تک محدود رکھتی ہیں، کیونکہ ان کا فائل فارمیٹ یہی کہتا ہے۔
   یہاں صفحہ ایک فولڈر ہے، اس لیے صفحات جتنا چاہیں گہرائی تک گھونسلے بن سکتے ہیں۔
 - **مانوس۔** Office طرز کا ربن، فائل کی اسکرین، رنگین نوٹ بکس اور سیکشنز، ٹیگز، to-do خانے، اور ایک صفحہ جس پر آپ براہ راست لکھتے ہیں۔ کچھ نیا نہیں سیکھنا۔

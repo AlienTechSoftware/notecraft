@@ -98,7 +98,7 @@
   عرض مصدر الصفحة في NoteCraft يسرد كل ملف تمتلكه الصفحة ويعرض محتوى كل منها: نص الصفحة مع رأسها،
   والرسم، والصور، حتى تتحقق من محتوى ملاحظاتك دون أن تصدّق أحدًا على كلامه.
   راجع [النظر داخل الصفحة](docs/how-to/look-inside-a-page.md).
-- **المزامنة مزامنتك.** ضع الدفتر في المجلد الذي تراقبه OneDrive أو Google Drive أو Dropbox أو kDrive أو Nextcloud أو ownCloud أو Syncthing أو iCloud. على Windows وmacOS وLinux، يجد «ملف > جديد» و«ملف > فتح» مجلدات OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وpCloud وiCloud لك. المجلد الذي لا يُعثر عليه، مثل مجلد Syncthing أو مجلد يحتفظ به تطبيق مزامنة على Android، يُفتح بزر «استعراض». لا يوجد خادم لـ NoteCraft ولا حساب.
+- **المزامنة مزامنتك.** ضع الدفتر في المجلد الذي تراقبه OneDrive أو Google Drive أو Dropbox أو kDrive أو Nextcloud أو ownCloud أو pCloud أو Syncthing أو iCloud. على Windows وmacOS وLinux، يجد «ملف > جديد» و«ملف > فتح» مجلدات OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وpCloud وiCloud لك. المجلد الذي لا يُعثر عليه، مثل مجلد Syncthing أو مجلد يحتفظ به تطبيق مزامنة على Android، يُفتح بزر «استعراض». لا يوجد خادم لـ NoteCraft ولا حساب.
 - **لا حد للعمق.** تحدّ تطبيقات الملاحظات عادةً الصفحات الفرعية بمستوى أو ثلاثة، لأن صيغة ملفها تفرض ذلك.
   هنا الصفحة مجلد، فيمكن للصفحات أن تتداخل بالعمق الذي تريده.
 - **مألوف.** شريط بأسلوب Office، وشاشة الملف، ودفاتر وأقسام ملونة، ووسوم، ومربعات مهام، وصفحة تكتب عليها مباشرة. لا شيء جديد تتعلمه.
