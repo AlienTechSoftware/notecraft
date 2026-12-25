@@ -22866,7 +22866,11 @@ impl NoteCraftApp {
             if self.words_had_keyboard.as_deref() != words {
                 self.words_had_keyboard = words.map(Path::to_path_buf);
             }
-        } else if ctx.input(|i| i.key_pressed(Key::Escape)) || self.clicked_beside_page(ctx) {
+        } else if ctx.input(|i| i.key_pressed(Key::Escape))
+            || self.clicked_beside_page(ctx)
+            // A list or pane over the page ends it too: a click there is beside no page view.
+            || pageedit::caret_widget(ctx).is_none_or(|id| ctx.read_response(id).is_none())
+        {
             self.words_had_keyboard = None;
         }
         self.frame_edges(ctx);
