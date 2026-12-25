@@ -1,7 +1,7 @@
 //! The tree in memory after a command, or after `refresh_folders`, is the tree a new session reads
 //! from the same folders, and only what changed was read again.
 
-use notecraft_engine::{Output, Params, Session, registry};
+use notecraft_engine::{InvocationOrigin, Output, Params, Session, registry};
 use notecraft_store::protect;
 use notecraft_store::testing::TempDir;
 use notecraft_store::tree::Node;
@@ -66,7 +66,7 @@ impl Watched {
         let known = find(self.s.tree(), &self.far).expect("the far page").info.title.clone();
         self.runs += 1;
         ops::set_title(&self.far, &format!("Far page {}", self.runs)).expect("title");
-        let output = self.s.run(id, &params(p)).unwrap_or_else(|e| panic!("{id} {p:?}: {e}"));
+        let output = self.s.run_with_origin(id, &params(p), InvocationOrigin::LocalUi).unwrap_or_else(|e| panic!("{id} {p:?}: {e}"));
         assert_eq!(find(self.s.tree(), &self.far).expect("the far page").info.title, known, "{id} read a page it did not change");
         // All else must be right already: only the far page may differ from what is on disk.
         let known = find(self.s.tree(), &self.far).expect("the far page").info.clone();
@@ -80,6 +80,10 @@ impl Watched {
 
     fn path(&mut self, id: &str, p: &[(&str, &str)]) -> PathBuf {
         path_of(self.run(id, p))
+    }
+
+    fn raw(&mut self, id: &str, p: &[(&str, &str)]) -> Output {
+        self.s.run_with_origin(id, &params(p), InvocationOrigin::LocalUi).expect("command")
     }
 
     fn page(&mut self, parent: &Path, title: &str) -> PathBuf {
@@ -134,18 +138,16 @@ fn after_every_command_the_tree_is_what_is_on_disk() {
     // Deleted, and brought back; a section with its pages, and a page for good.
     for deleted in [&b, &plans] {
         w.run("node.delete", &[("path", &text(deleted))]);
-        let bin = w.s.run("recycle.list", &params(&[("notebook", &text(&work))])).expect("bin");
+        let bin = w.raw("recycle.list", &[("notebook", &text(&work))]);
         let Output::Recycled(items) = bin else { panic!("expected the bin, got {bin:?}") };
         w.run("recycle.restore", &[("notebook", &text(&work)), ("id", &items[0].id)]);
     }
     w.run("node.delete", &[("path", &text(&b))]);
-    let Output::Recycled(items) = w.s.run("recycle.list", &params(&[("notebook", &text(&work))])).expect("bin") else { panic!("the bin") };
+    let Output::Recycled(items) = w.raw("recycle.list", &[("notebook", &text(&work))]) else { panic!("the bin") };
     w.run("recycle.purge", &[("notebook", &text(&work)), ("id", &items[0].id)]);
 
     let backups = text(&t.path().join("backups"));
-    let Output::Backups(made) = w.s.run("backup.now", &params(&[("folder", &backups), ("notebook", &text(&work))])).expect("backup") else {
-        panic!("the backups")
-    };
+    let Output::Backups(made) = w.raw("backup.now", &[("folder", &backups), ("notebook", &text(&work))]) else { panic!("the backups") };
     let backup = text(&made[0].path);
     w.run("backup.restore", &[("backup", &backup)]);
     w.run("backup.restore", &[("backup", &backup), ("node", "plans")]);
@@ -172,7 +174,7 @@ fn a_page_saved_since_is_read_with_the_next_change() {
     let work = w.path("notebook.create", &[("name", "Work")]);
     let section = w.section(&work, "Section");
     let page = w.page(&section, "Page");
-    w.s.run("page.read_only", &params(&[("path", &text(&page)), ("locked", "true")])).expect("lock");
+    w.raw("page.read_only", &[("path", &text(&page)), ("locked", "true")]);
     w.section(&work, "Other");
     assert!(find(w.s.tree(), &page).expect("page").info.read_only);
 }
@@ -247,10 +249,10 @@ fn a_change_shows_everywhere_a_link_shows_it() {
     w.run("node.move", &[("path", &text(&made)), ("to", &text(&beside.join("there")))]);
 
     // What the link leads to goes, and comes back: the link shows it again.
-    w.s.run("node.delete", &params(&[("path", &text(&group))])).expect("delete");
+    w.raw("node.delete", &[("path", &text(&group))]);
     assert_eq!(w.s.tree(), fresh(&w.s), "what it leads to is gone");
-    let Output::Recycled(items) = w.s.run("recycle.list", &params(&[("notebook", &text(&home))])).expect("bin") else { panic!("the bin") };
-    w.s.run("recycle.restore", &params(&[("notebook", &text(&home)), ("id", &items[0].id)])).expect("restore");
+    let Output::Recycled(items) = w.raw("recycle.list", &[("notebook", &text(&home))]) else { panic!("the bin") };
+    w.raw("recycle.restore", &[("notebook", &text(&home)), ("id", &items[0].id)]);
     assert_eq!(w.s.tree(), fresh(&w.s), "and is back");
     assert!(find(w.s.tree(), &in_work.join("page")).is_some());
     w.run("node.title", &[("path", &text(&page)), ("title", "After it came back")]);

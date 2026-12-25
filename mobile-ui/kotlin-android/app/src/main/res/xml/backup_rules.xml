@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before Android 12. Everything backs up as before except the shortcut token
+     (Shortcuts.kt): a restored install mints a fresh one rather than reviving the old. -->
+<full-backup-content>
+    <exclude
+        domain="sharedpref"
+        path="notecraft-shortcuts.xml" />
+</full-backup-content>
