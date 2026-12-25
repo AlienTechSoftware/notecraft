@@ -15496,7 +15496,7 @@ impl NoteCraftApp {
             // height even when every language would fit on screen.
             ui.set_max_height(room);
             egui::ScrollArea::vertical().max_height(room).show(ui, |ui| {
-                let automatic = crate::tl_id!("ui.automatic_system_language");
+                let automatic = crate::language_flag::automatic_language_row(ui);
                 if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
                     picked = Some(crate::i18n::AUTO.to_string());
                 }

@@ -84,6 +84,12 @@ pub fn current_code() -> String {
     canonical_code(I18N.code(CURRENT.get()))
 }
 
+/// The language Automatic stands for, whatever is chosen now. The system is asked only once.
+pub fn system_language() -> LanguageChoice {
+    let language = I18N.system_lang();
+    LanguageChoice { code: canonical_code(I18N.code(language)), name: I18N.name(language).to_string() }
+}
+
 fn canonical_code(code: &str) -> String {
     match code {
         "en-xa" => "en-XA".to_string(),
