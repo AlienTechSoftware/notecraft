@@ -2,6 +2,8 @@ use notecraft_store::tree_manifest;
 use std::io;
 use std::path::{Path, PathBuf};
 
+pub mod demo_download;
+
 pub const NOTEBOOK_NAME: &str = "welcome-to-notecraft";
 
 /// Finds the separate notebook folder beside the setup app on a mounted macOS DMG.
