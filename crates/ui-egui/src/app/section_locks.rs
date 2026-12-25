@@ -160,6 +160,7 @@ impl NoteCraftApp {
             self.crop = None;
         }
         self.section_locks.forget_pictures = true;
+        crate::pageedit::forget_copied();
         notecraft_store::search::forget_under(section);
         if self.selected.as_ref().is_some_and(|s| s.starts_with(section)) {
             self.selected = Some(section.to_path_buf());
