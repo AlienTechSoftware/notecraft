@@ -563,9 +563,20 @@ jobs:
           retention-days: 14
       - name: Check the 80% line coverage floor on every platform
         if: always() && needs.changes.outputs.code == 'true'
+        env:
+          # The commit this run is compared with: the pull request or merge
+          # queue base, or the previous main head on a push. The drop warning
+          # reads the baseline from there, so a change cannot silence it by
+          # lowering docs/coverage.json in the same pull request.
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           status=0
           mkdir -p target
+          if [ -n "$COVERAGE_BASE" ]; then
+            # The checkout is shallow; fetch just the base commit. A failed
+            # fetch leaves xtask to fall back to the working baseline.
+            git fetch --no-tags --depth=1 origin "$COVERAGE_BASE" || true
+          fi
           # The floor runs after the slowest platform. This fresh runner builds only
           # a JSON reader, so skip optimizing xtask and its dependencies.
           xtask=(cargo --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.opt-level=0' xtask coverage)
@@ -576,8 +587,12 @@ jobs:
               status=1
               continue
             fi
-            # Compare with the platform's baseline. A drop warns and never fails.
-            "${xtask[@]}" --report-existing --platform "$platform" || true
+            # Compare with the platform's baseline at the base commit. A drop warns and never fails.
+            if [ -n "$COVERAGE_BASE" ]; then
+              "${xtask[@]}" --report-existing --platform "$platform" --base "$COVERAGE_BASE" || true
+            else
+              "${xtask[@]}" --report-existing --platform "$platform" || true
+            fi
             "${xtask[@]}" --check-floor || status=1
           done
           exit "$status"
