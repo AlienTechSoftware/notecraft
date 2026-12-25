@@ -164,7 +164,7 @@ fn a_table_cell_holds_several_lines_in_both_page_formats() {
     copying.selection = (4, 17);
     let copied = copying.copied_blocks(&blocks[0]).expect("words are picked");
     assert_eq!(copied, [literal("two"), literal("three and")]);
-    let html = notecraft_formats::render::blocks_to_html(&copied);
+    let html = copied_html(&copied);
     paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&html)));
     assert_eq!(blocks, before);
 
@@ -177,6 +177,32 @@ fn a_table_cell_holds_several_lines_in_both_page_formats() {
         paste_at(&mut page, &mut caret, 0, new.clone());
         assert_eq!(page, [before.clone(), new].concat());
     }
+
+    // Words before a list go into the cell, and the list goes under the table.
+    let list = notecraft_formats::markdown::parse("- one\n- two\n");
+    paste_at(&mut blocks, &mut caret, 0, [vec![literal(" more")], list.clone()].concat());
+    assert_eq!(cell_text(&blocks[0], (1, 0)).as_deref(), Some("one\ntwo\nthree and more\nfour"));
+    assert_eq!(blocks[1..], list);
+}
+
+/// Issue #1206: the empty lines of a cell, at its start and end too, come back from the clipboard
+/// as they were, from its HTML and from its text.
+#[test]
+fn empty_lines_copied_from_a_table_cell_come_back() {
+    let text = "\na\n\nb\n";
+    let head = vec![vec![Span { text: text.into(), ..Default::default() }]];
+    let page = vec![Block::Table { head, rows: Vec::new(), emoji: Vec::new() }];
+    let all = Caret { text: text.into(), selection: (0, text.chars().count()), cell: Some((0, 0)), ..Default::default() };
+    let copied = all.copied_blocks(&page[0]).expect("the whole cell is picked");
+
+    let (mut blocks, mut caret) = (page.clone(), Some(all.clone()));
+    paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&copied_html(&copied))));
+    assert_eq!(blocks, page);
+
+    let plain = notecraft_formats::render::blocks_to_text(&copied);
+    let (mut blocks, mut caret) = (page.clone(), all);
+    insert_plain_lines(&mut blocks, &mut caret, &plain.split('\n').collect::<Vec<_>>());
+    assert_eq!(blocks, page);
 }
 
 #[test]

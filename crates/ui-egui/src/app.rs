@@ -15148,7 +15148,7 @@ impl NoteCraftApp {
         }
         let Some(copied) = ed.blocks.get(caret.block).and_then(|block| caret.copied_blocks(block)) else { return };
         self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
-        self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
+        self.pending_copy_html = Some(pageedit::copied_html(&copied));
         if cut {
             Self::remember_step(ed);
             let Some(caret) = ed.caret.as_mut() else { return };
