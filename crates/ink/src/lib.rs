@@ -521,11 +521,12 @@ struct CutPiece {
 }
 
 /// The runs of a stroke's readings that lie outside a circle, for the point eraser. Each line
-/// from one reading to the next is followed in small steps, and where it goes into the circle
-/// or comes out of it the run is cut at the edge itself, found by halving, so a stroke rubbed
-/// at its very end is shortened rather than lost, and a fast stroke with readings far apart is
-/// cut where the eraser crossed it. A run of one reading is no line, and is dropped; a stroke
-/// that was a single dot outside the circle is kept as it was.
+/// from one reading to the next is solved against the circle itself, so where it goes into
+/// the circle or comes out of it the run is cut at the edge, however far apart the readings
+/// are: a stroke rubbed at its very end is shortened rather than lost, and a long line from
+/// the shape tool is cut where the eraser crossed it, not where a sample happened to land.
+/// A run of one reading is no line, and is dropped; a stroke that was a single dot outside
+/// the circle is kept as it was.
 fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<CutPiece> {
     let inside = |d: Dab| (d.x - x).hypot(d.y - y) <= reach;
     if let [only] = stroke.dabs.as_slice() {
@@ -533,20 +534,23 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<CutPiece> {
     }
     let lerp =
         |a: Dab, b: Dab, t: f32| Dab { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, pressure: a.pressure + (b.pressure - a.pressure) * t };
-    // The place on the line from `out` (outside) to `inn` (inside) nearest the edge, outside.
-    let edge = |out: Dab, inn: Dab| {
-        let (mut lo, mut hi) = (out, inn);
-        for _ in 0..20 {
-            let mid = lerp(lo, hi, 0.5);
-            if inside(mid) {
-                hi = mid;
-            } else {
-                lo = mid;
-            }
+    // Where the line from `a` to `b` crosses the circle, as the two parameters along it
+    // between which it lies inside, when it crosses at all. Solved in f64: readings can be
+    // thousands of points apart, and f32 would put the edge in the wrong place.
+    let crossings = |a: Dab, b: Dab| -> Option<(f64, f64)> {
+        let (vx, vy) = (f64::from(b.x - a.x), f64::from(b.y - a.y));
+        let (wx, wy) = (f64::from(a.x - x), f64::from(a.y - y));
+        let (qa, qb, qc) = (vx * vx + vy * vy, 2.0 * (vx * wx + vy * wy), wx * wx + wy * wy - f64::from(reach) * f64::from(reach));
+        if qa <= 0.0 {
+            return None;
         }
-        lo
+        let disc = qb * qb - 4.0 * qa * qc;
+        if disc < 0.0 {
+            return None;
+        }
+        let root = disc.sqrt();
+        Some(((-qb - root) / (2.0 * qa), (-qb + root) / (2.0 * qa)))
     };
-    let step = (reach / 3.0).max(0.25);
     let mut pieces = Vec::new();
     let mut run: Vec<Dab> = Vec::new();
     // `after` holds the finishing coordinate until total travel is known.
@@ -564,47 +568,61 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<CutPiece> {
             run.push(d);
         }
     };
-    let mut previous: Option<Dab> = None;
     let mut travel = 0.0;
     let mut start = 0.0;
-    for &d in &stroke.dabs {
-        match previous {
-            None => {
-                if !inside(d) {
-                    run.push(d);
-                }
+    if let Some(&first) = stroke.dabs.first()
+        && !inside(first)
+    {
+        run.push(first);
+    }
+    for pair in stroke.dabs.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        let span = a.distance_to(b);
+        // The cut at parameter `t` along this line, and how far along the stroke it falls.
+        let cut = |t: f64| (lerp(a, b, t.clamp(0.0, 1.0) as f32), travel + (t.clamp(0.0, 1.0) as f32) * span);
+        match (inside(a), inside(b), crossings(a, b)) {
+            // Both ends out, but the line dips through the circle between them: the run
+            // ends at the near edge and a new one starts at the far edge.
+            (false, false, Some((enter, exit))) if enter >= 0.0 && exit <= 1.0 && enter <= exit => {
+                let (near, near_at) = cut(enter);
+                push(&mut run, near);
+                finish(&mut run, &mut pieces, start, near_at);
+                let (far, far_at) = cut(exit);
+                start = far_at;
+                push(&mut run, far);
+                push(&mut run, b);
             }
-            Some(a) => {
-                let span = a.distance_to(d);
-                let steps = ((span / step).ceil() as usize).clamp(1, 512);
-                let (mut last, mut last_in) = (a, inside(a));
-                for k in 1..=steps {
-                    let p = if k == steps { d } else { lerp(a, d, k as f32 / steps as f32) };
-                    let p_in = inside(p);
-                    match (last_in, p_in) {
-                        // Going in: the run ends at the edge.
-                        (false, true) => {
-                            let cut = edge(last, p);
-                            push(&mut run, cut);
-                            finish(&mut run, &mut pieces, start, travel + a.distance_to(cut));
-                        }
-                        // Coming out: a new run starts at the edge.
-                        (true, false) => {
-                            let cut = edge(p, last);
-                            start = travel + a.distance_to(cut);
-                            push(&mut run, cut);
-                        }
-                        _ => {}
-                    }
-                    if k == steps && !p_in {
-                        push(&mut run, d);
-                    }
-                    (last, last_in) = (p, p_in);
-                }
-                travel += span;
+            // Going in: the run ends at the edge. The entry crossing is the first root.
+            (false, true, Some((enter, _))) => {
+                let (edge, at) = cut(enter);
+                push(&mut run, edge);
+                finish(&mut run, &mut pieces, start, at);
             }
+            // Coming out: a new run starts at the edge. The exit crossing is the second root.
+            (true, false, Some((_, exit))) => {
+                let (edge, at) = cut(exit);
+                start = at;
+                push(&mut run, edge);
+                push(&mut run, b);
+            }
+            // On the edge itself, where the two ways of measuring can disagree by a
+            // rounding step: end or start the run at the reading that is inside.
+            (false, true, _) => {
+                push(&mut run, b);
+                finish(&mut run, &mut pieces, start, travel + span);
+            }
+            (true, false, _) => {
+                start = travel;
+                push(&mut run, a);
+                push(&mut run, b);
+            }
+            // No crossing the cases above take: the line stays out (the run carries on to
+            // `b`), stays in (nothing to keep), or touches the circle only past its ends.
+            // A press in one place outside the circle also lands here, and is kept.
+            (false, false, _) => push(&mut run, b),
+            _ => {}
         }
-        previous = Some(d);
+        travel += span;
     }
     finish(&mut run, &mut pieces, start, travel);
     for piece in &mut pieces {
@@ -750,6 +768,39 @@ mod tests {
         d.add(dot);
         assert!(d.erase_points_at(250.0, 250.0, 3.0));
         assert_eq!(d.strokes.len(), 3);
+    }
+
+    #[test]
+    fn the_point_eraser_cuts_a_segment_far_longer_than_its_reach() {
+        // Two readings 7000 points apart, as a long shape-tool line leaves them. The
+        // eraser's reach is 2 (radius 1, width 2), so sampling the line in a bounded
+        // number of steps stepped clean over the circle and erased nothing.
+        let mut d = Drawing::new(8000.0, 100.0);
+        let mut line = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        line.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(7000.0, 0.0, 1.0)];
+        d.add(line);
+        assert!(d.erase_points_at(3510.0, 0.0, 1.0), "the eraser was on the ink");
+        assert_eq!(d.strokes.len(), 2, "cut in two: {:?}", d.strokes);
+        let (left, right) = (&d.strokes[0], &d.strokes[1]);
+        assert!(
+            left.dabs.iter().all(|p| p.x <= 3508.01) && left.dabs.last().is_some_and(|p| p.x > 3507.0),
+            "left piece ends at the edge: {:?}",
+            left.dabs
+        );
+        assert!(
+            right.dabs.iter().all(|p| p.x >= 3511.99) && right.dabs.first().is_some_and(|p| p.x < 3513.0),
+            "right piece starts at the edge: {:?}",
+            right.dabs
+        );
+        // A long segment the eraser only grazes, and one it misses, behave too.
+        let mut d2 = Drawing::new(8000.0, 100.0);
+        let mut line2 = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        line2.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(7000.0, 0.0, 1.0)];
+        d2.add(line2);
+        assert!(!d2.erase_points_at(3510.0, 50.0, 1.0), "nothing there");
+        assert_eq!(d2.strokes.len(), 1);
+        assert!(d2.erase_points_at(3510.0, 1.5, 1.0), "the reach grazes the line");
+        assert_eq!(d2.strokes.len(), 2);
     }
 
     #[test]
