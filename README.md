@@ -276,6 +276,9 @@ notes in with the importer.
 cargo xtask ci     # fmt, clippy -D warnings, every test, layers, assets, links, text style
 ```
 
+That is the local gate. CI also runs the dependency policy, branch and PII checks, script
+self-tests, voice and Android clippy, and the coverage floor; CONTRIBUTING.md lists them.
+
 About 2,950 tests. The interesting ones:
 
 - **Paired pixel tests.** Every icon is drawn by the app and by an independent reference in the

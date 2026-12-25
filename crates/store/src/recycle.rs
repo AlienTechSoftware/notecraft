@@ -100,7 +100,7 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         crate::ops::remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
         return Ok(count);
     }
-    if crate::protect::protected_sections(&path).iter().any(|s| crate::protect::state(s) == Some(crate::protect::State::Unlocked)) {
+    if crate::protect::may_be_open_in(&path) {
         return Err(StoreError::invalid("lock its password-protected sections before deleting it"));
     }
     let id = new_id();
@@ -122,7 +122,10 @@ pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Dispositio
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("write", &entry.join("recycled.toml"), e));
     }
-    if let Err(e) = fs::rename(&path, &item) {
+    // Asked again after each wait: it must still be the item that was to go, and nothing readable
+    // of a protected section may get into the bin.
+    let still_allowed = || crate::ops::still_there(&path, &node.info.id) && disposition_of(&path) == actual && !crate::protect::may_be_open_in(&path);
+    if let Err(e) = crate::ops::rename_folder_while(&path, &item, still_allowed) {
         let _ = fs::remove_dir_all(&entry);
         return Err(StoreError::io("move", &path, e));
     }
@@ -170,8 +173,10 @@ pub fn list(notebook: &Path) -> Result<Vec<Recycled>> {
 }
 
 /// Restore an item to its original location. It refuses to overwrite anything that has
-/// since been created at that path.
-pub fn restore(notebook: &Path, id: &str) -> Result<()> {
+/// since been created at that path. Returns where the item is. Once the item is back, a
+/// failure to clean up the bin entry is logged and the restore still reports success: the
+/// item is restored, and an error would only invite a second attempt that cannot work.
+pub fn restore(notebook: &Path, id: &str) -> Result<PathBuf> {
     if id.len() != 20 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(StoreError::invalid("that recycle-bin id is not valid"));
     }
@@ -198,8 +203,19 @@ pub fn restore(notebook: &Path, id: &str) -> Result<()> {
     if !parent.is_dir() || !canonical(parent)?.starts_with(&notebook) {
         return Err(StoreError::invalid("the original section no longer exists"));
     }
-    fs::rename(entry.join("item"), &destination).map_err(|e| StoreError::io("restore", &destination, e))?;
-    crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))
+    // Unlocking a section first clears out what is not in its sealed file, so a page put into a
+    // locked one would be gone.
+    crate::protect::refuse_if_locked(parent)?;
+    let still_free = || {
+        canonical(parent).is_ok_and(|p| p.starts_with(&notebook))
+            && fs::symlink_metadata(&destination).is_err()
+            && !crate::protect::is_locked_inside(parent)
+    };
+    crate::ops::rename_folder_while(&entry.join("item"), &destination, still_free).map_err(|e| StoreError::io("restore", &destination, e))?;
+    if let Err(e) = crate::ops::remove_tree(&entry) {
+        log::warn!("restored {} but could not clean up the recycle-bin entry {}: {e}", destination.display(), entry.display());
+    }
+    Ok(destination)
 }
 
 /// Permanently remove one recycled item.
@@ -221,6 +237,92 @@ mod tests {
     use crate::settings::Settings;
 
     #[test]
+    fn a_section_part_way_through_its_lock_does_not_go_into_the_bin() {
+        let temp = crate::testing::TempDir::new("recycle-half-locked");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(temp.path(), "Notebook", None, &settings).expect("notebook");
+        let group = crate::ops::create_node(&notebook, "Group", NodeKind::SectionGroup, None, &settings).expect("group");
+        let section = crate::ops::create_node(&group, "Section", NodeKind::Section, None, &settings).expect("section");
+        crate::ops::create_node(&section, "Private", NodeKind::Page, None, &settings).expect("page");
+        crate::protect::protect(&section, "secret").expect("protected");
+        let mark = section.join(crate::protect::OPEN_MARK);
+        for half in ["opening", "sealed", "open"] {
+            fs::write(&mark, half).expect("mark");
+            for path in [&group, &section] {
+                assert!(delete(&notebook, path).is_err(), "readable pages may be in it: {half}");
+                assert!(path.is_dir() && list(&notebook).expect("bin").is_empty(), "left as it was");
+            }
+        }
+        // The same when what holds it says that it is a notebook, or does not say what it is.
+        let node = fs::read_to_string(group.join("_node.toml")).expect("group");
+        for kind in ["kind = \"notebook\"", "note = \"none\""] {
+            let changed: String = node.lines().map(|l| if l.starts_with("kind") { format!("{kind}\n") } else { format!("{l}\n") }).collect();
+            assert_ne!(changed, node);
+            fs::write(group.join("_node.toml"), changed).expect("group");
+            assert!(delete(&notebook, &group).is_err(), "readable pages may be below {kind}");
+        }
+        fs::write(group.join("_node.toml"), &node).expect("group");
+        // Or when it is further down, in a group in that one, or put in a page by hand.
+        let inner = crate::ops::create_node(&group, "Inner", NodeKind::SectionGroup, None, &settings).expect("inner group");
+        let page = crate::ops::create_node(&notebook, "Page", NodeKind::Page, None, &settings).expect("page");
+        for (holder, item) in [(&inner, &group), (&page, &page)] {
+            let below = holder.join("section");
+            fs::rename(&section, &below).expect("section moved by hand");
+            if item == &group {
+                fs::write(group.join("_node.toml"), "title = \"Group\"\n").expect("group");
+            }
+            assert!(delete(&notebook, item).is_err(), "readable pages are below {}", item.display());
+            fs::write(group.join("_node.toml"), &node).expect("group");
+            fs::rename(&below, &section).expect("section moved back");
+        }
+        // Or in a group called Assets that lost its node file: only a page has attachments there.
+        let assets = group.join("assets");
+        fs::create_dir(&assets).expect("folder");
+        fs::rename(&section, assets.join("section")).expect("section moved by hand");
+        assert!(delete(&notebook, &group).is_err(), "readable pages are in the assets folder of a group");
+        fs::rename(assets.join("section"), &section).expect("section moved back");
+        fs::remove_dir(&assets).expect("folder away");
+        // And when the section cannot say what it is.
+        fs::rename(section.join("_node.toml"), temp.path().join("aside")).expect("node file away");
+        assert!(delete(&notebook, &group).is_err(), "it may be a protected one");
+        fs::rename(temp.path().join("aside"), section.join("_node.toml")).expect("node file back");
+        fs::remove_file(&mark).expect("locked");
+        delete(&notebook, &group).expect("a locked section goes to the bin");
+        assert_eq!(list(&notebook).expect("bin").len(), 1);
+    }
+
+    #[test]
+    fn a_page_is_not_restored_into_a_locked_section() {
+        let temp = crate::testing::TempDir::new("recycle-into-locked");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(temp.path(), "Notebook", None, &settings).expect("notebook");
+        let section = crate::ops::create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+        let page = crate::ops::create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
+        delete(&notebook, &page).expect("recycle");
+        let id = list(&notebook).expect("bin")[0].id.clone();
+        crate::protect::protect(&section, "secret").expect("protected");
+        assert_eq!(crate::protect::state(&section), Some(crate::protect::State::Locked));
+        // Unlocking clears what is not sealed out of the section first: the page would be gone.
+        assert!(restore(&notebook, &id).is_err());
+        assert!(!page.exists());
+        assert_eq!(list(&notebook).expect("bin").len(), 1, "it is still in the bin");
+        let _key = crate::protect::unlock(&section, "secret").expect("unlocked");
+        restore(&notebook, &id).expect("restored once the section is unlocked");
+        assert!(page.is_dir());
+    }
+
+    #[test]
+    fn a_mark_left_in_a_section_with_no_password_does_not_keep_it_from_the_bin() {
+        let temp = crate::testing::TempDir::new("recycle-stray-mark");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(temp.path(), "Notebook", None, &settings).expect("notebook");
+        let section = crate::ops::create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+        fs::write(section.join(crate::protect::OPEN_MARK), "open").expect("mark");
+        delete(&notebook, &section).expect("nothing in it is protected");
+        assert_eq!(list(&notebook).expect("bin").len(), 1);
+    }
+
+    #[test]
     fn a_recycled_page_can_be_restored_and_purged() {
         let temp = crate::testing::TempDir::new("recycle-bin");
         let settings = Settings::at(temp.path().join("settings.toml"));
@@ -237,6 +339,8 @@ mod tests {
         assert!(page.is_dir());
         let items = list(&notebook).expect("empty bin");
         assert!(items.is_empty());
+        let bin = notebook.join(".notecraft").join("recycle-bin");
+        assert_eq!(fs::read_dir(&bin).expect("bin folder").count(), 0, "the bin entry folder is cleaned up");
 
         delete(&notebook, &page).expect("recycle again");
         let id = list(&notebook).expect("list")[0].id.clone();

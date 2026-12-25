@@ -1,8 +1,10 @@
 //! The equation engine. A formula is typeset by RaTeX, a pure Rust typesetter that follows
 //! KaTeX, and drawn in the KaTeX maths faces; when RaTeX cannot take it (a syntax error, a
 //! formula far too big) the small engine of this crate lays it out instead, and the window
-//! shows whatever that cannot read as text. Nothing is ever lost and nothing here can panic or
-//! overflow the stack: the source is limited in length and in nesting before RaTeX sees it.
+//! shows whatever that cannot read as text. Nothing is lost silently and nothing here can
+//! panic or overflow the stack: the source is limited in length and in nesting before RaTeX
+//! sees it, and a formula the subset engine had to cut ends with an ellipsis and says so in
+//! [`Typeset::cut`]. The stored source is never changed either way.
 //!
 //! The result is plain data, no UI types: positioned glyphs, text runs, lines, rectangles
 //! and paths, in pixels at the size asked for. A window paints them.
@@ -75,6 +77,10 @@ pub struct Typeset {
     pub descent: f32,
     pub shapes: Vec<Shape>,
     pub engine: Engine,
+    /// Part of the formula was cut to keep the subset engine bounded (too long, or nested
+    /// too deeply), and the picture ends with an ellipsis where the cut happened. The
+    /// stored source still holds the whole formula.
+    pub cut: bool,
 }
 
 impl Typeset {
@@ -94,7 +100,20 @@ pub fn typeset(tex: &str, size: f32, display: bool, m: &dyn Metrics) -> Typeset 
     }
 }
 
+/// The command name at the backslash at `i`: the letters after it, or empty when the
+/// backslash escapes one character instead (`\{`, `\\`). Whole names only, so
+/// `\rightarrow` is not `\right` and `\leftarrow` is not `\left`.
+fn command_name(tex: &str, i: usize) -> &str {
+    let bytes = tex.as_bytes();
+    let mut end = i + 1;
+    while end < bytes.len() && bytes[end].is_ascii_alphabetic() {
+        end += 1;
+    }
+    &tex[i + 1..end]
+}
+
 /// How deeply `tex` nests braces and `\begin ... \end`, counted without parsing it.
+/// `\bgroup` and `\egroup` count as the braces they stand for.
 fn nesting(tex: &str) -> usize {
     let (mut depth, mut deepest) = (0usize, 0usize);
     let bytes = tex.as_bytes();
@@ -104,18 +123,15 @@ fn nesting(tex: &str) -> usize {
             b'{' => depth += 1,
             b'}' => depth = depth.saturating_sub(1),
             b'\\' => {
-                let rest = &tex[i..];
-                if rest.starts_with("\\begin") {
-                    depth += 1;
-                } else if rest.starts_with("\\end") {
-                    depth = depth.saturating_sub(1);
-                } else if rest.starts_with("\\left") {
-                    depth += 1;
-                } else if rest.starts_with("\\right") {
-                    depth = depth.saturating_sub(1);
+                let name = command_name(tex, i);
+                match name {
+                    "begin" | "left" | "bgroup" => depth += 1,
+                    "end" | "right" | "egroup" => depth = depth.saturating_sub(1),
+                    _ => {}
                 }
-                // A backslash escapes the next byte (`\{`), which is not a brace to count.
-                i += 1;
+                // Skip the whole command, or the one character a backslash escapes
+                // (`\{` is not a brace to count).
+                i += if name.is_empty() { 1 } else { name.len() };
             }
             _ => {}
         }
@@ -123,6 +139,26 @@ fn nesting(tex: &str) -> usize {
         i += 1;
     }
     deepest
+}
+
+/// Whether `tex` defines a macro. A definition can hide braces from the nesting count
+/// (`\def\a{{` opens two groups the count sees as one definition), so a formula that
+/// defines anything is laid out by the subset engine, which shows it as text, rather
+/// than handed to a recursive parser on a count that cannot be trusted.
+fn defines_macros(tex: &str) -> bool {
+    let bytes = tex.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            let name = command_name(tex, i);
+            if matches!(name, "def" | "gdef" | "edef" | "xdef" | "let" | "futurelet" | "newcommand" | "renewcommand" | "providecommand") {
+                return true;
+            }
+            i += if name.is_empty() { 1 } else { name.len() };
+        }
+        i += 1;
+    }
+    false
 }
 
 /// The widths of the letters in `tex` that the KaTeX faces cannot draw, as the window's font
@@ -139,7 +175,7 @@ fn fallback_metrics(tex: &str, size: f32, m: &dyn Metrics) -> Arc<HashMap<char, 
 }
 
 fn via_ratex(tex: &str, size: f32, display: bool, m: &dyn Metrics) -> Option<Typeset> {
-    if tex.trim().is_empty() || tex.chars().count() > MAX_SOURCE_CHARS || nesting(tex) > MAX_NESTING {
+    if tex.trim().is_empty() || tex.chars().count() > MAX_SOURCE_CHARS || nesting(tex) > MAX_NESTING || defines_macros(tex) {
         return None;
     }
     let metrics = fallback_metrics(tex, size, m);
@@ -233,6 +269,7 @@ fn via_ratex(tex: &str, size: f32, display: bool, m: &dyn Metrics) -> Option<Typ
         descent: (list.depth * em) as f32,
         shapes,
         engine: Engine::Ratex,
+        cut: false,
     })
 }
 
@@ -295,10 +332,12 @@ fn cmd(c: &PathCommand, em: f64) -> Cmd {
     }
 }
 
-/// The subset engine's layout, as shapes. The formula it cannot read stays visible as text.
+/// The subset engine's layout, as shapes. The formula it cannot read stays visible as text,
+/// and a formula it had to cut ends with an ellipsis, so the loss is seen and not silent.
 fn via_subset(tex: &str, size: f32, m: &dyn Metrics) -> Typeset {
-    let l = crate::layout(&crate::parse(tex), size, m);
-    let shapes = l
+    let (node, cut) = crate::parse::parse_reporting_cut(tex);
+    let l = crate::layout(&node, size, m);
+    let mut shapes: Vec<Shape> = l
         .items
         .iter()
         .map(|item| match item {
@@ -313,7 +352,19 @@ fn via_subset(tex: &str, size: f32, m: &dyn Metrics) -> Typeset {
             }
         })
         .collect();
-    Typeset { width: l.width, ascent: l.ascent, descent: l.descent, shapes, engine: Engine::Subset }
+    let (mut width, mut ascent, mut descent) = (l.width, l.ascent, l.descent);
+    if cut {
+        // The marker sits on the baseline at the right edge, and the picture grows to
+        // hold it, so it is never clipped away.
+        if ascent <= 0.0 {
+            ascent = 0.78 * size;
+            descent = descent.max(0.22 * size);
+        }
+        let marker = "\u{2026}";
+        shapes.push(Shape::Text { x: width, y: ascent, text: marker.to_string(), size, italic: false, color: None });
+        width += m.width(marker, size, false).max(0.0);
+    }
+    Typeset { width, ascent, descent, shapes, engine: Engine::Subset, cut }
 }
 
 #[cfg(test)]
@@ -423,6 +474,45 @@ mod tests {
         assert_eq!(nesting(r"\{ \}"), 0);
         assert_eq!(nesting(r"\begin{pmatrix}a\end{pmatrix}"), 2);
         assert_eq!(nesting(r"\left( \frac{a}{b} \right)"), 2);
+        // Whole command names only: arrows are not delimiters.
+        assert_eq!(nesting(&"{\\rightarrow".repeat(100)), 100);
+        assert_eq!(nesting(&"\\leftarrow".repeat(50)), 0);
+        assert_eq!(nesting(r"\bgroup x \egroup"), 1);
+        assert_eq!(nesting(r"\beginx \endx"), 0);
+    }
+
+    #[test]
+    fn arrows_cannot_hide_nesting_from_the_guard() {
+        // 300 groups, each closed by an arrow the old prefix count read as `\right`.
+        let tex = format!("{}{}", "{\\rightarrow".repeat(300), "}".repeat(300));
+        assert!(tex.chars().count() <= MAX_SOURCE_CHARS);
+        assert_eq!(set(&tex).engine, Engine::Subset, "too deep for RaTeX, so the subset engine took it");
+        // And 41 left arrows alone are not nesting, so RaTeX still takes them.
+        assert_eq!(set(&"\\leftarrow".repeat(41)).engine, Engine::Ratex);
+    }
+
+    #[test]
+    fn a_formula_that_defines_a_macro_goes_to_the_subset_engine() {
+        for tex in [r"\def\a{{x}}\a", r"\newcommand{\a}{x}\a", r"\let\a\b x"] {
+            assert!(defines_macros(tex), "{tex}");
+            assert_eq!(set(tex).engine, Engine::Subset, "{tex}");
+        }
+        assert!(!defines_macros(r"\frac{a}{b} \rightarrow \leftarrow"));
+    }
+
+    #[test]
+    fn a_cut_formula_says_so_and_ends_with_an_ellipsis() {
+        let long = format!("\\text{{{}}}", "x".repeat(4500));
+        let t = set(&long);
+        assert_eq!(t.engine, Engine::Subset);
+        assert!(t.cut, "the cut is reported");
+        assert!(t.shapes.iter().any(|s| matches!(s, Shape::Text { text, .. } if text == "\u{2026}")), "the picture ends with a visible marker");
+        // Depth cuts report the same way. Past the length cap RaTeX is not asked, so
+        // this chain reaches the subset parser and its depth cap.
+        assert!(set(&"\\frac".repeat(900)).cut);
+        // An ordinary formula is not cut, whichever engine takes it.
+        assert!(!set(r"\frac{a}{b}").cut);
+        assert!(!set(r"\unknowncmd").cut);
     }
 
     #[test]
