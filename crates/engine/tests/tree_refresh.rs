@@ -351,7 +351,7 @@ fn the_writer_is_free_while_the_tree_is_read_again() {
     let writer = notecraft_store::coordination::writer(s.root()).expect("writer");
     for (id, p) in [("tree.refresh", params(&[])), ("notebook.open", params(&[("path", &text(&notebook))]))] {
         std::thread::scope(|scope| {
-            let command = scope.spawn(|| s.run(id, &p).map(|_| ()));
+            let command = scope.spawn(|| s.run_with_origin(id, &p, notecraft_engine::InvocationOrigin::LocalUi).map(|_| ()));
             command.join().expect("thread").expect("command");
             let free = writer.try_lock().is_ok();
             assert!(free, "{id} held the writer while it read the tree");
