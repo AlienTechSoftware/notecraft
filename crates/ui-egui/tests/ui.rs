@@ -5,7 +5,7 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use notecraft_engine::sample::{Sample, create_sample};
-use notecraft_engine::{Params, Session};
+use notecraft_engine::{InvocationOrigin, Params, Session};
 use notecraft_store::Settings;
 use notecraft_store::testing::TempDir;
 use notecraft_ui_egui::block_emoji::HEADER_ROW;
@@ -28597,7 +28597,9 @@ fn transcribe_ribbon_shows_the_audio_source_and_keeps_the_page_on_cancel() {
     let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
     std::fs::write(&audio, wav).expect("audio source");
     let page = sample.html_page.to_str().expect("page path");
-    app.session_mut().run("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))])).expect("attachment");
+    app.session_mut()
+        .run_with_origin("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))]), InvocationOrigin::LocalUi)
+        .expect("attachment");
     app.open_path(page);
     let before = app.body().expect("page").to_string();
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
@@ -28623,7 +28625,9 @@ fn bundled_transcription_inserts_real_speech_without_setup() {
     let (_temp, mut app, sample) = sample_app("ui-transcribe-bundled");
     let source = std::env::var("NOTECRAFT_TRANSCRIPTION_SAMPLE").expect("path to jfk.wav");
     let page = sample.html_page.to_str().expect("page path");
-    app.session_mut().run("page.attach", &params(&[("path", page), ("source", &source)])).expect("attach public recording");
+    app.session_mut()
+        .run_with_origin("page.attach", &params(&[("path", page), ("source", &source)]), InvocationOrigin::LocalUi)
+        .expect("attach public recording");
     app.open_path(page);
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
     settle(&mut h);
@@ -28666,13 +28670,14 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
             let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
             std::fs::write(&source, wav).expect("source");
             let output = session
-                .run(
+                .run_with_origin(
                     "page.transcript",
                     &params(&[
                         ("path", path),
                         ("source", source.to_str().expect("source path")),
                         ("text", "[00:00:00.250 - 00:00:01.800] Good morning.\nThank you for joining."),
                     ]),
+                    InvocationOrigin::LocalUi,
                 )
                 .expect("transcript");
             let notecraft_engine::Output::Text(body) = output else { panic!("transcript body") };
