@@ -13783,6 +13783,12 @@ impl NoteCraftApp {
             if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
                 (ed.body, ed.boxes, ed.blocks, ed.caret, ed.arranged, ed.dirty_since, ed.ink_files, ed.columns, ed.justified) = before;
             }
+            // The page check inside the save marks the window as in conflict when the page is
+            // unavailable while the editor is dirty. The conversion made it dirty itself, and the
+            // rollback has just made it clean again, so the flag this attempt raised is cleared.
+            // Entry returns early while a conflict is set, so the flag was clear before this attempt.
+            // A real outside change is still found by the next frame's page check.
+            self.page_conflict = false;
             if !body_save_attempted {
                 self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &error.to_string())]));
             }
@@ -28340,15 +28346,21 @@ mod page_open_tests {
         pad.hold_touching((100.0, 20.0, 170.0, 60.0));
         let bounds = pad.held_bounds().expect("ink selected");
         let (_, file) = notecraft_store::tree::page_file(page).expect("page file");
-        let blocked_write = file.with_extension("tmp-write");
-        std::fs::create_dir(&blocked_write).expect("block the page save");
+        // Durable writes stage under a unique `.write-<id>.tmp` name beside the page, so no
+        // fixed sibling name can block them. Swapping the page file for a folder makes the
+        // rename onto it fail on every platform instead.
+        let held_page = file.with_extension("held-page");
+        std::fs::rename(&file, &held_page).expect("hold the page file aside");
+        std::fs::create_dir(&file).expect("block the page save");
         let original_ink = std::fs::read(page.join("ink.svg")).expect("original ink");
-        assert!(!h.state_mut().insert_ink_text("Reviewed handwriting", bounds, false), "a failed page write refuses to convert");
+        let converted = h.state_mut().insert_ink_text("Reviewed handwriting", bounds, false);
+        std::fs::remove_dir(&file).expect("allow the page save");
+        std::fs::rename(&held_page, &file).expect("put the page file back");
+        assert!(!converted, "a failed page write refuses to convert");
         assert_eq!(std::fs::read(page.join("ink.svg")).expect("ink still on disk"), original_ink);
         assert_eq!(h.state().pad.as_ref().expect("page ink").holding(), 1, "the strokes remain selected for retry");
         assert!(!h.state().body().unwrap_or_default().contains("Reviewed handwriting"), "failed conversion does not leave a second copy to save");
         assert_layout(h.state(), 1, 2);
-        std::fs::remove_dir(&blocked_write).expect("allow the page save");
         let page_before_preflight = std::fs::read(&file).expect("page before preflight");
         let mut other = Stroke::new(Tool::Pen, Rgb::BLACK, 4.0);
         other.dabs.extend([Dab::new(600.0, 40.0, 0.5), Dab::new(650.0, 40.0, 0.5)]);
