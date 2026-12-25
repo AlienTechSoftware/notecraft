@@ -243,6 +243,9 @@ pub fn move_node(path: &Path, dest: &Path) -> Result<PathBuf> {
     let path = fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))?;
     let dest = fs::canonicalize(dest).map_err(|e| StoreError::io("open", dest, e))?;
     check_destination(&path, &dest)?;
+    if is_unreadable(&path) {
+        return Err(StoreError::invalid("this page cannot be read, so it cannot be moved"));
+    }
     if path.parent() == Some(dest.as_path()) {
         return Ok(path);
     }
@@ -266,8 +269,11 @@ pub fn place_node(path: &Path, dest: &Path, before: Option<&Path>) -> Result<Pat
     let path = fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))?;
     let dest = fs::canonicalize(dest).map_err(|e| StoreError::io("open", dest, e))?;
     let before = before.map(|b| fs::canonicalize(b).map_err(|e| StoreError::io("open", b, e))).transpose()?;
-    let kind =
-        read_node(&path).map(|n| n.kind).ok_or_else(|| StoreError::invalid("only a page, section, section group or notebook can be placed"))?;
+    let info = read_node(&path).ok_or_else(|| StoreError::invalid("only a page, section, section group or notebook can be placed"))?;
+    if info.unreadable {
+        return Err(StoreError::invalid("this page cannot be read, so it cannot be placed"));
+    }
+    let kind = info.kind;
     if kind == NodeKind::Notebook {
         if path.parent() != Some(dest.as_path()) {
             return Err(StoreError::invalid("a notebook is placed among the notebooks beside it"));
@@ -283,7 +289,8 @@ pub fn place_node(path: &Path, dest: &Path, before: Option<&Path>) -> Result<Pat
             return Ok(path);
         }
     }
-    // The nodes it goes among, in their order, without it.
+    // The nodes it goes among, in their order, without it and without any page that
+    // cannot be read: such a page keeps its place at the end and is never renumbered.
     let mut siblings = numbered_children(&dest);
     let was = siblings.iter().position(|(c, _)| *c == path);
     if let Some(was) = was {
@@ -663,7 +670,13 @@ pub(crate) fn next_order(parent: &Path) -> Result<u32> {
 
 /// The nodes in `parent` in their order, each with its number. Each is read once.
 fn numbered_children(parent: &Path) -> Vec<(PathBuf, u32)> {
-    tree::children(parent).into_iter().map(|(path, info)| (path, info.order)).collect()
+    tree::children(parent).into_iter().filter(|(_, info)| !info.unreadable).map(|(path, info)| (path, info.order)).collect()
+}
+
+/// Whether the node at `path` is a page whose content file cannot be read. Its order
+/// cannot be written, so reordering skips it instead of failing part way through.
+fn is_unreadable(path: &Path) -> bool {
+    read_node(path).is_some_and(|n| n.unreadable)
 }
 
 /// Copies a folder and its content and history, but not an in-flight ink write.
@@ -739,6 +752,9 @@ fn renew_ids(dir: &Path) -> Result<()> {
 /// they are written, unless one shares its number with a node beside it.
 pub fn move_page(path: &Path, up: bool) -> Result<PathBuf> {
     let page = canonical_page(path)?;
+    if is_unreadable(&page) {
+        return Err(StoreError::invalid("this page cannot be read, so it cannot be moved"));
+    }
     let parent = page.parent().ok_or_else(|| StoreError::invalid("a page has no parent"))?;
     let siblings = tree::children(parent);
     let index =
@@ -747,6 +763,9 @@ pub fn move_page(path: &Path, up: bool) -> Result<PathBuf> {
         .ok_or_else(|| StoreError::invalid("the page is already at that end of the list"))?;
     if siblings[adjacent].1.kind != NodeKind::Page {
         return Err(StoreError::invalid("a page cannot be moved past a non-page sibling"));
+    }
+    if siblings[index].1.unreadable || siblings[adjacent].1.unreadable {
+        return Err(StoreError::invalid("this page cannot be read, so it cannot be moved"));
     }
     let mut desired: Vec<(PathBuf, u32)> = siblings.into_iter().map(|(sibling, info)| (sibling, info.order)).collect();
     let first = index.min(adjacent);
@@ -780,6 +799,9 @@ pub fn renumber_children(parent: &Path) -> Result<()> {
 /// Numbers `nodes` ten apart in the order they are given in. One that has its number already is not written.
 fn renumber(nodes: &mut [(PathBuf, u32)]) -> Result<()> {
     for (index, (node, order)) in nodes.iter_mut().enumerate() {
+        if is_unreadable(node) {
+            continue;
+        }
         let wanted = u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1).saturating_mul(10);
         if *order != wanted {
             set_node_order(node, wanted)?;
