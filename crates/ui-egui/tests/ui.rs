@@ -1442,10 +1442,7 @@ fn params(pairs: &[(&str, &str)]) -> Params {
 }
 
 fn run_local_ui(h: &mut Harness<'_, NoteCraftApp>, command: &str, p: &[(&str, &str)]) {
-    h.state_mut()
-        .session_mut()
-        .run_with_origin(command, &params(p), InvocationOrigin::LocalUi)
-        .unwrap_or_else(|e| panic!("{command}: {e}"));
+    h.state_mut().session_mut().run_with_origin(command, &params(p), InvocationOrigin::LocalUi).unwrap_or_else(|e| panic!("{command}: {e}"));
     h.run();
 }
 
