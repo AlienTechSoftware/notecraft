@@ -2752,6 +2752,34 @@ fn ribbon_click_keeps_the_picked_words() {
     assert_eq!(caret_offsets(&mut h), (Some(6), Some(3)), "Shift+Right adds to the words that were picked");
 }
 
+/// Issue #1051: the font size box takes the keyboard from the page, and egui stops painting what
+/// is picked without it, so the words looked let go of.
+#[test]
+fn picked_words_stay_painted_while_the_font_size_box_has_the_keyboard() {
+    fn filled(shape: &egui::Shape, fill: egui::Color32) -> bool {
+        match shape {
+            egui::Shape::Text(text) if text.galley.text() == "Second line" => {
+                text.galley.rows.iter().any(|row| row.row.visuals.mesh.vertices.iter().any(|v| v.color == fill))
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().any(|s| filled(s, fill)),
+            _ => false,
+        }
+    }
+    let painted = |h: &Harness<'_, NoteCraftApp>| h.output().shapes.iter().any(|c| filled(&c.shape, LIGHT.visuals().selection.bg_fill));
+    let (_t, mut h) = caret_in_a_line("ui-size-box-highlight");
+    assert!(!painted(&h), "control: nothing is picked");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert!(painted(&h), "control: the picked letters are painted");
+    let words = h.ctx.memory(|m| m.focused());
+    let size_box = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size_box);
+    assert_ne!(h.ctx.memory(|m| m.focused()), words, "control: the size box has the keyboard");
+    assert!(painted(&h), "the picked letters are still painted");
+}
+
 /// Issue #1000: a menu or a text box of the ribbon has the keyboard while it is in use, and the page
 /// has it back when that is over.
 #[test]
