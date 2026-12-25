@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Liitteiden palautus
 @id	ui.authors	Tekijät
 @id	ui.auto	Automaattinen
-@id	ui.automatic_system_language	Automaattinen (järjestelmän kieli)
 @id	ui.back	Takaisin
 @id	ui.back_to_the_notebook	Takaisin muistikirjaan
 @id	ui.back_to_the_page_before_alt_left	Takaisin edelliselle sivulle (Alt+Vasen)

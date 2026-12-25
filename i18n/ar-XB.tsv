@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	[[RLI]]$$$Attachment recovery@@@[[PDI]]
 @id	ui.authors	[[RLI]]$$$Authors@@@[[PDI]]
 @id	ui.auto	[[RLI]]$$$Auto@@@[[PDI]]
-@id	ui.automatic_system_language	[[RLI]]$$$Automatic (system language)@@@[[PDI]]
 @id	ui.back	[[RLI]]$$$Back@@@[[PDI]]
 @id	ui.back_to_the_notebook	[[RLI]]$$$Back to the notebook@@@[[PDI]]
 @id	ui.back_to_the_page_before_alt_left	[[RLI]]$$$Back to the page before (Alt+Left)@@@[[PDI]]
