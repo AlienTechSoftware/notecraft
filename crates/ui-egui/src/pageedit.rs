@@ -1853,10 +1853,13 @@ fn table(
                                 let mut live = caret.inline.clone().unwrap_or_default();
                                 let strong = r == 0;
                                 let colour = if strong { t.strong } else { ui.style().visuals.text_color() };
+                                let selection = caret.selection;
                                 let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                                     live.parse(text.as_str());
                                     let job = preview::edit_job(ui, live.spans(), 14.5 * zoom, colour, t, page, width.max(1.0));
-                                    ui.fonts_mut(|f| f.layout_job(job))
+                                    let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+                                    keep_picked_shown(ui, id, &mut galley, selection);
+                                    galley
                                 };
                                 let at = (i, caret.text.clone(), caret.selection);
                                 // The cell is part of where the caret is (issue #1026): moving from one
@@ -2183,6 +2186,16 @@ fn note_caret_widget(ctx: &egui::Context, id: egui::Id) {
 pub(crate) fn caret_widget(ctx: &egui::Context) -> Option<egui::Id> {
     let key = egui::Id::new(("page-caret-widget", ctx.viewport_id()));
     ctx.data(|d| d.get_temp::<egui::Id>(key))
+}
+
+/// egui paints what is picked only while its box has the keyboard. The page goes on showing it
+/// while a control has the keyboard, the ribbon's size box say, because that control acts on those
+/// words (issue #1051).
+fn keep_picked_shown(ui: &Ui, id: egui::Id, galley: &mut std::sync::Arc<egui::Galley>, (at, anchor): (usize, usize)) {
+    if at != anchor && !ui.memory(|m| m.has_focus(id)) {
+        let range = egui::text::CCursorRange::two(egui::text::CCursor::new(anchor), egui::text::CCursor::new(at));
+        egui::text_selection::visuals::paint_text_selection(galley, ui.visuals(), &range, None);
+    }
 }
 
 /// egui blinks a text cursor from the last time the field itself was clicked or typed in. A field
@@ -3180,6 +3193,8 @@ pub fn show_blocks(
             let rich = spans_of(&block).is_some();
             let mut live = inline.clone();
             let colour = if is_page_stamp(blocks, i) { t.muted } else { style_colour };
+            let id = ui.make_persistent_id(("page-block", i));
+            let picked = c.selection;
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
                     live.parse(text.as_str());
@@ -3189,7 +3204,9 @@ pub fn show_blocks(
                     pagetext::inline_job_with_fonts(ui.ctx(), text.as_str(), size, strong, t, width, page)
                 };
                 pagetext::floor_lines(ui.ctx(), &mut job, floor);
-                ui.fonts_mut(|f| f.layout_job(job))
+                let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+                keep_picked_shown(ui, id, &mut galley, picked);
+                galley
             };
             let mut at_start = false;
             let mut at_end = false;
@@ -3201,7 +3218,6 @@ pub fn show_blocks(
             // The laid-out words and where they were drawn, to find the caret's line again once
             // its place is settled for this frame.
             let mut drawn_words: Option<(std::sync::Arc<egui::Galley>, egui::Pos2)> = None;
-            let id = ui.make_persistent_id(("page-block", i));
             changed.mark = formatting_key(ui, id);
             // A line that reads right to left is written from the right: its bullet, box or
             // tag mark sits on the right, and the words hang from that edge.
@@ -4921,8 +4937,9 @@ pub fn write_rtl(
     let anchor = anchor.min(c.text.len());
     c.selection = (chars_of(&c.text, at), chars_of(&c.text, anchor));
 
-    // What is selected, painted behind the words, one rectangle per run it covers.
-    if resp.has_focus() && anchor != at {
+    // What is selected, painted behind the words, one rectangle per run it covers. It stays while
+    // another control has the keyboard (issue #1051).
+    if anchor != at {
         let shapes: Vec<egui::Shape> = crate::bidi::selection(ui, &c.text, &pieces, anchor, at, size, width, page)
             .into_iter()
             .map(|r| {
