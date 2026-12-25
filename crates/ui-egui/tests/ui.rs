@@ -5,7 +5,7 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use notecraft_engine::sample::{Sample, create_sample};
-use notecraft_engine::{Params, Session};
+use notecraft_engine::{InvocationOrigin, Params, Session};
 use notecraft_store::Settings;
 use notecraft_store::testing::TempDir;
 use notecraft_ui_egui::block_emoji::HEADER_ROW;
@@ -1439,6 +1439,11 @@ mod file_export_is_three_numbered_steps_that_keep_every_explanation {
 // The system clipboard is shared by parallel UI tests, even when each test has its own window.
 fn params(pairs: &[(&str, &str)]) -> Params {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+}
+
+fn run_local_ui(h: &mut Harness<'_, NoteCraftApp>, command: &str, p: &[(&str, &str)]) {
+    h.state_mut().session_mut().run_with_origin(command, &params(p), InvocationOrigin::LocalUi).unwrap_or_else(|e| panic!("{command}: {e}"));
+    h.run();
 }
 
 fn session(t: &TempDir) -> Session {
@@ -4195,13 +4200,13 @@ fn a_notebook_opened_from_elsewhere_joins_the_others() {
         }
     };
 
-    ask(&mut h, "engine.execute", json!({"command": "notebook.open", "params": {"path": made.to_string_lossy()}})).expect("open");
+    run_local_ui(&mut h, "notebook.open", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before + 1, "it joined the others rather than replacing them");
     assert!(h.state().session().tree().iter().any(|n| n.info.title == "Elsewhere"));
 
     // Closing it leaves the rest alone.
-    ask(&mut h, "engine.execute", json!({"command": "notebook.close", "params": {"path": made.to_string_lossy()}})).expect("close");
+    run_local_ui(&mut h, "notebook.close", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before, "and goes away again without taking anything with it");
     assert!(made.is_dir(), "the folder is untouched");
@@ -9312,7 +9317,7 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     let page = s.md_page.to_string_lossy().into_owned();
     let dropped = t.path().join("picture.png");
     std::fs::write(&dropped, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": dropped.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &dropped.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -9352,7 +9357,7 @@ fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
     let page = page_of(&mut h, &s, "Pictures", "Words.\n");
     let source = t.path().join("unreferenced.png");
     std::fs::write(&source, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -13841,7 +13846,7 @@ fn double_clicking_an_attachment_card_opens_it() {
     app.open_path(&page);
     let mut h = harness(app, LIGHT);
     settle(&mut h);
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     // Windows may extract a PNG Shell icon. macOS uses the generated SVG fallback.
     // Name the icon that the attachment command actually wrote, so the rendered card exists.
     let icon = if PathBuf::from(&page).join("assets/brief.docx.png").is_file() { "png" } else { "svg" };
@@ -20995,6 +21000,37 @@ fn tab_still_moves_between_controls_outside_the_page_words() {
     settle(&mut h);
     let now = h.ctx.memory(|m| m.focused());
     assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
+/// Issue #1081: a click on bare space gave the keyboard to nobody and left the caret in its line,
+/// so Tab went to the first control of the window. It goes back to the words and indents the item.
+#[test]
+fn tab_after_a_click_on_bare_space_goes_back_to_the_words() {
+    let (_t, mut h) = caret_in("ui-tab-bare-space", "<ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let words = h.ctx.memory(|m| m.focused());
+    // The middle of the footer, between the save state and the default format.
+    let bare = egui::pos2(950.0, h.get_by_label("Notebook details").rect().center().y);
+    click_and_settle(&mut h, bare);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_eq!(h.ctx.memory(|m| m.focused()), words, "the words have the keyboard again");
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "the caret is where it was");
+    let body = h.state().body().unwrap_or_default().split_whitespace().collect::<String>();
+    assert_eq!(body, "<ul><li>oneitem<ul><li>seconditem</li></ul></li></ul>", "Tab put the item in a level");
+}
+
+/// With the notebooks filling a narrow window the line the caret was in is not drawn, so Tab is
+/// not taken for it.
+#[test]
+fn tab_is_left_to_the_controls_while_the_caret_line_is_not_shown() {
+    let (_t, mut h) = caret_in("ui-tab-line-away", "<ul><li>one item</li><li>second item</li></ul>", 390.0);
+    let back = h.get_by_label("NOTEBOOKS").rect().center();
+    click_and_settle(&mut h, back);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab went to a control");
 }
 
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
@@ -28597,7 +28633,9 @@ fn transcribe_ribbon_shows_the_audio_source_and_keeps_the_page_on_cancel() {
     let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
     std::fs::write(&audio, wav).expect("audio source");
     let page = sample.html_page.to_str().expect("page path");
-    app.session_mut().run("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))])).expect("attachment");
+    app.session_mut()
+        .run_with_origin("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))]), InvocationOrigin::LocalUi)
+        .expect("attachment");
     app.open_path(page);
     let before = app.body().expect("page").to_string();
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
@@ -28623,7 +28661,9 @@ fn bundled_transcription_inserts_real_speech_without_setup() {
     let (_temp, mut app, sample) = sample_app("ui-transcribe-bundled");
     let source = std::env::var("NOTECRAFT_TRANSCRIPTION_SAMPLE").expect("path to jfk.wav");
     let page = sample.html_page.to_str().expect("page path");
-    app.session_mut().run("page.attach", &params(&[("path", page), ("source", &source)])).expect("attach public recording");
+    app.session_mut()
+        .run_with_origin("page.attach", &params(&[("path", page), ("source", &source)]), InvocationOrigin::LocalUi)
+        .expect("attach public recording");
     app.open_path(page);
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
     settle(&mut h);
@@ -28666,13 +28706,14 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
             let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
             std::fs::write(&source, wav).expect("source");
             let output = session
-                .run(
+                .run_with_origin(
                     "page.transcript",
                     &params(&[
                         ("path", path),
                         ("source", source.to_str().expect("source path")),
                         ("text", "[00:00:00.250 - 00:00:01.800] Good morning.\nThank you for joining."),
                     ]),
+                    InvocationOrigin::LocalUi,
                 )
                 .expect("transcript");
             let notecraft_engine::Output::Text(body) = output else { panic!("transcript body") };
