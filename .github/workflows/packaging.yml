@@ -242,8 +242,11 @@ jobs:
             if ($hash -ne $packages[$name]) { throw "SHA-256 mismatch for $name 5.0.2" }
           }
           dotnet tool install --global wix --version 5.0.2 --add-source $src
-          wix extension add -g (Join-Path $src 'WixToolset.UI.wixext.5.0.2.nupkg')
-          wix extension add -g (Join-Path $src 'WixToolset.Util.wixext.5.0.2.nupkg')
+          # Extension add takes name/version (a .nupkg path exits 1 silently);
+          # -s keeps it on the SHA-256 verified packages downloaded above.
+          wix extension add -g -s $src WixToolset.UI.wixext/5.0.2
+          wix extension add -g -s $src WixToolset.Util.wixext/5.0.2
+          wix extension list -g
       - name: Build the installer and portable zip
         shell: pwsh
         env:
