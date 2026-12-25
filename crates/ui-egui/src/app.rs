@@ -164,6 +164,8 @@ mod proofing;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 #[path = "app/recording.rs"]
 mod recording;
+#[path = "app/ribbon_focus.rs"]
+mod ribbon_focus;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 #[path = "app/screen_clip.rs"]
 mod screen_clip;
@@ -2801,6 +2803,8 @@ pub struct NoteCraftApp {
     control_had_keyboard: bool,
     /// Where the band with the tab names ends, which is where a shown-over ribbon starts.
     band_bottom: f32,
+    /// Where the ribbon was drawn last, and the page a click on it took the keyboard from.
+    ribbon_focus: ribbon_focus::RibbonFocus,
     /// The page's zoom. The ribbon and the rest of the window keep their own size.
     zoom_percent: u32,
     /// Recalculate the page zoom from the reading area's width on the next frame.
@@ -3179,6 +3183,7 @@ impl NoteCraftApp {
             ribbon_peek: false,
             control_had_keyboard: false,
             band_bottom: 0.0,
+            ribbon_focus: ribbon_focus::RibbonFocus::default(),
             zoom_percent: 100,
             restore_scroll: None,
             fit_page_width: false,
@@ -5891,6 +5896,7 @@ impl NoteCraftApp {
             && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
+            && !(self.ribbon_peek && self.ribbon_folded())
             && !crate::floating::list_open(ctx)
             && !egui::Popup::is_any_open(ctx)
             && crate::keytips::level(ctx) == crate::keytips::Level::Off
@@ -10493,10 +10499,11 @@ impl NoteCraftApp {
         let format = self.editor.as_ref().map(|e| e.format);
         let mut acts = Vec::new();
         let command_height = ribbon::command_height(self.ribbon_layout) + 8.0;
+        let mut ribbon_bottom = self.band_bottom;
         if !self.ribbon_folded() {
             let classic = self.ribbon_layout == ribbon::Layout::Classic;
             let footer = if classic { 0.0 } else { DISPLAY_FOOTER_H };
-            egui::Panel::top("ribbon")
+            let panel = egui::Panel::top("ribbon")
                 .exact_size(command_height + footer)
                 .frame(egui::Frame::new().fill(tokens.panel).inner_margin(egui::Margin::symmetric(4, 0)))
                 .show_separator_line(false)
@@ -10511,6 +10518,7 @@ impl NoteCraftApp {
                     let display = self.ribbon_display(self.ribbon_collapsed);
                     ribbon::display_options(ui, at, display, &tokens, &mut acts);
                 });
+            ribbon_bottom = panel.response.rect.max.y;
             // The full-width edge uses about one point, rounded to whole device pixels.
             let scale = ui.ctx().pixels_per_point();
             let edge_height = scale.round().max(1.0) / scale;
@@ -10524,7 +10532,6 @@ impl NoteCraftApp {
             // shows them, so the page does not jump down and back. Using one, clicking anywhere
             // else or Escape folds it away again.
             let screen = ui.ctx().content_rect();
-            crate::floating::note_list_open(ui.ctx());
             let area = egui::Area::new(egui::Id::new("ribbon-peek"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(screen.min.x, self.band_bottom))
@@ -10540,6 +10547,7 @@ impl NoteCraftApp {
                         });
                 })
                 .response;
+            ribbon_bottom = area.rect.max.y;
             let pointer = ui.ctx().pointer_latest_pos();
             // A gallery the shown ribbon opened (Format Background, say) is over the page too, and
             // a click in it is still a click in the ribbon.
@@ -10550,6 +10558,7 @@ impl NoteCraftApp {
                 self.ribbon_peek = false;
             }
         }
+        self.ribbon_focus.drawn = egui::Rangef::new(self.band_bottom - ribbon::TAB_STRIP_H, ribbon_bottom);
         crate::keytips::paint(ui.ctx(), &tokens);
         // The pencil case floats over the page, ribbon or no ribbon; its tools ask for what the
         // ribbon's do.
@@ -14774,9 +14783,13 @@ impl NoteCraftApp {
                 c.inline = None;
             }
             c.block = caret_block;
+            let words = c.text.clone();
             c.reload(b);
-            c.selection = (0, 0);
-            c.place = Some(0);
+            // The same words in another style keep the caret among them (issue #1000).
+            if code || c.text != words {
+                c.selection = (0, 0);
+            }
+            c.place = Some(c.selection.0);
         }
         if code {
             ed.restore_format_selection = Some((caret_block, 0, 0));
@@ -15201,7 +15214,11 @@ impl NoteCraftApp {
         Self::remember_step(ed);
         let Some(caret) = ed.caret.as_mut() else { return };
         if let Some(b) = ed.blocks.get_mut(caret.block) {
+            let (at, anchor) = caret.selection;
             caret.clear_marks(b);
+            // The caret stays where it was: with the whole line picked, the next letter would replace it.
+            let end = caret.text.chars().count();
+            caret.selection = (at.min(end), anchor.min(end));
         }
         ed.pending_format = None;
         ed.rebuild_body();
@@ -22667,15 +22684,8 @@ impl NoteCraftApp {
         self.replay_typing(ctx);
         // After the typing put back, so a space or Enter in it can ask for an answer too.
         self.calculator_keys(ctx);
-        if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
-            && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
-            // Only a collapsed caret is handed back, as Bold does: a selection stays where it is.
-            && caret.selection.0 == caret.selection.1
-        {
-            // Keep the caret where it is: the line puts a caret that arrives at its `place`.
-            caret.place = Some(caret.selection.0);
-            caret.focus = true;
-        }
+        self.note_ribbon_press(ctx);
+        self.put_painter_down(ctx);
         self.switch_by_device(ctx);
         self.claim_eraser_press(ctx);
         self.pen_keys(ctx);
@@ -22797,6 +22807,7 @@ impl NoteCraftApp {
     }
 
     fn finish_editor_frame(&mut self, ctx: &Context) {
+        self.return_keyboard_from_ribbon(ctx);
         self.control_had_keyboard = ctx.memory(|m| m.focused()).is_some();
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being

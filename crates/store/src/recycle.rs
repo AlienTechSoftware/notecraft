@@ -173,7 +173,9 @@ pub fn list(notebook: &Path) -> Result<Vec<Recycled>> {
 }
 
 /// Restore an item to its original location. It refuses to overwrite anything that has
-/// since been created at that path. Returns where the item is.
+/// since been created at that path. Returns where the item is. Once the item is back, a
+/// failure to clean up the bin entry is logged and the restore still reports success: the
+/// item is restored, and an error would only invite a second attempt that cannot work.
 pub fn restore(notebook: &Path, id: &str) -> Result<PathBuf> {
     if id.len() != 20 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(StoreError::invalid("that recycle-bin id is not valid"));
@@ -210,7 +212,9 @@ pub fn restore(notebook: &Path, id: &str) -> Result<PathBuf> {
             && !crate::protect::is_locked_inside(parent)
     };
     crate::ops::rename_folder_while(&entry.join("item"), &destination, still_free).map_err(|e| StoreError::io("restore", &destination, e))?;
-    crate::ops::remove_tree(&entry).map_err(|e| StoreError::io("clean up", &entry, e))?;
+    if let Err(e) = crate::ops::remove_tree(&entry) {
+        log::warn!("restored {} but could not clean up the recycle-bin entry {}: {e}", destination.display(), entry.display());
+    }
     Ok(destination)
 }
 
@@ -335,6 +339,8 @@ mod tests {
         assert!(page.is_dir());
         let items = list(&notebook).expect("empty bin");
         assert!(items.is_empty());
+        let bin = notebook.join(".notecraft").join("recycle-bin");
+        assert_eq!(fs::read_dir(&bin).expect("bin folder").count(), 0, "the bin entry folder is cleaned up");
 
         delete(&notebook, &page).expect("recycle again");
         let id = list(&notebook).expect("list")[0].id.clone();
