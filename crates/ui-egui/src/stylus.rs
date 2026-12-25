@@ -10,7 +10,8 @@
 //! - **Windows**: winit reads `WM_POINTER`, recognises `PT_PEN` and normalises
 //!   `POINTER_PEN_INFO::pressure` over 1024 levels; egui-winit forwards that as
 //!   `egui::Event::Touch { force }` beside the ordinary pointer events, so the pointer still
-//!   moves the caret and the force arrives alongside it.
+//!   moves the caret and the force arrives alongside it. A finger carries no force: the patched
+//!   winit drops the default one Windows gives it (`vendor/winit/NOTECRAFT.md`).
 //! - **macOS, Linux and Wayland**: winit drops the tablet fields entirely, so no force
 //!   arrives and a pen is indistinguishable from a mouse here. Covering those needs a
 //!   per-platform reader, which is decision 1 of the request.
@@ -22,7 +23,7 @@
 //!
 //! So on Windows this reports real pressure, and elsewhere it honestly reports a mouse.
 //! Nothing here guesses: a device that sends no force is a mouse and writes at full
-//! pressure, which is what a mouse should do.
+//! pressure, which is what a mouse should do. So does a finger or a mouse used after a pen.
 
 /// Set in the id of a touch made with the eraser end of a pen. winit's `Touch` has no field for
 /// the tool, so the patched Wayland backend marks the eraser in the id, which egui-winit passes
@@ -73,6 +74,10 @@ pub struct Stylus {
     pen: bool,
     pressure: f32,
     down: bool,
+    /// A contact has come down and not yet lifted (a hovering pen's moves do not count), and
+    /// whether it has reported a force: one that never has is a finger, not a light pen.
+    touching: bool,
+    forced: bool,
     highest: f32,
     samples: u64,
     diagnostics: Diagnostics,
@@ -96,7 +101,13 @@ impl Stylus {
             match e {
                 egui::Event::PointerMoved(_) => self.diagnostics.pointer_moved += 1,
                 egui::Event::MouseMoved(_) => self.diagnostics.mouse_moved += 1,
-                egui::Event::PointerButton { .. } => self.diagnostics.pointer_buttons += 1,
+                egui::Event::PointerButton { button, pressed, .. } => {
+                    self.diagnostics.pointer_buttons += 1;
+                    // A press with nothing on the glass is a mouse's.
+                    if *button == egui::PointerButton::Primary && *pressed && !self.touching {
+                        self.pressure = 1.0;
+                    }
+                }
                 egui::Event::Touch { .. } => self.diagnostics.touch_events += 1,
                 _ => {}
             }
@@ -123,16 +134,26 @@ impl Stylus {
                     }
                     self.eraser = eraser;
                     self.down = true;
+                    if *phase == egui::TouchPhase::Start {
+                        self.touching = true;
+                        self.forced = false;
+                    }
+                    self.forced |= reported.is_some();
                     if self.pen {
-                        self.pressure = reported.unwrap_or(0.0);
-                        self.highest = self.highest.max(self.pressure);
-                        self.samples += 1;
+                        if self.forced || eraser {
+                            self.pressure = reported.unwrap_or(0.0);
+                            self.highest = self.highest.max(self.pressure);
+                            self.samples += 1;
+                        } else {
+                            self.pressure = 1.0;
+                        }
                     }
                 }
                 egui::TouchPhase::End | egui::TouchPhase::Cancel => {
                     self.down = false;
+                    self.touching = false;
                     self.eraser = false;
-                    self.pressure = 0.0;
+                    self.pressure = if self.forced || eraser { 0.0 } else { 1.0 };
                 }
             }
         }
@@ -268,6 +289,27 @@ mod tests {
         s.update(&[touch(egui::TouchPhase::Start, Some(0.5))]);
         assert!(!s.sample().eraser, "the tip is not the eraser");
         assert_eq!(s.landed(), Some(egui::Pos2::ZERO));
+    }
+
+    /// A finger or a mouse used after a pen writes at full pressure: only a contact that has
+    /// reported a force is a light pen when it reports none.
+    #[test]
+    fn a_finger_or_a_mouse_after_a_pen_writes_at_full_pressure() {
+        let mut s = Stylus::default();
+        s.update(&[touch(egui::TouchPhase::Start, Some(0.25)), touch(egui::TouchPhase::End, None)]);
+        s.update(&[egui::Event::PointerButton {
+            pos: egui::Pos2::ZERO,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        }]);
+        assert_eq!(s.sample().pressure, 1.0, "a mouse");
+        s.update(&[touch(egui::TouchPhase::Start, Some(0.25)), touch(egui::TouchPhase::End, None)]);
+        s.update(&[touch(egui::TouchPhase::Start, None)]);
+        assert_eq!(s.sample().pressure, 1.0, "a finger");
+        s.update(&[touch(egui::TouchPhase::Move, None), touch(egui::TouchPhase::End, None)]);
+        assert_eq!(s.sample().pressure, 1.0, "to the frame it lifts in");
+        assert_eq!(s.seen(), (0.25, 2), "and it is no reading of the pen");
     }
 
     #[test]
