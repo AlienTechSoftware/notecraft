@@ -648,6 +648,11 @@ pub(crate) fn html_with_stamp(blocks: &[Block], stamp: Option<usize>) -> String 
     out
 }
 
+/// The deepest list level written as nested HTML. Items deeper than this are
+/// written as following lists instead of recursing once per level, so a page
+/// nested tens of thousands of lists deep cannot overflow the stack.
+const MAX_HTML_LIST_DEPTH: usize = 32;
+
 /// Writes one contiguous list level, nesting child items inside their parent list item.
 fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: bool, out: &mut String) {
     out.push_str(if ordered { "<ol>\n" } else { "<ul>\n" });
@@ -667,6 +672,7 @@ fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: boo
         *at += 1;
         if let Some(Block::Item { depth: child_depth, ordered: child_ordered, .. }) = blocks.get(*at)
             && *child_depth > depth
+            && depth < MAX_HTML_LIST_DEPTH
         {
             render_html_list(blocks, at, depth + 1, *child_ordered, out);
         }
@@ -1040,6 +1046,24 @@ fn b() {}"
         // Whatever comes out must parse without panicking.
         let _ = parse(&md);
         let _ = parse(&html::to_markdown(&html));
+    }
+
+    #[test]
+    fn a_very_deep_list_is_written_without_recursing_per_level() {
+        let blocks: Vec<Block> = (0..5_000)
+            .map(|depth| Block::Item {
+                ordered: false,
+                number: 0,
+                task: None,
+                depth,
+                spans: vec![Span { text: "item".into(), ..Default::default() }],
+                emoji: Vec::new(),
+                style: None,
+            })
+            .collect();
+        let html = blocks_to_html(&blocks);
+        assert_eq!(html.matches("<li>").count(), 5_000, "every item is written");
+        assert_eq!(html.matches("<ul>").count(), html.matches("</ul>").count(), "lists stay balanced");
     }
 
     #[test]

@@ -142,35 +142,45 @@ pub fn escape(s: &str) -> String {
 }
 
 pub fn unescape(s: &str) -> String {
-    let named = s.replace("&nbsp;", " ").replace("&quot;", "\"").replace("&gt;", ">").replace("&lt;", "<");
-    // Numeric references (&#9744; and &#x2610;), then &amp; last so "&amp;#9744;" stays literal.
-    let mut out = String::with_capacity(named.len());
-    let mut rest = named.as_str();
-    while let Some(i) = rest.find("&#") {
+    // One left-to-right pass over named and numeric references, so text a
+    // reference decodes to is never decoded again: "&#38;amp;" is "&amp;",
+    // and "&amp;#9744;" stays the literal "&#9744;".
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find('&') {
         out.push_str(rest.get(..i).unwrap_or(""));
-        let tail = rest.get(i + 2..).unwrap_or("");
-        let end = tail.find(';').filter(|&e| e > 0 && e <= 8);
-        let decoded = end.and_then(|e| {
-            let digits = tail.get(..e)?;
+        rest = rest.get(i..).unwrap_or("");
+        let named = [("&nbsp;", " "), ("&quot;", "\""), ("&gt;", ">"), ("&lt;", "<"), ("&amp;", "&")]
+            .into_iter()
+            .find(|(entity, _)| rest.starts_with(entity));
+        if let Some((entity, text)) = named {
+            out.push_str(text);
+            rest = rest.get(entity.len()..).unwrap_or("");
+            continue;
+        }
+        // Numeric references: &#9744; and &#x2610;.
+        let decoded = rest.strip_prefix("&#").and_then(|tail| {
+            let end = tail.find(';').filter(|&e| e > 0 && e <= 8)?;
+            let digits = tail.get(..end)?;
             let code = match digits.strip_prefix(['x', 'X']) {
                 Some(hex) => u32::from_str_radix(hex, 16).ok()?,
                 None => digits.parse::<u32>().ok()?,
             };
-            char::from_u32(code)
+            char::from_u32(code).map(|c| (c, end))
         });
-        match (decoded, end) {
-            (Some(c), Some(e)) => {
+        match decoded {
+            Some((c, end)) => {
                 out.push(c);
-                rest = tail.get(e + 1..).unwrap_or("");
+                rest = rest.get(2 + end + 1..).unwrap_or("");
             }
-            _ => {
-                out.push_str("&#");
-                rest = tail;
+            None => {
+                out.push('&');
+                rest = rest.get(1..).unwrap_or("");
             }
         }
     }
     out.push_str(rest);
-    out.replace("&amp;", "&")
+    out
 }
 
 /// Tags that mark words inside a line. They join what is on either side of them, so the
@@ -259,6 +269,7 @@ const KNOWN_TAGS: &[&str] = &[
     "sup",
     "span",
     "div",
+    "figure",
 ];
 
 /// The first tag in `html` that the block model cannot hold, if there is one. A page that
@@ -281,6 +292,12 @@ pub fn unsupported_tag(html: &str) -> Option<String> {
             return Some(name);
         }
         let (_, closing, attrs) = parse_tag(raw);
+        // A figure is held only as an ink drawing (RFC 0003). Any other figure,
+        // with a caption or other content the block model cannot hold, still
+        // keeps the page read-only.
+        if name == "figure" && !closing && !attr(&attrs, "class").is_some_and(|c| c.split_whitespace().any(|w| w == "drawing")) {
+            return Some(name);
+        }
         if name == "span" && !closing && attrs.to_ascii_lowercase().contains("style") && !supported_span_style(&attrs) {
             return Some(name);
         }
@@ -335,6 +352,11 @@ fn supported_span_style(attrs: &str) -> bool {
     }
     size || family || colour || highlight
 }
+
+/// The deepest list nesting the reader writes. Deeper items join this level, so
+/// a page nested tens of thousands of lists deep cannot make the output grow
+/// with the square of the depth.
+const MAX_LIST_DEPTH: usize = 32;
 
 pub fn to_markdown(html: &str) -> String {
     let mut w = Writer::default();
@@ -491,7 +513,13 @@ impl Writer {
         // Opening a paragraph inside a blockquote follows the quote's empty `> ` prefix.
         // It is already a valid start for that paragraph; breaking it here creates empty
         // quote blocks around the actual text.
-        if self.quote && self.out.lines().last() == Some(">") {
+        // Only the last line matters here. Reading it from the end keeps a long
+        // blockquote from rescanning everything written before each paragraph.
+        let last_line = match self.out.rfind('\n') {
+            Some(at) => self.out.get(at + 1..).unwrap_or(""),
+            None => self.out.as_str(),
+        };
+        if self.quote && last_line.trim_end_matches('\r') == ">" {
             return;
         }
         if !self.out.is_empty() && !self.out.ends_with("\n\n") {
@@ -672,7 +700,7 @@ impl Writer {
                 if !self.out.ends_with('\n') && !self.out.is_empty() {
                     self.out.push('\n');
                 }
-                let depth = self.lists.len().saturating_sub(1);
+                let depth = self.lists.len().saturating_sub(1).min(MAX_LIST_DEPTH);
                 let marker = match self.lists.last_mut() {
                     Some((true, n)) => {
                         *n += 1;
@@ -957,6 +985,10 @@ mod tests {
         assert_eq!(unescape("&#9744; to do"), "\u{2610} to do");
         assert_eq!(unescape("&#x2611; done &amp; dusted"), "\u{2611} done & dusted");
         assert_eq!(unescape("&amp;#9744;"), "&#9744;", "an escaped ampersand stays literal");
+        assert_eq!(unescape("&#38;amp;"), "&amp;", "a decoded ampersand is not decoded again");
+        assert_eq!(unescape("&#x26;lt;"), "&lt;");
+        assert_eq!(unescape("&amp;amp;"), "&amp;");
+        assert_eq!(unescape("&lt;tag&gt; &quot;q&quot;"), "<tag> \"q\"");
         for junk in ["&#", "&#;", "&#x;", "&#99999999999;", "&#12345678901;", "&#abc;", "x&#", "&#9744"] {
             let _ = unescape(junk);
         }
@@ -1083,6 +1115,42 @@ mod tests {
         // An ordinary div is still just a block of text.
         let md = to_markdown("<div class=\"note\">plain words</div>");
         assert!(!md.contains("mermaid") && md.contains("plain words"), "{md}");
+    }
+
+    #[test]
+    fn a_drawing_figure_is_supported_and_other_figures_are_not() {
+        let drawing = crate::markdown::Block::Drawing {
+            alt: "sketch".into(),
+            svg: "assets/d.svg".into(),
+            data: "assets/d.json".into(),
+            raw: "assets/d.ink".into(),
+            emoji: Vec::new(),
+        };
+        let html = crate::render::blocks_to_html(&[drawing]);
+        assert_eq!(unsupported_tag(&html), None, "{html}");
+        assert_eq!(unsupported_tag("<figure><figcaption>words</figcaption></figure>").as_deref(), Some("figure"));
+        assert_eq!(unsupported_tag("<figure class=\"photo\"><img src=\"a.png\" alt=\"a\"></figure>").as_deref(), Some("figure"));
+    }
+
+    #[test]
+    fn many_blockquote_paragraphs_each_keep_their_quote_prefix() {
+        // 20,000 paragraphs: with the old whole-output rescan on every block
+        // break this test crawled. It now reads only the last line each time.
+        let page = format!("<blockquote>{}</blockquote>", "<p>item</p>".repeat(20_000));
+        let md = to_markdown(&page);
+        assert_eq!(md.matches("item").count(), 20_000);
+    }
+
+    #[test]
+    fn deeply_nested_lists_are_capped_at_the_deepest_written_level() {
+        let page = format!("{}deep{}", "<ul><li>item".repeat(5_000), "</li></ul>".repeat(5_000));
+        let md = to_markdown(&page);
+        assert_eq!(md.matches("- item").count(), 5_000);
+        assert!(md.contains("deep"), "the innermost words are kept");
+        for line in md.lines() {
+            let indent = line.len() - line.trim_start().len();
+            assert!(indent <= 2 * MAX_LIST_DEPTH, "indent {indent} past the cap: {line:?}");
+        }
     }
 
     #[test]
