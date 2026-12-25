@@ -327,6 +327,30 @@ fn installed_copy() -> Option<PathBuf> {
     None
 }
 
+/// A path as the log may show it: the home folder becomes `~`, so a pasted log line does
+/// not publish the account name. A path outside the home folder is shown as it is.
+fn home_relative(path: &Path, home: Option<&Path>) -> String {
+    match home.and_then(|home| path.strip_prefix(home).ok()) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
+        // Rebuild the rest from its components so every separator is the platform one: the input
+        // path may use `/` on Windows, and `display()` would keep it.
+        Some(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.components().collect::<std::path::PathBuf>().display()),
+        None => path.display().to_string(),
+    }
+}
+
+fn log_path(path: &Path) -> String {
+    home_relative(path, std::env::home_dir().as_deref())
+}
+
+/// The start line for the log. It names the executable file, how many arguments there were
+/// and where the settings live, without the paths and argument values a pasted line would
+/// otherwise publish: an argument is often the page or notebook that was opened.
+fn start_line(version: &str, exe: Option<&Path>, arg_count: usize, settings: &Path, home: Option<&Path>) -> String {
+    let exe = exe.and_then(Path::file_name).map(|name| name.to_string_lossy().into_owned()).unwrap_or_else(|| "unknown".to_string());
+    format!("start: NoteCraft {version} exe={exe} args={arg_count} settings={}", home_relative(settings, home))
+}
+
 fn main() -> eframe::Result {
     // First, while this is the only thread: on Linux and macOS the offset can only be read
     // safely then. Timestamps are kept in UTC and shown on the user's clock (issue #133); if
@@ -373,11 +397,12 @@ fn main() -> eframe::Result {
             let _ = session.record(level, event, fields);
         }
     }));
-    applog::info(&format!(
-        "start: NoteCraft {} exe={:?} args={args:?} settings={:?}",
+    applog::info(&start_line(
         env!("CARGO_PKG_VERSION"),
-        std::env::current_exe().ok(),
-        Settings::default_location().path()
+        std::env::current_exe().ok().as_deref(),
+        args.len(),
+        Settings::default_location().path(),
+        std::env::home_dir().as_deref(),
     ));
     match local_offset {
         Ok(offset) => applog::info(&format!("local time is UTC{offset}")),
@@ -400,7 +425,7 @@ fn main() -> eframe::Result {
         }
     }
     let (root, may_use_local_app_data) = notebooks_dir(&args);
-    applog::info(&format!("notebooks folder: {}", root.display()));
+    applog::info(&format!("notebooks folder: {}", log_path(&root)));
     let executable = match std::env::current_exe() {
         Ok(path) => path,
         Err(error) => fail(&format!("Could not locate the generated Welcome notebook payload: {error}")),
@@ -409,7 +434,7 @@ fn main() -> eframe::Result {
     let (session, root) = match Session::new(&root, Settings::default_location()) {
         Ok(s) => (s, root),
         Err(e) => {
-            applog::line("ERROR", &format!("cannot open the notebooks folder {}: {e}", root.display()));
+            applog::line("ERROR", &format!("cannot open the notebooks folder {}: {e}", log_path(&root)));
             // Issue #1034: the default folder in Documents could not be made, often because
             // Windows Security's Controlled folder access keeps apps it does not know out of
             // Documents (it reports "file not found"). Notebooks then go to a folder NoteCraft may
@@ -417,7 +442,7 @@ fn main() -> eframe::Result {
             let fallback = may_use_local_app_data.then(fallback_notebooks_dir).flatten().filter(|dir| *dir != root);
             match fallback.and_then(|dir| Session::new(&dir, Settings::default_location()).ok().map(|s| (s, dir))) {
                 Some((s, dir)) => {
-                    applog::info(&format!("notebooks folder: {} instead (issue #1034)", dir.display()));
+                    applog::info(&format!("notebooks folder: {} instead (issue #1034)", log_path(&dir)));
                     // Remember the alternate folder only when the settings save succeeds.
                     let save_error = s.settings.set_atomically("last_notebooks_root", &dir.to_string_lossy()).err().map(|error| error.to_string());
                     if let Some(error) = &save_error {
@@ -597,6 +622,27 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn log_paths_hide_the_home_folder_and_the_start_line_hides_arguments() {
+        let home = Path::new("/home/someone");
+        let sep = std::path::MAIN_SEPARATOR;
+        assert_eq!(home_relative(Path::new("/home/someone/Documents/NoteCraft"), Some(home)), format!("~{sep}Documents{sep}NoteCraft"));
+        assert_eq!(home_relative(home, Some(home)), "~");
+        assert_eq!(home_relative(Path::new("/srv/notebooks"), Some(home)), "/srv/notebooks");
+        assert_eq!(home_relative(Path::new("/home/someone-else/Notes"), Some(home)), "/home/someone-else/Notes");
+        assert_eq!(home_relative(Path::new("/home/someone/Notes"), None), "/home/someone/Notes");
+
+        let line = start_line(
+            "0.0.41",
+            Some(Path::new("/home/someone/bin/notecraft")),
+            1,
+            Path::new("/home/someone/.config/notecraft/settings.toml"),
+            Some(home),
+        );
+        assert_eq!(line, format!("start: NoteCraft 0.0.41 exe=notecraft args=1 settings=~{sep}.config{sep}notecraft{sep}settings.toml"));
+        assert!(!line.contains("someone"), "{line}");
+    }
 
     /// Issue #805: only OpenGL on Windows gives up the window's own title bar, and only when the
     /// window was going to draw one.
