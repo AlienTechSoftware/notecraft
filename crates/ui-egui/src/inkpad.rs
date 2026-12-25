@@ -208,6 +208,8 @@ pub struct Pad {
     /// undo can go back to, newest last, with when that change was made. Whatever the change (a
     /// stroke drawn, rubbed out, deleted, moved or stretched), undo puts back what was there.
     kept: Vec<Stroke>,
+    /// The strokes as they were before the eraser press under way, for [`Pad::drop_stroke`].
+    before_rub: Option<Vec<Stroke>>,
     undo_steps: Vec<(Vec<Stroke>, std::time::Instant)>,
     /// The strokes as they were before each undo, newest last, for redo to put back. A new
     /// change starts a new branch and empties it (issue #155).
@@ -292,6 +294,7 @@ impl Pad {
             minimum_box_shift: None,
             box_move_press: None,
             kept: Vec::new(),
+            before_rub: None,
             undo_steps: Vec::new(),
             redo_steps: Vec::new(),
             touched: false,
@@ -614,6 +617,20 @@ impl Pad {
     /// Whether held ink is being moved or stretched by hand right now.
     pub fn grabbing(&self) -> bool {
         self.grabbed.is_some()
+    }
+
+    /// Throws away what the press under way has done: a second finger made it a scroll
+    /// (`touch.rs`). A line, a shape or a lasso loop being drawn goes, and what the eraser has
+    /// rubbed out comes back. Held ink that was moved stays where it got to.
+    pub(crate) fn drop_stroke(&mut self) {
+        self.drawing_now = None;
+        self.shape_rest.clear();
+        self.shape_from = None;
+        self.shape_spread = 0.0;
+        self.loop_now.clear();
+        if let Some(before) = self.before_rub.take() {
+            self.drawing.strokes = before;
+        }
     }
 
     /// Lets go of whatever is held, which is what happens when the tool changes or the
@@ -1305,6 +1322,10 @@ pub fn show(
     modal_owns_keys: bool,
 ) -> bool {
     use crate::ribbon::Pointer;
+    // The eraser's way back is good for the press it was taken in, and no longer.
+    if ui.input(|i| i.pointer.primary_pressed() || !i.pointer.primary_down()) {
+        pad.before_rub = None;
+    }
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
     // Painting on the layer, not through the ui, so ink outside text remains visible. Cut off
     // where the view ends as well as the page: a scrolled page reaches above the view, and this
@@ -1499,6 +1520,9 @@ pub fn show(
     match pen.pointer {
         Pointer::Erase => {
             if let Some((x, y)) = at.filter(|_| down) {
+                if pad.before_rub.is_none() {
+                    pad.before_rub = Some(pad.drawing.strokes.clone());
+                }
                 let radius = pen.eraser.radius(pen.width);
                 changed = match pen.eraser {
                     Eraser::Stroke => pad.drawing.erase_at(x, y, radius) > 0,
@@ -4028,9 +4052,13 @@ mod tests {
     /// Runs the ink layer for one frame of `events`, over a 800 x 600 page at the window's corner,
     /// with a pen in hand and `pressure` as the frame's pressure.
     fn frame(ctx: &egui::Context, pad: &mut Pad, events: Vec<egui::Event>, pressure: f32) {
+        frame_with(crate::ribbon::Pointer::Draw, ctx, pad, events, pressure);
+    }
+
+    fn frame_with(pointer: crate::ribbon::Pointer, ctx: &egui::Context, pad: &mut Pad, events: Vec<egui::Event>, pressure: f32) {
         let input =
             egui::RawInput { events, screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
-        let pen = Pen { pointer: crate::ribbon::Pointer::Draw, ..Pen::default() };
+        let pen = Pen { pointer, ..Pen::default() };
         let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
         let mut out = ctx.run_ui(input, |ui| {
             let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0));
@@ -4042,6 +4070,26 @@ mod tests {
 
     fn button(x: f32, y: f32, pressed: bool) -> egui::Event {
         egui::Event::PointerButton { pos: egui::pos2(x, y), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE }
+    }
+
+    /// Issue #901: what the eraser rubbed out before a second finger made the press a scroll
+    /// comes back, and is no change for undo.
+    #[test]
+    fn a_dropped_eraser_press_puts_the_ink_back() {
+        let t = TempDir::new("ink-drop-rub");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(100.0)));
+        let mut pad = pad.with_kept();
+        let before = pad.drawing.strokes.clone();
+        let ctx = egui::Context::default();
+        let rub = |pad: &mut Pad, event: egui::Event| frame_with(crate::ribbon::Pointer::Erase, &ctx, pad, vec![event], 1.0);
+        rub(&mut pad, egui::Event::PointerMoved(egui::pos2(100.0, 40.0)));
+        rub(&mut pad, button(100.0, 40.0, true));
+        assert!(pad.drawing.strokes.is_empty(), "rubbed out");
+        pad.drop_stroke();
+        rub(&mut pad, button(100.0, 40.0, false));
+        assert_eq!(pad.drawing.strokes, before);
+        assert!(!pad.settle(), "nothing to undo");
     }
 
     /// A pen reports its movement far more often than the window draws. Every movement in a frame

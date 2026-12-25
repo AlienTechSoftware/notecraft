@@ -2068,22 +2068,9 @@ unsafe fn public_window_callback_inner(
                     }
 
                     let force = match pointer_info.pointerType {
-                        PT_TOUCH => {
-                            let mut touch_info = mem::MaybeUninit::uninit();
-                            util::GET_POINTER_TOUCH_INFO.and_then(|GetPointerTouchInfo| {
-                                match unsafe {
-                                    GetPointerTouchInfo(
-                                        pointer_info.pointerId,
-                                        touch_info.as_mut_ptr(),
-                                    )
-                                } {
-                                    0 => None,
-                                    _ => normalize_pointer_pressure(unsafe {
-                                        touch_info.assume_init().pressure
-                                    }),
-                                }
-                            })
-                        },
+                        // NoteCraft: only a pen has a force. Windows reports 512 for a touch
+                        // screen that measures none, which made every finger look like a pen.
+                        PT_TOUCH => None,
                         PT_PEN => {
                             let mut pen_info = mem::MaybeUninit::uninit();
                             util::GET_POINTER_PEN_INFO.and_then(|GetPointerPenInfo| {

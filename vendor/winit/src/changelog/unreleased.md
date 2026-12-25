@@ -50,3 +50,7 @@ changelog entry.
   moves, and the barrel buttons as `WindowEvent::MouseInput` (the lower one
   `Middle`, the upper one `Right`). A touch made with the eraser end of a pen
   has bit 41 set in its `Touch::id`.
+
+### Changed
+
+- On Windows, a finger on a touch screen reports no force; only a pen does.
