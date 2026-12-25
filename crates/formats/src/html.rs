@@ -80,6 +80,41 @@ pub fn meta(text: &str, name: &str) -> Option<String> {
     text.get(start..start + end).map(unescape)
 }
 
+const HEAD_END: &str = "</head>";
+
+/// Where the head of a page ends in its bytes, `</head>` included. `None` when it is not there. One
+/// written in a comment or in the value of an attribute does not end it.
+pub fn head_end(bytes: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        at += bytes.get(at..)?.iter().position(|b| *b == b'<')?;
+        let rest = bytes.get(at..)?;
+        if rest.starts_with(HEAD_END.as_bytes()) {
+            return Some(at + HEAD_END.len());
+        }
+        at += if rest.starts_with(b"<!--") {
+            2 + rest.get(2..)?.windows(3).position(|w| w == b"-->")? + 3
+        } else if rest.get(1).is_some_and(u8::is_ascii_alphabetic) {
+            let mut quote = None;
+            1 + rest.iter().position(|b| {
+                match (quote, b) {
+                    (None, b'"' | b'\'') => quote = Some(*b),
+                    (Some(q), b) if q == *b => quote = None,
+                    _ => {}
+                }
+                quote.is_none() && *b == b'>'
+            })?
+        } else {
+            1
+        };
+    }
+}
+
+/// The page up to the end of its head, or all of it when it has none.
+pub fn head(text: &str) -> &str {
+    head_end(text.as_bytes()).and_then(|end| text.get(..end)).unwrap_or(text)
+}
+
 /// The text of `<title>...</title>`.
 pub fn title(text: &str) -> Option<String> {
     between(text, "<title>", "</title>").map(|t| unescape(&t))
@@ -412,6 +447,8 @@ struct Writer {
     in_cell: bool,
     rows_in_table: usize,
     quote: bool,
+    /// Output position immediately after an emoji marker on an open paragraph.
+    emoji_paragraph_start: Option<usize>,
     /// The stored data and raw-ink links of the drawing whose `<figure>` is open (RFC 0003).
     drawing: Option<(String, String)>,
 }
@@ -535,6 +572,9 @@ impl Writer {
 ",
                     names.join(" ")
                 ));
+                if name == "p" {
+                    self.emoji_paragraph_start = Some(self.out.len());
+                }
             }
         }
         match (name, closing) {
@@ -570,6 +610,22 @@ impl Writer {
                 self.block_break();
             }
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "blockquote", true) => {
+                if let Some(level) = name.strip_prefix('h').and_then(|n| n.parse::<usize>().ok())
+                    && self.out.lines().last().is_some_and(|line| line.trim_end() == "#".repeat(level) && line.ends_with(' '))
+                {
+                    // Keep the heading separator on an otherwise empty heading, so a
+                    // literal hash-only paragraph is not needed as an empty-heading alias.
+                    self.push("\n");
+                }
+                if name == "p"
+                    && let Some(start) = self.emoji_paragraph_start.take()
+                    && self.out.get(start..).is_some_and(|body| body.trim().is_empty())
+                {
+                    // Give the marked empty paragraph an explicit body, so ordinary
+                    // whitespace in externally edited Markdown keeps its old meaning.
+                    self.push(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
+                    self.push("\n");
+                }
                 if name == "blockquote" {
                     self.quote = false;
                     // A paragraph end leaves a quote prefix ready for another paragraph.
@@ -749,7 +805,7 @@ impl Writer {
                     self.push(&img_tag);
                     self.block_break();
                 } else {
-                    self.push(&format!("![{alt}]({})", crate::render::destination(&src)));
+                    self.push(&crate::render::markdown_image(&alt, &src));
                 }
             }
             ("video" | "audio", false) => {
@@ -835,9 +891,11 @@ impl Writer {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        while s.ends_with('\n') || s.ends_with(' ') {
-            s.pop();
-        }
+        // A heading's final space is its separator even when the heading is empty.
+        let trimmed = s.trim_end_matches(['\n', ' ']);
+        let last = trimmed.lines().last().unwrap_or_default();
+        let empty_heading = s.as_bytes().get(trimmed.len()) == Some(&b' ') && (1..=6).contains(&last.len()) && last.bytes().all(|b| b == b'#');
+        s.truncate(trimmed.len() + usize::from(empty_heading));
         s.push('\n');
         s
     }
@@ -855,6 +913,20 @@ mod tests {
         let out = replace_inner(PAGE, "<p>new</p>");
         assert!(out.contains("<title>A &amp; B</title>"));
         assert_eq!(inner(&out), "<p>new</p>");
+    }
+
+    #[test]
+    fn the_head_ends_at_its_own_closing_tag() {
+        for before in
+            ["<!-- </head> -->", "<!--></head>-->", "<meta name=\"x\" content=\"</head> it's\">", "<meta name='x' content='</head> \"'>", "1 < 2 "]
+        {
+            let page = format!("<head>{before}<title>Plan</title></head><body></body>");
+            let expected = if before == "<!--></head>-->" { "<head><!--></head>" } else { page.strip_suffix("<body></body>").expect("body") };
+            assert_eq!(head(&page), expected);
+            assert_eq!(head_end(page.as_bytes()), Some(expected.len()));
+        }
+        assert_eq!(head_end(b"<head><!-- </head>"), None, "the rest of the comment is still to be read");
+        assert_eq!(head("<p>no head</p>"), "<p>no head</p>");
     }
 
     #[test]

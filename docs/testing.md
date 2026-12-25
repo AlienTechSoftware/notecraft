@@ -11,6 +11,12 @@ window. Run everything the way the gate does:
 cargo xtask ci
 ```
 
+CI runs more than `cargo xtask ci`. The CI-only checks are the `cargo deny` dependency
+policy, `cargo xtask check-branch`, the PII scan, the script self-tests (CI retry policy,
+nightly version selection, macOS notarization handling, moderation pattern check), clippy
+with the voice feature, the Android clippy job, and the coverage floor. A green local
+gate does not promise a green pull request.
+
 The dependency policy in `deny.toml` is checked by CI's `deny` job, not by `cargo xtask ci`. Run it
 locally with the pinned tool:
 
@@ -123,8 +129,8 @@ only, because code for one platform counts only where it is built. `--update` wr
 current platform and keeps the others. `badges` holds the README figures, with "not measured"
 for a platform that has no baseline yet. CI measures Linux, Windows and macOS.
 
-Baseline drops of more than 0.5 points remain warnings. Each platform job attaches
-its report and shows a coverage table in the run summary. The **Coverage floor** check in
+Baseline drops of more than 0.5 points remain warnings. The **Coverage floor** job attaches
+each platform's report and shows its coverage table in the run summary. The check in
 [`ci.yml`](../.github/workflows/ci.yml) requires valid reports and at least 80% total line
 coverage on each platform for code changes. It stands apart from the existing required
 `CI` check during rollout so hosted measurements can be reviewed before requiring it for
@@ -134,11 +140,22 @@ via the [coverage backstop](../.github/workflows/coverage-backstop.yml).
 Coverage rebuilds the workspace with instrumentation and runs outside `cargo xtask ci`
 and the pre-push hook.
 
-CI restores the Rust dependency cache for the instrumented build and downloads the platform
-binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
-version. On each platform the build/test job's one instrumented workspace test run is also the
-coverage run: it includes the UI suite, doc tests and the voice feature, and writes the report.
-`xtask` is left out of the report by file name. There is no second test run for coverage.
+CI restores the Rust dependency cache for the instrumented build. The cache also keeps the build of
+`vendor/` ([`vendored-build.sh`](../.github/scripts/vendored-build.sh)), so egui and the crates above
+it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. Only `main` saves it,
+and only when everything in it was built.
+
+CI downloads the platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive
+checksum and tool version. On each platform the build/test jobs' one instrumented run of the
+workspace tests is also the coverage run: it includes the UI suite, doc tests and the voice feature.
+Each job uploads its counters and coverage maps, and the Coverage floor job joins them into one
+report per platform ([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads,
+a job checks that the packed data gives the same report as its test programs. `xtask` is left out of
+the report by file name. There is no second test run for coverage.
+
+Dependencies are built without debug information in these jobs only
+([`ci-test.toml`](../.github/ci-test.toml)), which keeps the cache small. A backtrace from CI names
+their functions but not their lines. Local builds and the workspace's own crates keep both.
 
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.
@@ -163,15 +180,43 @@ dependencies. Test and voice profiles include GPU runtime libraries, and packagi
 its archive and installer tools. The setup installs missing packages with bounded network
 retries and timeouts.
 
+## Large notebooks
+
+`crates/ui-egui/examples/large_notebooks.rs` measures the real window, without a screen, over a
+notebooks folder of 1,000, 10,000 or 100,000 pages:
+
+```text
+cargo run --release -p notecraft-ui-egui --example large_notebooks -- make DIR 10000
+cargo run --release -p notecraft-ui-egui --example large_notebooks -- measure DIR 5
+```
+
+`make` writes the same folder every time. `measure` prints the milliseconds of each action, the
+processor time an idle window uses and the most memory held. `clicks` presses every control it can
+reach once, and `replay` presses a list of them again, to compare two versions. Some controls open a
+file dialog or a web page: run those two where neither can be reached, on a copy.
+
+It is not part of CI: times on shared machines say too little. What must not grow with a notebook
+is tested by counting instead, such as files read and rows drawn
+(`crates/ui-egui/src/app/large_notebook_tests.rs`, `crates/engine/tests/tree_refresh.rs`).
+
 ## Continuous integration
 
 [`ci.yml`](../.github/workflows/ci.yml) runs formatting and static checks on every PR. The required `CI` and `Coverage floor` checks still report. PRs limited to prose or the two release entry points (`.github/workflows/nightly-release.yml` and `.github/workflows/release.yml`) skip the Rust build, test, clippy, voice, and coverage jobs. This exception does not cover changes to CI, packaging, build or test inputs, or unknown paths. Pushes to `main`, merge groups, and manually dispatched CI always run the full suite.
 
-In a full run, each platform builds the entire workspace once, with coverage instrumentation and
-`notecraft/voice` enabled, and runs every test in that build. The Windows voice job also checks the
-default-feature workspace in parallel with the instrumented build. macOS checks defaults on
-its build runner and Linux checks them in workspace clippy. The test runner has eight threads.
+In a full run, each platform builds the workspace with coverage instrumentation and
+`notecraft/voice` enabled, and runs every test once in that build. The Windows voice job also
+checks the default-feature workspace in parallel with the instrumented build. macOS checks defaults
+in its `ui` part and Linux checks them in workspace clippy. The test runner has eight threads.
 Pixel tests still take the shared renderer lock.
+
+- **A platform's tests run in parallel parts.** The matrix in `ci.yml` names the parts and gives
+  each a share of the UI suite (`crates/ui-egui/tests/ui.rs`) in tenths, because that suite takes
+  longer than all other tests together. Windows also splits the other tests into `lib` (library
+  unit tests) and `rest`. [`ci-test.sh`](../.github/scripts/ci-test.sh) says what each part runs.
+  The static checks run [`test-ci-parts.sh`](../.github/scripts/test-ci-parts.sh). It asks
+  `ci-test.sh` for the commands of each part and compares their targets with cargo's own list, so
+  a test that no part runs, or that two parts run, fails there. It cannot tell that a selected test
+  really ran: compare the counts in the job logs when the parts change.
 
 - **Prose-only pull requests skip the Rust jobs.** When every changed path is top-level
   Markdown, `SKILLS/`, `work/`, or `docs/` other than the files tests read (`docs/demo/`,

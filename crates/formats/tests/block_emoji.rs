@@ -1,6 +1,7 @@
 //! The emoji a block header holds are part of the block, so both page formats must keep them.
 
-use notecraft_formats::{html, markdown, render};
+use notecraft_formats::{Block, boxes, html, markdown, render};
+use notecraft_model::{Container, PageFormat};
 
 fn emoji(list: &[&str]) -> Vec<String> {
     list.iter().map(|e| e.to_string()).collect()
@@ -55,4 +56,96 @@ fn emoji_on_a_paragraph_and_a_list_item_survive_another_block_being_written() {
     assert_eq!(back[3], blocks[3], "the last line reads back unchanged");
     assert_eq!(back[1].emoji(), emoji(&["\u{1F642}"]).as_slice(), "paragraph emoji kept: {written}");
     assert_eq!(back[2].emoji(), emoji(&["\u{1F3AF}"]).as_slice(), "list item emoji kept: {written}");
+}
+
+#[test]
+fn emoji_on_an_empty_paragraph_survive_a_box_round_trip() {
+    // A box whose only block is an empty paragraph with emoji in its header: the emoji are the
+    // whole of the block, so writing the box and reading it back keeps both, in either format.
+    let blocks = vec![Block::Paragraph(Vec::new(), emoji(&["\u{1F600}"]))];
+    let layout = vec![Container::new(40.0, 20.0, 320.0, 1)];
+    for format in [PageFormat::Cmgfm, PageFormat::Html] {
+        let written = boxes::write(format, &blocks, Some(&layout));
+        let (back, boxes_back) = boxes::read(format, &written);
+        assert_eq!(back, blocks, "{format:?} written as: {written}");
+        assert_eq!(boxes_back.map(|b| b.len()), Some(1), "{format:?} keeps the box: {written}");
+    }
+    // The same block with no box around it, last on the page.
+    let written = render::blocks_to_markdown(&blocks);
+    assert_eq!(markdown::parse(&written), blocks, "written as: {written}");
+}
+
+#[test]
+fn consecutive_marker_only_paragraphs_survive_a_box_round_trip() {
+    // Two empty paragraphs in a row, each holding only its emoji, are written
+    // with explicit empty bodies so each marker keeps its own block.
+    let blocks = vec![Block::Paragraph(Vec::new(), emoji(&["\u{1F600}"])), Block::Paragraph(Vec::new(), emoji(&["\u{1F389}"]))];
+    let layout = vec![Container::new(40.0, 20.0, 320.0, 2)];
+    for format in [PageFormat::Cmgfm, PageFormat::Html] {
+        let written = boxes::write(format, &blocks, Some(&layout));
+        let (back, boxes_back) = boxes::read(format, &written);
+        assert_eq!(back, blocks, "{format:?} written as: {written}");
+        assert_eq!(boxes_back.map(|b| b.len()), Some(1), "{format:?} keeps the box: {written}");
+    }
+    // The same two blocks with no box around them.
+    let written = render::blocks_to_markdown(&blocks);
+    assert_eq!(markdown::parse(&written), blocks, "written as: {written}");
+}
+
+#[test]
+fn empty_marked_paragraph_and_heading_keep_their_own_blocks() {
+    let marked = emoji(&["\u{1F600}"]);
+    let text = markdown::parse("Following words")[0].clone();
+    let blocks =
+        vec![Block::Paragraph(Vec::new(), marked.clone()), text.clone(), Block::Heading { level: 2, spans: Vec::new(), emoji: marked }, text];
+    let layout = vec![Container::new(40.0, 20.0, 320.0, blocks.len())];
+    for format in [PageFormat::Cmgfm, PageFormat::Html] {
+        let written = boxes::write(format, &blocks, Some(&layout));
+        let (back, boxes_back) = boxes::read(format, &written);
+        assert_eq!(back, blocks, "{format:?} written as: {written}");
+        assert_eq!(boxes_back.map(|b| b.len()), Some(1));
+    }
+    assert_eq!(markdown::parse(&render::blocks_to_markdown(&blocks)), blocks);
+    assert_eq!(markdown::parse(&html::to_markdown(&render::blocks_to_html(&blocks))), blocks);
+}
+
+#[test]
+fn marked_hash_only_paragraph_is_not_an_empty_heading() {
+    for level in 1..=6 {
+        let hashes = "#".repeat(level);
+        let mut literal = markdown::parse(&hashes)[0].clone();
+        literal.set_emoji(emoji(&["\u{1F600}"]));
+        // The legacy writer did not quote a bare hash paragraph.
+        let legacy = format!("<!-- nc-emoji: \u{1F600} -->\n{hashes}\n");
+        assert_eq!(markdown::parse(&legacy), vec![literal.clone()]);
+        let heading = Block::Heading { level: level as u8, spans: Vec::new(), emoji: emoji(&["\u{1F600}"]) };
+        for blocks in [vec![literal.clone(), heading.clone()], vec![heading.clone(), literal.clone()], vec![literal.clone()], vec![heading]] {
+            assert_eq!(markdown::parse(&render::blocks_to_markdown(&blocks)), blocks);
+            let bridged = html::to_markdown(&render::blocks_to_html(&blocks));
+            assert_eq!(markdown::parse(&bridged), blocks, "bridge wrote {bridged:?}");
+            let layout = vec![Container::new(40.0, 20.0, 320.0, blocks.len())];
+            for format in [PageFormat::Cmgfm, PageFormat::Html] {
+                let written = boxes::write(format, &blocks, Some(&layout));
+                let (back, box_layout) = boxes::read(format, &written);
+                assert_eq!(back, blocks, "{format:?} box wrote {written:?}");
+                assert_eq!(box_layout.map(|b| b.len()), Some(1));
+            }
+        }
+    }
+}
+
+#[test]
+fn externally_edited_marker_with_extra_blanks_still_marks_the_following_paragraph() {
+    let marked = emoji(&["\u{1F600}"]);
+    let mut paragraph = markdown::parse("Following words")[0].clone();
+    paragraph.set_emoji(marked.clone());
+    let legacy = "<!-- nc-emoji: \u{1F600} -->\n\n\nFollowing words\n";
+    assert_eq!(markdown::parse(legacy), vec![paragraph]);
+    let blocks = vec![Block::Paragraph(Vec::new(), marked.clone()), markdown::parse("Following words")[0].clone()];
+    let written = render::blocks_to_markdown(&blocks);
+    assert!(written.contains("\u{2063}\u{200b}\u{2063}"));
+    assert_eq!(markdown::parse(&written), blocks);
+    let bridged = html::to_markdown(&render::blocks_to_html(&blocks));
+    assert!(bridged.contains("\u{2063}\u{200b}\u{2063}"));
+    assert_eq!(markdown::parse(&bridged), blocks);
 }

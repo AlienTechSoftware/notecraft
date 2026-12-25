@@ -1396,7 +1396,7 @@ pub fn without_marks(text: &str) -> String {
     spans
         .iter()
         .map(|s| match &s.image {
-            Some(src) => format!("![{}]({src})", s.text),
+            Some(src) => notecraft_formats::render::markdown_image(&s.text, src),
             None if s.math => format!("${}$", s.text),
             None => s.text.clone(),
         })
@@ -2230,9 +2230,6 @@ fn blink_phase(since: f64, on: f32, off: f32) -> (bool, f32) {
     if t < on { (true, on - t) } else { (false, total - t) }
 }
 
-/// A light frame around the block the caret is in, the way a container is outlined in
-/// OneNote, so it is plain which block is being written in and where it ends. Blocks that
-/// are only being read get nothing, so a page at rest stays quiet.
 /// The colour block `i`'s words are drawn in when it is finished (preview.rs): a heading's
 /// strong colour, the muted one of a quote and of the page's date stamp, and egui's text colour
 /// for the rest. The editor writes in the same colour, so a line keeps its colour when the caret
@@ -2441,18 +2438,6 @@ fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
     if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
         ui.add_space(4.0 * zoom);
     }
-}
-
-fn frame_block(ui: &Ui, top: f32, editing: bool, t: &Tokens, zoom: f32) {
-    if !editing {
-        return;
-    }
-    let bottom = ui.cursor().min.y;
-    let rect = egui::Rect::from_min_max(
-        egui::pos2(ui.max_rect().min.x - 6.0 * zoom, top - 3.0 * zoom),
-        egui::pos2(ui.max_rect().max.x + 6.0 * zoom, bottom + 1.0 * zoom),
-    );
-    ui.painter().rect_stroke(rect, 2.0 * zoom, egui::Stroke::new(1.0 * zoom, t.faint), egui::StrokeKind::Inside);
 }
 
 /// The text the caret writes in: the words of the block without the tag marker, because
@@ -3146,8 +3131,8 @@ pub fn show_blocks(
         // The block `+` and its emoji belong to the box's frame controls, not the page content: the
         // box's top block draws its header above the frame (see `containers`), and no block in the
         // body draws one here. Their emoji data stays in the page.
-        // Where this block starts, so a frame can be drawn around it afterwards: the block
-        // the caret is in gets one, the way a container is outlined in OneNote.
+        // Where this block starts. The block the caret is in gets no frame around it: the
+        // caret alone shows where the words go, and a frame read as a stray border (#1092).
         let top = ui.cursor().min.y;
         let column = ui.max_rect().x_range();
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32, f32, f32)>>(block_tops_id()).push((i, top, column.min, column.max)));
@@ -3157,9 +3142,6 @@ pub fn show_blocks(
         if i > 0 && matches!(blocks.get(i - 1), Some(Block::Image { .. })) {
             ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32)>>(after_picture_tops_id()).push((i, top)));
         }
-        // Except the one blank line of a box just clicked into: there the cursor alone shows
-        // where the words will go, until the first is written.
-        let outlined = !(range.len() == 1 && crate::preview::is_blank(&block) && caret.as_ref().is_some_and(|c| c.block == i && c.text.is_empty()));
         if matches!(block, Block::Table { .. }) {
             if let Some(what) = table(ui, &block, i, caret, t, page, cols, &mut changed, zoom, true) {
                 action = Some(what);
@@ -3172,7 +3154,6 @@ pub fn show_blocks(
                 ui.scroll_to_rect(rect, Some(egui::Align::Center));
                 ui.data_mut(|d| d.get_temp_mut_or_default::<FindMarks>(id).reveal = None);
             }
-            frame_block(ui, top, editing, t, zoom);
             continue;
         }
         if editing && is_writable(&block) {
@@ -3316,7 +3297,6 @@ pub fn show_blocks(
                     ui.add_space(ui.spacing().item_spacing.y);
                 }
                 note_stamp(ui, blocks, i, top);
-                frame_block(ui, top, outlined, t, zoom);
                 room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
@@ -3816,7 +3796,6 @@ pub fn show_blocks(
                 ui.add_space(ui.spacing().item_spacing.y);
             }
             note_stamp(ui, blocks, i, top);
-            frame_block(ui, top, outlined, t, zoom);
             room_below(ui, &block, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         } else {
@@ -4010,7 +3989,6 @@ pub fn show_blocks(
                 ui.ctx().set_cursor_icon(if over_link { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
             }
             note_stamp(ui, blocks, i, top);
-            frame_block(ui, top, false, t, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         }
     }
@@ -4531,6 +4509,14 @@ fn same_clipboard_text(text: &str) -> String {
 /// Remembers the blocks that were put on the clipboard as `markdown`.
 pub fn remember_copied(markdown: &str, blocks: &[Block]) {
     COPIED.with(|c| *c.borrow_mut() = Some((same_clipboard_text(markdown), blocks.to_vec())));
+}
+
+/// Forgets the copied blocks. Called when a section is sealed: the cache does not record which
+/// section the blocks came from, so no copied blocks stay in memory past a lock. Pasting the same
+/// clipboard text afterwards reads it as text, as a paste from another app would. The system
+/// clipboard itself is left alone; clearing it on seal is a separate product decision.
+pub fn forget_copied() {
+    COPIED.with(|c| *c.borrow_mut() = None);
 }
 
 /// What pasting `text` puts in the page: the blocks that were copied, when `text` is still what they
@@ -7931,6 +7917,30 @@ code
         assert!(blocks_to_paste("one line of words").is_empty(), "one line goes into the line the caret is in");
         let lines = blocks_to_paste("first\nsecond");
         assert_eq!(lines.len(), 2, "two lines are two blocks");
+    }
+
+    #[test]
+    fn forgotten_copied_blocks_are_read_as_clipboard_text_again() {
+        // A drawing copied from a page: its ink data is in the blocks, not in the Markdown that
+        // went on the clipboard, so the two pastes can be told apart.
+        let original = vec![
+            Block::Paragraph(parse_inline("secret words"), Vec::new()),
+            Block::Drawing {
+                alt: "ink".to_string(),
+                svg: "assets/ink.svg".to_string(),
+                data: "assets/ink.json".to_string(),
+                raw: "assets/ink.bin".to_string(),
+                emoji: Vec::new(),
+            },
+        ];
+        let markdown = notecraft_formats::render::blocks_to_markdown(&original);
+        remember_copied(&markdown, &original);
+        assert_eq!(blocks_to_paste(&markdown), original, "while remembered, the blocks come back whole");
+        // Sealing a section forgets them, so the same clipboard text pastes as text alone.
+        forget_copied();
+        let pasted = blocks_to_paste(&markdown);
+        assert_ne!(pasted, original);
+        assert!(!pasted.iter().any(|b| matches!(b, Block::Drawing { .. })), "no drawing is restored: {pasted:?}");
     }
 
     #[test]
