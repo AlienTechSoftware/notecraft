@@ -21002,6 +21002,37 @@ fn tab_still_moves_between_controls_outside_the_page_words() {
     assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
 }
 
+/// Issue #1081: a click on bare space gave the keyboard to nobody and left the caret in its line,
+/// so Tab went to the first control of the window. It goes back to the words and indents the item.
+#[test]
+fn tab_after_a_click_on_bare_space_goes_back_to_the_words() {
+    let (_t, mut h) = caret_in("ui-tab-bare-space", "<ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let words = h.ctx.memory(|m| m.focused());
+    // The middle of the footer, between the save state and the default format.
+    let bare = egui::pos2(950.0, h.get_by_label("Notebook details").rect().center().y);
+    click_and_settle(&mut h, bare);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_eq!(h.ctx.memory(|m| m.focused()), words, "the words have the keyboard again");
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "the caret is where it was");
+    let body = h.state().body().unwrap_or_default().split_whitespace().collect::<String>();
+    assert_eq!(body, "<ul><li>oneitem<ul><li>seconditem</li></ul></li></ul>", "Tab put the item in a level");
+}
+
+/// With the notebooks filling a narrow window the line the caret was in is not drawn, so Tab is
+/// not taken for it.
+#[test]
+fn tab_is_left_to_the_controls_while_the_caret_line_is_not_shown() {
+    let (_t, mut h) = caret_in("ui-tab-line-away", "<ul><li>one item</li><li>second item</li></ul>", 390.0);
+    let back = h.get_by_label("NOTEBOOKS").rect().center();
+    click_and_settle(&mut h, back);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab went to a control");
+}
+
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
 #[test]
 fn window_capture_actions_are_available_in_view() {
