@@ -854,7 +854,8 @@ pub struct Touch {
     /// - Only available on **iOS** 9.0+, **Windows** 8+, **Web**, **Android**, and for
     ///   **Wayland** tablet tools (`zwp_tablet_manager_v2`). A Wayland tool reports
     ///   `None` until it has sent a pressure reading.
-    /// - **Windows:** Only a pen has a force. A finger reports `None`.
+    /// - **Windows:** Only a pen has a force. A finger reports `None`. A touching pen that
+    ///   measures pressure reports 0, not `None`, when it reads 0.
     /// - **Android**: This will never be [None]. If the device doesn't support pressure
     ///   sensitivity, force will either be 0.0 or 1.0. Also see the
     ///   [android documentation](https://developer.android.com/reference/android/view/MotionEvent#AXIS_PRESSURE).

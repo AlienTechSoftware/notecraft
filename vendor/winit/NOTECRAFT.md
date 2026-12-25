@@ -42,7 +42,7 @@ Three changes are in the Android backend:
   so with a hardware keyboard Ctrl+C, Ctrl+V, Ctrl+A and the other shortcuts
   typed their letter instead (NoteCraft #671).
 
-One change is in the Windows backend:
+Two changes are in the Windows backend:
 
 - `src/platform_impl/windows/event_loop.rs` gives a touch a force only when
   Windows says the pointer is a pen. The released crate also passed on a
@@ -50,6 +50,9 @@ One change is in the Windows backend:
   took every finger for a pen: two fingers scrolling drew strokes between them
   (NoteCraft #901). `util.rs` no longer loads `GetPointerTouchInfo`. Read from
   the code, not yet checked on a device.
+- The same file gives a touching pen that measures pressure a force of 0 when it
+  reads 0, as a light landing can. The released crate gave none, so the pen was
+  taken for a finger.
 
 `src/event.rs` and `src/changelog/unreleased.md` document the events on Wayland
 and Windows. macOS, X11 and the web build behave as the released crate does.

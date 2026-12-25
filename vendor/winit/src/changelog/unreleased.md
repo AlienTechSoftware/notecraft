@@ -54,3 +54,5 @@ changelog entry.
 ### Changed
 
 - On Windows, a finger on a touch screen reports no force; only a pen does.
+- On Windows, a touching pen that measures pressure reports a force of 0 rather
+  than none when it reads 0.
