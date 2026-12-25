@@ -4511,6 +4511,14 @@ pub fn remember_copied(markdown: &str, blocks: &[Block]) {
     COPIED.with(|c| *c.borrow_mut() = Some((same_clipboard_text(markdown), blocks.to_vec())));
 }
 
+/// Forgets the copied blocks. Called when a section is sealed: the cache does not record which
+/// section the blocks came from, so no copied blocks stay in memory past a lock. Pasting the same
+/// clipboard text afterwards reads it as text, as a paste from another app would. The system
+/// clipboard itself is left alone; clearing it on seal is a separate product decision.
+pub fn forget_copied() {
+    COPIED.with(|c| *c.borrow_mut() = None);
+}
+
 /// What pasting `text` puts in the page: the blocks that were copied, when `text` is still what they
 /// put on the clipboard; otherwise the text read as paragraphs, a table, Markdown or a fragment
 /// of HTML.
@@ -7909,6 +7917,30 @@ code
         assert!(blocks_to_paste("one line of words").is_empty(), "one line goes into the line the caret is in");
         let lines = blocks_to_paste("first\nsecond");
         assert_eq!(lines.len(), 2, "two lines are two blocks");
+    }
+
+    #[test]
+    fn forgotten_copied_blocks_are_read_as_clipboard_text_again() {
+        // A drawing copied from a page: its ink data is in the blocks, not in the Markdown that
+        // went on the clipboard, so the two pastes can be told apart.
+        let original = vec![
+            Block::Paragraph(parse_inline("secret words"), Vec::new()),
+            Block::Drawing {
+                alt: "ink".to_string(),
+                svg: "assets/ink.svg".to_string(),
+                data: "assets/ink.json".to_string(),
+                raw: "assets/ink.bin".to_string(),
+                emoji: Vec::new(),
+            },
+        ];
+        let markdown = notecraft_formats::render::blocks_to_markdown(&original);
+        remember_copied(&markdown, &original);
+        assert_eq!(blocks_to_paste(&markdown), original, "while remembered, the blocks come back whole");
+        // Sealing a section forgets them, so the same clipboard text pastes as text alone.
+        forget_copied();
+        let pasted = blocks_to_paste(&markdown);
+        assert_ne!(pasted, original);
+        assert!(!pasted.iter().any(|b| matches!(b, Block::Drawing { .. })), "no drawing is restored: {pasted:?}");
     }
 
     #[test]
