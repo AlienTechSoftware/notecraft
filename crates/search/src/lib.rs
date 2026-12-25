@@ -3,6 +3,9 @@
 //! The index is a cache built from the text it is given, so it
 //! can always be rebuilt. Semantic search is not here; it sits beside this index and is merged
 //! with reciprocal rank fusion (see the nc-info-search skill).
+
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_properties::UnicodeEmoji;
 use unicode_script::{Script, UnicodeScript};
@@ -64,7 +67,12 @@ fn token_ranges(text: &str) -> impl Iterator<Item = (Range<usize>, String)> + '_
         let mut word = String::new();
         let mut start = 0;
         while let Some(&(offset, grapheme)) = graphemes.peek() {
-            let first = grapheme.chars().next().expect("graphemes are never empty");
+            // Graphemes are never empty; if one somehow were, it is skipped
+            // rather than trusted.
+            let Some(first) = grapheme.chars().next() else {
+                graphemes.next();
+                continue;
+            };
             if is_emoji(first, grapheme) {
                 if !word.is_empty() {
                     return Some((start..offset, word));

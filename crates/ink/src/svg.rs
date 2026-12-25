@@ -4,12 +4,14 @@
 //! ribbon, because SVG has no variable-width stroke of its own and every editor fakes it
 //! the same way. Any browser opens the file and draws the handwriting correctly.
 //!
-//! [`Flavour::Editable`], which is what a page saves, puts the pen's own readings on each
+//! [`Flavour::Editable`], which is what a page saves, puts the stroke's readings on each
 //! path as well, in our namespace (`nc:dabs`). Other programs ignore an attribute in a
 //! namespace they do not know, so the file stays ordinary SVG; we read the readings back
-//! and have the stroke exactly as it was drawn, which is what makes it possible to erase
-//! part of it later, or change its weight, or redraw it at another size. [`Flavour::Plain`]
-//! leaves them out, for a drawing that is going somewhere else.
+//! and have the stroke as it was settled when the pen lifted, which is what makes it
+//! possible to erase part of it later, or change its weight, or redraw it at another size.
+//! The raw readings are not kept, and numbers are written to two decimals, so a stroke
+//! read back is the settled stroke, not the raw input. [`Flavour::Plain`] leaves the
+//! readings out, for a drawing that is going somewhere else.
 //!
 //! A dashed or dotted stroke (`nc:line`) is written as its dashes or dots, one closed subpath
 //! each, so other programs draw it as NoteCraft does; its readings stay one unbroken line.
@@ -94,7 +96,17 @@ pub fn is_ink(text: &str) -> bool {
 
 /// The drawing as SVG.
 pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
-    write_with_limit(drawing, flavour, usize::MAX).expect("SVG with no size limit")
+    // Writing into a string cannot fail, so this goes through the chunk
+    // writer directly instead of expecting on a size limit that cannot bite.
+    let mut out = String::with_capacity(1024);
+    let written = write_chunks(drawing, flavour, |chunk| {
+        out.push_str(chunk);
+        Ok::<(), std::convert::Infallible>(())
+    });
+    match written {
+        Ok(()) => out,
+        Err(never) => match never {},
+    }
 }
 
 /// The editable SVG for a page save. Refuse to produce a file that the ink reader cannot reopen.
