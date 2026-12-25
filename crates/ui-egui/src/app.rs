@@ -30,7 +30,7 @@ use crate::searching::{Feed, SearchAsk, SearchFound};
 use crate::snippets;
 use crate::theme::{Accent, Mode, ModePref, Theme, Tokens};
 use egui::{Align2, Color32, Context, Id, Key, Modifiers, Sense, Ui, vec2};
-use notecraft_engine::{EngineError, Output, Params, Session};
+use notecraft_engine::{EngineError, InvocationOrigin, Output, Params, Session};
 use notecraft_model::{NodeColor, NodeKind, PageFormat};
 use notecraft_store::coordination::Expected;
 use notecraft_store::search::Ranked;
@@ -2801,6 +2801,9 @@ pub struct NoteCraftApp {
     ribbon_peek: bool,
     /// Whether a widget had the keyboard when the last frame ended (see `leave_picked_lines`).
     control_had_keyboard: bool,
+    /// The page whose words had the keyboard last. Another control or Escape ends that; a click on
+    /// bare space, which gives the keyboard to nobody, does not (see `words_left_behind`).
+    words_had_keyboard: Option<PathBuf>,
     /// Where the band with the tab names ends, which is where a shown-over ribbon starts.
     band_bottom: f32,
     /// Where the ribbon was drawn last, and the page a click on it took the keyboard from.
@@ -3182,6 +3185,7 @@ impl NoteCraftApp {
             ribbon_layout: session_ribbon_layout,
             ribbon_peek: false,
             control_had_keyboard: false,
+            words_had_keyboard: None,
             band_bottom: 0.0,
             ribbon_focus: ribbon_focus::RibbonFocus::default(),
             zoom_percent: 100,
@@ -5044,6 +5048,10 @@ impl NoteCraftApp {
     }
 
     fn run_recording(&mut self, id: &str, p: &Params) -> Result<Output, EngineError> {
+        self.run_recording_with_origin(id, p, InvocationOrigin::LocalUi)
+    }
+
+    fn run_recording_with_origin(&mut self, id: &str, p: &Params, origin: InvocationOrigin) -> Result<Output, EngineError> {
         // It may write, move or remove any page.
         self.search_feed.note(&[]);
         if id == "tree.refresh" {
@@ -5056,10 +5064,8 @@ impl NoteCraftApp {
             .filter(|ed| self.page_revision.is_some() && ed.dir.exists())
             .map(|ed| (ed.dir.clone(), ed.saved_body.clone(), ed.page_id.clone()));
         match observed {
-            Some((page, body, page_id)) => self
-                .session
-                .run_with_page(id, p, &page, Expected { body: &body, id: Some(page_id.as_deref().unwrap_or_default()) })
-                .map(|(output, snapshot)| {
+            Some((page, body, _page_id)) => {
+                self.session.run_with_page_with_origin(id, p, &page, &body, origin).map(|(output, snapshot)| {
                     if let Some(snapshot) = snapshot {
                         if let Some(ed) = &mut self.editor {
                             ed.saved_body = snapshot.body;
@@ -5079,8 +5085,9 @@ impl NoteCraftApp {
                         self.page_revision = None;
                     }
                     output
-                }),
-            None => self.session.run(id, p),
+                })
+            }
+            None => self.session.run_with_origin(id, p, origin),
         }
     }
 
@@ -5889,11 +5896,10 @@ impl NoteCraftApp {
             || ctx.memory(|m| m.top_modal_layer()).is_some()
     }
 
-    /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
-    /// so it is while no control has it and no menu or list is open over them.
-    fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
+    /// Whether no control has the keyboard and no menu or list is open over the page, so that a key
+    /// pressed now can be the page's.
+    fn nobody_has_keys(&self, ctx: &Context) -> bool {
         !self.show_source
-            && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
             && !(self.ribbon_peek && self.ribbon_folded())
@@ -5902,12 +5908,44 @@ impl NoteCraftApp {
             && crate::keytips::level(ctx) == crate::keytips::Level::Off
     }
 
+    /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
+    /// so it is while nobody else has it.
+    fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
+        self.editor.as_ref().is_some_and(Editor::spanning) && self.nobody_has_keys(ctx)
+    }
+
+    /// The caret's own text box, when its words had the keyboard last and nobody has it now: a
+    /// click on bare space took it and gave it to no control. Not while something the ribbon
+    /// opened has borrowed it, a drawing tool is out, or a box or picture is selected.
+    fn words_left_behind(&self, ctx: &Context) -> Option<egui::Id> {
+        let ed = self.editor.as_ref().filter(|ed| ed.caret.is_some() && self.words_had_keyboard.as_deref() == Some(ed.dir.as_path()))?;
+        let theirs = self.nobody_has_keys(ctx)
+            && !self.ribbon_focus.has_borrowed()
+            && !self.keyboard_put_away()
+            && matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+            && crate::containers::selected(ctx, &ed.dir).is_none()
+            && crate::containers::selected_object(ctx, &ed.dir).is_none();
+        // The box must have been drawn last frame. With the list or a pane filling a narrow window
+        // it is not, and a Tab taken for it would do nothing.
+        pageedit::caret_widget(ctx).filter(|&id| theirs && ctx.read_response(id).is_some())
+    }
+
+    /// Whether this frame's click was on a floating window or a pane beside the page. It may give
+    /// the keyboard to no control, but it left the words, so Tab is not theirs after it.
+    fn clicked_beside_page(&self, ctx: &Context) -> bool {
+        let Some(at) = ctx.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_click())) else { return false };
+        // The page's own scroll bar is beside its view and is not a pane.
+        ctx.layer_id_at(at).is_some_and(|layer| layer.order != egui::Order::Background)
+            || self.page_view.is_some_and(|view| !view.x_range().contains(at.x) && !self.page_scroll_strip.is_some_and(|bar| bar.contains(at)))
+    }
+
     /// Tab and Shift+Tab in the page's words belong to the page (issue #1081). egui reads them, before
     /// any widget is drawn, as going to the next control, so the caret left the line and what was
     /// typed next was lost. That move is called off here while the caret's own text box has the
-    /// keyboard; the line or the table then acts on the key itself. With lines picked no text box
-    /// has the keyboard, so their list items are moved here. Escape leaves the words
-    /// ([`Self::leave_picked_lines`] for lines picked), and Tab goes between controls again.
+    /// keyboard; the line or the table then acts on the key itself. After a click on bare space the
+    /// caret's words get the keyboard back with it. With lines picked no text box has the keyboard,
+    /// so their list items are moved here. Escape leaves the words ([`Self::leave_picked_lines`]
+    /// for lines picked), and Tab goes between controls again.
     fn page_tab(&mut self, ctx: &Context) {
         let plain = |m: &Modifiers| !m.command && !m.ctrl && !m.alt;
         let Some(back) = ctx.input(|i| {
@@ -5927,10 +5965,12 @@ impl NoteCraftApp {
             return;
         }
         let focused = ctx.memory(|m| m.focused());
-        if self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx) {
+        let left = self.words_left_behind(ctx);
+        if left.is_none() && (self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx)) {
             return;
         }
         let Some(caret) = ed.caret.as_ref() else { return };
+        let (at, anchor) = caret.selection;
         // A list item, code and a table cell have a use for Tab. Any other line has no level to
         // change (docs/gaps.md), and the status line says so, as Increase Indent does.
         let used = caret.cell.is_some()
@@ -5938,6 +5978,20 @@ impl NoteCraftApp {
         ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
         if !used {
             self.say(crate::tl_id!("ui.only_a_list_item_can_be_indented"));
+        }
+        if let Some(id) = left {
+            // Before the page is drawn, so the line has the keyboard when it reads this Tab. A code
+            // block reads it ahead of its text box.
+            ctx.memory_mut(|m| m.request_focus(id));
+            // The box let go of the picked words when it lost the keyboard.
+            if let Some(mut state) = egui::TextEdit::load_state(ctx, id) {
+                state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                    primary: egui::text::CCursor::new(at),
+                    secondary: egui::text::CCursor::new(anchor),
+                    h_pos: None,
+                }));
+                state.store(ctx, id);
+            }
         }
     }
 
@@ -7593,7 +7647,11 @@ impl NoteCraftApp {
                 failed = Some(e.to_string());
                 break;
             }
-            let link = match self.session.run("page.attach", &params(&[("path", &path_str(&page)), ("source", &path_str(&job.dir.join(image)))])) {
+            let link = match self.session.run_with_origin(
+                "page.attach",
+                &params(&[("path", &path_str(&page)), ("source", &path_str(&job.dir.join(image)))]),
+                InvocationOrigin::LocalUi,
+            ) {
                 Ok(Output::Text(link)) => link,
                 Ok(_) => {
                     failed = Some(crate::tl_id!("ui.printout_pages_failed").to_string());
@@ -9586,12 +9644,17 @@ impl NoteCraftApp {
                             }
                         }
                     } else {
-                        portable.selection.result =
-                            Some(match self.session.run("export.write", &params(&[("folder", portable.selection.folder.trim())])) {
+                        portable.selection.result = Some(
+                            match self.session.run_with_origin(
+                                "export.write",
+                                &params(&[("folder", portable.selection.folder.trim())]),
+                                InvocationOrigin::LocalUi,
+                            ) {
                                 Ok(Output::Path(path)) => Ok(path),
                                 Ok(_) => Err(crate::tl_id!("ui.portable_no_snapshot").to_string()),
                                 Err(e) => Err(e.to_string()),
-                            });
+                            },
+                        );
                     }
                 }
                 crate::portable::Act::Reveal(path) => self.reveal(&path),
@@ -9676,7 +9739,7 @@ impl NoteCraftApp {
                 if let Some(node) = node {
                     p.insert("node".into(), path_str(&node));
                 }
-                match self.session.run("backup.restore", &p) {
+                match self.session.run_with_origin("backup.restore", &p, InvocationOrigin::LocalUi) {
                     Ok(Output::Path(copy)) => {
                         let message = crate::i18n::format_message_id("ui.backup_restored_a_copy", &[("path", &self.shown(&copy))]);
                         self.say(message.clone());
@@ -11487,7 +11550,11 @@ impl NoteCraftApp {
         if !matches!(ed.blocks.get(index), Some(notecraft_formats::Block::Image { src: s, .. }) if s.trim() == src) {
             return;
         }
-        let Some(lines) = crate::image_text::saved_text_lines(&ed.dir.join(src)) else {
+        let Some(picture) = notecraft_store::assets::picture_path(&ed.dir, src) else {
+            self.complain(crate::tl_id!("ui.image_text_none_yet"));
+            return;
+        };
+        let Some(lines) = crate::image_text::saved_text_lines(&picture) else {
             self.complain(crate::tl_id!("ui.image_text_none_yet"));
             return;
         };
@@ -11942,7 +12009,7 @@ impl NoteCraftApp {
             ("link", if choice.link { "true" } else { "false" }),
             ("folder", &path_str(folder)),
         ]);
-        match self.session.run("task.create", &p) {
+        match self.session.run_with_origin("task.create", &p, InvocationOrigin::LocalUi) {
             Ok(Output::Path(file)) => Some(file),
             Ok(_) => None,
             Err(e) => {
@@ -21771,7 +21838,18 @@ impl NoteCraftApp {
     /// Answers one control request. Methods: see `docs/control-protocol.md`.
     pub fn handle_control(&mut self, ctx: &Context, req: ControlRequest) {
         if req.method == "ui.screenshot" {
-            let path = req.params.get("path").and_then(Value::as_str).map(PathBuf::from);
+            // Automation may save a screenshot only as a new PNG inside the
+            // notebooks folder: never an arbitrary host path or an overwrite.
+            let path = match req.params.get("path").and_then(Value::as_str) {
+                Some(raw) => match screenshot_path(self.session.root(), raw) {
+                    Ok(path) => Some(path),
+                    Err(why) => {
+                        req.respond(Err(why));
+                        return;
+                    }
+                },
+                None => None,
+            };
             ctx.request_screenshot(move |image| {
                 req.respond(encode_screenshot(&image, path.as_deref()));
             });
@@ -21809,7 +21887,11 @@ impl NoteCraftApp {
                 if !id.starts_with("export.") && (self.page_conflict || self.is_dirty()) {
                     return Err("Resolve or save the current page before running another command.".into());
                 }
-                let out = if id.starts_with("export.") { self.session.run(id, &params) } else { self.run_recording(id, &params) };
+                let out = if id.starts_with("export.") {
+                    self.session.run_with_origin(id, &params, InvocationOrigin::Automation)
+                } else {
+                    self.run_recording_with_origin(id, &params, InvocationOrigin::Automation)
+                };
                 self.after_template_command(id);
                 let out = out.map_err(|e| e.to_string())?;
                 if id == "settings.date_time_formats.set" {
@@ -22808,7 +22890,20 @@ impl NoteCraftApp {
 
     fn finish_editor_frame(&mut self, ctx: &Context) {
         self.return_keyboard_from_ribbon(ctx);
-        self.control_had_keyboard = ctx.memory(|m| m.focused()).is_some();
+        let focused = ctx.memory(|m| m.focused());
+        self.control_had_keyboard = focused.is_some();
+        if focused.is_some() {
+            let words = self.editor.as_ref().filter(|_| focused == pageedit::caret_widget(ctx)).map(|ed| ed.dir.as_path());
+            if self.words_had_keyboard.as_deref() != words {
+                self.words_had_keyboard = words.map(Path::to_path_buf);
+            }
+        } else if ctx.input(|i| i.key_pressed(Key::Escape))
+            || self.clicked_beside_page(ctx)
+            // A list or pane over the page ends it too: a click there is beside no page view.
+            || pageedit::caret_widget(ctx).is_none_or(|id| ctx.read_response(id).is_none())
+        {
+            self.words_had_keyboard = None;
+        }
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.
@@ -23002,6 +23097,32 @@ pub(crate) fn open_file_for_viewer(file: &Path) -> std::io::Result<()> {
     } else {
         std::process::Command::new("xdg-open").arg(file).spawn().map(|_| ())
     }
+}
+
+/// Where automation may save a screenshot: a new `.png` file inside the
+/// notebooks folder. The parent must really be inside it (a link out is
+/// refused), and an existing file is never overwritten.
+fn screenshot_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
+    let bad = || "a screenshot path is a new .png file inside the notebooks folder".to_string();
+    if raw.starts_with("\\\\") || !raw.to_ascii_lowercase().ends_with(".png") {
+        return Err(bad());
+    }
+    let joined = if Path::new(raw).is_absolute() { PathBuf::from(raw) } else { root.join(raw) };
+    if joined.components().any(|c| c == std::path::Component::ParentDir) {
+        return Err(bad());
+    }
+    let parent = joined.parent().ok_or_else(bad)?;
+    let parent = std::fs::canonicalize(parent).map_err(|_| bad())?;
+    let root = std::fs::canonicalize(root).map_err(|_| bad())?;
+    if !parent.starts_with(&root) {
+        return Err(bad());
+    }
+    let name = joined.file_name().ok_or_else(bad)?;
+    let path = parent.join(name);
+    if path.exists() || std::fs::symlink_metadata(&path).is_ok() {
+        return Err(bad());
+    }
+    Ok(path)
 }
 
 /// Saves a screenshot to `path`, or returns it as base64 PNG in the reply.
@@ -24437,7 +24558,7 @@ mod alert_tests {
         std::fs::create_dir_all(&away).expect("dir");
         let mut other = Session::new(&away, settings.clone()).expect("other session");
         let Ok(Output::Path(made)) = other.run("notebook.create", &params(&[("name", "Elsewhere")])) else { panic!("a notebook") };
-        session.run("notebook.open", &params(&[("path", &made.to_string_lossy())])).expect("open it");
+        session.run_with_origin("notebook.open", &params(&[("path", &made.to_string_lossy())]), InvocationOrigin::LocalUi).expect("open it");
         let page = made.join("new-section-1").join("untitled-page");
         let lines: String = (1..=120).map(|n| format!("<p>line {n}</p>")).collect();
         session.run("page.save", &params(&[("path", &page.to_string_lossy()), ("body", &lines)])).expect("a long page");
