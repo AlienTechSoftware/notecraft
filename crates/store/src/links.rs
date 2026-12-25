@@ -6,7 +6,9 @@
 //! path inside the notebooks folder: a link cannot climb out of it, however many `..` it has.
 //!
 //! The resolution is lexical first (no file is touched while the path is normalised) and
-//! looks at the disk only at the end, to tell a node from a file from nothing.
+//! looks at the disk only at the end, to tell a node from a file from nothing. A target that
+//! exists is also checked by its real path: a link inside the notebooks folder whose target
+//! a symlink takes outside it is outside, however the path is written.
 
 use crate::tree::read_node;
 use std::path::{Component, Path, PathBuf};
@@ -138,7 +140,8 @@ fn resolve_target(roots: &[PathBuf], page_dir: &Path, href: &str, find_page_ids:
         {
             return by_path;
         }
-        return roots.iter().find_map(|root| node_with_id(root, &id, 0)).map(Link::Node).unwrap_or_else(|| match by_path {
+        let found = roots.iter().find_map(|root| node_with_id(root, &id, 0)).filter(|dir| real_path_inside(roots, dir));
+        return found.map(Link::Node).unwrap_or_else(|| match by_path {
             // The path was only a location hint. A different page or a file at that
             // location cannot stand in for the missing identity.
             Link::Node(path) | Link::File(path) => Link::Missing(path),
@@ -178,6 +181,13 @@ fn resolve_target(roots: &[PathBuf], page_dir: &Path, href: &str, find_page_ids:
     if !roots.iter().any(|r| full.starts_with(r)) {
         return Link::Outside;
     }
+    // The written path is inside, but a symlink on the way may take its target out: a synced
+    // or imported notebook can carry such a link, and `is_file` alone would report the outside
+    // file as one of the notebook's own. A target with nothing there stays missing, so a
+    // dangling link says no more than an absent file does.
+    if (full.is_dir() || full.is_file()) && !real_path_inside(roots, &full) {
+        return Link::Outside;
+    }
     if full.is_dir() {
         if read_node(&full).is_some() { Link::Node(full) } else { Link::File(full) }
     } else if full.is_file() {
@@ -204,11 +214,13 @@ fn resolve_scheme_path(roots: &[PathBuf], decoded: &str) -> Link {
                 // A link that climbs out of this notebook; it may still be in another.
                 continue;
             }
-            if full.is_dir() {
-                return if read_node(&full).is_some() { Link::Node(full) } else { Link::File(full) };
-            }
-            if full.is_file() {
-                return Link::File(full);
+            if full.is_dir() || full.is_file() {
+                // As in `resolve_target`: a symlink may take the target out of every open
+                // notebook. Another root may still hold the path for real, so keep looking.
+                if !real_path_inside(roots, &full) {
+                    continue;
+                }
+                return if full.is_dir() && read_node(&full).is_some() { Link::Node(full) } else { Link::File(full) };
             }
             inside_somewhere.get_or_insert(full);
         }
@@ -219,6 +231,14 @@ fn resolve_scheme_path(roots: &[PathBuf], decoded: &str) -> Link {
         Some(full) => Link::Missing(full),
         None => Link::Outside,
     }
+}
+
+/// Whether the real path of an existing target stays inside one of the open notebooks.
+/// Both sides are canonicalised, so a notebooks folder reached through a link of its own
+/// still counts as inside, and a target that cannot be canonicalised counts as outside.
+fn real_path_inside(roots: &[PathBuf], full: &Path) -> bool {
+    let Ok(real) = full.canonicalize() else { return false };
+    roots.iter().any(|root| root.canonicalize().is_ok_and(|root| real.starts_with(root)))
 }
 
 /// The node under `dir` whose id is `id`, looking no deeper than a notebook ever goes.
@@ -395,6 +415,34 @@ mod tests {
         // link is: it is the page's own folder. With backslashes it is not a link at all.
         let forward = a.to_string_lossy().replace('\\', "/");
         assert_eq!(resolve(&root, &a, &forward), Link::Node(a.clone()));
+    }
+
+    /// A symlink inside a notebook can point out of it: the written path stays inside, so the
+    /// lexical check passes, but the target is not the notebook's to open. A link to a file
+    /// inside the same notebook still resolves, and a dangling link is only missing.
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_out_of_the_notebooks_is_outside() {
+        let (t, root, a, _b) = fixture("links-symlink");
+        let assets = a.join("assets");
+        let outside = t.path().join("outside.pdf");
+        std::fs::write(&outside, b"%PDF").expect("outside file");
+        std::os::unix::fs::symlink(&outside, assets.join("escape.pdf")).expect("escaping file link");
+        std::os::unix::fs::symlink(t.path(), assets.join("escape-dir")).expect("escaping folder link");
+        std::os::unix::fs::symlink("my notes.pdf", assets.join("alias.pdf")).expect("inside link");
+        std::os::unix::fs::symlink(t.path().join("not-there.pdf"), assets.join("dangling.pdf")).expect("dangling link");
+
+        assert_eq!(resolve(&root, &a, "assets/escape.pdf"), Link::Outside, "a linked file outside");
+        assert_eq!(resolve(&root, &a, "assets/escape-dir/outside.pdf"), Link::Outside, "through a linked folder");
+        assert_eq!(resolve(&root, &a, "assets/escape-dir"), Link::Outside, "the linked folder itself");
+        assert_eq!(resolve_file_in(std::slice::from_ref(&root), &a, "assets/escape.pdf"), None, "file resolution agrees");
+        assert_eq!(
+            resolve_in(std::slice::from_ref(&root), &a, "notecraft:/book/section/page-a/assets/escape.pdf"),
+            Link::Outside,
+            "a link of our own through the symlink"
+        );
+        assert_eq!(resolve(&root, &a, "assets/alias.pdf"), Link::File(assets.join("alias.pdf")), "a link inside still resolves");
+        assert_eq!(resolve(&root, &a, "assets/dangling.pdf"), Link::Missing(assets.join("dangling.pdf")), "a dangling link is missing");
     }
 
     #[test]
