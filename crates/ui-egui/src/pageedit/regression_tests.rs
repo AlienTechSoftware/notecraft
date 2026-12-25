@@ -157,6 +157,26 @@ fn a_table_cell_holds_several_lines_in_both_page_formats() {
     assert_eq!(notecraft_formats::markdown::parse(&markdown), blocks);
     let html = notecraft_formats::render::blocks_to_html(&blocks);
     assert_eq!(notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&html)), blocks);
+
+    // Lines copied from the cell come back as lines through the clipboard's HTML.
+    let before = blocks.clone();
+    let copying = caret.as_mut().expect("the caret is in the cell");
+    copying.selection = (4, 17);
+    let copied = copying.copied_blocks(&blocks[0]).expect("words are picked");
+    assert_eq!(copied, [literal("two"), literal("three and")]);
+    let html = notecraft_formats::render::blocks_to_html(&copied);
+    paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&html)));
+    assert_eq!(blocks, before);
+
+    // A picture, which a cell does not draw, and a list go under the table, and the table stays.
+    let picture = Span { text: "a picture".into(), image: Some("picture.png".into()), ..Default::default() };
+    let line = Block::Paragraph(vec![Span { text: "see ".into(), ..Default::default() }, picture], Vec::new());
+    let list = notecraft_formats::markdown::parse("- one\n- two\n");
+    for new in [vec![line], list] {
+        let (mut page, mut caret) = (before.clone(), caret.clone());
+        paste_at(&mut page, &mut caret, 0, new.clone());
+        assert_eq!(page, [before.clone(), new].concat());
+    }
 }
 
 #[test]

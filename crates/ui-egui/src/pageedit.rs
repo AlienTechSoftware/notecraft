@@ -155,7 +155,9 @@ impl Caret {
         self.inline.clone().unwrap_or_else(|| InlineEdit::new(block, true)).parse(text)
     }
 
-    /// A clipboard fragment from the semantic line, including literal/image identity.
+    /// A clipboard fragment from the semantic line, including literal/image identity. The lines of
+    /// a table's cell are paragraphs of their own, because a line break inside a paragraph is only
+    /// a space in the clipboard's HTML (issue #1206).
     pub fn copied_blocks(&self, block: &Block) -> Option<Vec<Block>> {
         let a = self.selection.0.min(self.selection.1);
         let b = self.selection.0.max(self.selection.1);
@@ -170,7 +172,27 @@ impl Caret {
             _ => {
                 let mut caret = self.clone();
                 let spans = caret.ensure_inline(block).selected(&self.text, a..b)?;
-                Some(vec![Block::Paragraph(spans, Vec::new())])
+                if self.cell.is_none() {
+                    return Some(vec![Block::Paragraph(spans, Vec::new())]);
+                }
+                let (mut lines, mut line) = (Vec::new(), Vec::new());
+                for span in spans {
+                    if span.image.is_some() {
+                        line.push(span);
+                        continue;
+                    }
+                    for (i, words) in span.text.split('\n').enumerate() {
+                        if i > 0 {
+                            lines.push(Block::Paragraph(std::mem::take(&mut line), Vec::new()));
+                        }
+                        let words = words.strip_suffix('\r').unwrap_or(words);
+                        if !words.is_empty() {
+                            line.push(Span { text: words.into(), ..span.clone() });
+                        }
+                    }
+                }
+                lines.push(Block::Paragraph(line, Vec::new()));
+                Some(lines)
             }
         }
     }
@@ -4976,14 +4998,21 @@ fn commit(blocks: &mut [Block], caret: &mut Option<Caret>) {
     }
 }
 
+/// Whether `block` is a line with no words, whose place a paste takes. A table, a picture, a drawing
+/// and a rule have no words of their own either, but they are not empty lines and stay (issue #1206).
+fn is_empty_line(block: &Block) -> bool {
+    !matches!(block, Block::Table { .. } | Block::Image { .. } | Block::Drawing { .. } | Block::Rule(_)) && block_text(block).trim().is_empty()
+}
+
 /// The words a paste puts in at the caret, or `None` when it goes in as blocks of its own. A
-/// table's cell takes several paragraphs as lines of the cell (issue #1206).
+/// table's cell takes several paragraphs as lines of the cell (issue #1206), but no picture, which
+/// a cell does not draw.
 fn inline_paste_spans(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &[Block]) -> Option<Vec<Span>> {
     if caret.is_some_and(|c| c.block == at && c.cell.is_some() && c.span.is_none()) {
         let mut spans = Vec::new();
         for (i, block) in pasted.iter().enumerate() {
             let Block::Paragraph(line, emoji) = block else { return None };
-            if !emoji.is_empty() {
+            if !emoji.is_empty() || line.iter().any(|span| span.image.is_some()) {
                 return None;
             }
             if i > 0 {
@@ -5027,7 +5056,7 @@ fn apply_keeping_widths(
         Action::Paste(at, pasted) if inline_paste_spans(blocks, caret.as_ref(), *at, pasted).is_some() => None,
         Action::Paste(at, _) => {
             // An empty line is replaced by what is pasted; otherwise it goes in after the line.
-            let empty = blocks.get(*at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
+            let empty = blocks.get(*at).is_some_and(is_empty_line);
             Some(if empty { (Some((*at, false)), *at) } else { (None, *at + 1) })
         }
         _ => None,
@@ -5222,7 +5251,7 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
             }
             // What was pasted goes in after the line the caret is in, unless that line is
             // empty, in which case it takes its place. The caret lands after the last of it.
-            let empty = blocks.get(at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
+            let empty = blocks.get(at).is_some_and(is_empty_line);
             let start = if empty { at } else { at + 1 };
             if empty {
                 blocks.remove(at);
