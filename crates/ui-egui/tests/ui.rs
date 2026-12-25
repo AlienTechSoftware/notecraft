@@ -13846,7 +13846,7 @@ fn double_clicking_an_attachment_card_opens_it() {
     app.open_path(&page);
     let mut h = harness(app, LIGHT);
     settle(&mut h);
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     // Windows may extract a PNG Shell icon. macOS uses the generated SVG fallback.
     // Name the icon that the attachment command actually wrote, so the rendered card exists.
     let icon = if PathBuf::from(&page).join("assets/brief.docx.png").is_file() { "png" } else { "svg" };
