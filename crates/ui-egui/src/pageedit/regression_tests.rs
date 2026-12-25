@@ -195,11 +195,18 @@ fn empty_lines_copied_from_a_table_cell_come_back() {
     let all = Caret { text: text.into(), selection: (0, text.chars().count()), cell: Some((0, 0)), ..Default::default() };
     let copied = all.copied_blocks(&page[0]).expect("the whole cell is picked");
 
+    let html = copied_html(&copied);
     let (mut blocks, mut caret) = (page.clone(), Some(all.clone()));
-    paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&copied_html(&copied))));
+    paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&html)));
     assert_eq!(blocks, page);
 
+    // A line of spaces stays a line too.
+    let spaces = copied_html(&[literal("a"), literal(" "), literal("b")]);
+    assert_eq!(pasted_blocks(pasted(&spaces)), [literal("a"), Block::Paragraph(Vec::new(), Vec::new()), literal("b")]);
+
     let plain = notecraft_formats::render::blocks_to_text(&copied);
+    assert_eq!(without_final_break(&plain, Some(&html)), plain, "NoteCraft's own copy keeps its last line break");
+    assert_eq!(without_final_break("value\r\n", None), "value", "the end of a line copied elsewhere is not a line");
     let (mut blocks, mut caret) = (page.clone(), all);
     insert_plain_lines(&mut blocks, &mut caret, &plain.split('\n').collect::<Vec<_>>());
     assert_eq!(blocks, page);

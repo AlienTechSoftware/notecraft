@@ -4591,18 +4591,30 @@ pub fn merge_formatting(mut blocks: Vec<Block>) -> Vec<Block> {
 /// reader drops a paragraph with no words in it.
 const EMPTY_LINE: &str = "\u{2063}";
 
-/// The clipboard's HTML for the words copied from one block or cell. An empty line of a cell is kept
-/// for [`pasted_blocks`] to read back (issue #1206).
+/// The clipboard's HTML for the words copied from one block or cell. Among several lines of a cell,
+/// one that is empty or only spaces is kept for [`pasted_blocks`] to read back (issue #1206).
 pub fn copied_html(copied: &[Block]) -> String {
     let mut blocks = copied.to_vec();
-    for block in &mut blocks {
-        if let Block::Paragraph(spans, _) = block
-            && spans.is_empty()
-        {
-            spans.push(Span { text: EMPTY_LINE.into(), ..Default::default() });
+    if blocks.len() > 1 {
+        for block in &mut blocks {
+            if let Block::Paragraph(spans, _) = block
+                && spans.iter().all(|span| span.image.is_none() && span.text.trim().is_empty())
+            {
+                *spans = vec![Span { text: EMPTY_LINE.into(), ..Default::default() }];
+            }
         }
     }
     notecraft_formats::render::blocks_to_html(&blocks)
+}
+
+/// The clipboard's `text` for a table's cell, without the one line break many programs end a copy
+/// with. A copy whose `html` marks an empty line is NoteCraft's own, and its line breaks all stay.
+pub fn without_final_break<'a>(text: &'a str, html: Option<&str>) -> &'a str {
+    if html.is_some_and(|html| html.contains(EMPTY_LINE)) {
+        return text;
+    }
+    let line = text.strip_suffix('\n').unwrap_or(text);
+    line.strip_suffix('\r').unwrap_or(line)
 }
 
 pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
