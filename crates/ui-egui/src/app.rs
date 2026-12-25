@@ -28424,6 +28424,70 @@ mod page_open_tests {
         assert!(!come_in.contains("zq"), "the page come in kept its own title: {come_in:?} (the other was {title:?})");
     }
 
+    /// Switching away from a page and back restores each page's scroll offset; a page seen for
+    /// the first time still starts at its top.
+    #[test]
+    fn switching_pages_keeps_each_pages_scroll_position() {
+        let t = notecraft_store::testing::TempDir::new("page-scroll-per-page");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+        let lines: String = (1..=80).map(|n| format!("<p>line {n}</p>")).collect();
+        for page in [&sample.html_page, &sample.deep_page] {
+            session.run("page.save", &params(&[("path", &page.to_string_lossy()), ("body", &lines)])).expect("a long page");
+        }
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&sample.html_page.to_string_lossy());
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(vec2(1200.0, 760.0))
+            .with_accessibility_check(false)
+            .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+        for _ in 0..6 {
+            h.step();
+        }
+
+        h.state_mut().scroll_to = Some(400.0);
+        for _ in 0..6 {
+            h.step();
+        }
+        let first = h.state().page_offset_y;
+        assert!(first > 250.0, "scrolled down the first page: {first}");
+
+        h.state_mut().open_page(&sample.deep_page);
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(h.state().page_offset_y < 0.5, "a page not seen before starts at its top: {}", h.state().page_offset_y);
+
+        h.state_mut().scroll_to = Some(150.0);
+        for _ in 0..6 {
+            h.step();
+        }
+        let second = h.state().page_offset_y;
+        assert!(second > 100.0 && (second - first).abs() > 100.0, "scrolled down the second page: {second}");
+
+        h.state_mut().open_page(&sample.html_page);
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(
+            (h.state().page_offset_y - first).abs() < 1.0,
+            "the first page returns to its scroll position: {first} -> {}",
+            h.state().page_offset_y
+        );
+
+        h.state_mut().open_page(&sample.deep_page);
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(
+            (h.state().page_offset_y - second).abs() < 1.0,
+            "the second page returns to its scroll position: {second} -> {}",
+            h.state().page_offset_y
+        );
+    }
+
     /// Steps the window until `done` holds, for at most ten seconds.
     fn step_until(h: &mut H, done: impl Fn(&H) -> bool) {
         let until = std::time::Instant::now() + Duration::from_secs(10);
