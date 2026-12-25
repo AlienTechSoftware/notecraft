@@ -24,6 +24,7 @@ of these desktop apps by itself:
 | kDrive (Infomaniak) | `~/kDrive` | `~/Library/CloudStorage/kDrive*`, `~/kDrive` | `~/kDrive` |
 | Nextcloud | every `localPath` in `%APPDATA%\Nextcloud\nextcloud.cfg`, else `~/Nextcloud` | `~/Library/Preferences/Nextcloud/nextcloud.cfg`, `~/Library/CloudStorage/Nextcloud*`, else `~/Nextcloud` | `~/.config/Nextcloud/nextcloud.cfg`, else `~/Nextcloud` |
 | ownCloud | every `localPath` in `owncloud.cfg` (`%APPDATA%` or `%LOCALAPPDATA%`), else `~/ownCloud` | `~/Library/Preferences/ownCloud/owncloud.cfg`, else `~/ownCloud` | `~/.config/ownCloud/owncloud.cfg`, else `~/ownCloud` |
+| pCloud | the `P:` drive, where `%LOCALAPPDATA%\pCloud` exists | `~/pCloud Drive` | `~/pCloudDrive` |
 | iCloud Drive | `~/iCloudDrive` | `~/Library/Mobile Documents/com~apple~CloudDocs` | none |
 
 Only folders that exist are shown. In the window:

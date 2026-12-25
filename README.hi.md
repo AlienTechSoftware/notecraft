@@ -96,7 +96,7 @@
   NoteCraft का पेज सोर्स व्यू पेज की हर फ़ाइल सूचीबद्ध करता है और हर एक में क्या है दिखाता है: पेज का टेक्स्ट और उसका हेड, चित्र, तस्वीरें,
   ताकि आप बिना किसी पर भरोसा किए जाँच सकें कि आपके नोट में क्या है।
   [पेज के अंदर देखें](docs/how-to/look-inside-a-page.md) देखें।
-- **सिंक आपका अपना है।** नोटबुक को उस फ़ोल्डर में रखें जिसे OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing या iCloud पहले से देख रहा है। Windows, macOS और Linux पर File > New और File > Open आपके लिए OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud और iCloud फ़ोल्डर खोज लेते हैं। जो फ़ोल्डर नहीं मिलता, जैसे Syncthing का, या Android पर किसी sync ऐप का, उसे Browse से खोला जाता है। कोई NoteCraft सर्वर या खाता नहीं है।
+- **सिंक आपका अपना है।** नोटबुक को उस फ़ोल्डर में रखें जिसे OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing या iCloud पहले से देख रहा है। Windows, macOS और Linux पर File > New और File > Open आपके लिए OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud और iCloud फ़ोल्डर खोज लेते हैं। जो फ़ोल्डर नहीं मिलता, जैसे Syncthing का, या Android पर किसी sync ऐप का, उसे Browse से खोला जाता है। कोई NoteCraft सर्वर या खाता नहीं है।
 - **गहराई की कोई सीमा नहीं।** नोट लेने वाले ऐप आमतौर पर सब-पेज को एक या तीन स्तर तक सीमित रखते हैं, क्योंकि उनका फ़ाइल प्रारूप ऐसा कहता है।
   यहाँ पेज एक फ़ोल्डर है, इसलिए पेज जितना चाहें उतनी गहराई तक नेस्ट हो सकते हैं।
 - **परिचित।** Office जैसा रिबन, File स्क्रीन, रंगीन नोटबुक और सेक्शन, टैग, to-do बॉक्स, और एक ऐसा पेज जिस पर सीधे लिखा जाता है। कुछ नया नहीं सीखना।

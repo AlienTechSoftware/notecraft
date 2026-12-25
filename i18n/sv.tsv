@@ -2387,12 +2387,12 @@
 @id	ui.save_pens_tip	Sparar dina pennor i mappen för anteckningsböcker, så att en synkroniserad mapp för dem till dina andra enheter
 @id	ui.load_saved_pens_tip	Ersätter dina pennor med dem som sparats i mappen för anteckningsböcker
 @id	ui.cloud_storage	Molnlagring
-@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud och iCloud Drive.
+@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud och iCloud Drive.
 @id	ui.no_cloud_folder_found	Ingen molnmapp hittades på den här datorn. Installera leverantörens skrivbordsapp, eller bläddra efter en mapp som ditt synkroniseringsverktyg bevakar.
 @id	ui.new_notebook_in_name	Ny anteckningsbok i {name}
 @id	ui.open_from_name	Öppna från {name}
 @id	ui.stored_in_name	Lagrad i {name}
-@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
+@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
 @id	ui.send_to_notecraft	Skicka till NoteCraft
 @id	ui.print_to_notecraft	Skriv ut till NoteCraft

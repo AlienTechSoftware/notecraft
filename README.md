@@ -104,7 +104,7 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 - **Sync is your sync.** Put a notebook in the folder OneDrive, Google Drive, Dropbox, kDrive,
   Nextcloud, ownCloud, Syncthing or iCloud already watches. On Windows, macOS and Linux,
   File > New and File > Open find the OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
-  ownCloud and iCloud folders for you. A folder that is not found, such as Syncthing's or one a
+  ownCloud, pCloud and iCloud folders for you. A folder that is not found, such as Syncthing's or one a
   sync app keeps on Android, is opened with Browse. There is no NoteCraft server and no account.
 - **No depth limit.** Note taking apps usually cap sub-pages at a level or three, because their
   file format says so. Here a page is a folder, so pages nest as deep as you like.

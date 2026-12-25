@@ -2387,12 +2387,12 @@
 @id	ui.save_pens_tip	Speichert Ihre Stifte im Notizbuch-Ordner, sodass ein synchronisierter Ordner sie auf Ihre anderen Geräte überträgt
 @id	ui.load_saved_pens_tip	Ersetzt Ihre Stifte durch die im Notizbuch-Ordner gespeicherten
 @id	ui.cloud_storage	Cloudspeicher
-@id	ui.cloud_storage_explainer	Ein Notizbuch in einem Cloud-Ordner wird von der App des jeweiligen Anbieters synchronisiert, und jedes Gerät mit demselben Ordner kann es öffnen. NoteCraft sucht nach OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud und iCloud Drive.
+@id	ui.cloud_storage_explainer	Ein Notizbuch in einem Cloud-Ordner wird von der App des jeweiligen Anbieters synchronisiert, und jedes Gerät mit demselben Ordner kann es öffnen. NoteCraft sucht nach OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud und iCloud Drive.
 @id	ui.no_cloud_folder_found	Auf diesem Computer wurde kein Cloud-Ordner gefunden. Installieren Sie die Desktop-App des Anbieters oder suchen Sie einen beliebigen Ordner, den Ihr Synchronisierungswerkzeug überwacht.
 @id	ui.new_notebook_in_name	Neues Notizbuch in {name}
 @id	ui.open_from_name	Aus {name} öffnen
 @id	ui.stored_in_name	Gespeichert in {name}
-@id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
+@id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
 @id	ui.new_notebook_goes_in_folder	Das Notizbuch wird in {folder} erstellt.
 @id	ui.send_to_notecraft	An NoteCraft senden
 @id	ui.print_to_notecraft	In NoteCraft drucken

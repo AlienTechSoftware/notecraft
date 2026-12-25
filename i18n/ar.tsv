@@ -2387,12 +2387,12 @@
 @id	ui.save_pens_tip	يحفظ أقلامك في مجلد الدفاتر، لينقلها المجلد المتزامن إلى أجهزتك الأخرى
 @id	ui.load_saved_pens_tip	يستبدل أقلامك بالأقلام المحفوظة في مجلد الدفاتر
 @id	ui.cloud_storage	التخزين السحابي
-@id	ui.cloud_storage_explainer	يُزامن الدفتر المحفوظ في مجلد سحابي بواسطة تطبيق مزوّد الخدمة نفسه، ويمكن لكل جهاز لديه المجلد نفسه فتحه. يبحث NoteCraft عن OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive.
+@id	ui.cloud_storage_explainer	يُزامن الدفتر المحفوظ في مجلد سحابي بواسطة تطبيق مزوّد الخدمة نفسه، ويمكن لكل جهاز لديه المجلد نفسه فتحه. يبحث NoteCraft عن OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وpCloud وiCloud Drive.
 @id	ui.no_cloud_folder_found	لم يُعثر على مجلد سحابي على هذا الكمبيوتر. ثبّت تطبيق سطح المكتب الخاص بمزوّد الخدمة، أو استعرض أي مجلد تراقبه أداة المزامنة لديك.
 @id	ui.new_notebook_in_name	دفتر جديد في {name}
 @id	ui.open_from_name	فتح من {name}
 @id	ui.stored_in_name	مخزّن في {name}
-@id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
+@id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وpCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
 @id	ui.send_to_notecraft	إرسال إلى NoteCraft
 @id	ui.print_to_notecraft	الطباعة إلى NoteCraft

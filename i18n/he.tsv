@@ -2354,11 +2354,11 @@
 @id	ui.new_page_size_tip	משמש לטקסט שאתם מקלידים בדף חדש. דפים קיימים שומרים על הגודל שלהם.
 @id	ui.stored_in_name	מאוחסנת ב-{name}
 @id	ui.cloud_storage	אחסון בענן
-@id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ו-iCloud Drive.
+@id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud ו-iCloud Drive.
 @id	ui.no_cloud_folder_found	לא נמצאה במחשב הזה תיקיית ענן. התקינו את אפליקציית שולחן העבודה של ספק השירות, או בחרו תיקייה כלשהי שתוכנת הסנכרון שלכם מסנכרנת.
 @id	ui.new_notebook_in_name	מחברת חדשה ב-{name}
 @id	ui.open_from_name	פתח מ-{name}
-@id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
+@id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
 @id	ui.new_notebook_goes_in_folder	המחברת נוצרת ב-{folder}.
 @id	ui.choose	בחר…
 @id	ui.folder	תיקייה

@@ -2387,12 +2387,12 @@
 @id	ui.save_pens_tip	ペンをノートブック フォルダに保存します。同期フォルダであれば、他のデバイスにも反映されます
 @id	ui.load_saved_pens_tip	現在のペンを、ノートブック フォルダに保存されたペンに置き換えます
 @id	ui.cloud_storage	クラウド ストレージ
-@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive を検索します。
+@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive を検索します。
 @id	ui.no_cloud_folder_found	このコンピューターにはクラウド フォルダが見つかりませんでした。プロバイダーのデスクトップ アプリをインストールするか、同期ツールが監視している任意のフォルダを参照してください。
 @id	ui.new_notebook_in_name	{name} に新しいノートブック
 @id	ui.open_from_name	{name} から開く
 @id	ui.stored_in_name	保存場所: {name}
-@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
+@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
 @id	ui.send_to_notecraft	NoteCraft に送る
 @id	ui.print_to_notecraft	NoteCraft に印刷

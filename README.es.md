@@ -100,7 +100,7 @@ pruebas (`cargo xtask screenshots`), no una maqueta.
   una página y muestra lo que contiene cada uno: el texto de la página con su cabecera, el dibujo,
   las imágenes, para que compruebes qué contienen tus notas sin fiarte de nadie. Consulta
   [Mirar dentro de una página](docs/how-to/look-inside-a-page.md).
-- **La sincronización es tu sincronización.** Pon un cuaderno en la carpeta que ya vigilan OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing o iCloud. En Windows, macOS y Linux, Archivo > Nuevo y Archivo > Abrir encuentran por ti las carpetas de OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud. Una carpeta que no se encuentra, como la de Syncthing o una que una app de sincronización guarda en Android, se abre con Examinar. No hay servidor de NoteCraft ni cuenta.
+- **La sincronización es tu sincronización.** Pon un cuaderno en la carpeta que ya vigilan OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing o iCloud. En Windows, macOS y Linux, Archivo > Nuevo y Archivo > Abrir encuentran por ti las carpetas de OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud. Una carpeta que no se encuentra, como la de Syncthing o una que una app de sincronización guarda en Android, se abre con Examinar. No hay servidor de NoteCraft ni cuenta.
 - **Sin límite de profundidad.** Las aplicaciones de notas suelen limitar las subpáginas a uno o
   tres niveles, porque así lo dice su formato de archivo. Aquí una página es una carpeta, así que
   las páginas pueden anidarse todo lo profundo que quieras.

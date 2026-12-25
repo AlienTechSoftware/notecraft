@@ -2385,12 +2385,12 @@
 @id	ui.save_pens_tip	Säilyttää kynäsi muistikirjakansiossa, jolloin synkronoitu kansio vie ne muille laitteillesi
 @id	ui.load_saved_pens_tip	Korvaa kynäsi muistikirjakansioon tallennetuilla
 @id	ui.cloud_storage	Pilvitallennus
-@id	ui.cloud_storage_explainer	Pilvikansiossa olevan muistikirjan synkronoi palveluntarjoajan oma sovellus, ja jokainen laite, jolla on sama kansio, voi avata sen. NoteCraft etsii OneDrivea, Google Drivea, Dropboxia, kDrivea, Nextcloudia, ownCloudia ja iCloud Drivea.
+@id	ui.cloud_storage_explainer	Pilvikansiossa olevan muistikirjan synkronoi palveluntarjoajan oma sovellus, ja jokainen laite, jolla on sama kansio, voi avata sen. NoteCraft etsii OneDrivea, Google Drivea, Dropboxia, kDrivea, Nextcloudia, ownCloudia, pCloudia ja iCloud Drivea.
 @id	ui.no_cloud_folder_found	Tästä tietokoneesta ei löytynyt pilvikansiota. Asenna palveluntarjoajan työpöytäsovellus tai selaa mihin tahansa kansioon, jota synkronointityökalusi seuraa.
 @id	ui.new_notebook_in_name	Uusi muistikirja: {name}
 @id	ui.open_from_name	Avaa sijainnista {name}
 @id	ui.stored_in_name	Tallennettu: {name}
-@id	ui.cloud_notebooks_info	Pilvikansiossa (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) olevan muistikirjan synkronoi palveluntarjoajan sovellus. NoteCraft itse ei koskaan lataa mitään verkkoon.
+@id	ui.cloud_notebooks_info	Pilvikansiossa (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) olevan muistikirjan synkronoi palveluntarjoajan sovellus. NoteCraft itse ei koskaan lataa mitään verkkoon.
 @id	ui.new_notebook_goes_in_folder	Muistikirja luodaan kansioon {folder}.
 @id	ui.send_to_notecraft	Lähetä NoteCraftiin
 @id	ui.print_to_notecraft	Tulosta NoteCraftiin

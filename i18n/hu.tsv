@@ -2389,12 +2389,12 @@
 @id	ui.save_pens_tip	A tollaid tárolása a jegyzetfüzetek mappájában, így egy szinkronizált mappa átviszi őket a többi eszközödre
 @id	ui.load_saved_pens_tip	A tollaid lecserélése a jegyzetfüzetek mappájába mentettekre
 @id	ui.cloud_storage	Felhőtárhely
-@id	ui.cloud_storage_explainer	A felhőmappában tárolt jegyzetfüzetet a szolgáltató saját alkalmazása szinkronizálja, és minden eszköz megnyithatja, amelyen ugyanaz a mappa megvan. A NoteCraft a OneDrive, a Google Drive, a Dropbox, a kDrive, a Nextcloud, az ownCloud és az iCloud Drive mappáit keresi.
+@id	ui.cloud_storage_explainer	A felhőmappában tárolt jegyzetfüzetet a szolgáltató saját alkalmazása szinkronizálja, és minden eszköz megnyithatja, amelyen ugyanaz a mappa megvan. A NoteCraft a OneDrive, a Google Drive, a Dropbox, a kDrive, a Nextcloud, az ownCloud, a pCloud és az iCloud Drive mappáit keresi.
 @id	ui.no_cloud_folder_found	Ezen a számítógépen nem található felhőmappa. Telepítsd a szolgáltató asztali alkalmazását, vagy tallózz bármely mappát, amelyet a szinkronizáló eszközöd figyel.
 @id	ui.new_notebook_in_name	Új jegyzetfüzet itt: {name}
 @id	ui.open_from_name	Megnyitás innen: {name}
 @id	ui.stored_in_name	Tárolás helye: {name}
-@id	ui.cloud_notebooks_info	A felhőmappában (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lévő jegyzetfüzetet a szolgáltató alkalmazása szinkronizálja. A NoteCraft maga soha nem tölt fel semmit.
+@id	ui.cloud_notebooks_info	A felhőmappában (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) lévő jegyzetfüzetet a szolgáltató alkalmazása szinkronizálja. A NoteCraft maga soha nem tölt fel semmit.
 @id	ui.new_notebook_goes_in_folder	A jegyzetfüzet itt készül el: {folder}.
 @id	ui.send_to_notecraft	Küldés a NoteCraftba
 @id	ui.print_to_notecraft	Nyomtatás a NoteCraftba
