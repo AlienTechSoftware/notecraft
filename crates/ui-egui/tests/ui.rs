@@ -28670,13 +28670,14 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
             let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
             std::fs::write(&source, wav).expect("source");
             let output = session
-                .run(
+                .run_with_origin(
                     "page.transcript",
                     &params(&[
                         ("path", path),
                         ("source", source.to_str().expect("source path")),
                         ("text", "[00:00:00.250 - 00:00:01.800] Good morning.\nThank you for joining."),
                     ]),
+                    InvocationOrigin::LocalUi,
                 )
                 .expect("transcript");
             let notecraft_engine::Output::Text(body) = output else { panic!("transcript body") };
