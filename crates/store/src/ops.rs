@@ -89,12 +89,25 @@ fn node_file(kind: NodeKind, title: &str, id: &str, order: Option<u32>, format: 
 /// Creates a notebook folder inside `root`. The notebook records its own effective
 /// default format so it behaves the same on a machine with other settings.
 pub fn create_notebook(root: &Path, title: &str, explicit: Option<PageFormat>, settings: &Settings) -> Result<PathBuf> {
+    create_notebook_with_initial_title(root, title, title, explicit, settings)
+}
+
+/// Allocate a normal notebook folder using its intended title, but give it an
+/// initial display title until an importer has finished writing its contents.
+pub fn create_notebook_with_initial_title(
+    root: &Path,
+    title: &str,
+    initial_title: &str,
+    explicit: Option<PageFormat>,
+    settings: &Settings,
+) -> Result<PathBuf> {
     let title = clean_title(title)?;
+    let initial_title = clean_title(initial_title)?;
     fs::create_dir_all(root).map_err(|e| StoreError::io("create", root, e))?;
     let dir = unique_child(root, &names::slug(&title));
     let (format, _) = effective_format(None, explicit, settings);
     fs::create_dir(&dir).map_err(|e| StoreError::io("create", &dir, e))?;
-    if let Err(e) = fs::write(dir.join("_node.toml"), node_file(NodeKind::Notebook, &title, &new_id(), None, Some(format))) {
+    if let Err(e) = fs::write(dir.join("_node.toml"), node_file(NodeKind::Notebook, &initial_title, &new_id(), None, Some(format))) {
         let _ = fs::remove_dir_all(&dir);
         return Err(StoreError::io("write", &dir.join("_node.toml"), e));
     }
@@ -866,6 +879,16 @@ fn create_node_inner(
 /// Deletes a node and everything inside it. `path` must be inside `root` and be a
 /// NoteCraft node. Returns the number of nodes removed.
 pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
+    delete_node_checked(root, path, None)
+}
+
+/// Like delete_node, but refuses a different node that came to occupy the path
+/// since a caller inspected it. Recheck after loading/counting the tree as well.
+pub fn delete_node_if_id(root: &Path, path: &Path, expected_id: &str) -> Result<usize> {
+    delete_node_checked(root, path, Some(expected_id))
+}
+
+fn delete_node_checked(root: &Path, path: &Path, expected_id: Option<&str>) -> Result<usize> {
     let root = fs::canonicalize(root).map_err(|e| StoreError::io("open", root, e))?;
     let path = fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))?;
     if path == root || !path.starts_with(&root) {
@@ -873,6 +896,11 @@ pub fn delete_node(root: &Path, path: &Path) -> Result<usize> {
     }
     let node = tree::load_tree(&path).ok_or_else(|| StoreError::invalid(format!("{} is not a NoteCraft node", path.display())))?;
     let count = node.count();
+    if let Some(id) = expected_id
+        && (node.info.id != id || !read_node(&path).is_some_and(|current| current.id == id))
+    {
+        return Err(StoreError::invalid("the node at the deletion path changed"));
+    }
     remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
     Ok(count)
 }
