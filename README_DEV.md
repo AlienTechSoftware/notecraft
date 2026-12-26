@@ -30,7 +30,7 @@ Fonts, translations, icons, brand images, dictionaries, OCR models, stickers, th
 images, the Welcome notebook source and the third-party test corpus are **not** in this
 repository. They live in [`AlienTechSoftware/notecraft-assets`](https://github.com/AlienTechSoftware/notecraft-assets).
 
-- This repo pins one commit of it in [`assets.lock`](assets.lock). `cargo xtask assets-fetch`
+- This repo pins one commit of it in `assets.lock`. `cargo xtask assets-fetch`
   checks that commit out into `.notecraft-assets/`, and the build reads from there.
 - **To change a resource, you need both repos.** First open a PR in `notecraft-assets` and let
   it merge. Then open a PR here that sets `assets.lock` to the merged commit and uses the change.
@@ -55,7 +55,7 @@ Each app has its own pin, so a resource change reaches the desktop app and the A
 separately. The Android pin is bumped in the notecraft-android repo.
 
 The full picture, with diagrams for the change and release sequences, is in
-[`docs/assets.md`](docs/assets.md).
+`docs/assets.md` (not yet on this branch).
 
 ## First day
 
