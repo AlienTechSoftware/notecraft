@@ -1356,6 +1356,15 @@
 @id	ui.window_conflict_title	Questa pagina è cambiata altrove
 @id	ui.window_conflict_detail	Le modifiche non salvate sono ancora qui. Conservali come una nuova pagina oppure scartali e ricarica la pagina più recente. Risolvi questo problema prima di chiudere la finestra.
 @id	ui.window_export_ink_recovery	Salva il disegno a inchiostro come immagine di recupero
+@id	ui.ink_too_large_title	Questo disegno è troppo grande per essere salvato
+@id	ui.ink_too_large_closing	NoteCraft resta aperto perché questa pagina contiene inchiostro non salvato.
+@id	ui.ink_too_large_about	Il nuovo inchiostro di questa pagina non viene salvato con la pagina. Cancella un po' di inchiostro o continua a disegnare in una nuova pagina.
+@id	ui.ink_too_large_copy_in_path	Una copia di tutto ciò che è disegnato qui è conservata in {path}
+@id	ui.ink_too_large_protected	Questa sezione è protetta da password, quindi non ne viene conservata alcuna copia all'esterno. Il nuovo inchiostro andrà perso alla chiusura di NoteCraft.
+@id	ui.ink_too_large_back	Torna indietro
+@id	ui.ink_too_large_discard	Elimina il nuovo inchiostro
+@id	ui.ink_too_large_discard_close	Elimina il nuovo inchiostro e chiudi
+@id	ui.ink_copies_not_protected_in_path	Le copie di recupero dei disegni sono conservate in {path} e non hanno password. Elimina quelle che provengono da questa sezione.
 @id	ui.window_keep_copy	Mantieni le mie modifiche come una nuova pagina
 @id	ui.window_reload	Elimina le mie modifiche e ricarica
 @id	ui.window_quick_title	Note rapide - NoteCraft

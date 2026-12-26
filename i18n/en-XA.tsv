@@ -1356,6 +1356,15 @@
 @id	ui.window_conflict_title	$$$This page changed elsewhere@@@
 @id	ui.window_conflict_detail	$$$Your unsaved changes are still here. Keep them as a new page, or discard them and reload the newer page. Resolve this before closing the window.@@@
 @id	ui.window_export_ink_recovery	$$$Save an ink recovery picture@@@
+@id	ui.ink_too_large_title	$$$This drawing is too large to save@@@
+@id	ui.ink_too_large_closing	$$$NoteCraft stays open because this page has ink that is not saved.@@@
+@id	ui.ink_too_large_about	$$$New ink on this page is not being saved with the page. Erase some ink, or go on drawing on a new page.@@@
+@id	ui.ink_too_large_copy_in_path	$$$A copy of everything drawn here is kept in {path}@@@
+@id	ui.ink_too_large_protected	$$$This section is protected with a password, so no copy is kept outside it. New ink is lost when NoteCraft closes.@@@
+@id	ui.ink_too_large_back	$$$Go Back@@@
+@id	ui.ink_too_large_discard	$$$Discard New Ink@@@
+@id	ui.ink_too_large_discard_close	$$$Discard New Ink and Close@@@
+@id	ui.ink_copies_not_protected_in_path	$$$Recovery copies of drawings are kept in {path} and have no password. Delete any that came from this section.@@@
 @id	ui.window_keep_copy	$$$Keep my edits as a new page@@@
 @id	ui.window_reload	$$$Discard my edits and reload@@@
 @id	ui.window_quick_title	$$$Quick Notes - NoteCraft@@@
