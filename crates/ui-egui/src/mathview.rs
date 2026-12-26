@@ -23,27 +23,59 @@ impl Metrics for EguiMetrics<'_> {
     }
 }
 
-/// How many laid out formulas are kept. Past this the cache starts again, which is cheap: a
-/// formula costs a fraction of a millisecond.
+/// How many laid out formulas are kept once they stop being asked for. Formulas still being
+/// asked for are never dropped to make room, so a page with more formulas than this still
+/// settles instead of laying the same ones out again every frame; the cache only shrinks
+/// back towards this size as formulas fall out of use.
 const CACHE_LIMIT: usize = 256;
 
 type Key = (String, u32, bool);
-type Cache = HashMap<Key, Arc<Typeset>>;
+
+/// One kept layout, and the frame that last asked for it. Cloning shares the layout (`Arc`), it does not copy it.
+#[derive(Clone)]
+struct Entry {
+    laid: Arc<Typeset>,
+    /// The `cumulative_pass_nr` that last asked for this formula.
+    last_asked: u64,
+}
+
+type Cache = HashMap<Key, Entry>;
+
+/// Drops layouts nobody has asked for since before the last frame, oldest first, until there
+/// is room for one more under `limit`. A layout asked for in frame `pass` or the one before
+/// is on the page being drawn (this frame may not have reached it yet), so it is not dropped;
+/// when everything kept is one of those, the cache grows past `limit` instead of thrashing.
+fn make_room(cache: &mut Cache, pass: u64, limit: usize) {
+    while cache.len() >= limit {
+        let oldest =
+            cache.iter().filter(|(_, entry)| entry.last_asked + 1 < pass).min_by_key(|(_, entry)| entry.last_asked).map(|(key, _)| key.clone());
+        match oldest {
+            Some(key) => {
+                cache.remove(&key);
+            }
+            None => return,
+        }
+    }
+}
 
 /// Lays out `tex` at `size` points with the UI's fonts, as a display equation or in a line of text.
 pub fn measure(ui: &Ui, tex: &str, size: f32, display: bool) -> Arc<Typeset> {
     let key: Key = (tex.to_owned(), size.to_bits(), display);
     let id = egui::Id::new("notecraft-math-cache");
-    if let Some(hit) = ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<Cache>(id).get(&key).cloned()) {
+    let pass = ui.ctx().cumulative_pass_nr();
+    if let Some(hit) = ui.ctx().data_mut(|d| {
+        d.get_temp_mut_or_default::<Cache>(id).get_mut(&key).map(|entry| {
+            entry.last_asked = pass;
+            entry.laid.clone()
+        })
+    }) {
         return hit;
     }
     let laid = Arc::new(typeset(tex, size, display, &EguiMetrics { painter: ui.painter() }));
     ui.ctx().data_mut(|d| {
         let cache = d.get_temp_mut_or_default::<Cache>(id);
-        if cache.len() >= CACHE_LIMIT {
-            cache.clear();
-        }
-        cache.insert(key, laid.clone());
+        make_room(cache, pass, CACHE_LIMIT);
+        cache.insert(key, Entry { laid: laid.clone(), last_asked: pass });
     });
     laid
 }
@@ -303,6 +335,45 @@ mod tests {
             assert!(t.width > 0.0 && t.height() > 0.0, "{name} has no size");
             assert!(!t.shapes.iter().any(|s| matches!(s, Shape::Text { text, .. } if text.contains('\\'))), "{name} left raw TeX in the picture");
         }
+    }
+
+    #[test]
+    fn making_room_drops_only_formulas_nobody_asks_for_any_more() {
+        let entry = |last_asked| Entry { laid: Arc::default(), last_asked };
+        let key = |name: &str| (name.to_string(), 0, true);
+        let mut cache: Cache =
+            [(key("old"), entry(1)), (key("older"), entry(2)), (key("live"), entry(9)), (key("live too"), entry(10))].into_iter().collect();
+        make_room(&mut cache, 10, 4);
+        assert_eq!(cache.len(), 3, "one stale layout went, leaving room for the one about to be inserted");
+        assert!(!cache.contains_key(&key("old")), "the oldest stale layout went first");
+        assert!(cache.contains_key(&key("older")), "a stale layout newer than the one dropped stays while there is room");
+        assert!(cache.contains_key(&key("live")) && cache.contains_key(&key("live too")), "this frame's and last frame's layouts stay");
+        // Everything live: the cache grows past the limit rather than dropping the page.
+        make_room(&mut cache, 10, 1);
+        assert_eq!(cache.len(), 2, "only the stale one could go");
+    }
+
+    #[test]
+    fn a_page_of_formulas_past_the_cache_limit_settles_instead_of_relaying_out() {
+        let ctx = context(true);
+        let formulas: Vec<String> = (0..CACHE_LIMIT + 6).map(|i| format!("x_{{{i}}} + y")).collect();
+        let ask_all = |ctx: &egui::Context| {
+            let mut out = Vec::new();
+            let mut run = ctx.run_ui(egui::RawInput::default(), |ui| {
+                for tex in &formulas {
+                    out.push(measure(ui, tex, 22.0, true));
+                }
+            });
+            run.textures_delta.clear();
+            out
+        };
+        let first = ask_all(&ctx);
+        let second = ask_all(&ctx);
+        assert!(
+            first.iter().zip(&second).all(|(a, b)| Arc::ptr_eq(a, b)),
+            "the second frame took the first frame's layouts, all {} of them",
+            formulas.len()
+        );
     }
 
     #[test]

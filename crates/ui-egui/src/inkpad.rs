@@ -208,6 +208,8 @@ pub struct Pad {
     /// undo can go back to, newest last, with when that change was made. Whatever the change (a
     /// stroke drawn, rubbed out, deleted, moved or stretched), undo puts back what was there.
     kept: Vec<Stroke>,
+    /// The strokes as they were before the eraser press under way, for [`Pad::drop_stroke`].
+    before_rub: Option<Vec<Stroke>>,
     undo_steps: Vec<(Vec<Stroke>, std::time::Instant)>,
     /// The strokes as they were before each undo, newest last, for redo to put back. A new
     /// change starts a new branch and empties it (issue #155).
@@ -292,6 +294,7 @@ impl Pad {
             minimum_box_shift: None,
             box_move_press: None,
             kept: Vec::new(),
+            before_rub: None,
             undo_steps: Vec::new(),
             redo_steps: Vec::new(),
             touched: false,
@@ -614,6 +617,26 @@ impl Pad {
     /// Whether held ink is being moved or stretched by hand right now.
     pub fn grabbing(&self) -> bool {
         self.grabbed.is_some()
+    }
+
+    /// Throws away what the press under way has done: a second finger made it a scroll
+    /// (`touch.rs`). A line, a shape or a lasso loop being drawn goes, and what the eraser has
+    /// rubbed out comes back. Held ink that was moved stays where it got to. True when ink came
+    /// back, which the window has to name and save again.
+    pub(crate) fn drop_stroke(&mut self) -> bool {
+        self.drawing_now = None;
+        self.shape_rest.clear();
+        self.shape_from = None;
+        self.shape_spread = 0.0;
+        self.loop_now.clear();
+        match self.before_rub.take() {
+            Some(before) if before != self.drawing.strokes => {
+                self.drawing.strokes = before;
+                self.dirty = true;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Lets go of whatever is held, which is what happens when the tool changes or the
@@ -1305,6 +1328,10 @@ pub fn show(
     modal_owns_keys: bool,
 ) -> bool {
     use crate::ribbon::Pointer;
+    // The eraser's way back is good for the press it was taken in, and no longer.
+    if ui.input(|i| i.pointer.primary_pressed() || !i.pointer.primary_down()) {
+        pad.before_rub = None;
+    }
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
     // Painting on the layer, not through the ui, so ink outside text remains visible. Cut off
     // where the view ends as well as the page: a scrolled page reaches above the view, and this
@@ -1499,6 +1526,9 @@ pub fn show(
     match pen.pointer {
         Pointer::Erase => {
             if let Some((x, y)) = at.filter(|_| down) {
+                if pad.before_rub.is_none() {
+                    pad.before_rub = Some(pad.drawing.strokes.clone());
+                }
                 let radius = pen.eraser.radius(pen.width);
                 changed = match pen.eraser {
                     Eraser::Stroke => pad.drawing.erase_at(x, y, radius) > 0,
@@ -2431,20 +2461,34 @@ fn paint_on_card(painter: &egui::Painter, pad: &mut Pad, zoom: f32, feather: f32
     painter.add(egui_wgpu::Callback::new_paint_callback(painter.clip_rect(), Draw { page: outlines.page, runs: draw, offset: at }));
 }
 
+/// The widest stretch, in screen points, that [`fewer_readings`] may open between two readings.
+/// The curve drawn through the readings bows out beside a short stretch by up to about 2/27 of a
+/// long one next to it, so this keeps the bow within a third of a screen point (issue #1232).
+#[cfg(not(target_arch = "wasm32"))]
+const SCREEN_GAP: f32 = 4.0;
+
 /// A stroke with the readings dropped that cannot show at `zoom`: those within a third of a
-/// screen point of the line through the rest, pressure counted as width. At full size and
-/// larger the stroke is kept as it is.
+/// screen point of the line through the rest, pressure counted as width, as long as dropping one
+/// opens no stretch wider than [`SCREEN_GAP`]. At full size and larger the stroke is kept as it is.
 #[cfg(not(target_arch = "wasm32"))]
 fn fewer_readings(stroke: &Stroke, zoom: f32) -> std::borrow::Cow<'_, Stroke> {
     if zoom >= 1.0 || stroke.dabs.len() < 3 || stroke.tool == notecraft_ink::Tool::BrushPen {
         return std::borrow::Cow::Borrowed(stroke);
     }
     let tolerance = 0.33 / zoom.max(0.01);
+    let gap = SCREEN_GAP / zoom.max(0.01);
     let half = stroke.width / 2.0;
     let points: Vec<[f32; 3]> = stroke.dabs.iter().map(|d| [d.x, d.y, d.pressure * half]).collect();
     let keep = notecraft_ink::thin::keep(&points, tolerance);
     let mut lean = stroke.clone();
-    lean.dabs = stroke.dabs.iter().zip(keep).filter_map(|(d, k)| k.then_some(*d)).collect();
+    lean.dabs.clear();
+    let mut following = stroke.dabs.iter().skip(1);
+    for (dab, kept) in stroke.dabs.iter().zip(keep) {
+        let next = following.next();
+        if kept || lean.dabs.last().zip(next).is_some_and(|(last, next)| (next.x - last.x).hypot(next.y - last.y) > gap) {
+            lean.dabs.push(*dab);
+        }
+    }
     std::borrow::Cow::Owned(lean)
 }
 
@@ -3251,6 +3295,29 @@ mod tests {
         s
     }
 
+    /// Issue #1232: zoomed out, a box had lines sticking out past its corners and bulging sides.
+    /// The straight runs were thinned away, and the curve bowed between the readings left.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_box_zoomed_out_keeps_straight_sides() {
+        use notecraft_ink::shapes::{self, Shape};
+        // A square, and a rounded box as wide as the one in the report.
+        for (kind, width) in [(Shape::Square, 200.0), (Shape::RoundedRectangle, 1000.0)] {
+            // Fed to the stroke as the shape tool does it.
+            let mut drawn = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+            for dab in shapes::trace(kind, (0.0, 0.0), (width, 200.0), 0.6) {
+                drawn.add(dab);
+            }
+            for d in shape::centre_every(&fewer_readings(&drawn, 0.5), 1.0) {
+                assert!(d.x > -1.0 && d.x < width + 1.0 && d.y > -1.0 && d.y < 201.0, "{kind:?} sticks out at {},{}", d.x, d.y);
+                // The sides are straight: away from the corners every point is on one of them.
+                let corner = d.x.min(width - d.x) < 45.0 && d.y.min(200.0 - d.y) < 45.0;
+                let off = d.x.abs().min((width - d.x).abs()).min(d.y.abs()).min((200.0 - d.y).abs());
+                assert!(corner || off < 1.0, "{kind:?} bows at {},{}", d.x, d.y);
+            }
+        }
+    }
+
     #[test]
     fn undo_after_a_migration_never_discards_the_imported_strokes() {
         let t = TempDir::new("ink-baseline");
@@ -4028,9 +4095,13 @@ mod tests {
     /// Runs the ink layer for one frame of `events`, over a 800 x 600 page at the window's corner,
     /// with a pen in hand and `pressure` as the frame's pressure.
     fn frame(ctx: &egui::Context, pad: &mut Pad, events: Vec<egui::Event>, pressure: f32) {
+        frame_with(crate::ribbon::Pointer::Draw, ctx, pad, events, pressure);
+    }
+
+    fn frame_with(pointer: crate::ribbon::Pointer, ctx: &egui::Context, pad: &mut Pad, events: Vec<egui::Event>, pressure: f32) {
         let input =
             egui::RawInput { events, screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
-        let pen = Pen { pointer: crate::ribbon::Pointer::Draw, ..Pen::default() };
+        let pen = Pen { pointer, ..Pen::default() };
         let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
         let mut out = ctx.run_ui(input, |ui| {
             let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0));
@@ -4042,6 +4113,28 @@ mod tests {
 
     fn button(x: f32, y: f32, pressed: bool) -> egui::Event {
         egui::Event::PointerButton { pos: egui::pos2(x, y), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE }
+    }
+
+    /// Issue #901: what the eraser rubbed out before a second finger made the press a scroll
+    /// comes back, and is no change for undo.
+    #[test]
+    fn a_dropped_eraser_press_puts_the_ink_back() {
+        let t = TempDir::new("ink-drop-rub");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(100.0)));
+        let mut pad = pad.with_kept();
+        let before = pad.drawing.strokes.clone();
+        let ctx = egui::Context::default();
+        let rub = |pad: &mut Pad, event: egui::Event| frame_with(crate::ribbon::Pointer::Erase, &ctx, pad, vec![event], 1.0);
+        rub(&mut pad, egui::Event::PointerMoved(egui::pos2(100.0, 40.0)));
+        rub(&mut pad, button(100.0, 40.0, true));
+        assert!(pad.drawing.strokes.is_empty(), "rubbed out");
+        pad.dirty = false;
+        assert!(pad.drop_stroke(), "ink came back");
+        assert!(pad.dirty, "and is saved again, whatever a save wrote in between");
+        rub(&mut pad, button(100.0, 40.0, false));
+        assert_eq!(pad.drawing.strokes, before);
+        assert!(!pad.settle(), "nothing to undo");
     }
 
     /// A pen reports its movement far more often than the window draws. Every movement in a frame

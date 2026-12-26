@@ -725,8 +725,10 @@ browser build has not been tried on a physical phone.
   caret is the pointer picks up the pen last in hand and that touch draws, and typing with an
   ink tool in hand goes back to the caret, the words landing where it was. Only a contact that
   reports a force counts as a pen, so this works where the pen's pressure arrives (Windows,
-  Android, the web build). On a touch screen a finger pans the page in Type, and a tap puts the
-  caret where it lands. A finger held still for half a second acts as a mouse, so a long press
+  Android, the web build). On Windows the vendored winit gives a force to a pen only, as
+  Windows also reports one for a finger (issue #901); not yet checked on a device. On a touch
+  screen a finger pans the page in Type, and a tap puts the caret where it lands. A finger held
+  still for half a second acts as a mouse, so a long press
   and a drag still selects (issue #670). With automatic switching on, a short finger tap on
   existing editable text while using a drawing tool enters Type and places the caret
   (issue #713). A drag still draws or pans, as set in Draw with Touch.
@@ -735,9 +737,12 @@ browser build has not been tried on a physical phone.
   choice, the window switches to pen-only when a pen is first used unless the user has
   already drawn with a finger. Finger drawing then remains available through tool switches
   (issue #712). While a pen is on the glass every finger is taken for a palm and goes nowhere, and a
-  palm already down when the pen lands lets go first. This is checked with recorded event
-  sequences, not yet on a pen tablet (`crates/ui-egui/src/touch.rs`). **Not built:** a palm
-  that lands before the pen and draws a stroke with Draw with Touch on keeps that stroke.
+  palm already down when the pen lands lets go first. A second finger within half a second of
+  a lone finger that draws, erases, drags a shape or draws a lasso loop takes that back, and
+  both scroll. Not taken back: held ink that the first finger moved, and what Draw > Select
+  did. This is checked with recorded event sequences, not yet on a pen tablet
+  (`crates/ui-egui/src/touch.rs`). **Not built:** a palm that lands before the pen and draws a
+  stroke with Draw with Touch on keeps that stroke.
   Draw > Collect All gathers boxes and strokes that drifted apart on the open canvas: every
   empty stretch of the page wider than a small gap, across or down, is closed to that gap, so
   things keep their order and nothing ends up on anything it was not already on. Ink over a
@@ -985,6 +990,10 @@ browser build has not been tried on a physical phone.
   when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
+- **A window that is not drawn answers only some control requests** (issue #1225). Notes can be
+  read, written and opened while it is minimized; clicks, keys, screenshots and closing wait until
+  it is shown. **Verified:** the main window and a note window, minimized in a virtual KWin 5.27
+  Wayland session. X11, Windows and macOS were not tested.
 - **Documents may be closed to NoteCraft on Windows** (issue #1034). Controlled folder access
   can block unrecognized apps from Documents. When the implicit Documents folder cannot open,
   NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot

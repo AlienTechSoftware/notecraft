@@ -22,7 +22,9 @@ pub struct WatchChanges {
 }
 
 /// Whether `path` belongs to a sync temporary file, backup folder, or internal metadata dir
-/// that should never trigger a reload.
+/// that should never trigger a reload. Callers pass an entry name, or a path below the
+/// watched root: the ancestors above the root are the person's own folder names, and a
+/// notebooks folder under a `.stash` or `.stack` directory is not a sync temporary.
 pub fn is_sync_temp(path: &Path) -> bool {
     for comp in path.components() {
         let name = comp.as_os_str().to_string_lossy();
@@ -862,8 +864,9 @@ mod imp {
                 if stop.load(Ordering::Relaxed) {
                     break;
                 }
-                let path = entry.path();
-                if is_sync_temp(&path) {
+                // Judged by name alone: the folders above the page are the person's
+                // own, and one of them starting with `.st` must not hide every asset.
+                if is_sync_temp(Path::new(&entry.file_name())) {
                     continue;
                 }
                 if let Ok(meta) = entry.metadata()
@@ -1611,5 +1614,68 @@ mod tests {
             std::thread::sleep(Duration::from_millis(25));
         }
         assert!(saw_tree, "expected page switch to preserve pending tree change");
+    }
+
+    /// A notebooks folder under a `.st` parent is the person's own folder name, not
+    /// a sync temporary: external changes below it must still be reported, while a
+    /// sync temporary inside the tree is still ignored.
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    #[test]
+    fn notebooks_under_a_dot_st_parent_are_still_watched() {
+        let dir = notecraft_store::testing::TempDir::new("engine-tree-watcher-dot-st");
+        let root = dir.path().join(".stash").join("notebooks");
+        let section = root.join("work").join("notes");
+        std::fs::create_dir_all(&section).expect("create root");
+        // Folders made just before watching would count as changed since the watching began.
+        std::thread::sleep(Duration::from_millis(30));
+
+        let watcher = FileWatcher::new();
+        watcher.watch(&root, None, None);
+        let baseline_deadline = std::time::Instant::now() + Duration::from_secs(2);
+        let mut baseline_refreshed = false;
+        while std::time::Instant::now() < baseline_deadline {
+            if watcher.take_changes().tree {
+                baseline_refreshed = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(baseline_refreshed, "initial tree baseline must request a refresh");
+
+        // The baseline flag does not mean the initial walk has reached every folder. Wait
+        // until the watcher is quiet, so a first look at `work/` or `notes/` cannot read the
+        // `.stfolder` directory-mtime bump below as a change. The quiet window covers the
+        // debounce plus two tree-scan steps, so any leftover first-look reporting has had
+        // its chance to arrive and be drained here.
+        let drain_deadline = std::time::Instant::now() + Duration::from_secs(10);
+        let mut quiet_since = std::time::Instant::now();
+        loop {
+            if watcher.take_changes() != WatchChanges::default() {
+                quiet_since = std::time::Instant::now();
+            } else if quiet_since.elapsed() >= Duration::from_millis(1_800) {
+                break;
+            }
+            assert!(std::time::Instant::now() < drain_deadline, "watcher did not go quiet after the initial baseline");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+
+        std::fs::create_dir_all(root.join("work").join(".stfolder")).expect("create sync temp");
+        std::thread::sleep(Duration::from_millis(1_100));
+        assert_eq!(watcher.take_changes(), WatchChanges::default(), "a sync temporary inside the tree is ignored");
+
+        let new_page = section.join("synced-page");
+        std::fs::create_dir_all(&new_page).expect("create synced page dir");
+        std::fs::write(new_page.join("index.md"), "# Synced\n").expect("write synced page");
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        let mut saw_tree = false;
+        while std::time::Instant::now() < deadline {
+            if watcher.take_changes().tree {
+                saw_tree = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        assert!(saw_tree, "expected external directory creation under a .stash parent to report tree change");
     }
 }

@@ -425,6 +425,14 @@ impl Session {
         let joined = if p.is_absolute() { p.to_path_buf() } else { self.root.join(p) };
         let canon = std::fs::canonicalize(&joined).map_err(|_| StoreError::NotFound(path.to_string()))?;
         let notebook = canon.ancestors().find(|a| tree::read_node(a).is_some_and(|n| n.kind == notecraft_store::NodeKind::Notebook));
+        // Opening a notebook kept elsewhere is a host path: automation and
+        // headless callers may only show what is already open or in the folder.
+        if self.invocation_origin != crate::InvocationOrigin::LocalUi
+            && !canon.starts_with(&self.root)
+            && !self.extra.iter().any(|n| canon.starts_with(n))
+        {
+            return Err(EngineError::BadParam("that path is outside the notebooks folder".into()));
+        }
         if let Some(notebook) = notebook.map(Path::to_path_buf) {
             let known = self.listed_by_root(&notebook) || self.extra.contains(&notebook);
             if !known || self.closed.contains(&notebook) {
@@ -460,6 +468,11 @@ impl Session {
             return Ok(canon);
         }
         // Otherwise the path as written may still be inside, through a link.
+        // A `..` is never taken back lexically: `root/link/../secret` reads as
+        // inside, but the link's real parent may be anywhere on the host.
+        if joined.components().any(|c| c == std::path::Component::ParentDir) {
+            return Err(EngineError::BadParam("that path is outside the notebooks folder".into()));
+        }
         let written = lexical(&joined);
         if written.starts_with(lexical(&self.root)) || self.extra.iter().any(|n| written.starts_with(lexical(n))) {
             return Ok(canon);
@@ -494,13 +507,26 @@ impl Session {
         page: &Path,
         expected: impl Into<notecraft_store::coordination::Expected<'a>>,
     ) -> Result<(Output, Option<notecraft_store::coordination::Snapshot>), EngineError> {
+        self.run_with_page_with_origin(id, params, page, expected, crate::InvocationOrigin::Headless)
+    }
+
+    pub fn run_with_page_with_origin<'a>(
+        &mut self,
+        id: &str,
+        params: &Params,
+        page: &Path,
+        expected: impl Into<notecraft_store::coordination::Expected<'a>>,
+        origin: crate::InvocationOrigin,
+    ) -> Result<(Output, Option<notecraft_store::coordination::Snapshot>), EngineError> {
         let writer = notecraft_store::coordination::writer(&self.root)?;
         let (result, snapshot) = {
             let _write = writer.lock().map_err(|_| StoreError::invalid("the notebook writer is unavailable"))?;
             if !expected.into().is(page)? {
                 return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload.").into());
             }
+            let previous = std::mem::replace(&mut self.invocation_origin, origin);
             let result = self.run_locked(id, params);
+            self.invocation_origin = previous;
             let snapshot = result.is_ok().then(|| notecraft_store::coordination::Snapshot::read(page).ok()).flatten();
             (result, snapshot)
         };
@@ -510,16 +536,23 @@ impl Session {
     /// Runs a command while the writer is held. What it did to the tree is noted, for
     /// `after_command` to read.
     fn run_locked(&mut self, id: &str, params: &Params) -> Result<Output, EngineError> {
+        // Host paths are for the person at the machine. Automation (MCP, the
+        // control channel) and headless callers stay in the notebooks folder.
+        if self.invocation_origin != crate::InvocationOrigin::LocalUi && commands::host_path_command(id, params) {
+            return Err(EngineError::BadParam(format!("{id} takes a path outside the notebooks folder and needs the local NoteCraft window")));
+        }
         let spec = commands::registry().iter().find(|c| c.id == id).ok_or_else(|| EngineError::UnknownCommand(id.to_string()))?;
         self.touched = Touched::default();
         self.running = true;
         let result = guarded(|| (spec.run)(self, params));
         self.running = false;
-        let result = result?;
         if spec.changes_tree {
-            // A command that does not say what it did may have done anything.
-            self.touched.all |= result.is_ok() && !self.touched.told;
-        } else {
+            // A command that does not say what it did may have done anything. A
+            // tree-changing command is not atomic either: it can write to disk and
+            // then fail (or panic), so after a failure the whole tree is read again
+            // whatever it said it touched.
+            self.touched.all |= !self.touched.told || result.as_ref().map_or(true, |r| r.is_err());
+        } else if result.is_ok() {
             // Beyond so many, reading everything again costs less than looking each up.
             const MANY: usize = 1_000;
             if self.given.len() < MANY {
@@ -528,7 +561,7 @@ impl Session {
                 self.given_many = true;
             }
         }
-        result
+        result?
     }
 
     /// Reads the tree again as far as the command just run changed it. The writer is not held: a
@@ -620,11 +653,66 @@ mod tests {
     }
 
     #[test]
+    fn host_path_commands_need_the_local_window() {
+        let t = notecraft_store::testing::TempDir::new("session-host-paths");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let mut s = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let file = t.path().join("cal.ics");
+        std::fs::write(&file, "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n").expect("calendar");
+        let params = Params::from([("file".to_string(), file.to_string_lossy().into_owned())]);
+        for origin in [crate::InvocationOrigin::Automation, crate::InvocationOrigin::Headless] {
+            assert!(s.run_with_origin("calendar.events", &params, origin).is_err(), "{origin:?} refused");
+        }
+        assert!(s.run("calendar.events", &params).is_err(), "the default origin is headless");
+        s.run_with_origin("calendar.events", &params, crate::InvocationOrigin::LocalUi).expect("local window may read it");
+        // A notebook kept elsewhere cannot be opened by automation either.
+        let away = t.path().join("away");
+        std::fs::create_dir_all(&away).expect("away");
+        let away = away.to_string_lossy().into_owned();
+        assert!(s.page_to_show(&away).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_parent_dir_after_a_link_does_not_stay_inside() {
+        let t = notecraft_store::testing::TempDir::new("session-parent-dir-link");
+        let root = t.path().join("notebooks");
+        let outside = t.path().join("outside");
+        std::fs::create_dir_all(&root).expect("root");
+        std::fs::create_dir_all(outside.join("secret")).expect("outside");
+        std::os::unix::fs::symlink(&outside, root.join("link")).expect("link");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let s = Session::new(&root, settings).expect("session");
+        assert!(s.resolve("link/../outside/secret").is_err());
+        assert!(s.resolve("link/secret").is_ok(), "the link itself is the user's own");
+    }
+
+    #[test]
     fn a_panic_becomes_an_error() {
         let r: Result<(), EngineError> = guarded(|| panic!("boom"));
         assert!(matches!(r, Err(EngineError::Panicked(m)) if m == "boom"));
         let r: Result<(), EngineError> = guarded(|| panic!("{}", String::from("formatted")));
         assert!(matches!(r, Err(EngineError::Panicked(m)) if m == "formatted"));
         assert_eq!(guarded(|| 7).ok(), Some(7));
+    }
+
+    /// A tree-changing command can write to disk and then fail, so the cached tree
+    /// is refreshed after a failure too. The notebook made on disk behind the
+    /// session's back stands in for such a partial write.
+    #[test]
+    fn a_failed_tree_changing_command_still_refreshes_the_tree() {
+        let t = notecraft_store::testing::TempDir::new("session-failed-refresh");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let root = t.path().join("notebooks");
+        let mut session = Session::new(&root, settings).expect("session");
+        assert!(session.tree().is_empty(), "nothing is listed yet");
+
+        notecraft_store::ops::create_notebook(&root, "Work", None, &session.settings).expect("notebook on disk");
+        assert!(session.tree().is_empty(), "the cached tree has not caught up");
+
+        // notebook.create changes the tree and fails here for want of a name.
+        let result = session.run("notebook.create", &crate::commands::Params::new());
+        assert!(result.is_err(), "the command failed");
+        assert!(session.tree().iter().any(|n| n.path.ends_with("work")), "the tree reflects the disk after the failure");
     }
 }
