@@ -454,6 +454,8 @@ jobs:
         run: bash .github/scripts/test-ci-retry.sh
       - name: Test nightly version selection
         run: bash .github/scripts/test-nightly-version.sh
+      - name: Test the release file check
+        run: bash .github/scripts/test-check-release-files.sh
       - name: Test macOS notarization receipts and status handling
         run: bash packaging/OSX/test-notarization.sh
       - name: Test the moderation pattern check
