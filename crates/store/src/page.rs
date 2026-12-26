@@ -306,6 +306,8 @@ pub fn restore_version(dir: &Path, id: &str) -> Result<()> {
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     let (format, body) = version_body(dir, id)?;
     let (_, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
+    // A page file linked out of its notebook is refused before a version keeps a copy of it.
+    linked_page_file(&file)?;
     let current = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
     // A locked page keeps its words, so an older version does not replace them (issue #441).
     if read_only_in(format, &current) {
@@ -1290,6 +1292,8 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
         if text.len() > MAX_PAGE_BYTES {
             return Err(StoreError::invalid("this page is too large to save"));
         }
+        // A page file linked out of its notebook is refused before a version keeps a copy of it.
+        linked_page_file(path)?;
         snapshot_current(parent, path, false)?;
     }
     write_atomic_file(path, text)
@@ -2262,5 +2266,28 @@ mod tests {
         assert!(err.to_string().contains("outside its notebook"), "{err}");
         assert_eq!(fs::read_link(&file).expect("still a link"), outside);
         assert_eq!(fs::read_to_string(&outside).expect("outside file"), before);
+        assert!(versions(&page).expect("versions").is_empty(), "no copy of the outside file is kept");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn restoring_a_page_file_linked_out_of_its_notebook_keeps_no_copy_of_it() {
+        let t = TempDir::new("page-linked-out-restore");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
+        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
+        save_body(&page, "<p>kept</p>").expect("save");
+        let kept = versions(&page).expect("versions");
+        assert_eq!(kept.len(), 1);
+        let (_, file) = crate::tree::page_file(&page).expect("page file");
+        let outside = t.path().join("outside.html");
+        fs::rename(&file, &outside).expect("move the page file out");
+        std::os::unix::fs::symlink(&outside, &file).expect("link the page file");
+        let before = fs::read_to_string(&outside).expect("outside file");
+
+        let err = restore_version(&page, &kept[0].id).expect_err("refused");
+        assert!(err.to_string().contains("outside its notebook"), "{err}");
+        assert_eq!(fs::read_to_string(&outside).expect("outside file"), before);
+        assert_eq!(versions(&page).expect("versions").len(), 1, "no copy of the outside file is kept");
     }
 }
