@@ -54,7 +54,26 @@ fn run(app: AndroidApp) -> Result<(), String> {
 
     std::fs::create_dir_all(&layout.notebooks).map_err(|e| format!("cannot create {}: {e}", layout.notebooks.display()))?;
     let settings = Settings::at(&layout.settings);
-    let root = notecraft_store::settings::configured_notebooks_dir(&settings).filter(|p| p.is_dir()).unwrap_or_else(|| layout.notebooks.clone());
+    // A chosen folder that is not there is never swapped for the app folder in silence:
+    // the app folder opens for this run, the saved choice stays saved, and the person is
+    // told, so pages written meanwhile are known to be in the app folder. Choosing the
+    // folder again, or "Use the default folder", is an explicit action in the settings.
+    let saved = notecraft_store::settings::configured_notebooks_dir(&settings);
+    let (root, unavailable) = storage::startup_root(saved, &layout.notebooks);
+    if let Some(chosen) = unavailable {
+        log::warn!("the chosen notebooks folder {} is not available; opening {} instead", chosen.display(), root.display());
+        alerts.push((
+            "notebooks-folder-unavailable",
+            format!(
+                "The notebooks folder you chose, {}, is not available, so NoteCraft has opened its own folder, {}, for now. \
+                 Pages you write will be kept there, not in the folder you chose. Your choice is still saved: \
+                 when the folder is back, restart NoteCraft or choose it again in the settings. \
+                 To keep using this folder instead, choose \"Use the default folder\" in the settings.",
+                chosen.display(),
+                root.display()
+            ),
+        ));
+    }
     let session = Session::new(&root, settings).map_err(|e| format!("cannot open the notebooks folder {}: {e}", root.display()))?;
 
     // Android's clipboard, through the APK's Java activity (crates/ui-egui/src/java.android.rs).
