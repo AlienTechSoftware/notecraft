@@ -2917,19 +2917,24 @@ pub struct NoteCraftApp {
     welcome_notebook_setup: Option<Box<dyn FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String>>>,
     /// Downloads and installs the full demo in the given format. It runs on a background thread,
     /// so it must not touch the UI. It returns the installed notebook folder.
+    #[cfg(not(target_family = "wasm"))]
     demo_download: Option<DemoDownloadFn>,
     /// The running full-demo download, if any.
+    #[cfg(not(target_family = "wasm"))]
     demo_job: Option<DemoJob>,
     /// The last download that ended without installing: cancelled, or failed. Offers a new attempt.
+    #[cfg(not(target_family = "wasm"))]
     demo_outcome: Option<DemoOutcome>,
 }
 
 /// Runs one full-demo download. It gets the notebooks folder, the format, a stop handle, and a
 /// progress sink. It runs off the UI thread.
+#[cfg(not(target_family = "wasm"))]
 type DemoDownloadFn =
     Arc<dyn Fn(&Path, &str, &craft_update::http::Stop, &mut dyn FnMut(craft_update::http::Transfer)) -> Result<PathBuf, String> + Send + Sync>;
 
 /// A full-demo download running on a background thread.
+#[cfg(not(target_family = "wasm"))]
 struct DemoJob {
     format: String,
     rx: Receiver<DemoEvent>,
@@ -2939,12 +2944,14 @@ struct DemoJob {
     cancel_requested: bool,
 }
 
+#[cfg(not(target_family = "wasm"))]
 enum DemoEvent {
     Progress { done: u64, total: u64 },
     Finished(Result<PathBuf, String>),
 }
 
 /// A download that ended without installing. `message` is `None` when the person cancelled it.
+#[cfg(not(target_family = "wasm"))]
 #[derive(Clone)]
 struct DemoOutcome {
     format: String,
@@ -3292,8 +3299,11 @@ impl NoteCraftApp {
             #[cfg(feature = "voice")]
             voice,
             welcome_notebook_setup: None,
+            #[cfg(not(target_family = "wasm"))]
             demo_download: None,
+            #[cfg(not(target_family = "wasm"))]
             demo_job: None,
+            #[cfg(not(target_family = "wasm"))]
             demo_outcome: None,
         }
     }
@@ -3312,6 +3322,7 @@ impl NoteCraftApp {
     /// Sets how "Get the demo notebook now" downloads and installs the full demo. The callback
     /// gets the notebooks folder, the format, a stop handle (pause or cancel), and a progress sink.
     /// It runs on a background thread, never on the UI thread.
+    #[cfg(not(target_family = "wasm"))]
     pub fn with_demo_download(
         mut self,
         download: impl Fn(&Path, &str, &craft_update::http::Stop, &mut dyn FnMut(craft_update::http::Transfer)) -> Result<PathBuf, String>
@@ -3325,6 +3336,22 @@ impl NoteCraftApp {
 
     /// Starts the full-demo download, or a new attempt after a failure or a cancel. Refused while
     /// one is running, or when no download is configured.
+    #[cfg(target_family = "wasm")]
+    fn demo_download_configured(&self) -> bool {
+        false
+    }
+
+    #[cfg(target_family = "wasm")]
+    fn start_demo_download(&mut self, _format: &str) -> Result<(), String> {
+        Err("The demo notebook download is not available in this build.".to_owned())
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn demo_download_configured(&self) -> bool {
+        self.demo_download.is_some()
+    }
+
+    #[cfg(not(target_family = "wasm"))]
     fn start_demo_download(&mut self, format: &str) -> Result<(), String> {
         if self.demo_job.is_some() {
             return Err("The demo notebook is already downloading.".to_owned());
@@ -3352,6 +3379,7 @@ impl NoteCraftApp {
     }
 
     /// Asks the running download to stop. It deletes its partial file and reports as cancelled.
+    #[cfg(not(target_family = "wasm"))]
     fn cancel_demo_download(&mut self) {
         if let Some(job) = self.demo_job.as_mut()
             && !job.cancel_requested
@@ -3364,6 +3392,7 @@ impl NoteCraftApp {
 
     /// Reads the download's progress and result. Progress is logged at each quarter. On success the
     /// demo opens its first page. A cancel or failure is kept so the person can download again.
+    #[cfg(not(target_family = "wasm"))]
     fn poll_demo_download(&mut self) {
         let Some(job) = self.demo_job.as_mut() else { return };
         let mut finished = None;
@@ -3413,6 +3442,7 @@ impl NoteCraftApp {
 
     /// The download window: progress and Cancel while it runs; the outcome with Download again and
     /// Close once it has stopped. Nothing is shown when no download is running or waiting to retry.
+    #[cfg(not(target_family = "wasm"))]
     fn show_demo_download(&mut self, ctx: &Context) {
         let running = self.demo_job.as_ref().map(|job| (job.format.clone(), job.progress, job.cancel_requested));
         let outcome = self.demo_outcome.clone();
@@ -3494,7 +3524,7 @@ impl NoteCraftApp {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
         if let WelcomeTask::Install { .. } = welcome
-            && self.demo_download.is_some()
+            && self.demo_download_configured()
         {
             // The full demo downloads in the background. The wizard closes now; the result
             // opens the demo, or reports the error in the status line.
@@ -22977,8 +23007,11 @@ impl NoteCraftApp {
         }
         self.poll_control(ctx);
         self.poll_import(ctx);
+        #[cfg(not(target_family = "wasm"))]
         self.poll_demo_download();
+        #[cfg(not(target_family = "wasm"))]
         self.show_demo_download(ctx);
+        #[cfg(not(target_family = "wasm"))]
         if self.demo_job.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
@@ -29095,7 +29128,7 @@ impl NoteCraftApp {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_family = "wasm")))]
 mod demo_download_wizard_tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
