@@ -22203,7 +22203,14 @@ impl NoteCraftApp {
         let viewport = self.drawn_in.unwrap_or_else(|| ctx.viewport_id());
         let (screen, pixels_per_point) = ctx.input_for(viewport, |i| (i.content_rect(), i.pixels_per_point));
         json!({
-            "window": {"width": screen.width(), "height": screen.height(), "pixelsPerPoint": pixels_per_point},
+            // One object: a second `window` key further down would replace this one.
+            "window": {
+                "width": screen.width(),
+                "height": screen.height(),
+                "pixelsPerPoint": pixels_per_point,
+                "secondary": self.secondary_window,
+                "conflict": self.page_conflict,
+            },
             "canvas": {
                 "viewOffset": [self.canvas_pan.x, self.canvas_pan.y],
                 // The sideways scroll bar along the page's bottom and its thumb, as
@@ -22283,7 +22290,6 @@ impl NoteCraftApp {
             // Draw > Pencil Case: what is in it, where it stands, and whether its pen is in hand.
             "pencilCase": self.pencil_case_state(ctx),
             // Folded to its tab names (Ctrl+F1), and whether a clicked tab shows it over the page.
-            "window": {"secondary": self.secondary_window, "conflict": self.page_conflict},
             "ribbon": {"collapsed": self.ribbon_collapsed, "shown": !self.ribbon_folded() || self.ribbon_peek, "tab": self.ribbon_tab},
             // Whether a dialog is up over the window (Android's Back closes it first).
             "dialogOpen": self.dialog.is_some(),

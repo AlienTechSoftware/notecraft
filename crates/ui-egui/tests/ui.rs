@@ -4864,6 +4864,25 @@ fn the_control_channel_closes_the_welcome_wizard() {
     assert_eq!(inspect(&mut h)["ribbon"]["collapsed"], json!(true), "the window takes keys again");
 }
 
+/// `ui.inspect` tells the window's size next to what it says of note windows, and the size
+/// follows the window (issue #1264).
+#[test]
+fn ui_inspect_reports_the_window_size() {
+    let (_t, app, _s) = sample_app("ui-inspect-window-size");
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let mut sizes = Vec::new();
+    for size in [egui::vec2(1200.0, 760.0), egui::vec2(900.0, 640.0)] {
+        h.set_size(size);
+        settle(&mut h);
+        let window = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["window"].clone();
+        let expected = json!({"width": size.x, "height": size.y, "pixelsPerPoint": h.ctx.pixels_per_point(), "secondary": false, "conflict": false});
+        assert_eq!(window, expected);
+        sizes.push(window["width"].clone());
+    }
+    assert_ne!(sizes[0], sizes[1], "the size is the window's own");
+}
+
 /// Issue #98: a click on the dimmed backdrop outside the wizard used to raise the backdrop
 /// above the wizard, so Next and Finish stopped responding and the app could not be used.
 #[test]
