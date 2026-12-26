@@ -2915,6 +2915,16 @@ pub struct NoteCraftApp {
     playback: Option<recording::Playback>,
     attachment_consent: AttachmentConsent,
     welcome_notebook_setup: Option<Box<dyn FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String>>>,
+    /// Downloads and installs the full demo in the given format. It runs on a background thread,
+    /// so it must not touch the UI. It returns the installed notebook folder.
+    demo_download: Option<Arc<dyn Fn(&Path, &str) -> Result<PathBuf, String> + Send + Sync>>,
+    /// The running full-demo download, if any. The result arrives over the channel.
+    demo_job: Option<DemoJob>,
+}
+
+/// A full-demo download running on a background thread.
+struct DemoJob {
+    rx: std::sync::mpsc::Receiver<Result<PathBuf, String>>,
 }
 
 impl NoteCraftApp {
@@ -3258,6 +3268,8 @@ impl NoteCraftApp {
             #[cfg(feature = "voice")]
             voice,
             welcome_notebook_setup: None,
+            demo_download: None,
+            demo_job: None,
         }
     }
 
@@ -3270,6 +3282,52 @@ impl NoteCraftApp {
     pub fn with_welcome_notebook_setup(mut self, setup: impl FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String> + 'static) -> Self {
         self.welcome_notebook_setup = Some(Box::new(setup));
         self
+    }
+
+    /// Sets how "Get the demo notebook now" downloads and installs the full demo. The callback
+    /// gets the notebooks folder and the chosen format, and runs off the UI thread.
+    pub fn with_demo_download(mut self, download: impl Fn(&Path, &str) -> Result<PathBuf, String> + Send + Sync + 'static) -> Self {
+        self.demo_download = Some(Arc::new(download));
+        self
+    }
+
+    /// Starts the full-demo download on a background thread. Returns an error when no download
+    /// is configured or one is already running, so the wizard can say so.
+    fn start_demo_download(&mut self, format: &str) -> Result<(), String> {
+        if self.demo_job.is_some() {
+            return Err("The demo notebook is already downloading.".to_owned());
+        }
+        let download = self.demo_download.clone().ok_or_else(|| "The demo notebook download is not available in this build.".to_owned())?;
+        let root = self.session.root().to_path_buf();
+        let format = format.to_owned();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(download(&root, &format));
+        });
+        self.demo_job = Some(DemoJob { rx });
+        Ok(())
+    }
+
+    /// Checks the running demo download. On success the demo opens its first page. On failure the
+    /// error is shown in the status line, and the download can be started again.
+    fn poll_demo_download(&mut self) {
+        let Some(job) = self.demo_job.as_ref() else { return };
+        let result = match job.rx.try_recv() {
+            Ok(result) => result,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err("the demo download stopped unexpectedly".to_owned()),
+        };
+        self.demo_job = None;
+        match result {
+            Ok(installed) => {
+                let page = installed.join("00-start/welcome");
+                self.open_path(&page.to_string_lossy());
+            }
+            Err(message) => {
+                self.status_is_error = true;
+                self.status = format!("The demo notebook could not be installed: {message}");
+            }
+        }
     }
 
     /// The first-use wizard, starting at the logging step with the current settings.
@@ -3297,7 +3355,14 @@ impl NoteCraftApp {
     fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, welcome: &mut WelcomeTask) -> Result<(), String> {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
-        if let WelcomeTask::Install { expected } = welcome {
+        if let WelcomeTask::Install { .. } = welcome
+            && self.demo_download.is_some()
+        {
+            // The full demo downloads in the background. The wizard closes now; the result
+            // opens the demo, or reports the error in the status line.
+            self.start_demo_download(format.id())?;
+            *welcome = WelcomeTask::None;
+        } else if let WelcomeTask::Install { expected } = welcome {
             let installed =
                 self.update_welcome_notebook(format, expected)?.ok_or_else(|| crate::tl_id!("ui.welcome_notebook_replace_warning").to_owned())?;
             *welcome = WelcomeTask::Open(installed.join("00-start/welcome"));
@@ -22774,6 +22839,10 @@ impl NoteCraftApp {
         }
         self.poll_control(ctx);
         self.poll_import(ctx);
+        self.poll_demo_download();
+        if self.demo_job.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        }
         self.poll_paste_picture(ctx);
         #[cfg(feature = "voice")]
         self.poll_voice(ctx);
@@ -28884,5 +28953,59 @@ impl NoteCraftApp {
         return self.live_captions_state();
         #[cfg(any(target_arch = "wasm32", target_os = "android"))]
         Value::Null
+    }
+}
+
+#[cfg(test)]
+mod demo_download_wizard_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    /// Waits for the background download to report, polling as the UI would.
+    fn wait_for_demo(app: &mut NoteCraftApp) {
+        for _ in 0..500 {
+            app.poll_demo_download();
+            if app.demo_job.is_none() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn get_demo_now_downloads_in_the_background_and_reports_failure_without_the_bundled_copy() {
+        let t = notecraft_store::testing::TempDir::new("demo-download-wizard");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let called = Arc::new(AtomicBool::new(false));
+        let flag = called.clone();
+        let mut app = NoteCraftApp::new(session).with_demo_download(move |_root, format| {
+            flag.store(true, Ordering::SeqCst);
+            assert_eq!(format, "html", "the chosen page format is requested");
+            Err("offline".to_owned())
+        });
+
+        app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Install { expected: String::new() })
+            .expect("the wizard finishes while the download runs");
+        wait_for_demo(&mut app);
+
+        assert!(called.load(Ordering::SeqCst), "the download hook ran");
+        assert!(app.status_is_error, "a failed download is reported");
+        assert!(app.status.contains("could not be installed") && app.status.contains("offline"), "{}", app.status);
+        assert!(!t.path().join("notebooks").join("welcome-to-notecraft").exists(), "the bundled Welcome copy is not installed");
+    }
+
+    #[test]
+    fn a_second_download_is_refused_while_one_is_running() {
+        let t = notecraft_store::testing::TempDir::new("demo-download-busy");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let mut app = NoteCraftApp::new(session).with_demo_download(|_root, _format| {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            Err("offline".to_owned())
+        });
+        app.start_demo_download("html").expect("first download starts");
+        assert!(app.start_demo_download("html").is_err(), "a second download is refused");
+        wait_for_demo(&mut app);
     }
 }

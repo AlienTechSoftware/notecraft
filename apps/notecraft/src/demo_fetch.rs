@@ -5,12 +5,13 @@
 //! with a bounded, checksummed transfer, and installs it through the verified installer. Nothing
 //! is shown as installed until the whole edition validates.
 
-// Wired into the first-use wizard in a later slice; until then only the tests call it.
-#![allow(dead_code)]
-
 use craft_update::http::{Http, Stop, Transfer};
 use notecraft_setup::demo_download::{ReleaseIdentity, install_verified_archive, parse_release_manifest};
 use std::path::{Path, PathBuf};
+
+/// The full immutable `notecraft-assets` commit this build pins, set when a demo release is
+/// published for this core version. Empty means no release is pinned, so the download refuses.
+pub const ASSETS_SOURCE_COMMIT: &str = "";
 
 /// The manifest is a small JSON file; anything larger is refused.
 pub const MANIFEST_MAX_BYTES: usize = 64 * 1024;
@@ -51,6 +52,21 @@ pub fn download_and_install(
     let installed = install_verified_archive(&archive, &record, notebooks_root, &identity.format).map_err(|error| error.to_string());
     let _ = std::fs::remove_file(&archive);
     installed
+}
+
+/// Downloads and installs the full demo for this build's exact version and the chosen format. This
+/// is what the wizard's "Get the demo notebook now" runs on a background thread.
+pub fn install_full_demo(notebooks_root: &Path, format: &str) -> Result<PathBuf, String> {
+    let version = env!("CARGO_PKG_VERSION");
+    if ASSETS_SOURCE_COMMIT.is_empty() {
+        return Err("no demo release is pinned for this build yet".to_owned());
+    }
+    let identity = ReleaseIdentity { version: version.to_owned(), source_commit: ASSETS_SOURCE_COMMIT.to_owned(), format: format.to_owned() };
+    let base = release_base_url(version);
+    let http = Http::new(concat!("NoteCraft/", env!("CARGO_PKG_VERSION"))).map_err(|error| format!("couldn't start the download ({error})"))?;
+    let manifest = fetch_manifest(&http, &base, version)?;
+    let scratch = std::env::temp_dir().join("notecraft-demo-download");
+    download_and_install(&http, &base, &identity, &manifest, notebooks_root, &scratch, &Stop::default(), &mut |_| {})
 }
 
 #[cfg(test)]
