@@ -6,6 +6,11 @@ use std::collections::BTreeMap;
 /// The version of the JSON form. A reader refuses a version it does not know.
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// How deeply the JSON form may nest. Real ink data nests about four levels (the document, the
+/// strokes, a stroke, its points); anything far past that is not ink data, and following it
+/// would recurse until the stack gives out, which aborts the process instead of erroring.
+const MAX_DEPTH: usize = 64;
+
 /// One sampled point of a stroke, as the pen reported it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Point {
@@ -63,7 +68,7 @@ impl InkData {
 
     /// Reads the JSON form. A document whose schema is not [`SCHEMA_VERSION`] is an error.
     pub fn from_json(text: &str) -> Result<InkData, String> {
-        let root = Parser::new(text).value()?;
+        let root = Parser::new(text).value(0)?;
         let schema = root.field("schema").and_then(Json::number).ok_or("no schema version")?;
         if schema as u32 != SCHEMA_VERSION {
             return Err(format!("unknown ink schema version {schema}"));
@@ -216,7 +221,10 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn value(&mut self) -> Result<Json, String> {
+    fn value(&mut self, depth: usize) -> Result<Json, String> {
+        if depth > MAX_DEPTH {
+            return Err("the ink data is nested too deeply".into());
+        }
         self.skip_space();
         match self.chars.peek().copied() {
             Some('{') => {
@@ -230,7 +238,7 @@ impl<'a> Parser<'a> {
                 loop {
                     let key = self.string()?;
                     self.expect(':')?;
-                    fields.push((key, self.value()?));
+                    fields.push((key, self.value(depth + 1)?));
                     self.skip_space();
                     match self.chars.next() {
                         Some(',') => continue,
@@ -248,7 +256,7 @@ impl<'a> Parser<'a> {
                     return Ok(Json::Array(items));
                 }
                 loop {
-                    items.push(self.value()?);
+                    items.push(self.value(depth + 1)?);
                     self.skip_space();
                     match self.chars.next() {
                         Some(',') => continue,
@@ -357,6 +365,24 @@ mod tests {
     fn a_newer_schema_is_refused() {
         let text = sample().to_json().replace("\"schema\": 1", "\"schema\": 2");
         assert!(InkData::from_json(&text).is_err());
+    }
+
+    #[test]
+    fn deeply_nested_ink_json_is_refused_instead_of_overflowing_the_stack() {
+        // Each of these is small as a file and deep as a structure. The reader must answer
+        // with an error; following the nesting would abort the process.
+        assert!(InkData::from_json(&"[".repeat(100_000)).is_err());
+        assert!(InkData::from_json(&"{\"a\":".repeat(100_000)).is_err());
+        let deep = format!("{{\"schema\": 1, \"strokes\": [], \"meta\": {{}}, \"x\": {}1{}}}", "[".repeat(1_000), "]".repeat(1_000));
+        assert!(InkData::from_json(&deep).is_err());
+    }
+
+    #[test]
+    fn nesting_a_real_document_could_have_still_reads() {
+        // An unknown field nested well past the four levels real ink data uses, but inside
+        // the limit, is still read and passed over.
+        let nested = format!("{{\"schema\": 1, \"strokes\": [], \"meta\": {{}}, \"x\": {}1{}}}", "[".repeat(32), "]".repeat(32));
+        assert_eq!(InkData::from_json(&nested).expect("read"), InkData::default());
     }
 
     #[test]
