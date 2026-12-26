@@ -22,8 +22,8 @@
 //!           `--update` writes this run as the new baseline
 //! devx-time PHASE -- COMMAND [ARGS...]  measure a build/test command and report timing regressions
 //! check-branch [--push]  the branch and history checks of quality levels L1 and L2
-//! fmt-staged  cargo fmt --check on the staged Rust files only
-//! fmt-pushed  cargo fmt --check on the Rust files the branch changes against origin/main
+//! fmt-staged  cargo fmt --check on the staged Rust files only, without vendor/
+//! fmt-pushed  cargo fmt --check on the Rust files the branch changes against origin/main, without vendor/
 //! pre-push  run PII and the full CI gate before pushing (opt-in; the pre-push hook runs only the fast checks)
 //! commit-msg FILE        the commit message check, for the commit-msg hook
 //! version   print the workspace version; `version set X.Y.Z[-pre]` changes it
@@ -762,9 +762,11 @@ fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// The Rust files in NUL-separated `git diff --name-only -z` output.
+/// The Rust files in NUL-separated `git diff --name-only -z` output, without
+/// the patched dependencies in `vendor/`: CI's `cargo fmt --all` does not
+/// check them either.
 fn changed_rs_files(output: &str) -> Vec<String> {
-    output.split('\0').filter(|p| p.ends_with(".rs")).map(str::to_string).collect()
+    output.split('\0').filter(|p| p.ends_with(".rs") && !p.starts_with("vendor/")).map(str::to_string).collect()
 }
 
 /// `cargo fmt --check` on the given files, or nothing when the list is empty.
@@ -1173,6 +1175,16 @@ mod tests {
         assert_eq!(changed_rs_files("a.rs\0b.md\0crates/x/c.rs\0"), vec!["a.rs".to_string(), "crates/x/c.rs".to_string()]);
         assert!(changed_rs_files("").is_empty());
         assert!(changed_rs_files("README.md\0").is_empty());
+    }
+
+    #[test]
+    fn changed_rs_files_leaves_out_vendored_code_as_ci_does() {
+        // `cargo fmt --all`, which CI runs, does not visit `vendor/`: a branch
+        // that changes a patched dependency must pass here too.
+        assert!(changed_rs_files("vendor/winit/src/lib.rs\0").is_empty());
+        // Only the folder at the root is vendored code.
+        let ours = ["crates/x/vendor/a.rs", "vendored/b.rs"];
+        assert_eq!(changed_rs_files("vendor/winit/src/lib.rs\0crates/x/vendor/a.rs\0vendored/b.rs\0"), ours);
     }
 
     #[test]

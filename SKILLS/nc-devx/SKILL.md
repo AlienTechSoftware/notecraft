@@ -609,7 +609,7 @@ Hooks are in `.githooks/` and run automatically after `git config core.hooksPath
 **Speed:** ~2 seconds  
 **Checks:**
 - `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged)
-- `cargo xtask fmt-staged` (formatting of the staged Rust files only)
+- `cargo xtask fmt-staged` (formatting of the staged Rust files only; like CI, it leaves out `vendor/`)
 
 The hook checks only what is staged, so another session's unfinished work cannot block
 your commit. The file checks (PII, i18n-audit, layers, assets, docs, text) run in CI.
@@ -621,7 +621,8 @@ your commit. The file checks (PII, i18n-audit, layers, assets, docs, text) run i
 ### Push Validation
 The `.githooks/pre-push` hook runs the fast L2 checks before `git push`: branch freshness
 (fetch `origin/main` and refuse the push when the branch is behind it), PII against
-`origin/main`, and formatting of the files the branch changes (`cargo xtask fmt-pushed`).
+`origin/main`, and formatting of the files the branch changes (`cargo xtask fmt-pushed`; like
+CI, it leaves out `vendor/`).
 The full gate runs in CI. `cargo xtask pre-push` runs PII and the full `cargo xtask ci`
 locally first, if you want the same gate before pushing.
 
