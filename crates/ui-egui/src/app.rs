@@ -22919,6 +22919,9 @@ impl NoteCraftApp {
             self.take_prints(ctx);
             self.poll_printouts(ctx);
             self.poll_moves(ctx);
+            // Closing from here asks about ink too large to save, and Discard waits for its copy.
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            self.poll_ink_recovery(ctx);
             self.frame_edges(ctx);
             #[cfg(feature = "voice")]
             self.show_voice(ctx);

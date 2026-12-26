@@ -86,6 +86,8 @@ impl NoteCraftApp {
             ctx.request_repaint_after(Duration::from_millis(100));
         } else if !self.ink_recovery.told && !drawing {
             self.ask_about_large_ink(false);
+            // This frame has drawn its dialogs already.
+            ctx.request_repaint();
         }
     }
 
@@ -381,6 +383,19 @@ mod tests {
         h.get_by_label("Go Back").click();
         h.run_steps(4);
         assert!(h.state().dialog.is_none() && h.state().is_dirty(), "going back gives nothing up");
+    }
+
+    #[test]
+    fn closing_from_the_file_screen_copies_the_ink_so_it_can_be_discarded() {
+        let (t, _, mut h) = window("ink-close-from-file");
+        h.state_mut().backstage = Some("Info");
+        too_much_ink(&mut h);
+        assert!(!h.state_mut().save_to_close(), "unsaved ink keeps the window open");
+        until_copied(&mut h);
+        h.get_by_label("Discard New Ink and Close").click();
+        h.run_steps(4);
+        assert_eq!(copies(&t).len(), 1, "what was given up is in the copy");
+        assert!(!h.state().is_dirty(), "{}", h.state().status);
     }
 
     #[test]
