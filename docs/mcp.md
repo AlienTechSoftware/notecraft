@@ -32,6 +32,13 @@ In a client's configuration file that looks like:
 }
 ```
 
+The AppImage holds `notecraft-cli` too, and runs it when it is called by that name. Make a link to
+it once, in a folder on your `PATH`:
+
+```bash
+ln -s /path/to/notecraft.AppImage ~/.local/bin/notecraft-cli
+```
+
 ### Headless, or the running window
 
 | | `notecraft-cli mcp` | `notecraft-cli mcp --connect PORT` |
