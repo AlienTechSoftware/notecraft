@@ -4163,6 +4163,7 @@ dependencies = [
  "notecraft-ink",
  "notecraft-input-language",
  "notecraft-math",
+ "notecraft-mcp",
  "notecraft-model",
  "notecraft-ocr",
  "notecraft-proofing",
