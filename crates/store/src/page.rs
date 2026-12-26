@@ -306,6 +306,8 @@ pub fn restore_version(dir: &Path, id: &str) -> Result<()> {
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     let (format, body) = version_body(dir, id)?;
     let (_, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
+    // A link the restore would refuse is refused before anything is read or kept (issue #1124).
+    write_target(&file)?;
     let current = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
     // A locked page keeps its words, so an older version does not replace them (issue #441).
     if read_only_in(format, &current) {
@@ -1322,8 +1324,9 @@ fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
     }
     let target = write_target(path)?;
     let tmp = stage(&target, text, target != path)?;
+    // A link another program pointed elsewhere meanwhile is a change too: try again.
+    let same = write_target(path).is_ok_and(|now| now == target) && fs::read_to_string(&target).is_ok_and(|now| now == was);
     let path = &target;
-    let same = fs::read_to_string(path).is_ok_and(|now| now == was);
     let put = if same { fs::rename(&tmp, path) } else { Ok(()) };
     if !same || put.is_err() {
         let _ = fs::remove_file(&tmp);
@@ -1370,8 +1373,8 @@ fn write_target(path: &Path) -> Result<PathBuf> {
 
 /// Writes `text` to a staging file for `target` and returns its path. A page's own file is
 /// staged as `index.tmp-write` in its own folder, as it always was. A linked file is staged
-/// under a fresh name beside it, opened with `create_new`: an entry already there, a link
-/// included, is never followed or emptied, the name can never be the target itself, and two
+/// under a fresh short name beside it, opened with `create_new`: an entry already there, a link
+/// included, is never followed or emptied, a name the target already has is skipped, and two
 /// writes never share one staging file (review of issue #1124).
 fn stage(target: &Path, text: &str, linked: bool) -> Result<PathBuf> {
     if !linked {
@@ -1379,9 +1382,9 @@ fn stage(target: &Path, text: &str, linked: bool) -> Result<PathBuf> {
         fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
         return Ok(tmp);
     }
-    let name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    // A short name of its own, so a long target name cannot push it past the file system's limit.
     for n in 0..64u32 {
-        let tmp = target.with_file_name(format!(".{name}.{}-{n}.tmp-write", std::process::id()));
+        let tmp = target.with_file_name(format!(".nc-{}-{n}.tmp-write", std::process::id()));
         match fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
             Ok(mut file) => {
                 return match std::io::Write::write_all(&mut file, text.as_bytes()) {
@@ -2396,5 +2399,38 @@ mod tests {
         change_unversioned(&section, &node, |text| format!("{text}\n# moved\n")).expect("change");
         assert_eq!(fs::read_to_string(&shared).expect("shared"), before, "the shared file is not written");
         assert!(!fs::symlink_metadata(&node).expect("descriptor").file_type().is_symlink());
+    }
+
+    /// Review of issue #1124: a restore refused for a link out of the notebook keeps no
+    /// version, so nothing from the linked file is copied into the page's history.
+    #[cfg(unix)]
+    #[test]
+    fn a_refused_restore_keeps_no_version() {
+        let t = TempDir::new("page-linked-restore");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
+        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
+        save_body(&page, "<p>first</p>").expect("first");
+        save_body(&page, "<p>second</p>").expect("second");
+        let id = versions(&page).expect("versions").first().expect("a version").id.clone();
+        let (_, file) = crate::tree::page_file(&page).expect("page file");
+        let outside = t.path().join("outside.html");
+        fs::rename(&file, &outside).expect("move the page file out");
+        std::os::unix::fs::symlink(&outside, &file).expect("link out");
+        let kept = versions(&page).expect("versions").len();
+        assert!(restore_version(&page, &id).is_err(), "refused");
+        assert_eq!(versions(&page).expect("versions").len(), kept, "no version of a refused restore");
+    }
+
+    /// Review of issue #1124: a linked file with a name near the file system's limit still saves.
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_file_with_a_long_name_saves() {
+        let t = TempDir::new("page-linked-long");
+        let long = format!("{}.html", "a".repeat(245));
+        let (notebook, page, file) = linked_page(&t, |nb| nb.join(&long));
+        save_body(&page, "<p>long</p>").expect("save");
+        change_unversioned(&page, &file, |text| text.replace("long", "longer")).expect("change");
+        assert!(fs::read_to_string(notebook.join(&long)).expect("target").contains("longer"));
     }
 }
