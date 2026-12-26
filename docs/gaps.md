@@ -990,6 +990,10 @@ browser build has not been tried on a physical phone.
   when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
+- **A window that is not drawn answers only some control requests** (issue #1225). Notes can be
+  read, written and opened while it is minimized; clicks, keys, screenshots and closing wait until
+  it is shown. **Verified:** the main window and a note window, minimized in a virtual KWin 5.27
+  Wayland session. X11, Windows and macOS were not tested.
 - **Documents may be closed to NoteCraft on Windows** (issue #1034). Controlled folder access
   can block unrecognized apps from Documents. When the implicit Documents folder cannot open,
   NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot

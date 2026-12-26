@@ -2645,7 +2645,15 @@ pub struct NoteCraftApp {
     redact_paths: bool,
     control: Option<Receiver<ControlRequest>>,
     control_server: Option<ControlServer>,
+    /// Control requests that arrived while the window was not drawn, for its next frame.
+    control_waiting: Vec<ControlRequest>,
+    /// Whether [`Self::logic`] ran since the window was last drawn.
+    logic_since_drawn: bool,
+    /// The native window this view was last drawn in, or `None` before its first frame.
+    drawn_in: Option<egui::ViewportId>,
     event_frames: std::collections::VecDeque<Vec<egui::Event>>,
+    /// Whether the window was given input that no drawn frame has taken yet.
+    events_undrawn: bool,
     show_source: bool,
     /// The code view: which of the page's files is picked, and its text while it is read
     /// or edited.
@@ -3117,7 +3125,11 @@ impl NoteCraftApp {
             redact_paths: false,
             control: None,
             control_server: None,
+            control_waiting: Vec::new(),
+            logic_since_drawn: false,
+            drawn_in: None,
             event_frames: std::collections::VecDeque::new(),
+            events_undrawn: false,
             show_source,
             code: crate::codeview::State::default(),
             ribbon_tab: "Home".to_string(),
@@ -21829,19 +21841,74 @@ impl NoteCraftApp {
     /// The input events for the next frame, from clicks, keys and text that control requests
     /// queued. A click is spread over three frames (move, press, release) the way a real mouse
     /// delivers it. The window's shell calls this once per frame and adds the events to its input.
+    ///
+    /// The shell tells of the native input it passes on with [`Self::note_input`].
     pub fn take_events(&mut self) -> Vec<egui::Event> {
-        self.event_frames.pop_front().unwrap_or_default()
+        let events = self.event_frames.pop_front().unwrap_or_default();
+        self.events_undrawn |= !events.is_empty();
+        events
+    }
+
+    /// Notes the native input for the next frame, which may not be drawn for a while. What an input
+    /// method only previews is not in the page yet; it sends an empty preview as it goes away.
+    pub fn note_input(&mut self, events: &[egui::Event]) {
+        self.events_undrawn |= events.iter().any(|e| acts_on_the_page(e) && !matches!(e, egui::Event::Ime(egui::ImeEvent::Preedit { .. })));
+    }
+
+    /// The control requests that wait to be answered, in the order they arrived.
+    fn take_control_requests(&mut self) -> Vec<ControlRequest> {
+        let mut requests = std::mem::take(&mut self.control_waiting);
+        if let Some(rx) = &self.control {
+            requests.extend(rx.try_iter());
+        }
+        requests
     }
 
     fn poll_control(&mut self, ctx: &Context) {
-        let mut pending = Vec::new();
-        if let Some(rx) = &self.control {
-            while let Ok(req) = rx.try_recv() {
-                pending.push(req);
-            }
-        }
-        for req in pending {
+        for req in self.take_control_requests() {
             self.handle_control(ctx, req);
+        }
+    }
+
+    /// Answers control requests while the window is not drawn: minimized, or behind others on a
+    /// system that then stops asking for frames (issue #1225). The native host calls this before
+    /// every frame, and also when no frame follows. So it answers from the second call without a
+    /// frame in between: a window that is drawn keeps answering in the frame, after the clicks and
+    /// keys that came first.
+    pub(crate) fn logic(&mut self, ctx: &Context) {
+        let not_drawn = std::mem::replace(&mut self.logic_since_drawn, true);
+        let requests = self.take_control_requests();
+        // Clicks, keys and a paste come before a request that arrived after them, and only a drawn
+        // frame takes them: the native window holds on to the events it was given while hidden.
+        let input_first = self.events_undrawn || !self.event_frames.is_empty() || self.keyboard_paste_requested;
+        if !not_drawn || input_first || self.drawn_in.is_none() {
+            if !not_drawn && !requests.is_empty() {
+                ctx.request_repaint();
+            }
+            self.control_waiting = requests;
+            return;
+        }
+        if requests.is_empty() {
+            return;
+        }
+        crate::i18n::set_current(&self.ui_language);
+        // As a frame does before it acts on anything.
+        self.take_saves(false);
+        self.take_ink_save(false);
+        self.take_outside_changes(ctx, false);
+        self.check_page_changes();
+        // A request that waits and changes something holds up the later ones that do, so that they
+        // run in the order they arrived. A screenshot changes nothing: it shows the window as it is
+        // when it is drawn again, and until then it does not keep the notes from being written.
+        let mut holds_changes = false;
+        for req in requests {
+            let only_reads = matches!(req.method.as_str(), "engine.commands" | "ui.inspect" | "ui.screenshot");
+            if answers_without_a_frame(&req) && (only_reads || !holds_changes) {
+                self.handle_control(ctx, req);
+            } else {
+                holds_changes |= !only_reads;
+                self.control_waiting.push(req);
+            }
         }
     }
 
@@ -21910,7 +21977,7 @@ impl NoteCraftApp {
                     self.date_formats = formats;
                     ctx.request_repaint();
                 }
-                if matches!(id, "window.new" | "window.quick-note")
+                if opens_a_window(id)
                     && let Output::Path(path) = &out
                 {
                     self.window_requests.push(crate::windows::Request { path: path.clone(), quick: id == "window.quick-note", docked: false });
@@ -22132,9 +22199,11 @@ impl NoteCraftApp {
         for n in self.session.tree() {
             walk(self, n, 0, &mut rows);
         }
-        let screen = ctx.content_rect();
+        // Its own window, also when another one is being drawn or none is (`Self::logic`).
+        let viewport = self.drawn_in.unwrap_or_else(|| ctx.viewport_id());
+        let (screen, pixels_per_point) = ctx.input_for(viewport, |i| (i.content_rect(), i.pixels_per_point));
         json!({
-            "window": {"width": screen.width(), "height": screen.height(), "pixelsPerPoint": ctx.pixels_per_point()},
+            "window": {"width": screen.width(), "height": screen.height(), "pixelsPerPoint": pixels_per_point},
             "canvas": {
                 "viewOffset": [self.canvas_pan.x, self.canvas_pan.y],
                 // The sideways scroll bar along the page's bottom and its thumb, as
@@ -22329,7 +22398,7 @@ impl NoteCraftApp {
             },
             // How many frames the window has drawn: read twice, a script sees whether an idle
             // window keeps drawing (issue #949).
-            "pass": ctx.cumulative_pass_nr(),
+            "pass": ctx.cumulative_pass_nr_for(viewport),
             "notebooksFolder": self.shown(self.session.root()),
             "status": {"text": self.status, "error": self.status_is_error},
             "rows": rows,
@@ -22417,25 +22486,11 @@ impl NoteCraftApp {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui) {
-        self.move_failed = false;
-        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
-        if self.backstage != Some("Options") {
-            crate::date_formats::discard_draft(ui.ctx());
-        }
-        self.ink_text_targets.clear();
-        self.take_saves(false);
-        self.tick_backups(ui.ctx());
-        self.dock_if_asked(ui.ctx());
-        crate::ribbon::sync_recent_fonts(
-            ui.ctx(),
-            || self.session.settings.get(RECENT_FONTS_KEY),
-            |text| {
-                let _ = self.session.settings.set(RECENT_FONTS_KEY, text);
-            },
-        );
+    /// Takes in what other programs and windows changed in the notebooks since the last look.
+    /// Returns whether the open page is among it. `in_front`: whether the window has the focus.
+    fn take_outside_changes(&mut self, ctx: &Context, in_front: bool) -> bool {
         if !self.watcher_woken {
-            let wake_ctx = ui.ctx().clone();
+            let wake_ctx = ctx.clone();
             self.watcher.set_wake(std::sync::Arc::new(move || wake_ctx.request_repaint()));
             self.watcher_woken = true;
         }
@@ -22452,7 +22507,6 @@ impl NoteCraftApp {
         }
         if !WATCHED {
             // What changed while the app was away is found as it comes back.
-            let in_front = ui.input(|i| i.focused);
             if in_front && !self.was_in_front {
                 self.tree_changes.note_all();
             }
@@ -22484,24 +22538,36 @@ impl NoteCraftApp {
                 self.tree_changes.note(page);
             }
         }
+        watched.page
+    }
+
+    pub fn show(&mut self, ui: &mut Ui) {
+        self.logic_since_drawn = false;
+        self.drawn_in = Some(ui.ctx().viewport_id());
+        self.events_undrawn = false;
+        self.move_failed = false;
+        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+        if self.backstage != Some("Options") {
+            crate::date_formats::discard_draft(ui.ctx());
+        }
+        self.ink_text_targets.clear();
+        self.take_saves(false);
+        self.tick_backups(ui.ctx());
+        self.dock_if_asked(ui.ctx());
+        crate::ribbon::sync_recent_fonts(
+            ui.ctx(),
+            || self.session.settings.get(RECENT_FONTS_KEY),
+            |text| {
+                let _ = self.session.settings.set(RECENT_FONTS_KEY, text);
+            },
+        );
+        let page_changed = self.take_outside_changes(ui.ctx(), ui.input(|i| i.focused));
         // Another window's writes are looked for before anything typed or clicked here is acted
         // on, and twice a second besides. Not every frame: each look asks the disk about the page
         // and its ink, and on a synced folder that held up every frame of a scroll or a pinch.
         let now = ui.input(|i| i.time);
-        let acting = ui.input(|i| {
-            i.events.iter().any(|e| {
-                matches!(
-                    e,
-                    egui::Event::Key { pressed: true, .. }
-                        | egui::Event::Text(_)
-                        | egui::Event::Paste(_)
-                        | egui::Event::Cut
-                        | egui::Event::Ime(_)
-                        | egui::Event::PointerButton { pressed: true, .. }
-                )
-            })
-        });
-        let due = watched.page || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
+        let acting = ui.input(|i| i.events.iter().any(acts_on_the_page));
+        let due = page_changed || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
         if due {
             self.changes_checked_at = Some(now);
             self.check_page_changes();
@@ -23133,6 +23199,34 @@ fn screenshot_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
         return Err(bad());
     }
     Ok(path)
+}
+
+/// Whether an event is something typed, pasted, cut or clicked, which may change the page.
+fn acts_on_the_page(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key { pressed: true, .. }
+            | egui::Event::Text(_)
+            | egui::Event::Paste(_)
+            | egui::Event::Cut
+            | egui::Event::Ime(_)
+            | egui::Event::PointerButton { pressed: true, .. }
+    )
+}
+
+/// Whether a control method is answered while the window is not drawn: what a script or an agent
+/// needs to work with the notes. The others wait for a frame, which clicks, keys, screenshots,
+/// closing and opening another window need.
+fn answers_without_a_frame(req: &ControlRequest) -> bool {
+    match req.method.as_str() {
+        "engine.execute" => !req.params.get("command").and_then(Value::as_str).is_some_and(opens_a_window),
+        method => matches!(method, "engine.commands" | "ui.inspect" | "ui.open" | "ui.dialog.close"),
+    }
+}
+
+/// The engine commands after which the native host opens a window, which it does as it draws.
+fn opens_a_window(command: &str) -> bool {
+    matches!(command, "window.new" | "window.quick-note")
 }
 
 /// Saves a screenshot to `path`, or returns it as base64 PNG in the reply.
@@ -25803,6 +25897,38 @@ mod literal_formatting_tests {
             assert_eq!(original.body, "<p>words saved elsewhere</p>");
             assert_eq!(original.title, original_title);
         }
+    }
+
+    /// A drawing being written holds back changes from outside until the write is taken in, and a
+    /// window that is not drawn has to do that too before it answers.
+    #[test]
+    fn a_window_that_is_not_drawn_takes_in_a_finished_drawing() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        let original = notecraft_formats::markdown::parse("Words");
+        let (_temp, app, path) = opened_literal_page(&original, PageFormat::Html);
+        let (requests, received) = std::sync::mpsc::channel();
+        let mut app = app.with_requests(received);
+        let ctx = Context::default();
+        ctx.run_ui(egui::RawInput::default(), |ui| app.show(ui)).textures_delta.clear();
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
+        let pad = app.pad.as_mut().expect("open ink");
+        pad.drawing.strokes.push(mark);
+        pad.dirty = true;
+        app.start_ink_save();
+        assert!(app.ink_saving.is_some());
+        let started = Instant::now();
+        while app.ink_saving.is_some() {
+            assert!(started.elapsed().as_secs() < 20, "the write is never taken in");
+            let (request, reply) = ControlRequest::new("ui.inspect", json!({}));
+            requests.send(request).expect("the window takes requests");
+            app.logic(&ctx);
+            app.logic(&ctx);
+            assert!(reply.try_recv().expect("answered").is_ok());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(path.join(crate::inkpad::FILE).is_file());
+        assert!(!app.pad.as_ref().expect("open ink").dirty);
     }
 
     #[test]

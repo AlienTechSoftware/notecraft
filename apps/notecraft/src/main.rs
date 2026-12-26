@@ -43,6 +43,7 @@ impl eframe::App for Shell {
         notecraft_ui_egui::fling::touchpad_lines_to_points(&mut raw_input.events, line);
         // A finger on the page pans it, and a palm under a pen goes nowhere (issues #667, #670).
         self.windows.route_touches(ctx, raw_input);
+        self.windows.note_input(raw_input);
         raw_input.events.extend(self.windows.take_events(raw_input.viewport_id));
     }
 
