@@ -24,6 +24,39 @@ git fetch upstream
 Contributors open pull requests from their fork against `main` in this repository.
 Work on a branch, not `main` (see "First day" below).
 
+## Shared assets live in a second repo
+
+Fonts, translations, icons, brand images, dictionaries, OCR models, stickers, the demo
+images, the Welcome notebook source and the third-party test corpus are **not** in this
+repository. They live in [`AlienTechSoftware/notecraft-assets`](https://github.com/AlienTechSoftware/notecraft-assets).
+
+- This repo pins one commit of it in `assets.lock`. `cargo xtask assets-fetch`
+  checks that commit out into `.notecraft-assets/`, and the build reads from there.
+- **To change a resource, you need both repos.** First open a PR in `notecraft-assets` and let
+  it merge. Then open a PR here that sets `assets.lock` to the merged commit and uses the change.
+- A notecraft PR that only changes code never changes the pin.
+- Which repos to clone:
+  - `notecraft` (desktop and core): always.
+  - `notecraft-assets`: not needed to build. `cargo xtask assets-fetch` downloads the pinned
+    commit. Clone it only to change shared resources.
+  - `notecraft-android`: only for Android work.
+
+```mermaid
+flowchart LR
+    AS[notecraft-assets<br/>main branch] -->|merged commit| PIN1[notecraft assets.lock]
+    AS -->|merged commit| PIN2[notecraft-android android.yml<br/>NOTECRAFT_ASSETS_REF]
+    PIN1 -->|cargo xtask assets-fetch| CK1[.notecraft-assets checkout]
+    PIN2 -->|checkout in CI and build.sh| CK2[.notecraft-assets checkout]
+    CK1 --> DESK[Desktop app, CLI, web build, release]
+    CK2 --> APK[Android APK]
+```
+
+Each app has its own pin, so a resource change reaches the desktop app and the Android app
+separately. The Android pin is bumped in the notecraft-android repo.
+
+The full picture, with diagrams for the change and release sequences, is in
+`docs/assets.md` (not yet on this branch).
+
 ## First day
 
 1. Install the pinned Rust toolchain and platform dependencies with the setup script

@@ -2,6 +2,8 @@ use notecraft_store::tree_manifest;
 use std::io;
 use std::path::{Path, PathBuf};
 
+pub mod demo_download;
+
 pub const NOTEBOOK_NAME: &str = "welcome-to-notecraft";
 
 /// Finds the separate notebook folder beside the setup app on a mounted macOS DMG.
@@ -16,7 +18,13 @@ pub fn macos_dmg_payload(executable: &Path) -> Option<PathBuf> {
 /// notebook folder, so the notebook list finds it. Other notebooks in `notebooks_root` are never
 /// visited or changed. Returns the installed notebook folder.
 pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> io::Result<PathBuf> {
-    match install_guarded(payload, notebooks_root, format, None)? {
+    install_edition_named(payload, notebooks_root, format, NOTEBOOK_NAME)
+}
+
+/// Installs one generated edition as the notebook folder `name` under `notebooks_root`. Use this
+/// for the full demo (`demo-notebook`), so it never replaces the Welcome notebook by accident.
+pub fn install_edition_named(payload: &Path, notebooks_root: &Path, format: &str, name: &str) -> io::Result<PathBuf> {
+    match install_guarded(payload, notebooks_root, format, name, None)? {
         Some(installed) => Ok(installed),
         None => Err(io::Error::other("the install reported no replacement")),
     }
@@ -29,7 +37,7 @@ pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> i
 /// ask the person instead. Returns the installed notebook folder, or `None` when the
 /// tree changed.
 pub fn install_edition_if_unchanged(payload: &Path, notebooks_root: &Path, format: &str, expected_manifest: &str) -> io::Result<Option<PathBuf>> {
-    install_guarded(payload, notebooks_root, format, Some(expected_manifest))
+    install_guarded(payload, notebooks_root, format, NOTEBOOK_NAME, Some(expected_manifest))
 }
 
 /// The shared install: stages the new edition, then swaps it in for the installed
@@ -38,15 +46,15 @@ pub fn install_edition_if_unchanged(payload: &Path, notebooks_root: &Path, forma
 /// tree is checked again after the swap, before its backup is deleted: a write that
 /// landed between the first check and the swap is caught by the second check, and the
 /// previous tree is restored. A tree that cannot be read counts as changed.
-fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, expected_manifest: Option<&str>) -> io::Result<Option<PathBuf>> {
+fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, name: &str, expected_manifest: Option<&str>) -> io::Result<Option<PathBuf>> {
     validate_edition(payload, format)?;
-    let destination = notebooks_root.join(NOTEBOOK_NAME);
+    let destination = notebooks_root.join(name);
     if std::fs::symlink_metadata(&destination).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "refusing to replace a symbolic link at the Welcome notebook path"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "refusing to replace a symbolic link at the notebook path"));
     }
     fs_create_dir_all(notebooks_root)?;
-    let staging = notebooks_root.join(format!(".{NOTEBOOK_NAME}-installing-{}", unique_suffix()));
-    let backup = notebooks_root.join(format!(".{NOTEBOOK_NAME}-backup-{}", unique_suffix()));
+    let staging = notebooks_root.join(format!(".{name}-installing-{}", unique_suffix()));
+    let backup = notebooks_root.join(format!(".{name}-backup-{}", unique_suffix()));
     fs_create_dir(&staging)?;
     if let Err(error) = copy_tree(&payload.join(format), &staging) {
         remove_tree_if_present(&staging);
@@ -77,7 +85,7 @@ fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, expected
                 if unchanged {
                     remove_tree_if_present(&backup);
                 } else {
-                    restore_displaced(&destination, &backup, notebooks_root)?;
+                    restore_displaced(&destination, &backup, notebooks_root, name)?;
                     return Ok(None);
                 }
             }
@@ -91,8 +99,8 @@ fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, expected
 /// tree goes aside first, the displaced tree moves back, then the new tree is
 /// dropped. When a move fails the displaced tree is left in place for recovery
 /// and the failure is reported instead of deleting anything.
-fn restore_displaced(destination: &Path, backup: &Path, notebooks_root: &Path) -> io::Result<()> {
-    let discarded = notebooks_root.join(format!(".{NOTEBOOK_NAME}-discarded-{}", unique_suffix()));
+fn restore_displaced(destination: &Path, backup: &Path, notebooks_root: &Path, name: &str) -> io::Result<()> {
+    let discarded = notebooks_root.join(format!(".{name}-discarded-{}", unique_suffix()));
     if rename_with_retry(destination, &discarded).is_err() || rename_with_retry(backup, destination).is_err() {
         let _ = rename_with_retry(&discarded, destination);
         return Err(io::Error::other(

@@ -13,6 +13,11 @@ path = "src/main.rs"
 
 [dependencies]
 notecraft-store = { workspace = true }
+serde_json = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # Only the setup program's own message boxes use it; the library half is shared with Android.
 [target.'cfg(not(target_os = "android"))'.dependencies]
