@@ -85,7 +85,7 @@ mod tests {
         ReleaseIdentity { version: VERSION.into(), source_commit: COMMIT.into(), format: "html".into() }
     }
 
-    /// A published-layout archive: rooted at the notebook, with the Welcome page and 18 language folders.
+    /// A published-layout archive: rooted at the notebook, with the Welcome page and 18 language directories.
     fn write_archive(path: &Path) {
         let file = File::create(path).expect("archive");
         let mut zip = zip::ZipWriter::new(file);
