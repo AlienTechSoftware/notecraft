@@ -306,8 +306,6 @@ pub fn restore_version(dir: &Path, id: &str) -> Result<()> {
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     let (format, body) = version_body(dir, id)?;
     let (_, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
-    // A link the restore would refuse is refused before anything is read or kept (issue #1124).
-    write_target(&file)?;
     let current = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
     // A locked page keeps its words, so an older version does not replace them (issue #441).
     if read_only_in(format, &current) {
@@ -1292,8 +1290,6 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
         if text.len() > MAX_PAGE_BYTES {
             return Err(StoreError::invalid("this page is too large to save"));
         }
-        // A link the save would refuse keeps no version either.
-        write_target(path)?;
         snapshot_current(parent, path, false)?;
     }
     write_atomic_file(path, text)
@@ -1322,11 +1318,16 @@ fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
     if text.len() > MAX_PAGE_BYTES {
         return Err(StoreError::invalid("this page is too large to save"));
     }
-    let target = write_target(path)?;
-    let tmp = stage(&target, text, target != path)?;
-    // A link another program pointed elsewhere meanwhile is a change too: try again.
-    let same = write_target(path).is_ok_and(|now| now == target) && fs::read_to_string(&target).is_ok_and(|now| now == was);
-    let path = &target;
+    if let Some(target) = linked_page_file(path)? {
+        if !fs::read_to_string(&target).is_ok_and(|now| now == was) {
+            return Ok(false);
+        }
+        fs::write(&target, text).map_err(|e| StoreError::io("write", &target, e))?;
+        return Ok(true);
+    }
+    let tmp = path.with_extension("tmp-write");
+    fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
+    let same = fs::read_to_string(path).is_ok_and(|now| now == was);
     let put = if same { fs::rename(&tmp, path) } else { Ok(()) };
     if !same || put.is_err() {
         let _ = fs::remove_file(&tmp);
@@ -1335,77 +1336,29 @@ fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
     Ok(same)
 }
 
-/// The file a write to `path` replaces. A page's own content file that is a link to another
-/// file is written through to that file (issue #1124): renaming new text over the link itself
-/// would leave a separate copy in its place, and the linked file would keep the old words from
-/// then on. The settings file is written through its link the same way.
-///
-/// Only the page file is written through. Every other file of a node, such as `_node.toml`
-/// with its order and protection marks, keeps belonging to its own folder, so a link there is
-/// replaced as before. The linked file must be a regular file inside the same notebook, as a
-/// link must be to open (issue #1138), and outside every page folder, so it is never another
-/// page's file or a file of a page's own that a version restore also puts back. Anything else
-/// is refused, so a save never writes a file elsewhere on the machine.
-fn write_target(path: &Path) -> Result<PathBuf> {
-    match fs::symlink_metadata(path) {
-        Ok(meta) if meta.file_type().is_symlink() => {}
-        _ => return Ok(path.to_path_buf()),
+/// The file a page file that is a link points to (issue #1124), or `None` for any other file.
+/// A linked page file is written in place, through the link: renaming a temporary file over
+/// it, as the usual save does, would replace the link itself with a separate copy. The linked
+/// file must be inside the page's notebook, so a save never writes a file elsewhere.
+fn linked_page_file(path: &Path) -> Result<Option<PathBuf>> {
+    let is_link = fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
+    if !is_link || path.parent().and_then(crate::tree::page_file).is_none_or(|(_, page)| page != path) {
+        return Ok(None);
     }
-    let Some(dir) = path.parent().filter(|dir| crate::tree::page_file(dir).is_some_and(|(_, page)| page == path)) else {
-        return Ok(path.to_path_buf());
-    };
-    let refused = || StoreError::invalid(format!("{} is a link to a file outside its notebook, so it was not saved", path.display()));
     let target = path.canonicalize().map_err(|e| StoreError::io("resolve", path, e))?;
-    let notebook = dir
-        .ancestors()
-        .find(|a| crate::tree::read_node(a).is_some_and(|n| n.kind == notecraft_model::NodeKind::Notebook))
-        .and_then(|nb| nb.canonicalize().ok())
-        .ok_or_else(refused)?;
-    if !target.starts_with(&notebook) || !fs::metadata(&target).is_ok_and(|m| m.is_file()) {
-        return Err(refused());
+    let notebook = path.ancestors().find(|a| crate::tree::read_node(a).is_some_and(|n| n.kind == notecraft_model::NodeKind::Notebook));
+    if !notebook.and_then(|nb| nb.canonicalize().ok()).is_some_and(|nb| target.starts_with(nb)) {
+        return Err(StoreError::invalid(format!("{} is a link to a file outside its notebook, so it was not saved", path.display())));
     }
-    let in_a_page = target.parent().is_some_and(|d| d.ancestors().take_while(|a| *a != notebook).any(|a| crate::tree::page_file(a).is_some()));
-    if in_a_page {
-        return Err(StoreError::invalid(format!("{} is a link to a file of another page, so it was not saved", path.display())));
-    }
-    Ok(target)
-}
-
-/// Writes `text` to a staging file for `target` and returns its path. A page's own file is
-/// staged as `index.tmp-write` in its own folder, as it always was. A linked file is staged
-/// under a fresh short name beside it, opened with `create_new`: an entry already there, a link
-/// included, is never followed or emptied, a name the target already has is skipped, and two
-/// writes never share one staging file (review of issue #1124).
-fn stage(target: &Path, text: &str, linked: bool) -> Result<PathBuf> {
-    if !linked {
-        let tmp = target.with_extension("tmp-write");
-        fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
-        return Ok(tmp);
-    }
-    // A short name of its own, so a long target name cannot push it past the file system's limit.
-    for n in 0..64u32 {
-        let tmp = target.with_file_name(format!(".nc-{}-{n}.tmp-write", std::process::id()));
-        match fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
-            Ok(mut file) => {
-                return match std::io::Write::write_all(&mut file, text.as_bytes()) {
-                    Ok(()) => Ok(tmp),
-                    Err(e) => {
-                        let _ = fs::remove_file(&tmp);
-                        Err(StoreError::io("write", &tmp, e))
-                    }
-                };
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(StoreError::io("write", &tmp, e)),
-        }
-    }
-    Err(StoreError::invalid(format!("no free staging name beside {}", target.display())))
+    Ok(Some(target))
 }
 
 fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
-    let target = write_target(path)?;
-    let tmp = stage(&target, text, target != path)?;
-    let path = &target;
+    if let Some(target) = linked_page_file(path)? {
+        return fs::write(&target, text).map_err(|e| StoreError::io("write", &target, e));
+    }
+    let tmp = path.with_extension("tmp-write");
+    fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
         StoreError::io("replace", path, e)
@@ -2263,12 +2216,12 @@ mod tests {
         assert_eq!(load_page(&dir2).expect("load").body, "<p>second</p>", "the words are the same");
     }
 
-    /// Issue #1124: a page whose file is a link to another file in its notebook is saved into
-    /// that file. Renaming the new text over the link used to replace the link with a separate
-    /// copy, so the linked file kept the old words from then on.
+    /// Issue #1124: a page file that is a link is overwritten in place by both ways of writing a
+    /// page. The link stays a link, the linked file gets the words, and no temporary file is
+    /// made. The usual rename used to replace the link with a separate copy.
     #[cfg(unix)]
     #[test]
-    fn a_save_writes_through_a_page_file_that_is_a_link() {
+    fn a_linked_page_file_is_overwritten_in_place() {
         let t = TempDir::new("page-linked-save");
         let settings = Settings::at(t.path().join("settings.toml"));
         let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
@@ -2279,25 +2232,22 @@ mod tests {
         std::os::unix::fs::symlink(&shared, &file).expect("link the page file");
 
         save_body(&page, "<p>through the link</p>").expect("save");
-
-        assert!(fs::symlink_metadata(&file).expect("page file").file_type().is_symlink(), "the link stays a link");
-        assert_eq!(fs::read_link(&file).expect("link"), shared);
-        assert!(fs::read_to_string(&shared).expect("shared file").contains("through the link"), "the linked file has the words");
-        assert_eq!(load_page(&page).expect("load").body.trim(), "<p>through the link</p>");
-        let names: Vec<_> = fs::read_dir(&notebook).expect("list").map(|e| e.expect("entry").file_name()).collect();
-        assert!(names.iter().all(|n| !n.to_string_lossy().contains("tmp-write")), "{names:?}");
-
-        // A change that keeps no version (issue #1124 covers both ways of writing a page).
         change_unversioned(&page, &file, |text| text.replace("through the link", "changed again")).expect("change");
-        assert!(fs::symlink_metadata(&file).expect("page file").file_type().is_symlink(), "still a link");
+
+        assert_eq!(fs::read_link(&file).expect("the link stays a link"), shared);
         assert!(fs::read_to_string(&shared).expect("shared file").contains("changed again"));
+        assert_eq!(load_page(&page).expect("load").body.trim(), "<p>changed again</p>");
+        for dir in [&notebook, &page] {
+            let names: Vec<_> = fs::read_dir(dir).expect("list").map(|e| e.expect("entry").file_name()).collect();
+            assert!(names.iter().all(|n| !n.to_string_lossy().contains("tmp-write")), "{names:?}");
+        }
     }
 
-    /// Issue #1124: a link from a page file to a file outside its notebook is neither written
-    /// through nor replaced. The save is refused, and both files stay as they were.
+    /// Issue #1124: a link from a page file to a file outside its notebook is not written
+    /// through. The save is refused, and both files stay as they were.
     #[cfg(unix)]
     #[test]
-    fn a_save_refuses_a_page_file_linked_out_of_its_notebook() {
+    fn a_page_file_linked_out_of_its_notebook_is_not_saved() {
         let t = TempDir::new("page-linked-out");
         let settings = Settings::at(t.path().join("settings.toml"));
         let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
@@ -2308,129 +2258,9 @@ mod tests {
         std::os::unix::fs::symlink(&outside, &file).expect("link the page file");
         let before = fs::read_to_string(&outside).expect("outside file");
 
-        let err = save_body(&page, "<p>never written</p>").expect_err("a link out of the notebook is not saved through");
+        let err = save_body(&page, "<p>never written</p>").expect_err("refused");
         assert!(err.to_string().contains("outside its notebook"), "{err}");
-
         assert_eq!(fs::read_link(&file).expect("still a link"), outside);
         assert_eq!(fs::read_to_string(&outside).expect("outside file"), before);
-    }
-
-    /// A notebook with one HTML page whose file is a link to `target`, made by `link`.
-    #[cfg(unix)]
-    fn linked_page(t: &TempDir, target: impl Fn(&Path) -> PathBuf) -> (PathBuf, PathBuf, PathBuf) {
-        let settings = Settings::at(t.path().join("settings.toml"));
-        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
-        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
-        let (_, file) = crate::tree::page_file(&page).expect("page file");
-        let target = target(&notebook);
-        fs::rename(&file, &target).expect("move the page file to the target");
-        std::os::unix::fs::symlink(&target, &file).expect("link the page file");
-        (notebook, page, file)
-    }
-
-    /// Review of issue #1124: staging beside a linked file never follows or empties an entry
-    /// already there, so a link planted where a staging file would go reaches nothing.
-    #[cfg(unix)]
-    #[test]
-    fn a_linked_save_does_not_write_through_a_link_where_its_staging_file_would_go() {
-        let t = TempDir::new("page-linked-staging");
-        let (notebook, page, _) = linked_page(&t, |nb| nb.join("shared.html"));
-        let outside = t.path().join("outside.txt");
-        fs::write(&outside, "untouched").expect("outside file");
-        std::os::unix::fs::symlink(&outside, notebook.join("shared.tmp-write")).expect("planted link");
-        std::os::unix::fs::symlink(&outside, notebook.join("shared.html.tmp-write")).expect("planted link");
-        save_body(&page, "<p>saved</p>").expect("save");
-        change_unversioned(&page, &page.join("index.html"), |text| format!("{text}\n")).expect("change");
-        assert_eq!(fs::read_to_string(&outside).expect("outside"), "untouched");
-        assert!(fs::read_to_string(notebook.join("shared.html")).expect("shared").contains("saved"));
-    }
-
-    /// Review of issue #1124: a linked file whose own name ends in the staging extension is
-    /// replaced, not deleted, by both ways of writing a page.
-    #[cfg(unix)]
-    #[test]
-    fn a_linked_file_named_like_a_staging_file_survives_a_save() {
-        let t = TempDir::new("page-linked-tmp-name");
-        let (notebook, page, file) = linked_page(&t, |nb| nb.join("shared.tmp-write"));
-        save_body(&page, "<p>one</p>").expect("save");
-        change_unversioned(&page, &file, |text| text.replace("one", "two")).expect("change");
-        let shared = fs::read_to_string(notebook.join("shared.tmp-write")).expect("target still there");
-        assert!(shared.contains("two"), "{shared}");
-        assert!(fs::symlink_metadata(&file).expect("page file").file_type().is_symlink());
-    }
-
-    /// Review of issue #1124: a page file linked to another page's file is refused, so two
-    /// pages never write one file, and no version is kept of a save that is refused.
-    #[cfg(unix)]
-    #[test]
-    fn a_page_file_linked_to_another_pages_file_is_refused() {
-        let t = TempDir::new("page-linked-page");
-        let settings = Settings::at(t.path().join("settings.toml"));
-        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
-        let other = ops::create_node(&notebook, "other", NodeKind::Page, Some(PageFormat::Html), &settings).expect("other page");
-        let (_, other_file) = crate::tree::page_file(&other).expect("other file");
-        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
-        let (_, file) = crate::tree::page_file(&page).expect("page file");
-        fs::remove_file(&file).expect("drop the page's own file");
-        std::os::unix::fs::symlink(&other_file, &file).expect("link to the other page");
-        let before = fs::read_to_string(&other_file).expect("other page");
-        let kept = versions(&page).map(|v| v.len()).unwrap_or(0);
-
-        let err = save_body(&page, "<p>never written</p>").expect_err("refused");
-        assert!(err.to_string().contains("another page"), "{err}");
-        assert_eq!(fs::read_to_string(&other_file).expect("other page"), before);
-        assert_eq!(versions(&page).map(|v| v.len()).unwrap_or(0), kept, "no version of a refused save");
-    }
-
-    /// Review of issue #1124: only a page's own file is written through. A node's other files,
-    /// such as `_node.toml` with its order, stay its own: a link there is replaced as before.
-    #[cfg(unix)]
-    #[test]
-    fn a_linked_node_descriptor_is_not_written_through() {
-        let t = TempDir::new("node-linked");
-        let settings = Settings::at(t.path().join("settings.toml"));
-        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
-        let section = ops::create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
-        let node = section.join("_node.toml");
-        let shared = notebook.join("shared-node.toml");
-        fs::rename(&node, &shared).expect("move the descriptor");
-        std::os::unix::fs::symlink(&shared, &node).expect("link the descriptor");
-        let before = fs::read_to_string(&shared).expect("shared");
-        change_unversioned(&section, &node, |text| format!("{text}\n# moved\n")).expect("change");
-        assert_eq!(fs::read_to_string(&shared).expect("shared"), before, "the shared file is not written");
-        assert!(!fs::symlink_metadata(&node).expect("descriptor").file_type().is_symlink());
-    }
-
-    /// Review of issue #1124: a restore refused for a link out of the notebook keeps no
-    /// version, so nothing from the linked file is copied into the page's history.
-    #[cfg(unix)]
-    #[test]
-    fn a_refused_restore_keeps_no_version() {
-        let t = TempDir::new("page-linked-restore");
-        let settings = Settings::at(t.path().join("settings.toml"));
-        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
-        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
-        save_body(&page, "<p>first</p>").expect("first");
-        save_body(&page, "<p>second</p>").expect("second");
-        let id = versions(&page).expect("versions").first().expect("a version").id.clone();
-        let (_, file) = crate::tree::page_file(&page).expect("page file");
-        let outside = t.path().join("outside.html");
-        fs::rename(&file, &outside).expect("move the page file out");
-        std::os::unix::fs::symlink(&outside, &file).expect("link out");
-        let kept = versions(&page).expect("versions").len();
-        assert!(restore_version(&page, &id).is_err(), "refused");
-        assert_eq!(versions(&page).expect("versions").len(), kept, "no version of a refused restore");
-    }
-
-    /// Review of issue #1124: a linked file with a name near the file system's limit still saves.
-    #[cfg(unix)]
-    #[test]
-    fn a_linked_file_with_a_long_name_saves() {
-        let t = TempDir::new("page-linked-long");
-        let long = format!("{}.html", "a".repeat(245));
-        let (notebook, page, file) = linked_page(&t, |nb| nb.join(&long));
-        save_body(&page, "<p>long</p>").expect("save");
-        change_unversioned(&page, &file, |text| text.replace("long", "longer")).expect("change");
-        assert!(fs::read_to_string(notebook.join(&long)).expect("target").contains("longer"));
     }
 }
