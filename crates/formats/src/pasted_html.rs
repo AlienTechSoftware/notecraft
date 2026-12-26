@@ -288,7 +288,16 @@ impl Cleaner {
             written = true;
         } else if structural {
             if let Some(start) = self.dropped_block_start(name) {
-                if self.out.get(start..).is_some_and(|s| !s.is_empty() && !s.ends_with(is_html_space)) {
+                let before = self.out.get(start..).unwrap_or_default();
+                if self.stack.iter().rev().find(|o| o.written).is_some_and(|o| o.name != "li") {
+                    // A table's cell can hold lines, so its paragraphs stay lines (issue #1206).
+                    let words = before.trim_end_matches(is_html_space);
+                    if !words.is_empty() && !words.ends_with("<br>") {
+                        let end = start + words.len();
+                        self.out.truncate(end);
+                        self.out.push_str("<br>");
+                    }
+                } else if !before.is_empty() && !before.ends_with(is_html_space) {
                     self.out.push(' ');
                 }
             } else if self.in_code == 0 && self.in_math == 0 {
@@ -355,7 +364,8 @@ impl Cleaner {
         self.stack.iter().any(|o| o.written && names.contains(&o.name.as_str()))
     }
 
-    /// A paragraph inside a list item or a table cell would split it: its words join the item.
+    /// A paragraph inside a list item or a table cell would split it: its words join the item,
+    /// or become a line of the cell.
     fn dropped_block_start(&self, name: &str) -> Option<usize> {
         if !matches!(name, "p" | "div") || self.in_code > 0 || self.in_math > 0 {
             return None;
@@ -868,6 +878,15 @@ mod tests {
         assert_eq!(clean(html), "<ul><li>First second</li><li>Solo</li></ul>");
         let blocks = blocks(html);
         assert!(matches!(&blocks[0], Block::Item { spans, .. } if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "First second"));
+    }
+
+    #[test]
+    fn paragraphs_in_a_pasted_table_cell_stay_lines_of_the_cell() {
+        let html = "<table><tr><td>\n<p>First</p>\n<div><p>second</p></div>\n</td><td>a<br><p>b</p></td></tr></table>";
+        let blocks = blocks(html);
+        let Block::Table { head, .. } = &blocks[0] else { panic!("a table: {blocks:?}") };
+        let words: Vec<String> = head.iter().map(|cell| cell.iter().map(|s| s.text.as_str()).collect()).collect();
+        assert_eq!(words, ["First\nsecond", "a\nb"]);
     }
 
     #[test]

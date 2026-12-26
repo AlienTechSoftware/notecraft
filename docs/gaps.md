@@ -819,7 +819,8 @@ browser build has not been tried on a physical phone.
   platform.
   `cargo run -p notecraft --example pen_check` shows what a pen reports.
 - **Tables are edited cell by cell**: click a cell to write in it, Tab walks along the row
-  and on to the next and grows a row off the end, Escape leaves. While the caret is in a
+  and on to the next and grows a row off the end, Escape leaves. Enter or Alt+Enter starts a new
+  line in the cell, and the row grows to show it. While the caret is in a
   table the ribbon offers a Table tab, as Office does for the thing in hand: rows and
   columns can be added either side of the caret and taken out, and the heading row and the
   last column stay. A drag across cells picks the block between them, which Delete empties

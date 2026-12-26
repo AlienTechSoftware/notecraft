@@ -11796,10 +11796,14 @@ impl NoteCraftApp {
     /// Paste > Keep text only, and Ctrl+Shift+V (issue #535): the clipboard's text alone, as if it
     /// were typed at the caret. It takes the place of the words picked, its lines stay lines
     /// (each a paragraph), and what the source had for fonts, colours and links stays behind,
-    /// since only the text flavour is read. One Undo takes it back.
+    /// since only the text flavour goes in. One Undo takes it back.
     fn paste_plain(&mut self) {
         if self.editor.as_ref().is_some_and(|ed| !ed.locked && ed.writable) {
-            let text = self.clipboard.text();
+            let mut text = self.clipboard.text();
+            if self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).is_some_and(|c| c.cell.is_some()) {
+                let html = self.clipboard.html();
+                text = text.map(|t| pageedit::without_final_break(&t, html.as_deref()).to_owned());
+            }
             self.insert_plain_text(text, crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
         } else {
             self.insert_plain_text(None, "");
@@ -15252,7 +15256,7 @@ impl NoteCraftApp {
         }
         let Some(copied) = ed.blocks.get(caret.block).and_then(|block| caret.copied_blocks(block)) else { return };
         self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
-        self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
+        self.pending_copy_html = Some(pageedit::copied_html(&copied));
         if cut {
             Self::remember_step(ed);
             let Some(caret) = ed.caret.as_mut() else { return };

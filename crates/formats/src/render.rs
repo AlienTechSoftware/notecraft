@@ -182,6 +182,7 @@ fn readable_link(label: &str, target: &str) -> String {
 fn row_to_markdown(cells: &[Vec<Span>]) -> String {
     let mut s = String::from("|");
     for c in cells {
+        let c = &break_code_at_lines(c);
         s.push(' ');
         let mut literal = Literal::for_spans(c);
         let words: String = c.iter().filter(|span| plain_text(span)).map(|span| span.text.as_str()).collect();
@@ -207,6 +208,27 @@ pub(crate) fn escape_table_cell(text: &str) -> String {
 /// Explicit breaks keep each table row on one source line. HTML folds bare carriage
 /// returns, so the optional attribute preserves the original CSV line-ending bytes.
 pub(crate) const TABLE_BREAKS: [(&str, &str); 3] = [("\r\n", "<br data-nc-break=\"crlf\">"), ("\r", "<br data-nc-break=\"cr\">"), ("\n", "<br>")];
+
+/// A cell's words with its inline code and maths ended before each line break and started again
+/// after it: a break tag written inside either would be read back as part of its words.
+fn break_code_at_lines(spans: &[Span]) -> Vec<Span> {
+    let mut out = Vec::with_capacity(spans.len());
+    for span in spans {
+        if span.image.is_some() || !(span.code || span.math) || !span.text.contains('\n') {
+            out.push(span.clone());
+            continue;
+        }
+        for (i, line) in span.text.split('\n').enumerate() {
+            if i > 0 {
+                out.push(Span { text: "\n".into(), ..Span::default() });
+            }
+            if !line.is_empty() {
+                out.push(Span { text: line.into(), ..span.clone() });
+            }
+        }
+    }
+    out
+}
 
 pub(crate) fn table_line_breaks(text: &str) -> String {
     TABLE_BREAKS.iter().fold(text.to_string(), |text, (newline, tag)| text.replace(newline, tag))
@@ -607,14 +629,14 @@ pub(crate) fn html_with_stamp(blocks: &[Block], stamp: Option<usize>) -> String 
                 if !head.is_empty() {
                     out.push_str("<tr>");
                     for c in head {
-                        out.push_str(&format!("<th>{}</th>", spans_to_html_with_breaks(c, true)));
+                        out.push_str(&format!("<th>{}</th>", spans_to_html_with_breaks(&break_code_at_lines(c), true)));
                     }
                     out.push_str("</tr>\n");
                 }
                 for r in rows {
                     out.push_str("<tr>");
                     for c in r {
-                        out.push_str(&format!("<td>{}</td>", spans_to_html_with_breaks(c, true)));
+                        out.push_str(&format!("<td>{}</td>", spans_to_html_with_breaks(&break_code_at_lines(c), true)));
                     }
                     out.push_str("</tr>\n");
                 }
