@@ -44,6 +44,14 @@ Connecting needs the window's key, which the window writes to `control-key.local
 the settings file; the server reads it from there, or from `NOTECRAFT_CONTROL_KEY`. The rest of
 that channel is in [control-protocol.md](control-protocol.md).
 
+The window drops a connection that is idle for 30 seconds. The server opens a new one on the next
+call and reads the key again, so it also finds a window that was closed and started again on the
+same port. A request whose reply was lost is reported and never sent again, because it may have run.
+
+If `NOTECRAFT_CONTROL_KEY` is set, it is used instead of the key file for every connection. An idle
+connection is still opened again, but a window that started again has a new key and refuses the old
+one. Start the server again with the variable set to the new key, or without it.
+
 ## What the protocol says
 
 - Protocol version `2025-06-18`. A client that asks for `2025-03-26` or `2024-11-05` is
@@ -105,3 +113,9 @@ notifications, junk, unknown methods), the tool list and its schemas, a whole no
 written, searched and checked through the tools, the errors a tool reports instead of failing,
 the resources, and a conversation read from a pipe. The command line has its own test that a
 bad `--connect` is reported rather than hung on.
+
+`crates/ui-egui/tests/mcp_reconnect.rs` connects the server to a real window in a process of its
+own. It tests that a connection the window dropped for being idle is opened again, that a window
+started again is reached with its new key, that a request is not sent again when the window ends
+before it answers, and that a closed window is reported. The idle test waits for the real 30
+seconds. A reply lost while the window keeps running is not tested.

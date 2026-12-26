@@ -43,6 +43,7 @@ impl eframe::App for Shell {
         notecraft_ui_egui::fling::touchpad_lines_to_points(&mut raw_input.events, line);
         // A finger on the page pans it, and a palm under a pen goes nowhere (issues #667, #670).
         self.windows.route_touches(ctx, raw_input);
+        self.windows.note_input(raw_input);
         raw_input.events.extend(self.windows.take_events(raw_input.viewport_id));
     }
 
@@ -242,7 +243,7 @@ fn flag_value(args: &[String], name: &str) -> Option<String> {
 }
 
 /// Flags that take the word after them.
-const VALUE_FLAGS: [&str; 3] = ["--notebooks", "--open", "--control"];
+const VALUE_FLAGS: [&str; 4] = ["--notebooks", "--open", "--control", "--update-from"];
 
 /// What to open: `--open PATH`, or else the first word that is neither a flag nor a flag's
 /// value, so `notecraft D:\Notes\Work` and a file manager's "Open with" both work.
@@ -811,6 +812,13 @@ mod tests {
         assert_eq!(open_arg(&a(&["--new-version", "0.0.14"])), None);
         assert_eq!(open_arg(&a(&["--new-version", "0.0.14", "Notes/Work"])), Some("Notes/Work".to_string()));
         assert_eq!(open_arg(&a(&["--set-version", "0.0.8"])), None);
+    }
+
+    #[test]
+    fn the_folder_after_update_from_is_not_a_page_to_open() {
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(open_arg(&a(&["--set-version", "0.0.8", "--update-from", "updates"])), None);
+        assert_eq!(open_arg(&a(&["--update-from", "updates", "Notes/Work"])), Some("Notes/Work".to_string()));
     }
 
     #[test]
