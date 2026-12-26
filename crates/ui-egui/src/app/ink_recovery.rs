@@ -110,12 +110,13 @@ impl NoteCraftApp {
             }
         };
         let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
+        let id = ed.page_id.clone().unwrap_or_default();
         let (drawing, title, body) = (pad.drawing().clone(), ed.title_buf.clone(), ed.body_to_save());
         let (folder, copy) = (self.recovery_folder(), self.ink_recovery.copy.clone());
         let (tx, rx) = std::sync::mpsc::channel();
         let write = move || {
-            let written = crate::inkpad::write_recovery_archive(&drawing, &folder, &title, &body, copy.as_deref(), || still_public(&page));
-            let _ = tx.send(written.and_then(|path| keep_if_public(&page, path)));
+            let written = crate::inkpad::write_recovery_archive(&drawing, &folder, &title, &body, copy.as_deref(), || still_public(&page, &id));
+            let _ = tx.send(written.and_then(|path| keep_if_public(&page, &id, path)));
         };
         match std::thread::Builder::new().name("notecraft-ink-copy".into()).spawn(write) {
             Ok(_) => self.ink_recovery.writing = Some(rx),
@@ -281,7 +282,8 @@ impl NoteCraftApp {
     /// A section was just protected. Copies made before are not, and may be of its pages.
     pub(super) fn warn_of_open_ink_copies(&mut self) {
         let folder = self.recovery_folder();
-        let any = std::fs::read_dir(&folder).is_ok_and(|all| all.flatten().any(|e| e.path().extension().is_some_and(|x| x == "zip")));
+        // Also one still being written, or left half written, which has another name.
+        let any = std::fs::read_dir(&folder).is_ok_and(|mut all| all.next().is_some());
         if any {
             let message = crate::i18n::format_message_id("ui.ink_copies_not_protected_in_path", &[("path", &self.shown(&folder))]);
             self.alert("ink-copies-not-protected", "NoteCraft", &message);
@@ -290,15 +292,16 @@ impl NoteCraftApp {
 }
 
 /// Takes a copy just written away again when its page was protected, or went, while it was made.
-fn keep_if_public(page: &Path, copy: PathBuf) -> std::io::Result<PathBuf> {
-    match still_public(page) {
+fn keep_if_public(page: &Path, id: &str, copy: PathBuf) -> std::io::Result<PathBuf> {
+    match still_public(page, id) {
         Ok(()) => Ok(copy),
         Err(changed) => std::fs::remove_file(&copy).and(Err(changed)),
     }
 }
 
-fn still_public(page: &Path) -> std::io::Result<()> {
-    if page.is_dir() && notecraft_store::protect::section_of(page).is_none() {
+/// Whether the page with this id is still in this folder, outside any protected section.
+fn still_public(page: &Path, id: &str) -> std::io::Result<()> {
+    if notecraft_store::protect::section_of(page).is_none() && notecraft_store::tree::read_node(page).is_some_and(|node| node.id == id) {
         return Ok(());
     }
     Err(std::io::Error::other(crate::tl_id!("ui.the_page_changed_try_again")))
@@ -562,10 +565,42 @@ mod tests {
         let (t, page, _h) = window("ink-copy-race");
         let copy = t.path().join("copy.zip");
         std::fs::write(&copy, "ink").expect("copy");
-        assert_eq!(keep_if_public(&page, copy.clone()).expect("public page"), copy);
+        let id = notecraft_store::tree::read_node(&page).expect("page").id;
+        assert_eq!(keep_if_public(&page, &id, copy.clone()).expect("public page"), copy);
         notecraft_store::protect::protect(page.parent().expect("section"), "passphrase").expect("protect");
-        assert!(keep_if_public(&page, copy.clone()).is_err());
+        assert!(keep_if_public(&page, &id, copy.clone()).is_err());
         assert!(!copy.exists());
+    }
+
+    #[test]
+    fn a_copy_is_taken_away_when_another_page_has_its_folder() {
+        let (t, page, _h) = window("ink-copy-page-replaced");
+        let copy = t.path().join("copy.zip");
+        std::fs::write(&copy, "ink").expect("copy");
+        assert!(keep_if_public(&page, "the page that was here", copy.clone()).is_err());
+        assert!(!copy.exists());
+    }
+
+    #[test]
+    fn protecting_a_section_tells_of_a_copy_still_being_written() {
+        let (t, page, mut h) = window("ink-copy-unfinished");
+        std::fs::create_dir(t.path().join("ink-recovery")).expect("folder");
+        std::fs::write(t.path().join("ink-recovery/.tmpAbC123"), "ink").expect("unfinished copy");
+        h.state_mut().protect_section(page.parent().expect("section"), "passphrase").expect("protect");
+        assert!(matches!(&h.state().dialog, Some(Dialog::Alert { key, .. }) if key == "ink-copies-not-protected"));
+    }
+
+    #[test]
+    fn the_name_of_a_deleted_copy_is_not_used_again() {
+        let t = notecraft_store::testing::TempDir::new("ink-copy-names");
+        let drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let write = || crate::inkpad::write_recovery_archive(&drawing, t.path(), "", "", None, || Ok(())).expect("copy");
+        let mut names = std::collections::HashSet::new();
+        for _ in 0..20 {
+            let copy = write();
+            std::fs::remove_file(&copy).expect("delete");
+            assert!(names.insert(copy), "a name came back");
+        }
     }
 
     #[test]

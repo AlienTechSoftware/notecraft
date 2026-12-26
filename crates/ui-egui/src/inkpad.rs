@@ -2721,10 +2721,12 @@ pub(crate) fn write_recovery_archive(
             Err(e) => pending = e.file,
         }
     }
-    // The time and process keep a name from being taken again after its archive is deleted.
+    // The time, process and count keep a name from being taken again after its archive is deleted.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let stamp: String = notecraft_model::time::iso_now().chars().filter(char::is_ascii_alphanumeric).collect();
     let stem = format!("page-recovery-{stamp}-{}", std::process::id());
-    for n in 1..=10_000 {
+    for _ in 0..10_000 {
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let name = folder.join(format!("{stem}-{n}.zip"));
         match pending.persist_noclobber(&name) {
             Ok(_) => return Ok(name),
