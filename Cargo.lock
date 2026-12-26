@@ -4105,6 +4105,11 @@ version = "0.0.43"
 dependencies = [
  "notecraft-store",
  "rfd",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "zip",
 ]
 
 [[package]]

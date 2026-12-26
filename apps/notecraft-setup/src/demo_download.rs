@@ -1,34 +1,76 @@
 use crate::install_edition;
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
+/// The release identity the desktop expects. It is resolved from the exact release tag for the
+/// running core version, never from "latest".
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ArtifactContract {
+pub struct ReleaseIdentity {
+    /// Core and assets version, for example `0.0.41`.
     pub version: String,
+    /// Full immutable `notecraft-assets` commit the release was built from.
     pub source_commit: String,
-    pub release_tag: String,
-    pub size: u64,
-    pub sha256: String,
+    /// Page format to install: `html` or `cmgfm`.
+    pub format: String,
 }
 
-#[derive(Debug, serde::Deserialize)]
-struct ArchiveManifest {
+/// One downloadable artifact as the release manifest describes it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ArtifactRecord {
+    pub file: String,
+    pub sha256: String,
+    pub size: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReleaseManifest {
+    schema: u32,
+    version: String,
     compatibility: Compatibility,
     source_commit: String,
-    release_tag: String,
+    artifacts: BTreeMap<String, ArtifactRecord>,
 }
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, Deserialize)]
 struct Compatibility {
     core: String,
 }
 
-pub fn verify_artifact(path: &Path, contract: &ArtifactContract) -> io::Result<()> {
+/// Reads the published release manifest and returns the artifact record for the requested format.
+/// Fails when the manifest describes another version or commit, or does not publish the format.
+pub fn parse_release_manifest(bytes: &[u8], expected: &ReleaseIdentity) -> io::Result<ArtifactRecord> {
+    let manifest: ReleaseManifest = serde_json::from_slice(bytes).map_err(invalid_data)?;
+    if manifest.schema != 1
+        || manifest.version != expected.version
+        || manifest.compatibility.core != expected.version
+        || manifest.source_commit != expected.source_commit
+    {
+        return Err(invalid_data("demo release manifest identity does not match the requested snapshot"));
+    }
+    let record = manifest
+        .artifacts
+        .get(&expected.format)
+        .cloned()
+        .ok_or_else(|| invalid_data(format!("demo release manifest publishes no {} artifact", expected.format)))?;
+    if record.file != format!("notecraft-demo-{}-v{}.zip", expected.format, expected.version) {
+        return Err(invalid_data("demo release manifest names an unexpected artifact file"));
+    }
+    if record.sha256.len() != 64 || !record.sha256.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
+        return Err(invalid_data("demo release manifest has a malformed SHA-256"));
+    }
+    Ok(record)
+}
+
+/// Checks a downloaded archive before anything is extracted: exact size, SHA-256, and safe,
+/// unique entry paths. Structure of the notebook itself is checked by the installer.
+pub fn verify_artifact(path: &Path, record: &ArtifactRecord) -> io::Result<()> {
     let metadata = std::fs::metadata(path)?;
-    if metadata.len() != contract.size {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "demo artifact size does not match its manifest"));
+    if metadata.len() != record.size {
+        return Err(invalid_data("demo artifact size does not match its manifest"));
     }
     let mut file = File::open(path)?;
     let mut digest = Sha256::new();
@@ -40,57 +82,39 @@ pub fn verify_artifact(path: &Path, contract: &ArtifactContract) -> io::Result<(
         }
         digest.update(&buffer[..count]);
     }
-    let actual = format!("{:x}", digest.finalize());
-    if actual != contract.sha256.to_ascii_lowercase() {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "demo artifact checksum does not match its manifest"));
+    if format!("{:x}", digest.finalize()) != record.sha256.to_ascii_lowercase() {
+        return Err(invalid_data("demo artifact checksum does not match its manifest"));
     }
-    let archive = File::open(path)?;
-    let mut zip = zip::ZipArchive::new(archive).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
-    let mut has_manifest = false;
-    let mut has_html = false;
-    let mut has_cmgfm = false;
-    for index in 0..zip.len() {
-        let entry = zip.by_index(index).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
-        let name = entry.name().map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?.replace('\\', "/");
-        if name == "manifest.json" {
-            has_manifest = true;
-            let mut bytes = Vec::new();
-            let mut entry = entry;
-            entry.read_to_end(&mut bytes)?;
-            let manifest: ArchiveManifest =
-                serde_json::from_slice(&bytes).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
-            if manifest.compatibility.core != contract.version
-                || manifest.source_commit != contract.source_commit
-                || manifest.release_tag != contract.release_tag
-            {
-                return Err(io::Error::new(io::ErrorKind::InvalidData, "demo artifact manifest identity does not match the requested snapshot"));
-            }
+    let mut archive = zip::ZipArchive::new(File::open(path)?).map_err(invalid_data)?;
+    if archive.is_empty() {
+        return Err(invalid_data("demo artifact is empty"));
+    }
+    let mut seen = HashSet::new();
+    for index in 0..archive.len() {
+        let entry = archive.by_index(index).map_err(invalid_data)?;
+        let relative = entry.enclosed_name().ok_or_else(|| invalid_data("demo artifact contains an unsafe path"))?;
+        if !seen.insert(relative) {
+            return Err(invalid_data("demo artifact contains a duplicate path"));
         }
-        has_html |= name.starts_with("html/") || name == "html";
-        has_cmgfm |= name.starts_with("cmgfm/") || name == "cmgfm";
-    }
-    if !has_manifest || !has_html || !has_cmgfm {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "demo artifact archive is missing its manifest or notebook editions"));
     }
     Ok(())
 }
 
-/// Verifies an archive, extracts only the selected edition into a temporary directory, and uses
-/// the existing atomic notebook installer. The caller owns the final user-facing choice.
-pub fn install_verified_archive(path: &Path, contract: &ArtifactContract, notebooks_root: &Path, format: &str) -> io::Result<PathBuf> {
-    verify_artifact(path, contract)?;
-    let temp = tempfile::tempdir()?;
-    let file = File::open(path)?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
-    let format_root = temp.path().join(format);
+/// Verifies an archive, extracts it into a temporary staging folder under the requested format,
+/// and installs it through the existing validated installer. Nothing is written to the notebooks
+/// folder unless the whole edition validates.
+pub fn install_verified_archive(path: &Path, record: &ArtifactRecord, notebooks_root: &Path, format: &str) -> io::Result<PathBuf> {
+    if !matches!(format, "html" | "cmgfm") {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("unknown page format {format:?}")));
+    }
+    verify_artifact(path, record)?;
+    let staging = tempfile::tempdir()?;
+    let format_root = staging.path().join(format);
     std::fs::create_dir_all(&format_root)?;
+    let mut archive = zip::ZipArchive::new(File::open(path)?).map_err(invalid_data)?;
     for index in 0..archive.len() {
-        let mut entry = archive.by_index(index).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
-        let name = entry.name().map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?.replace('\\', "/");
-        let Some(relative) = name.strip_prefix(&format!("{format}/")) else { continue };
-        if relative.is_empty() || relative.contains("../") || relative.starts_with("../") || Path::new(relative).is_absolute() {
-            continue;
-        }
+        let mut entry = archive.by_index(index).map_err(invalid_data)?;
+        let relative = entry.enclosed_name().ok_or_else(|| invalid_data("demo artifact contains an unsafe path"))?;
         let target = format_root.join(relative);
         if entry.is_dir() {
             std::fs::create_dir_all(&target)?;
@@ -98,11 +122,14 @@ pub fn install_verified_archive(path: &Path, contract: &ArtifactContract, notebo
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent)?;
             }
-            let mut output = File::create(target)?;
-            std::io::copy(&mut entry, &mut output)?;
+            io::copy(&mut entry, &mut File::create(&target)?)?;
         }
     }
-    install_edition(temp.path(), notebooks_root, format)
+    install_edition(staging.path(), notebooks_root, format)
+}
+
+fn invalid_data(error: impl std::fmt::Display) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, error.to_string())
 }
 
 #[cfg(test)]
@@ -111,69 +138,153 @@ mod tests {
     use std::io::Write;
     use tempfile::TempDir;
 
-    fn fixture() -> (TempDir, ArtifactContract) {
-        let temp = TempDir::new().expect("temp fixture");
-        let path = temp.path().join("demo.zip");
-        let file = File::create(&path).expect("zip fixture");
+    const COMMIT: &str = "ebb0ce2b2a3f0d11218549c5e969ab48f9bc0d9c";
+    const HTML_SHA: &str = "c0a82460f1870021baab6e55d939314ccff04debe44ed01c6d0e34762360079b";
+
+    /// The release manifest as published for v0.0.41 (trimmed to the fields the desktop reads).
+    const PUBLISHED_MANIFEST: &str = r#"{
+  "schema": 1,
+  "name": "notecraft-assets",
+  "version": "0.0.41",
+  "compatibility": { "core": "0.0.41" },
+  "source_commit": "ebb0ce2b2a3f0d11218549c5e969ab48f9bc0d9c",
+  "artifacts": {
+    "html": { "file": "notecraft-demo-html-v0.0.41.zip", "sha256": "c0a82460f1870021baab6e55d939314ccff04debe44ed01c6d0e34762360079b", "size": 40452506 },
+    "cmgfm": { "file": "notecraft-demo-cmgfm-v0.0.41.zip", "sha256": "3f85d7eb777aa26d5a47a79ceb1be5c0b87fed7b908342f2cc826af854bfe029", "size": 40388284 },
+    "all": { "file": "notecraft-demo-all-v0.0.41.zip", "sha256": "9b52d7db58f76e6b7b617972736031bfc8b8db02251975cf227fff268c496653", "size": 80863472 }
+  },
+  "languages": ["00-start", "10-en", "11-es", "12-fr", "13-de", "14-hi", "15-ru", "16-zh", "17-ja", "18-ko", "19-tr", "20-ar", "21-fa", "22-ur", "23-he", "24-pl", "25-pt", "26-uk", "27-hu"],
+  "parity": "passed",
+  "file_counts": { "html": 1032, "cmgfm": 1032 }
+}"#;
+
+    const LANGUAGES: [&str; 18] = [
+        "10-en", "11-es", "12-fr", "13-de", "14-hi", "15-ru", "16-zh", "17-ja", "18-ko", "19-tr", "20-ar", "21-fa", "22-ur", "23-he", "24-pl",
+        "25-pt", "26-uk", "27-hu",
+    ];
+
+    fn identity() -> ReleaseIdentity {
+        ReleaseIdentity { version: "0.0.41".into(), source_commit: COMMIT.into(), format: "html".into() }
+    }
+
+    /// A format-specific archive rooted directly at the notebook, like the published ZIP.
+    fn published_layout_entries() -> Vec<(String, Vec<u8>)> {
+        let mut entries = vec![
+            ("_node.toml".to_string(), b"root".to_vec()),
+            ("00-start/_node.toml".to_string(), b"start".to_vec()),
+            ("00-start/welcome/index.html".to_string(), b"<html>welcome</html>".to_vec()),
+        ];
+        for language in LANGUAGES {
+            entries.push((format!("{language}/_node.toml"), language.as_bytes().to_vec()));
+        }
+        entries
+    }
+
+    /// Writes a ZIP from the given entries and returns its path with a record that matches it.
+    fn write_archive(dir: &Path, entries: &[(String, Vec<u8>)]) -> (PathBuf, ArtifactRecord) {
+        let path = dir.join("notecraft-demo-html-v0.0.41.zip");
+        let file = File::create(&path).expect("archive fixture");
         let mut zip = zip::ZipWriter::new(file);
         let options = zip::write::SimpleFileOptions::default();
-        for name in ["html/00-start/welcome/index.html", "cmgfm/00-start/welcome/index.md"] {
-            zip.start_file(name, options).expect("zip entry");
-            zip.write_all(b"fixture").expect("zip bytes");
+        for (name, bytes) in entries {
+            zip.start_file(name.as_str(), options).expect("archive entry");
+            zip.write_all(bytes).expect("archive bytes");
         }
-        // The manifest is deliberately written last; zip entry order is not part of the contract.
-        zip.start_file("manifest.json", options).expect("manifest entry");
-        zip.write_all(br#"{"compatibility":{"core":"0.0.41"},"source_commit":"source","release_tag":"v0.0.41"}"#).expect("manifest bytes");
-        zip.finish().expect("finish zip");
-        let bytes = std::fs::read(&path).expect("read fixture");
+        zip.finish().expect("finish archive");
+        let bytes = std::fs::read(&path).expect("read archive fixture");
         let mut digest = Sha256::new();
         digest.update(&bytes);
-        let contract = ArtifactContract {
-            version: "0.0.41".into(),
-            source_commit: "source".into(),
-            release_tag: "v0.0.41".into(),
-            size: bytes.len() as u64,
-            sha256: format!("{:x}", digest.finalize()),
-        };
-        (temp, contract)
+        let record =
+            ArtifactRecord { file: "notecraft-demo-html-v0.0.41.zip".into(), sha256: format!("{:x}", digest.finalize()), size: bytes.len() as u64 };
+        (path, record)
     }
 
     #[test]
-    fn accepts_a_manifested_html_and_cmgfm_archive() {
-        let (temp, contract) = fixture();
-        verify_artifact(&temp.path().join("demo.zip"), &contract).expect("valid artifact");
+    fn parses_the_published_manifest_for_the_requested_format() {
+        let record = parse_release_manifest(PUBLISHED_MANIFEST.as_bytes(), &identity()).expect("published manifest");
+        assert_eq!(record.file, "notecraft-demo-html-v0.0.41.zip");
+        assert_eq!(record.sha256, HTML_SHA);
+        assert_eq!(record.size, 40_452_506);
     }
 
     #[test]
-    fn rejects_a_checksum_mismatch_before_install() {
-        let (temp, mut contract) = fixture();
-        contract.sha256 = "0".repeat(64);
-        let error = verify_artifact(&temp.path().join("demo.zip"), &contract).expect_err("bad checksum");
-        assert!(error.to_string().contains("checksum"));
+    fn rejects_a_manifest_for_another_core_version() {
+        let expected = ReleaseIdentity { version: "0.0.42".into(), ..identity() };
+        let error = parse_release_manifest(PUBLISHED_MANIFEST.as_bytes(), &expected).expect_err("other version");
+        assert!(error.to_string().contains("identity"), "{error}");
     }
 
     #[test]
-    fn rejects_a_manifest_for_a_different_snapshot() {
-        let (temp, mut contract) = fixture();
-        contract.source_commit = "another-source".into();
-        let error = verify_artifact(&temp.path().join("demo.zip"), &contract).expect_err("wrong source snapshot");
-        assert!(error.to_string().contains("identity"));
+    fn rejects_a_manifest_for_another_source_commit() {
+        let expected = ReleaseIdentity { source_commit: "0".repeat(40), ..identity() };
+        let error = parse_release_manifest(PUBLISHED_MANIFEST.as_bytes(), &expected).expect_err("other commit");
+        assert!(error.to_string().contains("identity"), "{error}");
     }
 
     #[test]
-    fn rejects_an_archive_without_both_editions() {
-        let (temp, contract) = fixture();
-        let path = temp.path().join("demo.zip");
-        let file = File::create(&path).expect("zip fixture");
-        let mut zip = zip::ZipWriter::new(file);
-        zip.start_file("manifest.json", zip::write::SimpleFileOptions::default()).expect("manifest");
-        zip.write_all(b"fixture").expect("manifest bytes");
-        zip.finish().expect("finish zip");
-        let bytes = std::fs::read(&path).expect("read incomplete fixture");
-        let mut digest = Sha256::new();
-        digest.update(&bytes);
-        let contract = ArtifactContract { size: bytes.len() as u64, sha256: format!("{:x}", digest.finalize()), ..contract };
-        let error = verify_artifact(&path, &contract).expect_err("missing edition");
+    fn rejects_a_format_the_manifest_does_not_publish() {
+        let expected = ReleaseIdentity { format: "docx".into(), ..identity() };
+        let error = parse_release_manifest(PUBLISHED_MANIFEST.as_bytes(), &expected).expect_err("unknown format");
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn accepts_a_format_specific_archive_rooted_at_the_notebook() {
+        let temp = TempDir::new().expect("temp");
+        let (path, record) = write_archive(temp.path(), &published_layout_entries());
+        verify_artifact(&path, &record).expect("published layout verifies");
+    }
+
+    #[test]
+    fn rejects_a_checksum_mismatch_before_extraction() {
+        let temp = TempDir::new().expect("temp");
+        let (path, mut record) = write_archive(temp.path(), &published_layout_entries());
+        record.sha256 = "0".repeat(64);
+        let error = verify_artifact(&path, &record).expect_err("bad checksum");
+        assert!(error.to_string().contains("checksum"), "{error}");
+    }
+
+    #[test]
+    fn rejects_a_size_mismatch_before_extraction() {
+        let temp = TempDir::new().expect("temp");
+        let (path, mut record) = write_archive(temp.path(), &published_layout_entries());
+        record.size += 1;
+        let error = verify_artifact(&path, &record).expect_err("bad size");
+        assert!(error.to_string().contains("size"), "{error}");
+    }
+
+    #[test]
+    fn rejects_an_entry_that_escapes_the_staging_folder() {
+        let temp = TempDir::new().expect("temp");
+        let mut entries = published_layout_entries();
+        entries.push(("../escape.txt".to_string(), b"escaped".to_vec()));
+        let (path, record) = write_archive(temp.path(), &entries);
+        let error = verify_artifact(&path, &record).expect_err("unsafe path");
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("unsafe"), "{error}");
+    }
+
+    #[test]
+    fn installs_the_published_layout_as_the_selected_edition() {
+        let temp = TempDir::new().expect("temp");
+        let (path, record) = write_archive(temp.path(), &published_layout_entries());
+        let notebooks = temp.path().join("notebooks");
+        std::fs::create_dir_all(&notebooks).expect("notebooks root");
+        let installed = install_verified_archive(&path, &record, &notebooks, "html").expect("install");
+        assert!(installed.join("00-start/welcome/index.html").is_file());
+        assert!(installed.join("10-en/_node.toml").is_file());
+    }
+
+    #[test]
+    fn an_incomplete_archive_fails_without_creating_a_notebook() {
+        let temp = TempDir::new().expect("temp");
+        let entries: Vec<(String, Vec<u8>)> =
+            published_layout_entries().into_iter().filter(|(name, _)| name != "00-start/welcome/index.html").collect();
+        let (path, record) = write_archive(temp.path(), &entries);
+        let notebooks = temp.path().join("notebooks");
+        std::fs::create_dir_all(&notebooks).expect("notebooks root");
+        let error = install_verified_archive(&path, &record, &notebooks, "html").expect_err("missing welcome page");
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(std::fs::read_dir(&notebooks).expect("notebooks").count(), 0, "nothing may be written");
     }
 }
