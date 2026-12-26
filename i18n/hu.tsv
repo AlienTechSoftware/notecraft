@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	Hivatkozás
 @id	ui.style_normal	Normál
 @id	ui.style_numbered_code	Kód sorszámokkal
+@id	ui.demo_download_title	Demó jegyzetfüzet
+@id	ui.demo_download_running	Demó jegyzetfüzet letöltése ({format})
+@id	ui.demo_download_cancel	Mégse
+@id	ui.demo_download_cancelling	Megszakítás. A részben letöltött fájl törlődik.
+@id	ui.demo_download_cancelled	A letöltés megszakadt. Semmi nem lett telepítve.
+@id	ui.demo_download_failed	A demó jegyzetfüzet nem telepíthető: {error}
+@id	ui.demo_download_again	Újra letöltés
+@id	ui.demo_download_close	Bezárás

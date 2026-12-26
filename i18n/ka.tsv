@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	წყაროს მითითება
 @id	ui.style_normal	ჩვეულებრივი
 @id	ui.style_numbered_code	კოდი ხაზების ნომრებით
+@id	ui.demo_download_title	დემო რვეული
+@id	ui.demo_download_running	დემო რვეულის ჩამოტვირთვა ({format})
+@id	ui.demo_download_cancel	გაუქმება
+@id	ui.demo_download_cancelling	გაუქმება მიმდინარეობს. ნაწილობრივ ჩამოტვირთული ფაილი წაიშლება.
+@id	ui.demo_download_cancelled	ჩამოტვირთვა გაუქმდა. არაფერი დაინსტალირდა.
+@id	ui.demo_download_failed	დემო რვეულის დაინსტალირება ვერ მოხერხდა: {error}
+@id	ui.demo_download_again	ხელახლა ჩამოტვირთვა
+@id	ui.demo_download_close	დახურვა

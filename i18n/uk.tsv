@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	Посилання на джерело
 @id	ui.style_normal	Звичайний
 @id	ui.style_numbered_code	Код із номерами рядків
+@id	ui.demo_download_title	Демонстраційний блокнот
+@id	ui.demo_download_running	Завантаження демонстраційного блокнота ({format})
+@id	ui.demo_download_cancel	Скасувати
+@id	ui.demo_download_cancelling	Скасування. Частково завантажений файл буде видалено.
+@id	ui.demo_download_cancelled	Завантаження скасовано. Нічого не встановлено.
+@id	ui.demo_download_failed	Не вдалося встановити демонстраційний блокнот: {error}
+@id	ui.demo_download_again	Завантажити знову
+@id	ui.demo_download_close	Закрити

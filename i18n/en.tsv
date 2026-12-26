@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	Citation
 @id	ui.style_normal	Normal
 @id	ui.style_numbered_code	123|code
+@id	ui.demo_download_title	Demo notebook
+@id	ui.demo_download_running	Downloading the demo notebook ({format})
+@id	ui.demo_download_cancel	Cancel
+@id	ui.demo_download_cancelling	Cancelling. The partial download will be removed.
+@id	ui.demo_download_cancelled	The download was cancelled. Nothing was installed.
+@id	ui.demo_download_failed	The demo notebook could not be installed: {error}
+@id	ui.demo_download_again	Download again
+@id	ui.demo_download_close	Close

@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	Referência
 @id	ui.style_normal	Normal
 @id	ui.style_numbered_code	Código com números de linha
+@id	ui.demo_download_title	Caderno de demonstração
+@id	ui.demo_download_running	Baixando o caderno de demonstração ({format})
+@id	ui.demo_download_cancel	Cancelar
+@id	ui.demo_download_cancelling	Cancelando. O download parcial será removido.
+@id	ui.demo_download_cancelled	O download foi cancelado. Nada foi instalado.
+@id	ui.demo_download_failed	O caderno de demonstração não pôde ser instalado: {error}
+@id	ui.demo_download_again	Baixar novamente
+@id	ui.demo_download_close	Fechar

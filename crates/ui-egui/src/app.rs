@@ -2917,14 +2917,38 @@ pub struct NoteCraftApp {
     welcome_notebook_setup: Option<Box<dyn FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String>>>,
     /// Downloads and installs the full demo in the given format. It runs on a background thread,
     /// so it must not touch the UI. It returns the installed notebook folder.
-    demo_download: Option<Arc<dyn Fn(&Path, &str) -> Result<PathBuf, String> + Send + Sync>>,
-    /// The running full-demo download, if any. The result arrives over the channel.
+    demo_download: Option<DemoDownloadFn>,
+    /// The running full-demo download, if any.
     demo_job: Option<DemoJob>,
+    /// The last download that ended without installing: cancelled, or failed. Offers a new attempt.
+    demo_outcome: Option<DemoOutcome>,
 }
+
+/// Runs one full-demo download. It gets the notebooks folder, the format, a stop handle, and a
+/// progress sink. It runs off the UI thread.
+type DemoDownloadFn =
+    Arc<dyn Fn(&Path, &str, &craft_update::http::Stop, &mut dyn FnMut(craft_update::http::Transfer)) -> Result<PathBuf, String> + Send + Sync>;
 
 /// A full-demo download running on a background thread.
 struct DemoJob {
-    rx: std::sync::mpsc::Receiver<Result<PathBuf, String>>,
+    format: String,
+    rx: Receiver<DemoEvent>,
+    stop: Arc<craft_update::http::Stop>,
+    progress: (u64, u64),
+    logged_quarter: u64,
+    cancel_requested: bool,
+}
+
+enum DemoEvent {
+    Progress { done: u64, total: u64 },
+    Finished(Result<PathBuf, String>),
+}
+
+/// A download that ended without installing. `message` is `None` when the person cancelled it.
+#[derive(Clone)]
+struct DemoOutcome {
+    format: String,
+    message: Option<String>,
 }
 
 impl NoteCraftApp {
@@ -3270,6 +3294,7 @@ impl NoteCraftApp {
             welcome_notebook_setup: None,
             demo_download: None,
             demo_job: None,
+            demo_outcome: None,
         }
     }
 
@@ -3285,14 +3310,21 @@ impl NoteCraftApp {
     }
 
     /// Sets how "Get the demo notebook now" downloads and installs the full demo. The callback
-    /// gets the notebooks folder and the chosen format, and runs off the UI thread.
-    pub fn with_demo_download(mut self, download: impl Fn(&Path, &str) -> Result<PathBuf, String> + Send + Sync + 'static) -> Self {
+    /// gets the notebooks folder, the format, a stop handle (pause or cancel), and a progress sink.
+    /// It runs on a background thread, never on the UI thread.
+    pub fn with_demo_download(
+        mut self,
+        download: impl Fn(&Path, &str, &craft_update::http::Stop, &mut dyn FnMut(craft_update::http::Transfer)) -> Result<PathBuf, String>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
         self.demo_download = Some(Arc::new(download));
         self
     }
 
-    /// Starts the full-demo download on a background thread. Returns an error when no download
-    /// is configured or one is already running, so the wizard can say so.
+    /// Starts the full-demo download, or a new attempt after a failure or a cancel. Refused while
+    /// one is running, or when no download is configured.
     fn start_demo_download(&mut self, format: &str) -> Result<(), String> {
         if self.demo_job.is_some() {
             return Err("The demo notebook is already downloading.".to_owned());
@@ -3300,33 +3332,139 @@ impl NoteCraftApp {
         let download = self.demo_download.clone().ok_or_else(|| "The demo notebook download is not available in this build.".to_owned())?;
         let root = self.session.root().to_path_buf();
         let format = format.to_owned();
+        let stop = Arc::new(craft_update::http::Stop::default());
         let (tx, rx) = std::sync::mpsc::channel();
+        let worker_stop = stop.clone();
+        let worker_format = format.clone();
+        log::info!("demo download started (format={format})");
         std::thread::spawn(move || {
-            let _ = tx.send(download(&root, &format));
+            let progress_tx = tx.clone();
+            let result = download(&root, &worker_format, &worker_stop, &mut |transfer| {
+                if let craft_update::http::Transfer::Bytes { done, total } = transfer {
+                    let _ = progress_tx.send(DemoEvent::Progress { done, total });
+                }
+            });
+            let _ = tx.send(DemoEvent::Finished(result));
         });
-        self.demo_job = Some(DemoJob { rx });
+        self.demo_job = Some(DemoJob { format, rx, stop, progress: (0, 0), logged_quarter: 0, cancel_requested: false });
+        self.demo_outcome = None;
         Ok(())
     }
 
-    /// Checks the running demo download. On success the demo opens its first page. On failure the
-    /// error is shown in the status line, and the download can be started again.
+    /// Asks the running download to stop. It deletes its partial file and reports as cancelled.
+    fn cancel_demo_download(&mut self) {
+        if let Some(job) = self.demo_job.as_mut()
+            && !job.cancel_requested
+        {
+            job.stop.cancel();
+            job.cancel_requested = true;
+            log::info!("demo download: cancel requested (format={})", job.format);
+        }
+    }
+
+    /// Reads the download's progress and result. Progress is logged at each quarter. On success the
+    /// demo opens its first page. A cancel or failure is kept so the person can download again.
     fn poll_demo_download(&mut self) {
-        let Some(job) = self.demo_job.as_ref() else { return };
-        let result = match job.rx.try_recv() {
-            Ok(result) => result,
-            Err(std::sync::mpsc::TryRecvError::Empty) => return,
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err("the demo download stopped unexpectedly".to_owned()),
-        };
-        self.demo_job = None;
+        let Some(job) = self.demo_job.as_mut() else { return };
+        let mut finished = None;
+        loop {
+            match job.rx.try_recv() {
+                Ok(DemoEvent::Progress { done, total }) => {
+                    job.progress = (done, total);
+                    if let Some(quarter) = done.saturating_mul(4).checked_div(total)
+                        && quarter > job.logged_quarter
+                        && quarter < 4
+                    {
+                        job.logged_quarter = quarter;
+                        log::info!("demo download: {}% (format={})", quarter * 25, job.format);
+                    }
+                }
+                Ok(DemoEvent::Finished(result)) => {
+                    finished = Some(result);
+                    break;
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    finished = Some(Err("the download stopped unexpectedly".to_owned()));
+                    break;
+                }
+            }
+        }
+        let Some(result) = finished else { return };
+        let Some(job) = self.demo_job.take() else { return };
         match result {
             Ok(installed) => {
-                let page = installed.join("00-start/welcome");
-                self.open_path(&page.to_string_lossy());
+                log::info!("demo download: installed (format={}) at {}", job.format, installed.display());
+                self.demo_outcome = None;
+                self.open_path(&installed.join("00-start/welcome").to_string_lossy());
+            }
+            Err(message) if job.cancel_requested => {
+                log::info!("demo download: cancelled (format={}): {message}", job.format);
+                self.demo_outcome = Some(DemoOutcome { format: job.format, message: None });
             }
             Err(message) => {
+                log::error!("demo download failed (format={}): {message}", job.format);
                 self.status_is_error = true;
                 self.status = format!("The demo notebook could not be installed: {message}");
+                self.demo_outcome = Some(DemoOutcome { format: job.format, message: Some(message) });
             }
+        }
+    }
+
+    /// The download window: progress and Cancel while it runs; the outcome with Download again and
+    /// Close once it has stopped. Nothing is shown when no download is running or waiting to retry.
+    fn show_demo_download(&mut self, ctx: &Context) {
+        let running = self.demo_job.as_ref().map(|job| (job.format.clone(), job.progress, job.cancel_requested));
+        let outcome = self.demo_outcome.clone();
+        if running.is_none() && outcome.is_none() {
+            return;
+        }
+        let mut cancel = false;
+        let mut retry = None;
+        let mut close = false;
+        egui::Window::new(crate::tl_id!("ui.demo_download_title"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                if let Some((format, (done, total), cancelling)) = &running {
+                    ui.label(crate::i18n::format_message_id("ui.demo_download_running", &[("format", format.as_str())]));
+                    let fraction = if *total > 0 { (*done as f32 / *total as f32).clamp(0.0, 1.0) } else { 0.0 };
+                    ui.add(egui::ProgressBar::new(fraction).show_percentage());
+                    if *cancelling {
+                        ui.label(crate::tl_id!("ui.demo_download_cancelling"));
+                    } else if ui.button(crate::tl_id!("ui.demo_download_cancel")).clicked() {
+                        cancel = true;
+                    }
+                } else if let Some(outcome) = &outcome {
+                    match &outcome.message {
+                        None => ui.label(crate::tl_id!("ui.demo_download_cancelled")),
+                        Some(message) => ui.colored_label(
+                            self.tokens.warn,
+                            crate::i18n::format_message_id("ui.demo_download_failed", &[("error", message.as_str())]),
+                        ),
+                    };
+                    ui.horizontal(|ui| {
+                        if ui.button(crate::tl_id!("ui.demo_download_again")).clicked() {
+                            retry = Some(outcome.format.clone());
+                        }
+                        if ui.button(crate::tl_id!("ui.demo_download_close")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+            });
+        if cancel {
+            self.cancel_demo_download();
+        }
+        if let Some(format) = retry {
+            log::info!("demo download: download again (format={format})");
+            if let Err(message) = self.start_demo_download(&format) {
+                self.demo_outcome = Some(DemoOutcome { format, message: Some(message) });
+            }
+        }
+        if close {
+            self.demo_outcome = None;
         }
     }
 
@@ -22840,6 +22978,7 @@ impl NoteCraftApp {
         self.poll_control(ctx);
         self.poll_import(ctx);
         self.poll_demo_download();
+        self.show_demo_download(ctx);
         if self.demo_job.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
@@ -28979,7 +29118,7 @@ mod demo_download_wizard_tests {
         let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
         let called = Arc::new(AtomicBool::new(false));
         let flag = called.clone();
-        let mut app = NoteCraftApp::new(session).with_demo_download(move |_root, format| {
+        let mut app = NoteCraftApp::new(session).with_demo_download(move |_root, format, _stop, _progress| {
             flag.store(true, Ordering::SeqCst);
             assert_eq!(format, "html", "the chosen page format is requested");
             Err("offline".to_owned())
@@ -29000,12 +29139,58 @@ mod demo_download_wizard_tests {
         let t = notecraft_store::testing::TempDir::new("demo-download-busy");
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
         let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let mut app = NoteCraftApp::new(session).with_demo_download(|_root, _format| {
+        let mut app = NoteCraftApp::new(session).with_demo_download(|_root, _format, _stop, _progress| {
             std::thread::sleep(std::time::Duration::from_millis(300));
             Err("offline".to_owned())
         });
         app.start_demo_download("html").expect("first download starts");
         assert!(app.start_demo_download("html").is_err(), "a second download is refused");
         wait_for_demo(&mut app);
+    }
+
+    #[test]
+    fn progress_cancel_and_download_again_follow_the_real_download() {
+        use craft_update::http::Transfer;
+        let t = notecraft_store::testing::TempDir::new("demo-download-lifecycle");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = attempts.clone();
+        let mut app = NoteCraftApp::new(session).with_demo_download(move |root, _format, stop, progress| {
+            let attempt = counter.fetch_add(1, Ordering::SeqCst);
+            progress(Transfer::Bytes { done: 50, total: 100 });
+            if attempt == 0 {
+                // The first attempt runs until the person cancels it.
+                while stop.check().is_ok() {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                return Err("cancelled".to_owned());
+            }
+            Ok(root.join("demo-notebook"))
+        });
+
+        app.start_demo_download("html").expect("first attempt starts");
+        // Progress reaches the window while the download runs.
+        for _ in 0..500 {
+            app.poll_demo_download();
+            if app.demo_job.as_ref().is_some_and(|job| job.progress == (50, 100)) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(app.demo_job.as_ref().is_some_and(|job| job.progress == (50, 100)), "progress is reported while running");
+
+        // Cancel: the attempt ends, nothing is installed, and the outcome offers a new attempt.
+        app.cancel_demo_download();
+        wait_for_demo(&mut app);
+        let outcome = app.demo_outcome.clone().expect("a cancelled download is kept for a new attempt");
+        assert!(outcome.message.is_none(), "a cancel is not reported as a failure");
+        assert!(!app.status_is_error, "a cancel does not raise an error");
+
+        // Download again: a new attempt runs and installs.
+        app.start_demo_download(&outcome.format).expect("download again starts");
+        wait_for_demo(&mut app);
+        assert!(app.demo_outcome.is_none(), "a successful retry clears the outcome");
+        assert_eq!(attempts.load(Ordering::SeqCst), 2, "the second attempt ran");
     }
 }

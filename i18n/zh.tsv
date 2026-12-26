@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	引证
 @id	ui.style_normal	正文
 @id	ui.style_numbered_code	带行号的代码
+@id	ui.demo_download_title	演示笔记本
+@id	ui.demo_download_running	正在下载演示笔记本（{format}）
+@id	ui.demo_download_cancel	取消
+@id	ui.demo_download_cancelling	正在取消。未完成的下载将被删除。
+@id	ui.demo_download_cancelled	下载已取消，未安装任何内容。
+@id	ui.demo_download_failed	无法安装演示笔记本：{error}
+@id	ui.demo_download_again	重新下载
+@id	ui.demo_download_close	关闭

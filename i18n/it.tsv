@@ -2540,3 +2540,11 @@
 @id	ui.style_citation	Citazione bibliografica
 @id	ui.style_normal	Normale
 @id	ui.style_numbered_code	Codice con numeri di riga
+@id	ui.demo_download_title	Blocco note demo
+@id	ui.demo_download_running	Download del blocco note demo in corso ({format})
+@id	ui.demo_download_cancel	Annulla
+@id	ui.demo_download_cancelling	Annullamento in corso. Il download parziale verrà rimosso.
+@id	ui.demo_download_cancelled	Il download è stato annullato. Non è stato installato nulla.
+@id	ui.demo_download_failed	Impossibile installare il blocco note demo: {error}
+@id	ui.demo_download_again	Scarica di nuovo
+@id	ui.demo_download_close	Chiudi

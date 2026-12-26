@@ -6,12 +6,16 @@
 //! is shown as installed until the whole edition validates.
 
 use craft_update::http::{Http, Stop, Transfer};
-use notecraft_setup::demo_download::{ReleaseIdentity, install_verified_archive, parse_release_manifest};
+use notecraft_setup::demo_download::{ReleaseIdentity, install_verified_archive, parse_release_manifest, refuse_existing_demo};
 use std::path::{Path, PathBuf};
 
-/// The full immutable `notecraft-assets` commit this build pins, set when a demo release is
-/// published for this core version. Empty means no release is pinned, so the download refuses.
-pub const ASSETS_SOURCE_COMMIT: &str = "";
+/// The demo release this build downloads: the newest published `notecraft-assets` release, pinned
+/// explicitly. The core can ship before a new assets release. Moving the pin is a one-line change
+/// made after AG1 publishes, so the core never waits on the assets build.
+pub const PINNED_DEMO_VERSION: &str = "0.0.41";
+
+/// The full immutable `notecraft-assets` commit behind [`PINNED_DEMO_VERSION`].
+pub const PINNED_ASSETS_COMMIT: &str = "ebb0ce2b2a3f0d11218549c5e969ab48f9bc0d9c";
 
 /// The manifest is a small JSON file; anything larger is refused.
 pub const MANIFEST_MAX_BYTES: usize = 64 * 1024;
@@ -43,6 +47,7 @@ pub fn download_and_install(
     stop: &Stop,
     progress: &mut dyn FnMut(Transfer),
 ) -> Result<PathBuf, String> {
+    refuse_existing_demo(notebooks_root).map_err(|error| error.to_string())?;
     let record = parse_release_manifest(manifest, identity).map_err(|error| error.to_string())?;
     std::fs::create_dir_all(scratch).map_err(|error| format!("couldn't create {} ({error})", scratch.display()))?;
     let archive = scratch.join(&record.file);
@@ -54,19 +59,17 @@ pub fn download_and_install(
     installed
 }
 
-/// Downloads and installs the full demo for this build's exact version and the chosen format. This
-/// is what the wizard's "Get the demo notebook now" runs on a background thread.
-pub fn install_full_demo(notebooks_root: &Path, format: &str) -> Result<PathBuf, String> {
-    let version = env!("CARGO_PKG_VERSION");
-    if ASSETS_SOURCE_COMMIT.is_empty() {
-        return Err("no demo release is pinned for this build yet".to_owned());
-    }
-    let identity = ReleaseIdentity { version: version.to_owned(), source_commit: ASSETS_SOURCE_COMMIT.to_owned(), format: format.to_owned() };
-    let base = release_base_url(version);
+/// Downloads and installs the pinned full demo in the chosen format. `stop` pauses or cancels the
+/// transfer, and `progress` reports bytes as they arrive. This is what the wizard's download runs on
+/// a background thread.
+pub fn install_full_demo(notebooks_root: &Path, format: &str, stop: &Stop, progress: &mut dyn FnMut(Transfer)) -> Result<PathBuf, String> {
+    let identity =
+        ReleaseIdentity { version: PINNED_DEMO_VERSION.to_owned(), source_commit: PINNED_ASSETS_COMMIT.to_owned(), format: format.to_owned() };
+    let base = release_base_url(PINNED_DEMO_VERSION);
     let http = Http::new(concat!("NoteCraft/", env!("CARGO_PKG_VERSION"))).map_err(|error| format!("couldn't start the download ({error})"))?;
-    let manifest = fetch_manifest(&http, &base, version)?;
+    let manifest = fetch_manifest(&http, &base, PINNED_DEMO_VERSION)?;
     let scratch = std::env::temp_dir().join("notecraft-demo-download");
-    download_and_install(&http, &base, &identity, &manifest, notebooks_root, &scratch, &Stop::default(), &mut |_| {})
+    download_and_install(&http, &base, &identity, &manifest, notebooks_root, &scratch, stop, progress)
 }
 
 #[cfg(test)]

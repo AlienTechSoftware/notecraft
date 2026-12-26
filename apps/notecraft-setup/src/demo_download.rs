@@ -111,6 +111,7 @@ pub fn install_verified_archive(path: &Path, record: &ArtifactRecord, notebooks_
     if !matches!(format, "html" | "cmgfm") {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("unknown page format {format:?}")));
     }
+    refuse_existing_demo(notebooks_root)?;
     verify_artifact(path, record)?;
     let staging = tempfile::tempdir()?;
     let format_root = staging.path().join(format);
@@ -130,6 +131,15 @@ pub fn install_verified_archive(path: &Path, record: &ArtifactRecord, notebooks_
         }
     }
     install_edition_named(staging.path(), notebooks_root, format, DEMO_NOTEBOOK_NAME)
+}
+
+/// A download never replaces an installed demo notebook, because the person may have edited it.
+/// The folder must be moved or renamed first.
+pub fn refuse_existing_demo(notebooks_root: &Path) -> io::Result<()> {
+    if notebooks_root.join(DEMO_NOTEBOOK_NAME).exists() {
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, "the demo notebook is already installed; move or rename it to download again"));
+    }
+    Ok(())
 }
 
 fn invalid_data(error: impl std::fmt::Display) -> io::Error {
@@ -291,6 +301,19 @@ mod tests {
         assert_eq!(installed, notebooks.join(DEMO_NOTEBOOK_NAME));
         assert!(installed.join("00-start/welcome/index.html").is_file());
         assert_eq!(std::fs::read_to_string(welcome.join("keep.txt")).expect("welcome kept"), "welcome");
+    }
+
+    #[test]
+    fn an_existing_demo_notebook_is_never_replaced_by_a_download() {
+        let temp = TempDir::new().expect("temp");
+        let (path, record) = write_archive(temp.path(), &published_layout_entries());
+        let notebooks = temp.path().join("notebooks");
+        let demo = notebooks.join(DEMO_NOTEBOOK_NAME);
+        std::fs::create_dir_all(&demo).expect("existing demo");
+        std::fs::write(demo.join("my-edit.txt"), "mine").expect("edit");
+        let error = install_verified_archive(&path, &record, &notebooks, "html").expect_err("must refuse");
+        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read_to_string(demo.join("my-edit.txt")).expect("edit kept"), "mine");
     }
 
     #[test]
