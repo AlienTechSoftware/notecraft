@@ -25,7 +25,8 @@ See [Note windows](note-windows.md) for lifetime and conflict behavior.
   the window closes. On Unix the file is mode 0600. On Windows it relies on the user folder's
   permissions (assumed, not verified here).
 - Keys are compared without early exit.
-- A line is at most 1 MiB. A connection idle for 30 seconds is dropped. Junk, a wrong key or an
+- A line is at most 1 MiB. A connection idle for 30 seconds is dropped; a client that waits longer
+  between requests connects again, as `notecraft-cli mcp --connect` does. Junk, a wrong key or an
   over-long line gets one error reply and the connection closes.
 - The window answers within 30 seconds or the caller gets an error.
 
