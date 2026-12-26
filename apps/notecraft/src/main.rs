@@ -10,6 +10,7 @@
 //! full path; anything but a page opens on its first page. A notebook kept elsewhere is opened.
 
 mod applog;
+mod demo_fetch;
 mod telemetry;
 
 use notecraft_engine::Session;

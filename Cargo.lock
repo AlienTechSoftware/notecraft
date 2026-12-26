@@ -3889,9 +3889,12 @@ dependencies = [
  "raw-window-handle",
  "rfd",
  "serde_json",
+ "sha2",
+ "tempfile",
  "time",
  "web-time",
  "winresource",
+ "zip",
 ]
 
 [[package]]

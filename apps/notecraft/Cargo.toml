@@ -37,3 +37,8 @@ craft-gpu = { git = "https://github.com/storytold/craft-libs", rev = "d01306be70
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = { workspace = true }
+
+[dev-dependencies]
+sha2 = "0.10"
+tempfile = "3"
+zip = { version = "9", default-features = false }

@@ -1,4 +1,4 @@
-use crate::install_edition;
+use crate::install_edition_named;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
@@ -65,6 +65,10 @@ pub fn parse_release_manifest(bytes: &[u8], expected: &ReleaseIdentity) -> io::R
     Ok(record)
 }
 
+/// The folder the full demo installs into. It is distinct from the small Welcome notebook
+/// (`welcome-to-notecraft`), which a download never replaces.
+pub const DEMO_NOTEBOOK_NAME: &str = "demo-notebook";
+
 /// Checks a downloaded archive before anything is extracted: exact size, SHA-256, and safe,
 /// unique entry paths. Structure of the notebook itself is checked by the installer.
 pub fn verify_artifact(path: &Path, record: &ArtifactRecord) -> io::Result<()> {
@@ -125,7 +129,7 @@ pub fn install_verified_archive(path: &Path, record: &ArtifactRecord, notebooks_
             io::copy(&mut entry, &mut File::create(&target)?)?;
         }
     }
-    install_edition(staging.path(), notebooks_root, format)
+    install_edition_named(staging.path(), notebooks_root, format, DEMO_NOTEBOOK_NAME)
 }
 
 fn invalid_data(error: impl std::fmt::Display) -> io::Error {
@@ -273,6 +277,20 @@ mod tests {
         let installed = install_verified_archive(&path, &record, &notebooks, "html").expect("install");
         assert!(installed.join("00-start/welcome/index.html").is_file());
         assert!(installed.join("10-en/_node.toml").is_file());
+    }
+
+    #[test]
+    fn installs_the_full_demo_as_demo_notebook_beside_the_welcome_notebook() {
+        let temp = TempDir::new().expect("temp");
+        let (path, record) = write_archive(temp.path(), &published_layout_entries());
+        let notebooks = temp.path().join("notebooks");
+        let welcome = notebooks.join("welcome-to-notecraft");
+        std::fs::create_dir_all(&welcome).expect("existing welcome notebook");
+        std::fs::write(welcome.join("keep.txt"), "welcome").expect("welcome file");
+        let installed = install_verified_archive(&path, &record, &notebooks, "html").expect("install");
+        assert_eq!(installed, notebooks.join(DEMO_NOTEBOOK_NAME));
+        assert!(installed.join("00-start/welcome/index.html").is_file());
+        assert_eq!(std::fs::read_to_string(welcome.join("keep.txt")).expect("welcome kept"), "welcome");
     }
 
     #[test]
