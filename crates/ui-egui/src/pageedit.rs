@@ -4188,10 +4188,35 @@ pub fn copied_span(blocks: &[Block], across: Across) -> Option<Vec<Block>> {
                 let edit = InlineEdit::new(block, false);
                 let prefix = text.chars().count() - Tag::split(&text).1.chars().count();
                 let range = edit.visible_pos_of_source(a).saturating_sub(prefix)..edit.visible_pos_of_source(b).saturating_sub(prefix);
-                Block::Paragraph(edit.slice(range).spans().to_vec(), Vec::new())
+                let spans = edit.slice(range).spans().to_vec();
+                match block {
+                    // A list line keeps its mark: a to-do box, a number or a bullet (#1107).
+                    Block::Item { ordered, number, task, depth, style, .. } => {
+                        Block::Item { ordered: *ordered, number: *number, task: *task, depth: *depth, spans, emoji: Vec::new(), style: style.clone() }
+                    }
+                    _ => Block::Paragraph(spans, Vec::new()),
+                }
             }
         };
         result.push(fragment);
+    }
+    // Sub-lines copied without their parent start at the margin, as a saved page reads them back.
+    let mut above: Vec<usize> = Vec::new();
+    for block in &mut result {
+        let Block::Item { depth, .. } = block else {
+            above.clear();
+            continue;
+        };
+        while above.last().is_some_and(|&top| top >= *depth) {
+            above.pop();
+        }
+        above.push(*depth);
+        *depth = above.len() - 1;
+    }
+    // Words from a single line paste into the line at the caret, so they carry no mark.
+    if let [Block::Item { spans, .. }] = result.as_slice() {
+        let spans = spans.clone();
+        result = vec![Block::Paragraph(spans, Vec::new())];
     }
     (!result.is_empty()).then_some(result)
 }
@@ -4394,7 +4419,7 @@ enum Action {
 /// is turned back into one here. Several lines with no tabs become several paragraphs, which
 /// is the other thing a one-line paste gets wrong. Several lines written in Markdown, as chat
 /// assistants copy them, are read as Markdown.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum Pasted {
     /// Leave it to the text box: it belongs inside the line.
     Inline,
@@ -4406,6 +4431,8 @@ pub enum Pasted {
     Markup(String),
     /// Markdown, ready for the page reader: headings, lists, quotes, code and tables.
     Markdown(String),
+    /// Blocks already made: plain lines with to-do boxes among them.
+    Blocks(Vec<Block>),
 }
 
 /// True for text that is really HTML. The apps that copy a table put an HTML flavour on the
@@ -4488,6 +4515,9 @@ pub fn pasted(text: &str) -> Pasted {
     if let Some(markdown) = notecraft_formats::pasted_text::markdown(&text) {
         return Pasted::Markdown(markdown);
     }
+    if let Some(blocks) = notecraft_formats::pasted_text::to_do_lines(&text) {
+        return Pasted::Blocks(blocks);
+    }
     if lines.iter().any(|l| l.contains('\t')) {
         let rows: Vec<Vec<String>> = lines.iter().map(|l| l.split('\t').map(|c| c.trim().to_string()).collect()).collect();
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
@@ -4541,7 +4571,9 @@ pub fn forget_copied() {
 /// Nothing when it is one line of words, which goes into the line the caret is in.
 pub fn blocks_to_paste(text: &str) -> Vec<Block> {
     let want = same_clipboard_text(text);
-    let copied = COPIED.with(|c| c.borrow().as_ref().filter(|(t, _)| *t == want).map(|(_, b)| b.clone()));
+    // A copied box is remembered by its Markdown, but its plain text is what the clipboard holds.
+    let is_plain = |b: &[Block]| want.contains('\n') && same_clipboard_text(&notecraft_formats::render::blocks_to_text(b)) == want;
+    let copied = COPIED.with(|c| c.borrow().as_ref().filter(|(t, b)| *t == want || is_plain(b)).map(|(_, b)| b.clone()));
     copied.unwrap_or_else(|| pasted_blocks(pasted(text)))
 }
 
@@ -4588,6 +4620,7 @@ pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
             notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)))
         }
         Pasted::Markdown(markdown) => notecraft_formats::markdown::parse(&markdown),
+        Pasted::Blocks(blocks) => blocks,
         Pasted::Paragraphs(lines) => lines.into_iter().map(|l| Block::Paragraph(parse_inline(&l), Vec::new())).collect(),
         Pasted::Table(mut rows) => {
             if rows.is_empty() {
@@ -7926,6 +7959,7 @@ code
         // What comes back is the blocks, not lines of words with their marks showing.
         assert_eq!(blocks_to_paste(&markdown), original);
         assert_eq!(blocks_to_paste(&markdown.replace('\n', "\r\n")), original, "whatever the line ends of the clipboard");
+        assert_eq!(blocks_to_paste(&notecraft_formats::render::blocks_to_text(&original)), original, "and from the plain text of a box copy");
         assert!(blocks_to_paste(&markdown).iter().any(|b| matches!(b, Block::Heading { .. })), "the heading is still a heading");
         assert!(blocks_to_paste(&markdown).iter().any(|b| matches!(b, Block::Code { lang, .. } if lang == "mermaid")), "and the diagram a diagram");
         // Other text, even one that starts alike, is read as the text it is.
@@ -7934,6 +7968,8 @@ code
         assert!(blocks_to_paste("one line of words").is_empty(), "one line goes into the line the caret is in");
         let lines = blocks_to_paste("first\nsecond");
         assert_eq!(lines.len(), 2, "two lines are two blocks");
+        let boxed = blocks_to_paste("note\n[ ] milk");
+        assert!(matches!(boxed.as_slice(), [Block::Paragraph(..), Block::Item { task: Some(false), .. }]), "{boxed:?}");
     }
 
     #[test]

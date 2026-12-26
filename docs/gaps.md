@@ -520,10 +520,12 @@ browser build has not been tried on a physical phone.
   print folder.
 - **The clipboard carries text, HTML and pictures, through one boundary.** A copied selection
   is one logical clipboard item: rich-text clients receive HTML with headings, marks, links,
-  lists and tables; plain-text clients receive readable text without Markdown syntax. NoteCraft
-  reads HTML before falling back to plain text, and a picture on the clipboard is pasted as a
-  file beside the page. Plain text written in Markdown (headings, lists, quotes, code fences,
-  GFM tables) is read as Markdown (`crates/formats/src/pasted_text.rs`). On its own, a line
+  lists and tables; plain-text clients receive readable text without Markdown syntax, apart
+  from the marks of list lines (`- `, `1. `, `[ ] `). NoteCraft reads HTML before falling back
+  to plain text, and a picture on the clipboard is pasted as a file beside the page. Plain text
+  written in Markdown (headings, lists, quotes, code fences, GFM tables) is read as Markdown
+  (`crates/formats/src/pasted_text.rs`). Lines that start with `[ ]`, `[x]` or a ballot box are
+  to-dos, and on their own they leave the other lines as plain lines. On its own, a line
   that starts with `# ` is proof of Markdown only when a blank line follows it; once other marks
   are found, the text is read as Markdown and such a line is a heading, so unfenced code with `#`
   comments next to a list pastes with headings in it. When the source also offers

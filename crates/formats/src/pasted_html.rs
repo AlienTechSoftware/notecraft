@@ -163,6 +163,11 @@ pub fn clean(html: &str) -> String {
             };
             continue;
         }
+        // A checkbox, as in a web page's task list, becomes the ballot box of a to-do (#1107).
+        if name == "input" && !closing && attribute(&attrs, "type").is_some_and(|kind| kind.eq_ignore_ascii_case("checkbox")) {
+            c.text(if attribute(&attrs, "checked").is_some() { "\u{2611} " } else { "\u{2610} " });
+            continue;
+        }
         // Word's newer bullet: a span marked `mso-list:Ignore`, skipped with what is in it.
         if name == "span" && !closing && style_of(&attrs).is_some_and(|s| s.to_ascii_lowercase().replace(' ', "").contains("mso-list:ignore")) {
             let (inside, after) = span_content(rest, lower_suffix(rest));
@@ -891,6 +896,14 @@ mod tests {
         assert_eq!(pasted[1].emoji(), ["😀"]);
         assert!(matches!(&pasted[2], Block::Item { style: Some(style), .. } if style == "custom"), "{pasted:?}");
         assert!(!clean(html).contains("data-extra"));
+    }
+
+    #[test]
+    fn checkboxes_of_a_task_list_are_to_do_boxes() {
+        let html = r#"<ul><li><input type="checkbox" disabled> pear</li><li><input type=checkbox checked=""> apple</li></ul>"#;
+        let tasks: Vec<Option<bool>> =
+            blocks(html).iter().filter_map(|b| if let Block::Item { task, .. } = b { Some(*task) } else { None }).collect();
+        assert_eq!(tasks, [Some(false), Some(true)], "{}", clean(html));
     }
 
     #[test]
