@@ -86,8 +86,10 @@ impl NoteCraftApp {
             ctx.request_repaint_after(Duration::from_millis(100));
         } else if !self.ink_recovery.told && !drawing {
             self.ask_about_large_ink(false);
-            // This frame has drawn its dialogs already.
-            ctx.request_repaint();
+            if self.ink_recovery.told {
+                // This frame has drawn its dialogs already.
+                ctx.request_repaint();
+            }
         }
     }
 
@@ -383,6 +385,18 @@ mod tests {
         h.get_by_label("Go Back").click();
         h.run_steps(4);
         assert!(h.state().dialog.is_none() && h.state().is_dirty(), "going back gives nothing up");
+    }
+
+    #[test]
+    fn waiting_behind_another_dialog_does_not_keep_the_window_redrawing() {
+        let (_t, _, mut h) = window("ink-behind-dialog");
+        h.state_mut().alert("in-the-way", "NoteCraft", "Something else.");
+        too_much_ink(&mut h);
+        until_copied(&mut h);
+        h.run_steps(10);
+        assert!(!h.state().ink_recovery.told, "it still waits to be asked");
+        let causes = h.ctx.repaint_causes();
+        assert!(!causes.iter().any(|cause| cause.file.ends_with("ink_recovery.rs")), "{causes:?}");
     }
 
     #[test]
