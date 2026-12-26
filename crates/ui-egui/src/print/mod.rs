@@ -22,7 +22,7 @@ pub mod send;
 use crate::theme::Tokens;
 use egui::{Align2, Context, vec2};
 use notecraft_model::paper::{Paper, Size};
-use raster::{Canvas, RgbImage, Textures};
+use raster::{Canvas, RgbImage, StoredSheet, Textures};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -60,16 +60,21 @@ impl Layout {
     }
 }
 
-/// One page drawn on its sheets.
+/// One page drawn on its sheets. The sheets are kept compressed: a print may hold hundreds.
 pub struct PrintedPage {
-    pub sheets: Vec<RgbImage>,
+    pub sheets: Vec<StoredSheet>,
     /// The note was wider than the paper and was not fitted: what lay beyond the right margin is
     /// not on the sheets.
     pub cut_off: bool,
+    /// The note ran past the sheet budget it was given: what lies below the last sheet is not
+    /// printed, and the dialog says so.
+    pub truncated: bool,
 }
 
-/// Draws the page in `dir` on sheets laid out as `layout` says.
-pub fn print_page(dir: &Path, layout: &Layout) -> Result<PrintedPage, String> {
+/// Draws the page in `dir` on sheets laid out as `layout` says, making at most `budget` sheets.
+/// The note is painted one sheet-high band at a time, so the canvas never holds the whole note,
+/// however tall it is.
+pub fn print_page(dir: &Path, layout: &Layout, budget: usize) -> Result<PrintedPage, String> {
     let page = notecraft_store::page::load_page(dir).map_err(|e| e.to_string())?;
     let (blocks, in_the_text) = notecraft_formats::boxes::read(page.format, &page.body);
     let older = notecraft_store::page::containers(dir).unwrap_or_default();
@@ -143,7 +148,7 @@ pub fn print_page(dir: &Path, layout: &Layout) -> Result<PrintedPage, String> {
             #[cfg(not(target_arch = "wasm32"))]
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        let Some(out) = output else { return Err("nothing was drawn".into()) };
+        let Some(out) = output else { return Err(crate::tl_id!("ui.print_nothing_drawn").to_string()) };
         // The first layout says how wide the note is; a note wider than the paper is drawn again
         // smaller, when it is to fit.
         if !measured_once {
@@ -154,17 +159,40 @@ pub fn print_page(dir: &Path, layout: &Layout) -> Result<PrintedPage, String> {
             }
         }
         let bottom = extent.1 + 4.0;
-        if bottom > screen_h && screen_h < height_pt * MAX_SHEETS as f32 {
-            screen_h = (bottom * 1.5).min(height_pt * MAX_SHEETS as f32);
+        // The layout screen need only grow a little past the budget: content below that is not
+        // printed, and painting bands of it would only waste memory. One sheet of slack lets the
+        // last sheet end at a blank row and still show that more lay below.
+        let screen_cap = height_pt * (budget + 1) as f32;
+        if bottom > screen_h && screen_h < screen_cap {
+            screen_h = (bottom * 1.5).min(screen_cap);
             continue;
         }
         let primitives = ctx.tessellate(out.shapes, ppp);
-        let (canvas_w, canvas_h) = ((width_pt * ppp).round().max(1.0) as usize, (bottom.min(screen_h) * ppp).ceil().max(1.0) as usize);
-        let mut canvas = Canvas::white(canvas_w, canvas_h);
-        canvas.paint(&primitives, &textures, ppp);
-        let content = canvas.into_rgb();
+        let canvas_w = (width_pt * ppp).round().max(1.0) as usize;
+        let total_rows = (bottom.min(screen_h) * ppp).ceil().max(1.0) as usize;
+        let room = geometry(layout).room;
+        let mut sheets = Vec::new();
+        let mut start = 0;
+        while start < total_rows && sheets.len() < budget {
+            let band_rows = room.min(total_rows - start);
+            let mut canvas = Canvas::white_band(canvas_w, band_rows, start as f32 / ppp);
+            canvas.paint(&primitives, &textures, ppp);
+            let strip = canvas.into_rgb();
+            let end = sheet_end(&strip, 0, room, start + band_rows < total_rows);
+            sheets.push(StoredSheet::store(&make_sheet(&strip, 0..end, layout)));
+            start += end;
+        }
+        // What is left below the last mark is blank paper, not a sheet of its own.
+        while sheets.len() > 1 && sheets.last().is_some_and(StoredSheet::is_blank) {
+            sheets.pop();
+        }
+        if sheets.is_empty() && budget > 0 {
+            let (sheet_w, sheet_h) = (geometry(layout).sheet_w, geometry(layout).sheet_h);
+            sheets.push(StoredSheet::store(&RgbImage::white(sheet_w, sheet_h)));
+        }
+        let truncated = bottom > screen_h || start < total_rows;
         let cut_off = !layout.fit_width && extent.0 > width_pt + 0.5;
-        return Ok(PrintedPage { sheets: paginate(&content, layout), cut_off });
+        return Ok(PrintedPage { sheets, cut_off, truncated });
     }
 }
 
@@ -178,38 +206,72 @@ pub fn is_printing(ctx: &egui::Context) -> bool {
     ctx.data(|data| data.get_temp::<bool>(printing_id())).unwrap_or(false)
 }
 
-/// Cuts a long picture of a note into sheets: each sheet holds as much as fits inside its
-/// margins, and ends at the last blank row in its lowest fifth when there is one.
-pub fn paginate(content: &RgbImage, layout: &Layout) -> Vec<RgbImage> {
+/// A sheet's measurements in pixels, at the layout's resolution.
+struct Geometry {
+    sheet_w: usize,
+    sheet_h: usize,
+    left: usize,
+    top: usize,
+    /// The rows of note one sheet holds inside its margins.
+    room: usize,
+}
+
+fn geometry(layout: &Layout) -> Geometry {
     let scale = layout.dpi / 72.0;
     let (sheet_w, sheet_h) = layout.sheet_pt();
-    let (sheet_w, sheet_h) = ((sheet_w * scale).round() as usize, (sheet_h * scale).round() as usize);
     let [t, _, _, l] = layout.paper.margins_mm();
-    let (left, top) = ((mm_to_pt(l) * scale).round() as usize, (mm_to_pt(t) * scale).round() as usize);
-    let room = (layout.printable_pt().1 * scale).floor().max(1.0) as usize;
+    Geometry {
+        sheet_w: (sheet_w * scale).round() as usize,
+        sheet_h: (sheet_h * scale).round() as usize,
+        left: (mm_to_pt(l) * scale).round() as usize,
+        top: (mm_to_pt(t) * scale).round() as usize,
+        room: (layout.printable_pt().1 * scale).floor().max(1.0) as usize,
+    }
+}
+
+/// How many rows of `content`, from `start`, go on the next sheet: as many as fit, ending at the
+/// last blank row in the lowest fifth when there is one and more lies below (`more_below`, for a
+/// band painted from a taller note).
+fn sheet_end(content: &RgbImage, start: usize, room: usize, more_below: bool) -> usize {
+    let mut end = room.min(content.height - start);
+    if more_below || start + end < content.height {
+        let lowest = end.saturating_sub(room / 5).max(1);
+        if let Some(blank) = (lowest..end).rev().find(|&y| content.row_is_blank(start + y)) {
+            end = blank + 1;
+        }
+    }
+    end.max(1)
+}
+
+/// One sheet holding rows `rows` of `content` inside its margins.
+fn make_sheet(content: &RgbImage, rows: std::ops::Range<usize>, layout: &Layout) -> RgbImage {
+    let g = geometry(layout);
+    let mut sheet = RgbImage::white(g.sheet_w, g.sheet_h);
+    sheet.put(content, rows, (g.left, g.top));
+    sheet
+}
+
+/// Cuts a long picture of a note into at most `budget` sheets, kept compressed, and says whether
+/// content was left below the last one.
+pub fn paginate(content: &RgbImage, layout: &Layout, budget: usize) -> (Vec<StoredSheet>, bool) {
+    let room = geometry(layout).room;
     let mut sheets = Vec::new();
     let mut start = 0;
-    while start < content.height && sheets.len() < MAX_SHEETS {
-        let mut end = (start + room).min(content.height);
-        if end < content.height {
-            let lowest = end.saturating_sub(room / 5).max(start + 1);
-            if let Some(blank) = (lowest..end).rev().find(|&y| content.row_is_blank(y)) {
-                end = blank + 1;
-            }
-        }
-        let mut sheet = RgbImage::white(sheet_w, sheet_h);
-        sheet.put(content, start..end, (left, top));
-        sheets.push(sheet);
+    while start < content.height && sheets.len() < budget {
+        let end = start + sheet_end(content, start, room, false);
+        sheets.push(StoredSheet::store(&make_sheet(content, start..end, layout)));
         start = end;
     }
+    let truncated = start < content.height;
     // What is left below the last mark is blank paper, not a sheet of its own.
-    while sheets.len() > 1 && sheets.last().is_some_and(|s| (0..s.height).all(|y| s.row_is_blank(y))) {
+    while sheets.len() > 1 && sheets.last().is_some_and(StoredSheet::is_blank) {
         sheets.pop();
     }
-    if sheets.is_empty() {
-        sheets.push(RgbImage::white(sheet_w, sheet_h));
+    if sheets.is_empty() && budget > 0 {
+        let g = geometry(layout);
+        sheets.push(StoredSheet::store(&RgbImage::white(g.sheet_w, g.sheet_h)));
     }
-    sheets
+    (sheets, truncated)
 }
 
 /// The pages a print of `scope` holds, in order: the open page, or every page and subpage of its
@@ -251,7 +313,8 @@ pub enum Scope {
 enum News {
     /// Pages drawn so far, of all.
     Page(usize, usize),
-    Done(Result<(Vec<RgbImage>, bool), String>),
+    /// The sheets, whether the right margin cut content off, and whether the sheet cap did.
+    Done(Result<(Vec<StoredSheet>, bool, bool), String>),
 }
 
 /// The Print dialog while it is open.
@@ -264,8 +327,9 @@ pub struct Dialog {
     drawn_for: Option<(Scope, Layout)>,
     news: Option<Receiver<News>>,
     progress: (usize, usize),
-    sheets: Vec<RgbImage>,
+    sheets: Vec<StoredSheet>,
     cut_off: bool,
+    truncated: bool,
     failed: Option<String>,
     shown: usize,
     preview: Option<(usize, egui::TextureHandle)>,
@@ -308,6 +372,7 @@ impl Dialog {
             progress: (0, 0),
             sheets: Vec::new(),
             cut_off: false,
+            truncated: false,
             failed: None,
             shown: 0,
             preview: None,
@@ -331,16 +396,15 @@ impl Dialog {
         self.news.is_some()
     }
 
-    /// The sheets drawn, once they are.
-    pub fn sheets(&self) -> &[RgbImage] {
+    /// The sheets drawn, once they are, kept compressed.
+    pub fn sheets(&self) -> &[StoredSheet] {
         if self.drawing() { &[] } else { &self.sheets }
     }
 
     /// The sheets as a PDF.
     pub fn pdf(&self) -> Vec<u8> {
         let (w, h) = self.layout.sheet_pt();
-        let pages: Vec<pdf::Page<'_>> = self.sheets.iter().map(|image| pdf::Page { image, width_pt: w, height_pt: h }).collect();
-        pdf::write(&pages, &self.title)
+        pdf::write_stored(&self.sheets, w, h, &self.title)
     }
 
     /// Starts drawing the sheets for the choices as they are now.
@@ -357,12 +421,21 @@ impl Dialog {
         let work = move || {
             let mut sheets = Vec::new();
             let mut cut_off = false;
+            let mut truncated = false;
             let total = pages.len();
             for (i, page) in pages.iter().enumerate() {
-                match print_page(page, &layout) {
+                // Each page is given only the sheets still left, so the cap is never overshot
+                // and then cut back: no more than MAX_SHEETS sheets are ever made or kept.
+                let budget = MAX_SHEETS - sheets.len();
+                if budget == 0 {
+                    truncated = true;
+                    break;
+                }
+                match print_page(page, &layout, budget) {
                     Ok(printed) => {
                         sheets.extend(printed.sheets);
                         cut_off |= printed.cut_off;
+                        truncated |= printed.truncated;
                     }
                     Err(e) => {
                         let _ = tell.send(News::Done(Err(e)));
@@ -370,12 +443,8 @@ impl Dialog {
                     }
                 }
                 let _ = tell.send(News::Page(i + 1, total));
-                if sheets.len() >= MAX_SHEETS {
-                    sheets.truncate(MAX_SHEETS);
-                    break;
-                }
             }
-            let _ = tell.send(News::Done(Ok((sheets, cut_off))));
+            let _ = tell.send(News::Done(Ok((sheets, cut_off, truncated))));
         };
         let work: Box<dyn FnOnce() + Send> = Box::new(work);
         let work = std::sync::Arc::new(std::sync::Mutex::new(Some(work)));
@@ -401,9 +470,10 @@ impl Dialog {
                 Ok(News::Done(result)) => {
                     self.news = None;
                     match result {
-                        Ok((sheets, cut_off)) => {
+                        Ok((sheets, cut_off, truncated)) => {
                             self.sheets = sheets;
                             self.cut_off = cut_off;
+                            self.truncated = truncated;
                         }
                         Err(e) => {
                             self.sheets.clear();
@@ -596,7 +666,8 @@ impl Dialog {
         }
         self.shown = self.shown.min(count - 1);
         if self.preview.as_ref().is_none_or(|(n, _)| *n != self.shown) {
-            let sheet = &self.sheets[self.shown];
+            // One sheet is opened back up for the preview; the rest stay compressed.
+            let sheet = self.sheets[self.shown].image();
             let small = sheet.shrunk((sheet.width as f32 / 520.0).ceil().max(1.0) as usize);
             let image = egui::ColorImage::from_rgb([small.width, small.height], &small.bytes);
             self.preview = Some((self.shown, ui.ctx().load_texture("print-preview", image, egui::TextureOptions::LINEAR)));
@@ -619,6 +690,9 @@ impl Dialog {
         });
         if self.cut_off {
             ui.colored_label(t.warn, crate::tl_id!("ui.print_cut_off"));
+        }
+        if self.truncated {
+            ui.colored_label(t.warn, crate::i18n::format_message_id("ui.print_truncated", &[("count", &count.to_string())]));
         }
     }
 
@@ -663,7 +737,9 @@ mod tests {
                 content.bytes[y * w * 3] = 0;
             }
         }
-        let sheets = paginate(&content, &layout);
+        let (sheets, truncated) = paginate(&content, &layout, MAX_SHEETS);
+        assert!(!truncated, "three sheets fit the budget");
+        let sheets: Vec<RgbImage> = sheets.iter().map(StoredSheet::image).collect();
         assert!(sheets.len() >= 3, "{} sheets", sheets.len());
         let (sw, sh) = layout.sheet_pt();
         assert_eq!((sheets[0].width, sheets[0].height), (sw.round() as usize, sh.round() as usize), "a sheet is the paper's size");
@@ -677,11 +753,32 @@ mod tests {
     }
 
     #[test]
+    fn paginate_makes_no_more_sheets_than_its_budget_and_says_what_was_left() {
+        let mut paper = Paper::new(Size::A6);
+        paper.margins = [10.0; 4];
+        let layout = layout(paper);
+        let (w, h) = layout.printable_pt();
+        let (w, h) = (w as usize, h as usize);
+        let mut content = RgbImage::white(w, h * 3);
+        for y in 0..content.height {
+            content.bytes[y * w * 3] = 0;
+        }
+        let (sheets, truncated) = paginate(&content, &layout, 2);
+        assert_eq!(sheets.len(), 2, "the budget is never overshot");
+        assert!(truncated, "the third sheet of note is reported");
+        let (sheets, truncated) = paginate(&content, &layout, MAX_SHEETS);
+        assert_eq!(sheets.len(), 3);
+        assert!(!truncated);
+        let (sheets, truncated) = paginate(&content, &layout, 0);
+        assert!(sheets.is_empty() && truncated, "no budget, no sheets, and it says so");
+    }
+
+    #[test]
     fn blank_paper_below_the_note_is_not_a_sheet() {
         let layout = layout(Paper::new(Size::A6));
         let (w, h) = layout.printable_pt();
         let content = RgbImage::white(w as usize, h as usize * 2);
-        assert_eq!(paginate(&content, &layout).len(), 1, "an empty note still prints one sheet");
+        assert_eq!(paginate(&content, &layout, MAX_SHEETS).0.len(), 1, "an empty note still prints one sheet");
     }
 
     #[test]
@@ -723,13 +820,14 @@ mod tests {
         drawing.strokes.push(stroke);
         std::fs::write(page.join(crate::inkpad::FILE), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("ink");
         let layout = Layout { paper: Paper::new(Size::A4), fit_width: true, dpi: 72.0 };
-        let printed = print_page(&page, &layout).expect("printed");
+        let printed = print_page(&page, &layout, MAX_SHEETS).expect("printed");
         // Review pictures, never asserted on: the sheets as they print, at print resolution.
         if let Some(dir) = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR") {
             let dir = PathBuf::from(dir);
             let _ = std::fs::create_dir_all(&dir);
-            if let Ok(sharp) = print_page(&page, &Layout { dpi: DPI, ..layout }) {
+            if let Ok(sharp) = print_page(&page, &Layout { dpi: DPI, ..layout }, MAX_SHEETS) {
                 for (i, sheet) in sharp.sheets.iter().enumerate() {
+                    let sheet = sheet.image();
                     if let Some(image) = image::RgbImage::from_raw(sheet.width as u32, sheet.height as u32, sheet.bytes.clone()) {
                         let _ = image.save(dir.join(format!("print-sheet-{}.png", i + 1)));
                     }
@@ -737,14 +835,18 @@ mod tests {
             }
         }
         assert!(printed.sheets.len() >= 2, "the ink 1400 points down is on a later sheet: {} sheets", printed.sheets.len());
-        let first = &printed.sheets[0];
+        let first = &printed.sheets[0].image();
         let [top, _, _, _] = layout.paper.margins_mm();
         let top = mm_to_pt(top).round() as usize;
         assert!(dark(first, 0..top) == 0, "nothing is drawn in the top margin");
         assert!(dark(first, top..top + 40) > 40, "the title and words are on the first sheet");
-        let inked = printed.sheets.iter().skip(1).map(|s| dark(s, 0..s.height)).sum::<usize>();
+        let inked = printed.sheets.iter().skip(1).map(|s| dark(&s.image(), 0..s.height)).sum::<usize>();
         assert!(inked > 200, "the ink is printed: {inked} dark pixels after the first sheet");
-        assert!(!printed.cut_off);
+        assert!(!printed.cut_off && !printed.truncated);
+        // Given one sheet, the same page says the rest was left below it.
+        let one = print_page(&page, &layout, 1).expect("one sheet");
+        assert_eq!(one.sheets.len(), 1);
+        assert!(one.truncated, "the ink below the first sheet is reported, not dropped in silence");
     }
 
     #[test]
@@ -758,15 +860,15 @@ mod tests {
         s.run("page.save", &notecraft_engine::Params::from([("path".to_string(), path), ("body".to_string(), body.to_string())])).expect("page");
         let mut paper = Paper::new(Size::A5);
         paper.margins = [10.0; 4];
-        let fitted = print_page(&page, &Layout { paper, fit_width: true, dpi: 200.0 }).expect("fitted");
+        let fitted = print_page(&page, &Layout { paper, fit_width: true, dpi: 200.0 }, MAX_SHEETS).expect("fitted");
         assert!(!fitted.cut_off, "fitted, nothing is cut off");
-        let sheet = &fitted.sheets[0];
+        let sheet = &fitted.sheets[0].image();
         let right_half: usize = (0..sheet.height)
             .flat_map(|y| (sheet.width / 2..sheet.width).map(move |x| (x, y)))
             .filter(|&(x, y)| sheet.bytes[(y * sheet.width + x) * 3] < 200)
             .count();
         assert!(right_half > 10, "the box far to the right is drawn, smaller, on the sheet");
-        let cut = print_page(&page, &Layout { paper, fit_width: false, dpi: 72.0 }).expect("not fitted");
+        let cut = print_page(&page, &Layout { paper, fit_width: false, dpi: 72.0 }, MAX_SHEETS).expect("not fitted");
         assert!(cut.cut_off, "at its own size the far box does not fit, and the dialog says so");
     }
 

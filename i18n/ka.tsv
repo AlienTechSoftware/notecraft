@@ -1654,6 +1654,8 @@
 @id	ui.print_next_sheet	შემდეგი ფურცელი
 @id	ui.print_sheet_of	ფურცელი {sheet} / {total}
 @id	ui.print_cut_off	შენიშვნა ქაღალდზე განიერია. ის, რაც მარჯვენა ველს მიღმაა, არ დაიბეჭდება. ყველაფრის დასაბეჭდად ჩართეთ „ქაღალდის სიგანეში ჩატევა“.
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	ბეჭდვა
 @id	ui.print_sending	პრინტერზე გაგზავნა...
 @id	ui.print_sent	გაიგზავნა პრინტერზე.

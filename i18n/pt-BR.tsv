@@ -1654,6 +1654,8 @@
 @id	ui.print_next_sheet	Próxima folha
 @id	ui.print_sheet_of	Folha {sheet} de {total}
 @id	ui.print_cut_off	A nota é mais larga que o papel. O que fica além da margem direita não é impresso. Ative Ajustar à largura do papel para imprimir tudo.
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	Imprimir
 @id	ui.print_sending	Enviando para a impressora...
 @id	ui.print_sent	Enviado para a impressora.

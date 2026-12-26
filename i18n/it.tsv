@@ -1654,6 +1654,8 @@
 @id	ui.print_next_sheet	Foglio successivo
 @id	ui.print_sheet_of	Foglio {sheet} di {total}
 @id	ui.print_cut_off	La nota è più larga della carta. Ciò che si trova oltre il margine destro non viene stampato. Attiva Adatta alla larghezza della carta per stamparla tutta.
+@id	ui.print_truncated	Only the first {count} sheets are printed. The rest of the note is left out.
+@id	ui.print_nothing_drawn	nothing was drawn
 @id	ui.print_send	Stampa
 @id	ui.print_sending	Invio alla stampante...
 @id	ui.print_sent	Inviato alla stampante.
