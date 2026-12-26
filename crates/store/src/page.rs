@@ -367,7 +367,7 @@ pub fn restore_version(dir: &Path, id: &str) -> Result<()> {
         }
         staged.push((target.clone(), tmp, before.clone()));
     }
-    if let Err(e) = write_atomic_file(&file, &out) {
+    if let Err(e) = write_atomic_file(&file, out.as_bytes()) {
         cleanup(&staged);
         return Err(e);
     }
@@ -386,7 +386,7 @@ pub fn restore_version(dir: &Path, id: &str) -> Result<()> {
                 }
             }
             cleanup(&staged[n..]);
-            let _ = write_atomic_file(&file, &current);
+            let _ = write_atomic_file(&file, current.as_bytes());
             return Err(StoreError::io("replace", target, e));
         }
     }
@@ -1277,8 +1277,9 @@ fn update_body(format: PageFormat, text: &str, body: &str, now: &str, restore: b
     crate::paragraphs::follow(format, text, out)
 }
 
-/// Writes a file by writing a temporary file next to it and renaming it over the
-/// target, so a crash cannot leave half a page.
+/// Writes a file by writing a temporary file next to it, syncing it to disk, and
+/// renaming it over the target, so a crash cannot leave half a page and a power cut
+/// just after a save cannot leave an empty one.
 ///
 /// A page file larger than [`MAX_PAGE_BYTES`] is refused before anything is written: it could
 /// not be opened again, and the page on disk is kept as it was. The limit is on the whole
@@ -1292,7 +1293,7 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
         }
         snapshot_current(parent, path, false)?;
     }
-    write_atomic_file(path, text)
+    write_atomic_file(path, text.as_bytes())
 }
 
 /// Changes the file of the node at `dir` with `change`, for a change that is not to what a page
@@ -1318,24 +1319,112 @@ fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
     if text.len() > MAX_PAGE_BYTES {
         return Err(StoreError::invalid("this page is too large to save"));
     }
-    let tmp = path.with_extension("tmp-write");
-    fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
+    let dir = match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent,
+        _ => Path::new("."),
+    };
+    let tmp = stage_bytes(dir, ".write-", text.as_bytes())?;
     let same = fs::read_to_string(path).is_ok_and(|now| now == was);
-    let put = if same { fs::rename(&tmp, path) } else { Ok(()) };
+    let put = if same { replace_staged(&tmp, path) } else { Ok(()) };
     if !same || put.is_err() {
         let _ = fs::remove_file(&tmp);
     }
-    put.map_err(|e| StoreError::io("replace", path, e))?;
+    put?;
     Ok(same)
 }
 
-fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
-    let tmp = path.with_extension("tmp-write");
-    fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
-    fs::rename(&tmp, path).map_err(|e| {
+/// The name a durable write stages its bytes under beside the target: `.write-`, a
+/// fresh id and `.tmp`. Only a name of exactly that shape is a staging file, so a
+/// file that merely starts the same way is kept like any other.
+pub(crate) fn is_write_staging_name(name: &str) -> bool {
+    name.strip_prefix(".write-").and_then(|rest| rest.strip_suffix(".tmp")).is_some_and(valid_version_id)
+}
+
+/// Writes `bytes` to a fresh staging file in `dir` and returns its path. The name is `prefix`,
+/// a fresh id and `.tmp`. On native the bytes are synced to disk before this returns, so the
+/// caller can rename them into place; a file that fails to write is removed again.
+pub(crate) fn stage_bytes(dir: &Path, prefix: &str, bytes: &[u8]) -> Result<PathBuf> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let (tmp, file) = staging_file(dir, prefix)?;
+        let written = (|| {
+            let mut file = file;
+            std::io::Write::write_all(&mut file, bytes).map_err(|e| StoreError::io("write", &tmp, e))?;
+            file.sync_all().map_err(|e| StoreError::io("sync", &tmp, e))
+        })();
+        if written.is_err() {
+            let _ = fs::remove_file(&tmp);
+        }
+        written.map(|()| tmp)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // The browser's in-memory notebook has no file handles to write or sync. The bytes go in
+        // with one write under the same kind of fresh name, and the rename that follows puts them
+        // in place.
+        let tmp = dir.join(format!("{prefix}{}.tmp", new_id()));
+        fs::write(&tmp, bytes).map_err(|e| StoreError::io("write", &tmp, e))?;
+        Ok(tmp)
+    }
+}
+
+/// Creates a fresh staging file in `dir`, named `prefix`, a fresh id and `.tmp`.
+/// The name is unique and the file is created with `create_new`, so two processes
+/// saving the same target never share one staging file.
+#[cfg(not(target_arch = "wasm32"))]
+fn staging_file(dir: &Path, prefix: &str) -> Result<(PathBuf, fs::File)> {
+    for attempt in 0..16 {
+        let tmp = dir.join(format!("{prefix}{}.tmp", new_id()));
+        match fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+            Ok(file) => return Ok((tmp, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && attempt < 15 => continue,
+            Err(e) => return Err(StoreError::io("create", &tmp, e)),
+        }
+    }
+    Err(StoreError::invalid("a staging file could not be created"))
+}
+
+/// Syncs a folder itself, so a rename or deletion in it reaches the disk. Only
+/// Unix lets a folder be opened and synced this way; elsewhere the file sync
+/// before the rename is what this code can do. A folder sync the filesystem
+/// refuses is logged, not returned as an error: by the time this runs the
+/// rename or deletion has already happened, and reporting the save as failed
+/// would be untrue.
+pub(crate) fn sync_dir(dir: &Path) -> Result<()> {
+    #[cfg(unix)]
+    {
+        if let Err(e) = fs::File::open(dir).and_then(|folder| folder.sync_all()) {
+            log::warn!("could not sync the folder {}: {e}", dir.display());
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+    }
+    Ok(())
+}
+
+/// Puts a synced staging file in its target's place and syncs the folder, so the
+/// rename itself is durable before anything that relies on the new file happens.
+pub(crate) fn replace_staged(tmp: &Path, path: &Path) -> Result<()> {
+    fs::rename(tmp, path).map_err(|e| StoreError::io("replace", path, e))?;
+    match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => sync_dir(parent),
+        _ => sync_dir(Path::new(".")),
+    }
+}
+
+fn write_atomic_file(path: &Path, bytes: &[u8]) -> Result<()> {
+    let dir = match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent,
+        _ => Path::new("."),
+    };
+    let tmp = stage_bytes(dir, ".write-", bytes)?;
+    let written = replace_staged(&tmp, path);
+    if written.is_err() {
         let _ = fs::remove_file(&tmp);
-        StoreError::io("replace", path, e)
-    })
+    }
+    written
 }
 
 #[cfg(test)]
@@ -2077,6 +2166,23 @@ mod tests {
         let names: Vec<String> =
             fs::read_dir(&page).expect("dir").filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         assert!(names.iter().all(|n| !n.contains("tmp-write")), "{names:?}");
+    }
+
+    #[test]
+    fn write_atomic_replaces_the_file_and_leaves_no_staging_file() {
+        let t = TempDir::new("page-write-atomic");
+        let file = t.path().join("note.txt");
+        let mine = t.path().join(".write-diagram.tmp");
+        fs::write(&mine, b"mine").expect("a name like a staging one");
+        write_atomic(&file, "first").expect("first write");
+        write_atomic(&file, "second, longer").expect("second write");
+        assert_eq!(fs::read_to_string(&file).expect("read back"), "second, longer");
+        assert_eq!(fs::read(&mine).expect("kept"), b"mine");
+        let names: Vec<String> =
+            fs::read_dir(t.path()).expect("dir").filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.iter().all(|n| !is_write_staging_name(n)), "{names:?}");
+        assert!(is_write_staging_name(&format!(".write-{}.tmp", new_id())));
+        assert!(!is_write_staging_name(".write-diagram.tmp"));
     }
 
     #[test]

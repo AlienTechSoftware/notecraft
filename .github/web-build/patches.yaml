@@ -154,9 +154,6 @@
   find: 'path\.is_file\(\)'
   replace: 'std::fs::metadata(path).is_ok_and(|m| m.is_file())'
 - file: crates/store/src/protect.rs
-  find: 'section\.join\(SEALED\)\.is_file\(\)'
-  replace: 'fs::metadata(section.join(SEALED)).is_ok_and(|m| m.is_file())'
-- file: crates/store/src/protect.rs
   find: 'path\.is_dir\(\)'
   replace: 'fs::metadata(&path).is_ok_and(|m| m.is_dir())'
 # Browser settings have no symbolic links.

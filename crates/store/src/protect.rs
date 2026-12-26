@@ -18,10 +18,14 @@
 //!
 //! A mark file, `_protected.open`, says the section is not locked. It reads `opening` while the
 //! content is being taken out, `open` once it is all out, and `sealed` once the content has been
-//! sealed again and the plain files are being deleted. A section found `opening` or `sealed` (the
-//! program stopped part way) is tidied without its password: the sealed file holds all of it. A
-//! section found `open` needs its password to be sealed again, since what was written into it
-//! since it was unlocked is only in the plain files.
+//! sealed again and the plain files are being deleted. The sealed file is synced to disk before
+//! the `sealed` mark is written, and the mark is synced too, so the mark never reaches the disk
+//! ahead of the sealed content it stands for. A section found `opening` or `sealed` (the program
+//! stopped part way) is tidied without its password when its sealed file is present and its
+//! header reads whole: the sealed file holds all of it. When the sealed file is missing or
+//! damaged the plain files are kept and the mark is put back to `open`. A section found `open`
+//! needs its password to be sealed again, since what was written into it since it was unlocked
+//! is only in the plain files.
 
 use crate::error::{Result, StoreError};
 use crate::tree::{self, read_node};
@@ -176,12 +180,22 @@ pub fn recover_in(notebooks: &[tree::Node]) -> Recovered {
             // tool brought back, must not cost the only copy of the pages.
             Some(_) if !is_protected(&section) => {}
             Some("open") => found.open.push(section),
-            Some(_) if !section.join(SEALED).is_file() => {
-                log::warn!("{} has no sealed file, so its pages are left as they are", section.display());
-            }
-            Some(_) => {
+            // Part way through locking or unlocking. The plain files go only when the
+            // sealed file is there and its header reads whole; a power cut can leave the
+            // mark on disk ahead of the sealed content, and then the plain files are the
+            // only copy there is.
+            Some(_) if sealed_file_ok(&section) => {
                 if let Err(e) = tidy(&section) {
                     log::warn!("could not finish locking {}: {e}", section.display());
+                }
+                // Even when it could not be finished, some of it may be gone.
+                found.changed.push(section);
+            }
+            Some(_) => {
+                log::warn!("the sealed file of {} is missing or damaged; its plain files were kept and it was left open", section.display());
+                match set_mark(&section, "open") {
+                    Ok(()) => found.open.push(section.clone()),
+                    Err(e) => log::warn!("could not mark {} open: {e}", section.display()),
                 }
                 // Even when it could not be finished, some of it may be gone.
                 found.changed.push(section);
@@ -190,6 +204,12 @@ pub fn recover_in(notebooks: &[tree::Node]) -> Recovered {
         }
     }
     found
+}
+
+/// Whether the section's sealed file is present, non-empty, and starts with a whole
+/// envelope header. No password is needed to tell that much.
+fn sealed_file_ok(section: &Path) -> bool {
+    fs::read(section.join(SEALED)).is_ok_and(|sealed| crypto::header_parses(&sealed))
 }
 
 /// A section's content: every file and folder in it but the ones a locked section keeps.
@@ -206,8 +226,12 @@ fn content(section: &Path) -> Result<Vec<fs::DirEntry>> {
 }
 
 /// Deletes the section's plain content and its mark, leaving it locked. Only safe once the
-/// sealed file holds all of it.
+/// sealed file holds all of it, so it refuses when the sealed file is missing, empty, or
+/// its header does not read whole.
 fn tidy(section: &Path) -> Result<()> {
+    if !sealed_file_ok(section) {
+        return Err(StoreError::invalid("the sealed section is missing or damaged; its plain files were kept"));
+    }
     for entry in content(section)? {
         // Preserve the previous recovery policy for artifacts already present in a sealed section.
         // New archives refuse unexpected reserved-prefix entries before reaching cleanup.
@@ -218,12 +242,14 @@ fn tidy(section: &Path) -> Result<()> {
         let gone = if path.is_dir() { crate::ops::remove_tree(&path) } else { fs::remove_file(&path) };
         gone.map_err(|e| StoreError::io("delete", &path, e))?;
     }
-    remove_mark(section)
+    remove_mark(section)?;
+    crate::page::sync_dir(section)
 }
 
+/// Writes the mark durably, through the same synced staging write as a page save, so a
+/// `sealed` mark cannot reach the disk ahead of the sealed file it stands for.
 fn set_mark(section: &Path, value: &str) -> Result<()> {
-    let file = section.join(OPEN_MARK);
-    fs::write(&file, value).map_err(|e| StoreError::io("write", &file, e))
+    crate::page::write_atomic(&section.join(OPEN_MARK), value)
 }
 
 fn remove_mark(section: &Path) -> Result<()> {
@@ -288,6 +314,10 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         for entry in entries {
             let name = entry.file_name();
             let kind = entry.file_type().map_err(|e| StoreError::io("read", &entry.path(), e))?;
+            // A staging file is a write that never finished, not content to seal.
+            if kind.is_file() && name.to_str().is_some_and(crate::page::is_write_staging_name) {
+                continue;
+            }
             if crate::page::is_ink_staging_dir(dir, &name, kind.is_dir(), in_assets) {
                 return Err(StoreError::invalid(format!(
                     "the section cannot be sealed while unpublished ink remains at {}; its files were kept",
@@ -315,6 +345,10 @@ fn pack(section: &Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         let kind = entry.file_type().map_err(|e| StoreError::io("read", &path, e))?;
         let file_name = entry.file_name();
         let name = entry_name(&file_name, &path)?;
+        // A staging file is a write that never finished, not content to seal.
+        if kind.is_file() && crate::page::is_write_staging_name(name) {
+            continue;
+        }
         if name.starts_with(SEALED) {
             return Err(StoreError::invalid(format!(
                 "the section cannot be sealed because {} uses a reserved name; its files were kept",
@@ -397,19 +431,20 @@ fn read_sealed(section: &Path) -> Result<Vec<u8>> {
     fs::read(&file).map_err(|e| StoreError::io("read", &file, e))
 }
 
-/// Seals the archive into the section's sealed file: written beside it first, read back and
-/// opened, and only then put in its place.
+/// Seals the archive into the section's sealed file: written beside it first under a
+/// unique staging name, synced to disk, read back and opened, and only then put in its
+/// place and the folder synced. Nothing deletes the plain files until this has
+/// returned, so the sealed copy is durable before it is the only copy.
 fn write_sealed(section: &Path, key: &crypto::Key, archive: &[u8]) -> Result<()> {
     let sealed = crypto::seal(key, archive)?;
     let file = section.join(SEALED);
-    let tmp = section.join(format!("{SEALED}.tmp-write"));
+    let tmp = crate::page::stage_bytes(section, &format!("{SEALED}.tmp-write-"), &sealed)?;
     let written = (|| {
-        fs::write(&tmp, &sealed).map_err(|e| StoreError::io("write", &tmp, e))?;
         let back = fs::read(&tmp).map_err(|e| StoreError::io("read", &tmp, e))?;
         if crypto::open(key, &back).ok().is_none_or(|opened| opened.as_slice() != archive) {
             return Err(StoreError::invalid("the sealed section did not read back whole; it was not locked"));
         }
-        fs::rename(&tmp, &file).map_err(|e| StoreError::io("replace", &file, e))
+        crate::page::replace_staged(&tmp, &file)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&tmp);
@@ -565,6 +600,25 @@ mod crypto {
         StoreError::invalid("the sealed section is damaged or was not made by NoteCraft")
     }
 
+    /// Whether `sealed` starts with a whole envelope header and holds at least a
+    /// cipher tag after it, with password settings inside the accepted bounds.
+    /// This needs no password and proves nothing about the content; it only tells
+    /// a sealed file that was written whole from one a power cut left empty or
+    /// cut short.
+    pub fn header_parses(sealed: &[u8]) -> bool {
+        let Some(header) = sealed.get(..HEADER) else { return false };
+        if &header[..8] != MAGIC || header[8] != VERSION || sealed.len() <= HEADER + 16 {
+            return false;
+        }
+        let word = |at: usize| header.get(at..at + 4).and_then(|b| b.try_into().ok()).map(u32::from_le_bytes);
+        match (word(9), word(13), word(17)) {
+            (Some(memory), Some(passes), Some(lanes)) => {
+                memory > 0 && memory <= MOST.0 && passes > 0 && passes <= MOST.1 && lanes > 0 && lanes <= MOST.2
+            }
+            _ => false,
+        }
+    }
+
     impl Key {
         /// A new key for `password`, with a salt of its own.
         pub fn new(password: &str) -> Result<Key> {
@@ -635,6 +689,13 @@ mod crypto {
 
     fn missing() -> StoreError {
         StoreError::invalid("section passwords are not available here")
+    }
+
+    /// The same header shape check as the native build, so recovery can still tell
+    /// a whole sealed file from an empty or cut-short one.
+    pub fn header_parses(sealed: &[u8]) -> bool {
+        const HEADER: usize = 8 + 1 + 12 + 16 + 24;
+        sealed.len() > HEADER + 16 && &sealed[..8] == b"NCSAFE1\0" && sealed[8] == 1
     }
 
     impl Key {
@@ -965,7 +1026,11 @@ mod tests {
         assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
 
         set_protected(&section, true).expect("protected again, with its sealed file not here yet");
-        assert_eq!(recover_in(&old), Recovered::default());
+        assert_eq!(
+            recover_in(&old),
+            Recovered { open: vec![section.clone()], changed: vec![section.clone()] },
+            "part way through locking with no sealed file: left open and reported in both lists"
+        );
         assert!(plain.iter().all(|page| page.path.is_dir()), "its pages are kept");
     }
 
@@ -986,6 +1051,48 @@ mod tests {
         assert_eq!(recover_in(&load()), Recovered { open: vec![left_open.clone()], changed: vec![section.clone()] });
         assert_eq!(state(&section), Some(State::Locked));
         assert_eq!(recover_in(&load()), Recovered { open: vec![left_open], changed: vec![] }, "nothing more to tidy");
+    }
+
+    #[test]
+    fn tidy_keeps_the_plain_files_when_the_sealed_file_is_not_whole() {
+        let t = TempDir::new("protect-tidy-guard");
+        let (_, section, page) = notebook(&t, PageFormat::Html);
+        for sealed in [None, Some(&b""[..]), Some(&b"not a sealed file"[..])] {
+            match sealed {
+                Some(bytes) => fs::write(section.join(SEALED), bytes).expect("sealed fixture"),
+                None => {
+                    let _ = fs::remove_file(section.join(SEALED));
+                }
+            }
+            assert!(tidy(&section).is_err(), "{sealed:?}");
+            assert!(page::load_page(&page).expect("plain page kept").body.contains(SECRET));
+        }
+    }
+
+    #[test]
+    fn recovery_keeps_the_plain_files_when_the_sealed_file_did_not_survive() {
+        let t = TempDir::new("protect-recover-damaged");
+        let (book, section, page) = notebook(&t, PageFormat::Html);
+        protect(&section, "pw").expect("protect");
+        assert!(fs::metadata(section.join(SEALED)).expect("sealed file").len() > 0);
+        let names: Vec<String> = fs::read_dir(&section).expect("dir").flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.iter().all(|n| !n.contains("tmp-write") && !page::is_write_staging_name(n)), "{names:?}");
+        let _key = unlock(&section, "pw").expect("unlock");
+
+        // A power cut left the sealed mark on disk but the sealed file empty. The
+        // plain files are the only copy, so recovery leaves the section open.
+        fs::write(section.join(SEALED), b"").expect("empty sealed file");
+        set_mark(&section, "sealed").expect("mark");
+        assert_eq!(recover(&book), std::slice::from_ref(&section));
+        assert_eq!(state(&section), Some(State::Unlocked));
+        assert!(page::load_page(&page).expect("plain page kept").body.contains(SECRET));
+
+        // The same when the sealed file is missing altogether.
+        fs::remove_file(section.join(SEALED)).expect("remove sealed file");
+        set_mark(&section, "opening").expect("mark");
+        assert_eq!(recover(&book), std::slice::from_ref(&section));
+        assert_eq!(state(&section), Some(State::Unlocked));
+        assert!(page::load_page(&page).expect("plain page kept").body.contains(SECRET));
     }
 
     #[test]
