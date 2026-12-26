@@ -1318,6 +1318,7 @@ fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
     if text.len() > MAX_PAGE_BYTES {
         return Err(StoreError::invalid("this page is too large to save"));
     }
+    let path = &write_target(path)?;
     let tmp = path.with_extension("tmp-write");
     fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
     let same = fs::read_to_string(path).is_ok_and(|now| now == was);
@@ -1329,7 +1330,31 @@ fn replace_unchanged(path: &Path, was: &str, text: &str) -> Result<bool> {
     Ok(same)
 }
 
+/// The file a write to `path` replaces. A page file that is a link to another file is written
+/// through to that file (issue #1124): renaming new text over the link itself would leave a
+/// separate copy in its place, and the linked file would keep the old words from then on.
+/// The settings file is written through its link the same way. The linked file must be a
+/// regular file inside the same notebook, as a link must be to open (issue #1138); a link out
+/// of the notebook is refused, so a save never writes a file elsewhere on the machine.
+fn write_target(path: &Path) -> Result<PathBuf> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => {}
+        _ => return Ok(path.to_path_buf()),
+    }
+    let target = path.canonicalize().map_err(|e| StoreError::io("resolve", path, e))?;
+    let notebook = path
+        .parent()
+        .and_then(|dir| dir.ancestors().find(|a| crate::tree::read_node(a).is_some_and(|n| n.kind == notecraft_model::NodeKind::Notebook)))
+        .and_then(|nb| nb.canonicalize().ok());
+    let inside = notebook.is_some_and(|nb| target.starts_with(nb));
+    if !inside || !fs::metadata(&target).is_ok_and(|m| m.is_file()) {
+        return Err(StoreError::invalid(format!("{} is a link to a file outside its notebook, so it was not saved", path.display())));
+    }
+    Ok(target)
+}
+
 fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
+    let path = &write_target(path)?;
     let tmp = path.with_extension("tmp-write");
     fs::write(&tmp, text).map_err(|e| StoreError::io("write", &tmp, e))?;
     fs::rename(&tmp, path).map_err(|e| {
@@ -2187,5 +2212,57 @@ mod tests {
         set_read_only(&dir2, true).expect("lock");
         assert!(restore_version(&dir2, &id).is_err(), "a locked page is not restored over its words");
         assert_eq!(load_page(&dir2).expect("load").body, "<p>second</p>", "the words are the same");
+    }
+
+    /// Issue #1124: a page whose file is a link to another file in its notebook is saved into
+    /// that file. Renaming the new text over the link used to replace the link with a separate
+    /// copy, so the linked file kept the old words from then on.
+    #[cfg(unix)]
+    #[test]
+    fn a_save_writes_through_a_page_file_that_is_a_link() {
+        let t = TempDir::new("page-linked-save");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
+        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
+        let (_, file) = crate::tree::page_file(&page).expect("page file");
+        let shared = notebook.join("shared.html");
+        fs::rename(&file, &shared).expect("move the page file aside");
+        std::os::unix::fs::symlink(&shared, &file).expect("link the page file");
+
+        save_body(&page, "<p>through the link</p>").expect("save");
+
+        assert!(fs::symlink_metadata(&file).expect("page file").file_type().is_symlink(), "the link stays a link");
+        assert_eq!(fs::read_link(&file).expect("link"), shared);
+        assert!(fs::read_to_string(&shared).expect("shared file").contains("through the link"), "the linked file has the words");
+        assert_eq!(load_page(&page).expect("load").body.trim(), "<p>through the link</p>");
+        let names: Vec<_> = fs::read_dir(&notebook).expect("list").map(|e| e.expect("entry").file_name()).collect();
+        assert!(names.iter().all(|n| !n.to_string_lossy().contains("tmp-write")), "{names:?}");
+
+        // A change that keeps no version (issue #1124 covers both ways of writing a page).
+        change_unversioned(&page, &file, |text| text.replace("through the link", "changed again")).expect("change");
+        assert!(fs::symlink_metadata(&file).expect("page file").file_type().is_symlink(), "still a link");
+        assert!(fs::read_to_string(&shared).expect("shared file").contains("changed again"));
+    }
+
+    /// Issue #1124: a link from a page file to a file outside its notebook is neither written
+    /// through nor replaced. The save is refused, and both files stay as they were.
+    #[cfg(unix)]
+    #[test]
+    fn a_save_refuses_a_page_file_linked_out_of_its_notebook() {
+        let t = TempDir::new("page-linked-out");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let notebook = ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
+        let page = ops::create_node(&notebook, "linked", NodeKind::Page, Some(PageFormat::Html), &settings).expect("page");
+        let (_, file) = crate::tree::page_file(&page).expect("page file");
+        let outside = t.path().join("outside.html");
+        fs::rename(&file, &outside).expect("move the page file out");
+        std::os::unix::fs::symlink(&outside, &file).expect("link the page file");
+        let before = fs::read_to_string(&outside).expect("outside file");
+
+        let err = save_body(&page, "<p>never written</p>").expect_err("a link out of the notebook is not saved through");
+        assert!(err.to_string().contains("outside its notebook"), "{err}");
+
+        assert_eq!(fs::read_link(&file).expect("still a link"), outside);
+        assert_eq!(fs::read_to_string(&outside).expect("outside file"), before);
     }
 }
