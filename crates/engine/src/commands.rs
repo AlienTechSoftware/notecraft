@@ -1350,7 +1350,7 @@ static REGISTRY: &[CommandSpec] = &[
     },
     CommandSpec {
         id: "cloud.folders",
-        label: "List the cloud storage folders on this machine (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)",
+        label: "List the cloud storage folders on this machine (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive)",
         params: "",
         changes_tree: false,
         run: cloud_folders,

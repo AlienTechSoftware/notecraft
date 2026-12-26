@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Conserve vos stylos dans le dossier des carnets, pour qu'un dossier synchronisé les transmette à vos autres appareils
 @id	ui.load_saved_pens_tip	Remplace vos stylos par ceux enregistrés dans le dossier des carnets
 @id	ui.cloud_storage	Stockage cloud
-@id	ui.cloud_storage_explainer	Un carnet conservé dans un dossier cloud est synchronisé par l'application de ce fournisseur, et tout appareil disposant du même dossier peut l'ouvrir. NoteCraft recherche OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud et iCloud Drive.
+@id	ui.cloud_storage_explainer	Un carnet conservé dans un dossier cloud est synchronisé par l'application de ce fournisseur, et tout appareil disposant du même dossier peut l'ouvrir. NoteCraft recherche OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud et iCloud Drive.
 @id	ui.no_cloud_folder_found	Aucun dossier cloud n'a été trouvé sur cet ordinateur. Installez l'application de bureau du fournisseur, ou choisissez n'importe quel dossier surveillé par votre outil de synchronisation.
 @id	ui.new_notebook_in_name	Nouveau carnet dans {name}
 @id	ui.open_from_name	Ouvrir depuis {name}
 @id	ui.stored_in_name	Stocké dans {name}
-@id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
+@id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
 @id	ui.send_to_notecraft	Envoyer vers NoteCraft
 @id	ui.print_to_notecraft	Imprimer dans NoteCraft

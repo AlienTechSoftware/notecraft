@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Bewaart je pennen in de map met notitieblokken, zodat een gesynchroniseerde map ze naar je andere apparaten meeneemt
 @id	ui.load_saved_pens_tip	Vervangt je pennen door de pennen die in de map met notitieblokken zijn opgeslagen
 @id	ui.cloud_storage	Cloudopslag
-@id	ui.cloud_storage_explainer	Een notitieblok in een cloudmap wordt gesynchroniseerd door de eigen app van die aanbieder, en elk apparaat met dezelfde map kan het openen. NoteCraft zoekt naar OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud en iCloud Drive.
+@id	ui.cloud_storage_explainer	Een notitieblok in een cloudmap wordt gesynchroniseerd door de eigen app van die aanbieder, en elk apparaat met dezelfde map kan het openen. NoteCraft zoekt naar OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud en iCloud Drive.
 @id	ui.no_cloud_folder_found	Er is geen cloudmap gevonden op deze computer. Installeer de desktop-app van de aanbieder of blader naar een map die je synchronisatieprogramma bijhoudt.
 @id	ui.new_notebook_in_name	Nieuw notitieblok in {name}
 @id	ui.open_from_name	Openen vanuit {name}
 @id	ui.stored_in_name	Opgeslagen in {name}
-@id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
+@id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
 @id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.
 @id	ui.send_to_notecraft	Naar NoteCraft verzenden
 @id	ui.print_to_notecraft	Afdrukken naar NoteCraft

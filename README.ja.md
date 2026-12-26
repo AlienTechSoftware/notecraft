@@ -96,7 +96,7 @@
   NoteCraft のページソース表示は、ページが所有する各ファイルを一覧にし、それぞれの中身を表示します。ヘッダーを含むページのテキスト、
   図、画像などです。ですから、誰かの言葉を信じることなく、ノートに何が入っているかを確かめられます。
   [ページの中身を確認する](docs/how-to/look-inside-a-page.md) を参照してください。
-- **同期は自分で決められます。** OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、Syncthing、iCloud がすでに監視しているフォルダーにノートブックを入れてください。Windows、macOS、Linux では、ファイル > 新規 と ファイル > 開く が OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud のフォルダーを自動で見つけます。見つからないフォルダー（Syncthing のものや、Android で同期アプリが管理するものなど）は「参照」で開きます。NoteCraft のサーバーもアカウントも不要です。
+- **同期は自分で決められます。** OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、Syncthing、iCloud がすでに監視しているフォルダーにノートブックを入れてください。Windows、macOS、Linux では、ファイル > 新規 と ファイル > 開く が OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud のフォルダーを自動で見つけます。見つからないフォルダー（Syncthing のものや、Android で同期アプリが管理するものなど）は「参照」で開きます。NoteCraft のサーバーもアカウントも不要です。
 - **階層の深さに制限はありません。** ノートアプリは、ファイル形式がそう定めているため、サブページを 1 階層か 3 階層までに制限することが多いです。
   ここではページはフォルダーなので、好きなだけ深くネストできます。
 - **なじみやすい。** Office 風のリボン、ファイル画面、色付きのノートブックとセクション、タグ、To Do ボックス、そして直接書き込めるページ。覚えることは新しくありません。

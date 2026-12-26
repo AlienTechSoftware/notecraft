@@ -2388,12 +2388,12 @@
 @id	ui.save_pens_tip	Przechowuje Twoje pióra w folderze notatników, dzięki czemu synchronizowany folder przenosi je na inne urządzenia
 @id	ui.load_saved_pens_tip	Zastępuje Twoje pióra piórami zapisanymi w folderze notatników
 @id	ui.cloud_storage	Pamięć w chmurze
-@id	ui.cloud_storage_explainer	Notatnik przechowywany w folderze chmury jest synchronizowany przez aplikację danego dostawcy, a każde urządzenie z tym samym folderem może go otworzyć. NoteCraft wykrywa usługi OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud oraz iCloud Drive.
+@id	ui.cloud_storage_explainer	Notatnik przechowywany w folderze chmury jest synchronizowany przez aplikację danego dostawcy, a każde urządzenie z tym samym folderem może go otworzyć. NoteCraft wykrywa usługi OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud oraz iCloud Drive.
 @id	ui.no_cloud_folder_found	Nie znaleziono folderu chmury na tym komputerze. Zainstaluj aplikację desktopową dostawcy lub wskaż dowolny folder obserwowany przez Twoje narzędzie synchronizacji.
 @id	ui.new_notebook_in_name	Nowy notatnik w {name}
 @id	ui.open_from_name	Otwórz z {name}
 @id	ui.stored_in_name	Przechowywane w {name}
-@id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
+@id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
 @id	ui.send_to_notecraft	Wyślij do NoteCraft
 @id	ui.print_to_notecraft	Drukuj do NoteCraft

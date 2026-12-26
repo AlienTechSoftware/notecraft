@@ -95,7 +95,7 @@
 - **안을 들여다볼 수 있습니다.** OneNote 섹션은 하나의 바이너리 파일이라 텍스트 편집기에서는 잡음처럼 보입니다.
   NoteCraft의 페이지 소스 보기는 페이지가 가진 파일을 모두 나열하고 각 파일의 내용을 보여 줍니다. 머리말이 포함된 페이지 텍스트, 그림, 사진을 보면서 노트에 무엇이 들었는지 남의 말을 믿지 않고 확인할 수 있습니다.
   [페이지 안 들여다보기](docs/how-to/look-inside-a-page.md)를 참고하세요.
-- **동기화는 사용자의 것입니다.** OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing 또는 iCloud가 이미 감시하는 폴더에 노트북을 넣으세요. Windows, macOS, Linux에서는 파일 > 새로 만들기와 파일 > 열기가 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud 폴더를 자동으로 찾아 줍니다. 찾지 못한 폴더(예: Syncthing 폴더, 또는 Android에서 동기화 앱이 관리하는 폴더)는 찾아보기로 열 수 있습니다. NoteCraft 서버도 계정도 없습니다.
+- **동기화는 사용자의 것입니다.** OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, Syncthing 또는 iCloud가 이미 감시하는 폴더에 노트북을 넣으세요. Windows, macOS, Linux에서는 파일 > 새로 만들기와 파일 > 열기가 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud 폴더를 자동으로 찾아 줍니다. 찾지 못한 폴더(예: Syncthing 폴더, 또는 Android에서 동기화 앱이 관리하는 폴더)는 찾아보기로 열 수 있습니다. NoteCraft 서버도 계정도 없습니다.
 - **깊이 제한이 없습니다.** 노트 앱은 보통 하위 페이지를 한두 단계로 제한합니다. 파일 형식이 그렇게 정했기 때문입니다.
   여기서 페이지는 폴더이므로 원하는 만큼 깊이 중첩할 수 있습니다.
 - **익숙합니다.** Office 스타일의 리본, 파일 화면, 색깔 있는 노트북과 섹션, 태그, 할 일 상자, 그리고 바로 쓸 수 있는 페이지. 새로 배울 것이 없습니다.

@@ -2388,12 +2388,12 @@
 @id	ui.save_pens_tip	Mantém suas canetas na pasta de cadernos, para que uma pasta sincronizada as leve aos seus outros dispositivos
 @id	ui.load_saved_pens_tip	Substitui suas canetas pelas salvas na pasta de cadernos
 @id	ui.cloud_storage	Armazenamento em nuvem
-@id	ui.cloud_storage_explainer	Um caderno guardado em uma pasta na nuvem é sincronizado pelo aplicativo do próprio provedor, e todo dispositivo com a mesma pasta pode abri-lo. O NoteCraft procura OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.cloud_storage_explainer	Um caderno guardado em uma pasta na nuvem é sincronizado pelo aplicativo do próprio provedor, e todo dispositivo com a mesma pasta pode abri-lo. O NoteCraft procura OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud Drive.
 @id	ui.no_cloud_folder_found	Nenhuma pasta na nuvem foi encontrada neste computador. Instale o aplicativo para desktop do provedor, ou procure qualquer pasta que sua ferramenta de sincronização observe.
 @id	ui.new_notebook_in_name	Novo caderno em {name}
 @id	ui.open_from_name	Abrir de {name}
 @id	ui.stored_in_name	Armazenado em {name}
-@id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
+@id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
 @id	ui.new_notebook_goes_in_folder	O caderno é criado em {folder}.
 @id	ui.send_to_notecraft	Enviar para o NoteCraft
 @id	ui.print_to_notecraft	Imprimir no NoteCraft

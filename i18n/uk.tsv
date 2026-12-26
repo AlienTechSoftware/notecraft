@@ -2388,12 +2388,12 @@
 @id	ui.save_pens_tip	Зберігає ваші ручки в папці блокнотів, тож синхронізована папка переносить їх на інші пристрої
 @id	ui.load_saved_pens_tip	Замінює ваші ручки тими, що збережені в папці блокнотів
 @id	ui.cloud_storage	Хмарне сховище
-@id	ui.cloud_storage_explainer	Блокнот, що зберігається в хмарній папці, синхронізується власною програмою цього постачальника, і кожен пристрій із тією самою папкою може його відкрити. NoteCraft шукає OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud та iCloud Drive.
+@id	ui.cloud_storage_explainer	Блокнот, що зберігається в хмарній папці, синхронізується власною програмою цього постачальника, і кожен пристрій із тією самою папкою може його відкрити. NoteCraft шукає OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud та iCloud Drive.
 @id	ui.no_cloud_folder_found	На цьому комп'ютері хмарної папки не знайдено. Установіть настільну програму постачальника або виберіть будь-яку папку, яку відстежує ваш інструмент синхронізації.
 @id	ui.new_notebook_in_name	Новий блокнот у {name}
 @id	ui.open_from_name	Відкрити з {name}
 @id	ui.stored_in_name	Збережено в {name}
-@id	ui.cloud_notebooks_info	Блокнот у хмарній папці (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронізується програмою цього постачальника. Сам NoteCraft ніколи нічого не завантажує.
+@id	ui.cloud_notebooks_info	Блокнот у хмарній папці (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) синхронізується програмою цього постачальника. Сам NoteCraft ніколи нічого не завантажує.
 @id	ui.new_notebook_goes_in_folder	Блокнот створюється в {folder}.
 @id	ui.send_to_notecraft	Надіслати до NoteCraft
 @id	ui.print_to_notecraft	Друкувати в NoteCraft

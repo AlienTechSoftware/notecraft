@@ -2388,12 +2388,12 @@
 @id	ui.save_pens_tip	Mantiene le penne nella cartella dei taccuini, quindi una cartella sincronizzata le trasporta sugli altri dispositivi
 @id	ui.load_saved_pens_tip	Sostituisce le penne con quelle salvate nella cartella dei taccuini
 @id	ui.cloud_storage	Archiviazione nel cloud
-@id	ui.cloud_storage_explainer	Un taccuino conservato in una cartella cloud viene sincronizzato dall'app del provider e ogni dispositivo con la stessa cartella può aprirlo. NoteCraft cerca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.cloud_storage_explainer	Un taccuino conservato in una cartella cloud viene sincronizzato dall'app del provider e ogni dispositivo con la stessa cartella può aprirlo. NoteCraft cerca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud Drive.
 @id	ui.no_cloud_folder_found	Nessuna cartella cloud trovata su questo computer. Installa l'app desktop del provider o cerca qualsiasi cartella controllata dallo strumento di sincronizzazione.
 @id	ui.new_notebook_in_name	Nuovo taccuino in {name}
 @id	ui.open_from_name	Apri da {name}
 @id	ui.stored_in_name	Memorizzato in {name}
-@id	ui.cloud_notebooks_info	Un taccuino in una cartella cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) viene sincronizzato dall'app di quel provider. NoteCraft stesso non carica mai nulla.
+@id	ui.cloud_notebooks_info	Un taccuino in una cartella cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) viene sincronizzato dall'app di quel provider. NoteCraft stesso non carica mai nulla.
 @id	ui.new_notebook_goes_in_folder	Il taccuino è stato realizzato in {folder}.
 @id	ui.send_to_notecraft	Invia a NoteCraft
 @id	ui.print_to_notecraft	Stampa a NoteCraft

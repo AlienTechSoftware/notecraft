@@ -2388,12 +2388,12 @@
 @id	ui.save_pens_tip	კალმებს ბლოკნოტების საქაღალდეში ინახავს, ასე რომ სინქრონიზებული საქაღალდე მათ თქვენს სხვა მოწყობილობებზე გადაიტანს
 @id	ui.load_saved_pens_tip	თქვენს კალმებს ბლოკნოტების საქაღალდეში შენახულით ჩაანაცვლებს
 @id	ui.cloud_storage	ღრუბლოვანი საცავი
-@id	ui.cloud_storage_explainer	ღრუბლოვან საქაღალდეში შენახულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის საკუთარი აპლიკაცია უკეთებს, და მისი გახსნა ყველა მოწყობილობას შეუძლია, სადაც იგივე საქაღალდეა. NoteCraft ეძებს OneDrive-ს, Google Drive-ს, Dropbox-ს, kDrive-ს, Nextcloud-ს, ownCloud-სა და iCloud Drive-ს.
+@id	ui.cloud_storage_explainer	ღრუბლოვან საქაღალდეში შენახულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის საკუთარი აპლიკაცია უკეთებს, და მისი გახსნა ყველა მოწყობილობას შეუძლია, სადაც იგივე საქაღალდეა. NoteCraft ეძებს OneDrive-ს, Google Drive-ს, Dropbox-ს, kDrive-ს, Nextcloud-ს, ownCloud-ს, pCloud-სა და iCloud Drive-ს.
 @id	ui.no_cloud_folder_found	ამ კომპიუტერზე ღრუბლოვანი საქაღალდე ვერ მოიძებნა. დააინსტალირეთ მომწოდებლის დესკტოპის აპლიკაცია, ან აირჩიეთ ნებისმიერი საქაღალდე, რომელსაც თქვენი სინქრონიზაციის ხელსაწყო აკონტროლებს.
 @id	ui.new_notebook_in_name	ახალი ბლოკნოტი აქ: {name}
 @id	ui.open_from_name	გახსნა აქედან: {name}
 @id	ui.stored_in_name	შენახულია აქ: {name}
-@id	ui.cloud_notebooks_info	ღრუბლოვან საქაღალდეში (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) არსებულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის აპლიკაცია უკეთებს. NoteCraft თავად არაფერს ტვირთავს.
+@id	ui.cloud_notebooks_info	ღრუბლოვან საქაღალდეში (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) არსებულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის აპლიკაცია უკეთებს. NoteCraft თავად არაფერს ტვირთავს.
 @id	ui.new_notebook_goes_in_folder	ბლოკნოტი იქმნება აქ: {folder}.
 @id	ui.send_to_notecraft	NoteCraft-ში გაგზავნა
 @id	ui.print_to_notecraft	NoteCraft-ში ბეჭდვა
