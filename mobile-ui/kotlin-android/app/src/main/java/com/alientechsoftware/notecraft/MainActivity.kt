@@ -14,6 +14,7 @@ import com.alientechsoftware.notecraft.ui.AppRoot
 import com.alientechsoftware.notecraft.ui.AppViewModel
 import com.alientechsoftware.notecraft.ui.EXTRA_OPEN
 import com.alientechsoftware.notecraft.ui.NoteCraftTheme
+import com.alientechsoftware.notecraft.ui.hasValidShortcutToken
 import com.alientechsoftware.notecraft.ui.publishQuickNotes
 import com.alientechsoftware.notecraft.ui.quickNoteFor
 
@@ -57,10 +58,18 @@ class MainActivity : ComponentActivity() {
     /**
      * A home-screen shortcut names a page or a section to open; an app-icon shortcut asks for a
      * new note; a `notecraft:` link names a page.
+     *
+     * This activity is exported, so any app can send a QUICK_* action or an open path. Those
+     * are followed only with this install's shortcut token, which only the app's own shortcuts
+     * and widgets carry; without it the intent just opens the app. A `notecraft:` link is
+     * meant to be tapped in another app, so it is followed as before, token or not.
      */
     private fun follow(intent: Intent) {
-        quickNoteFor(intent.action)?.let(vm::quickNote)
-        intent.getStringExtra(EXTRA_OPEN)?.let(vm::openFromShortcut)
+        val quick = quickNoteFor(intent.action)
+        if ((quick != null || intent.hasExtra(EXTRA_OPEN)) && hasValidShortcutToken(this, intent)) {
+            quick?.let(vm::quickNote)
+            intent.getStringExtra(EXTRA_OPEN)?.let(vm::openFromShortcut)
+        }
         intent.data?.takeIf { it.scheme.equals("notecraft", ignoreCase = true) }?.let { vm.openFromLink(it.toString()) }
     }
 

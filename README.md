@@ -301,7 +301,8 @@ About 2,950 tests. The interesting ones:
 The [latest release](https://github.com/AlienTechSoftware/notecraft/releases/latest) lists the
 builds below, and [all releases](https://github.com/AlienTechSoftware/notecraft/releases) keeps
 the earlier versions and their notes. `<ver>` in a file name is the version number, and
-`SHA256SUMS.txt` lists a checksum for every file.
+`SHA256SUMS.txt` lists a checksum for every package file; the signature covers that list,
+so the list, its signature and the public key are not entries in it.
 
 | Build | Installer | Portable |
 |---|---|---|

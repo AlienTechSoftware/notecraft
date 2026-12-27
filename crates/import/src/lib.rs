@@ -731,11 +731,17 @@ fn write_tagged_pages(
         }
         let level = usize::try_from(p.level.clamp(1, 3)).unwrap_or(1);
         let dir = page_dir(options, settings, &mut stack, section_dir, level, &p.title, report)?;
+        // A tagged page is marked right to left the same way an untagged one is.
+        let rtl = reads_right_to_left(&p.title, &p.blocks);
         let body = match options.format {
             PageFormat::Html => blocks_to_html(&p.blocks),
             PageFormat::Cmgfm => blocks_to_markdown(&p.blocks),
         };
         page::save_body(&dir, &body).map_err(|e| e.to_string())?;
+        if rtl {
+            page::set_direction(&dir, Some(Dir::Rtl)).map_err(|e| e.to_string())?;
+            report.rtl_pages += 1;
+        }
         report.tagged_pages += 1;
         report.tables += p.blocks.iter().filter(|b| matches!(b, Block::Table { .. })).count();
     }
@@ -1179,6 +1185,30 @@ mod tests {
         assert_eq!((r.pages, r.rtl_pages), (1, 1), "{r}");
         let page = child_dirs(&dest).first().and_then(|d| load_tree(d)).map(|n| format!("{n:?}")).unwrap_or_default();
         assert!(page.contains("دفتر") && page.contains("صفحة"), "the names kept their letters: {page}");
+    }
+
+    /// A page read by the tag reader is marked right to left, and counted, the same
+    /// way a page from the other reader is.
+    #[test]
+    fn a_tagged_page_in_arabic_is_marked_right_to_left() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let t = TempDir::new("import-tagged-rtl");
+            let settings = Settings::at(t.path().join("settings.toml"));
+            let notebook = ops::create_notebook(t.path(), "Book", Some(format), &settings).expect("notebook");
+            let section = ops::create_node(&notebook, "Section", NodeKind::Section, None, &settings).expect("section");
+            let pages = vec![tagged::TaggedPage {
+                title: "صفحة".into(),
+                level: 1,
+                blocks: vec![Block::Paragraph(vec![Span { text: "مرحبا بالعالم".into(), ..Span::default() }], Vec::new())],
+            }];
+            let mut options = Options::new(t.path(), t.path());
+            options.format = format;
+            let mut report = Report::default();
+            write_tagged_pages(&options, &settings, &pages, &section, &mut report).expect("write tagged pages");
+            assert_eq!((report.tagged_pages, report.rtl_pages), (1, 1), "{format:?}: {report}");
+            let dir = child_dirs(&section).into_iter().next().expect("the page folder");
+            assert_eq!(page::direction(&dir).expect("direction"), Some(Dir::Rtl), "{format:?}");
+        }
     }
 
     /// The notes the import adds in English about missing ink do not outvote a page's own

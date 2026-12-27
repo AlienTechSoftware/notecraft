@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Everything backs up and transfers as before except the shortcut
+     token (Shortcuts.kt): a restored install mints a fresh one rather than reviving the old. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude
+            domain="sharedpref"
+            path="notecraft-shortcuts.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude
+            domain="sharedpref"
+            path="notecraft-shortcuts.xml" />
+    </device-transfer>
+</data-extraction-rules>

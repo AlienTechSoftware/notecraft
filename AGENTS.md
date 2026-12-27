@@ -219,8 +219,8 @@ Each level includes the ones before it. The detail, with every check, is in
 | Level | When | What runs |
 |---|---|---|
 | **L0** | After each task | `cargo fmt`, clippy and tests for the crates changed |
-| **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), `cargo xtask fmt-staged` (formatting of the staged files only); subject `type(scope): what`. PII, layers, assets, docs, text run in CI |
-| **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: branch current with `origin/main`, PII against `origin/main`, formatting of the files the branch changes (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first. Merge commits are allowed. |
+| **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), `cargo xtask fmt-staged` (formatting of the staged files only, without `vendor/`); subject `type(scope): what`. PII, layers, assets, docs, text run in CI |
+| **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: branch current with `origin/main`, PII against `origin/main`, formatting of the files the branch changes, without `vendor/` (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first. Merge commits are allowed. |
 | **L3** | Pull request (CI) | The full gate on Linux, Windows, and macOS, branch name check, coverage compared per platform (warns, never blocks), the pull request template's checklist |
 | **L4** | Release | `nc-release-signoff`; by hand today, automation planned, starting with the installer smoke test |
 
