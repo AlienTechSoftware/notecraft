@@ -1992,8 +1992,21 @@ enum Picked {
 /// The next Welcome operation on Finish. Never reuse a pre-install manifest after the swap.
 enum WelcomeTask {
     None,
-    Install { expected: String },
+    /// Installs the small bundled Welcome notebook, replacing an existing one only after a copy check.
+    Install {
+        expected: String,
+    },
+    /// Downloads the full demo notebook in the background. It never replaces the Welcome notebook.
+    Demo,
     Open(PathBuf),
+}
+
+/// What the first-use wizard offers for the notebook step.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WelcomeChoice {
+    Demo,
+    Small,
+    Later,
 }
 
 enum Dialog {
@@ -2197,7 +2210,7 @@ enum Dialog {
         step: u8,
         level: String,
         format: PageFormat,
-        add_demo: bool,
+        choice: WelcomeChoice,
         existing: bool,
         welcome: WelcomeTask,
         error: Option<String>,
@@ -3510,7 +3523,7 @@ impl NoteCraftApp {
             step: 0,
             level,
             format: session.settings.global_format().0,
-            add_demo: !existing,
+            choice: if existing { WelcomeChoice::Later } else { WelcomeChoice::Demo },
             existing,
             welcome: WelcomeTask::None,
             error: None,
@@ -3523,9 +3536,7 @@ impl NoteCraftApp {
     fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, welcome: &mut WelcomeTask) -> Result<(), String> {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
-        if let WelcomeTask::Install { .. } = welcome
-            && self.demo_download_configured()
-        {
+        if let WelcomeTask::Demo = welcome {
             // The full demo downloads in the background. The wizard closes now; the result
             // opens the demo, or reports the error in the status line.
             self.start_demo_download(format.id())?;
@@ -19544,12 +19555,17 @@ impl NoteCraftApp {
                     }
                 }
             }
-            Dialog::FirstUseWizard { step, level, format, add_demo, existing, welcome, error } => {
+            Dialog::FirstUseWizard { step, level, format, choice, existing, welcome, error } => {
                 let mut back = false;
                 let mut next = false;
                 let mut finish = false;
                 let mut close = false;
                 let previous_step = *step;
+                // Without a download hook (the web build) the demo choice is not offered.
+                let demo_available = self.demo_download_configured();
+                if !demo_available && *choice == WelcomeChoice::Demo {
+                    *choice = WelcomeChoice::Small;
+                }
                 let last_step: u8 = 4;
                 let escape = ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
                 let backdrop = modal_backdrop(ctx, "first-use-wizard-modal-backdrop");
@@ -19624,34 +19640,28 @@ impl NoteCraftApp {
                                         }
                                     }
                                     3 => {
-                                        if *existing {
-                                            ui.label(crate::tl_id!("ui.welcome_notebook_prompt_body"));
-                                        }
                                         ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
                                         ui.add_space(6.0);
-                                        if *existing {
-                                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
-                                            ui.add_space(8.0);
+                                        if demo_available {
+                                            ui.radio_value(&mut *choice, WelcomeChoice::Demo, crate::tl_id!("ui.welcome_choice_demo"));
+                                            ui.label(crate::tl_id!("ui.welcome_choice_demo_note"));
+                                            ui.add_space(4.0);
                                         }
-                                        ui.radio_value(&mut *add_demo, true, crate::tl_id!("ui.welcome_notebook_add_yes"));
-                                        ui.radio_value(&mut *add_demo, false, crate::tl_id!("ui.welcome_notebook_add_no"));
+                                        ui.radio_value(&mut *choice, WelcomeChoice::Small, crate::tl_id!("ui.welcome_choice_small"));
+                                        if *existing && *choice == WelcomeChoice::Small {
+                                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                                        }
+                                        ui.radio_value(&mut *choice, WelcomeChoice::Later, crate::tl_id!("ui.welcome_choice_later"));
                                     }
                                     _ => {
                                         ui.label(backstage::diagnostics_level_name(level));
                                         ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
-                                        ui.label(crate::tl_id!("ui.the_welcome_notebook"));
-                                        ui.strong(if *add_demo {
-                                            if *existing {
-                                                crate::tl_id!("ui.welcome_notebook_update")
-                                            } else {
-                                                crate::tl_id!("ui.welcome_notebook_add_yes")
-                                            }
-                                        } else if *existing {
-                                            crate::tl_id!("ui.welcome_notebook_keep_mine")
-                                        } else {
-                                            crate::tl_id!("ui.welcome_notebook_add_no")
+                                        ui.strong(match *choice {
+                                            WelcomeChoice::Demo => crate::tl_id!("ui.welcome_choice_demo"),
+                                            WelcomeChoice::Small => crate::tl_id!("ui.welcome_choice_small"),
+                                            WelcomeChoice::Later => crate::tl_id!("ui.welcome_choice_later"),
                                         });
-                                        if *existing && matches!(welcome, WelcomeTask::Install { .. }) {
+                                        if *existing && *choice == WelcomeChoice::Small {
                                             ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
                                         }
                                     }
@@ -19700,18 +19710,19 @@ impl NoteCraftApp {
                     if *step == 3 {
                         // An empty value cannot match a SHA-256 digest. For a fresh install
                         // the setup must refuse any copy that arrives before the swap.
-                        *welcome = if !*add_demo {
-                            WelcomeTask::None
-                        } else if *existing {
-                            match Self::welcome_notebook_manifest(&self.session.root().join(WELCOME_NOTEBOOK_DIR)) {
-                                Ok(digest) => WelcomeTask::Install { expected: digest },
-                                Err(e) => {
-                                    *error = Some(e);
-                                    WelcomeTask::None
+                        *welcome = match *choice {
+                            WelcomeChoice::Later => WelcomeTask::None,
+                            WelcomeChoice::Demo => WelcomeTask::Demo,
+                            WelcomeChoice::Small if *existing => {
+                                match Self::welcome_notebook_manifest(&self.session.root().join(WELCOME_NOTEBOOK_DIR)) {
+                                    Ok(digest) => WelcomeTask::Install { expected: digest },
+                                    Err(e) => {
+                                        *error = Some(e);
+                                        WelcomeTask::None
+                                    }
                                 }
                             }
-                        } else {
-                            WelcomeTask::Install { expected: String::new() }
+                            WelcomeChoice::Small => WelcomeTask::Install { expected: String::new() },
                         };
                     }
                     if error.is_none() {
@@ -19725,8 +19736,8 @@ impl NoteCraftApp {
                     // A synced copy may arrive during setup. Review the destination again
                     // on entering this step, including Back or Escape after a failed Finish.
                     let present = self.session.root().join(WELCOME_NOTEBOOK_DIR).try_exists().unwrap_or(true);
-                    if present && (!*existing || error.is_some()) {
-                        *add_demo = false;
+                    if present && (!*existing || error.is_some()) && *choice == WelcomeChoice::Small {
+                        *choice = WelcomeChoice::Later;
                     }
                     *existing = present;
                     *welcome = WelcomeTask::None;
@@ -29157,14 +29168,57 @@ mod demo_download_wizard_tests {
             Err("offline".to_owned())
         });
 
-        app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Install { expected: String::new() })
-            .expect("the wizard finishes while the download runs");
+        app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Demo).expect("the wizard finishes while the download runs");
         wait_for_demo(&mut app);
 
         assert!(called.load(Ordering::SeqCst), "the download hook ran");
         assert!(app.status_is_error, "a failed download is reported");
         assert!(app.status.contains("could not be installed") && app.status.contains("offline"), "{}", app.status);
         assert!(!t.path().join("notebooks").join("welcome-to-notecraft").exists(), "the bundled Welcome copy is not installed");
+    }
+
+    #[test]
+    fn the_demo_choice_starts_the_full_demo_download() {
+        let t = notecraft_store::testing::TempDir::new("demo-choice-starts");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let called = Arc::new(AtomicBool::new(false));
+        let flag = called.clone();
+        let mut app = NoteCraftApp::new(session).with_demo_download(move |_root, _format, _stop, _progress| {
+            flag.store(true, Ordering::SeqCst);
+            Err("offline".to_owned())
+        });
+        app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Demo).expect("the wizard finishes");
+        wait_for_demo(&mut app);
+        assert!(called.load(Ordering::SeqCst), "the demo choice runs the full download");
+    }
+
+    #[test]
+    fn the_small_welcome_choice_never_starts_the_demo_download() {
+        let t = notecraft_store::testing::TempDir::new("small-choice-no-demo");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let called = Arc::new(AtomicBool::new(false));
+        let flag = called.clone();
+        let mut app = NoteCraftApp::new(session)
+            .with_demo_download(move |_root, _format, _stop, _progress| {
+                flag.store(true, Ordering::SeqCst);
+                Err("offline".to_owned())
+            })
+            .with_welcome_notebook_setup(|_root, _format, _expected| Ok(None));
+        let _ = app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Install { expected: String::new() });
+        wait_for_demo(&mut app);
+        assert!(!called.load(Ordering::SeqCst), "the small Welcome choice must not download the demo");
+    }
+
+    #[test]
+    fn the_demo_choice_is_refused_where_no_download_is_configured() {
+        let t = notecraft_store::testing::TempDir::new("demo-choice-unavailable");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let mut app = NoteCraftApp::new(session);
+        let error = app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Demo).expect_err("no demo download is available");
+        assert!(error.contains("not available"), "{error}");
     }
 
     #[test]

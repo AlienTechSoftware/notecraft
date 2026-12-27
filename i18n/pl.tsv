@@ -989,6 +989,10 @@
 @id	ui.welcome_notebook_replace_warning	Zmiany wprowadzone w istniejącym notatniku powitalnym zostaną utracone. Inne notatniki pozostaną bez zmian.
 @id	ui.welcome_notebook_add_yes	Tak, dodaj go
 @id	ui.welcome_notebook_add_no	Nie, nie teraz
+@id	ui.welcome_choice_demo	Pobierz pełny notatnik demonstracyjny
+@id	ui.welcome_choice_demo_note	Pobrany z GitHuba i zapisany jako demo-notebook. Pozostałe notatniki się nie zmienią.
+@id	ui.welcome_choice_small	Tylko mały notatnik powitalny
+@id	ui.welcome_choice_later	Później
 @id	ui.welcome_notebook_action_failed	Nie udało się zaktualizować notatnika powitalnego: {error}
 @id	ui.welcome_notebook_update_title	Zaktualizować notatnik powitalny?
 @id	ui.welcome_notebook_update_body	W tym wydaniu (wersja {version}) dostępny jest nowy notatnik powitalny. Twoja kopia została zmieniona, więc aktualizacja ją zastąpi.

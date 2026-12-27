@@ -989,6 +989,10 @@
 @id	ui.welcome_notebook_replace_warning	A meglévő üdvözlő jegyzetfüzeten végzett módosítások elvesznek. A többi jegyzetfüzet nem változik.
 @id	ui.welcome_notebook_add_yes	Igen, add hozzá
 @id	ui.welcome_notebook_add_no	Most nem
+@id	ui.welcome_choice_demo	A teljes bemutató-jegyzetfüzet letöltése
+@id	ui.welcome_choice_demo_note	A GitHubról töltődik le, és demo-notebook néven marad meg. A többi jegyzetfüzet nem változik.
+@id	ui.welcome_choice_small	Csak a kis üdvözlő jegyzetfüzet
+@id	ui.welcome_choice_later	Később
 @id	ui.welcome_notebook_action_failed	Az üdvözlő jegyzetfüzetet nem sikerült frissíteni: {error}
 @id	ui.welcome_notebook_update_title	Frissíted az üdvözlő jegyzetfüzetet?
 @id	ui.welcome_notebook_update_body	Ebben a kiadásban új üdvözlő jegyzetfüzet érhető el ({version}. verzió). A te példányod módosult, ezért a frissítés lecseréli.

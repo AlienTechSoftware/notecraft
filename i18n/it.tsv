@@ -989,6 +989,10 @@
 @id	ui.welcome_notebook_replace_warning	Le modifiche apportate al taccuino di benvenuto esistente andranno perse. Gli altri taccuini non cambieranno.
 @id	ui.welcome_notebook_add_yes	Sì, aggiungilo
 @id	ui.welcome_notebook_add_no	No, non ora
+@id	ui.welcome_choice_demo	Scarica il blocco demo completo
+@id	ui.welcome_choice_demo_note	Scaricato da GitHub e salvato come demo-notebook. Gli altri blocchi non cambiano.
+@id	ui.welcome_choice_small	Solo il piccolo blocco di benvenuto
+@id	ui.welcome_choice_later	Più tardi
 @id	ui.welcome_notebook_action_failed	Non è possibile aggiornare il taccuino di benvenuto: {error}
 @id	ui.welcome_notebook_update_title	Aggiornare il taccuino di benvenuto?
 @id	ui.welcome_notebook_update_body	In questa versione è disponibile un nuovo taccuino di benvenuto (versione {version}). La tua copia è stata modificata, quindi l'aggiornamento la sostituirà.

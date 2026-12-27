@@ -989,6 +989,10 @@
 @id	ui.welcome_notebook_replace_warning	As alterações feitas no caderno de boas-vindas existente serão perdidas. Os outros cadernos não serão alterados.
 @id	ui.welcome_notebook_add_yes	Sim, adicionar
 @id	ui.welcome_notebook_add_no	Não, agora não
+@id	ui.welcome_choice_demo	Baixar o caderno de demonstração completo
+@id	ui.welcome_choice_demo_note	Baixado do GitHub e guardado como demo-notebook. Seus outros cadernos não são alterados.
+@id	ui.welcome_choice_small	Apenas o pequeno caderno de boas-vindas
+@id	ui.welcome_choice_later	Depois
 @id	ui.welcome_notebook_action_failed	Não foi possível atualizar o caderno de boas-vindas: {error}
 @id	ui.welcome_notebook_update_title	Atualizar o caderno de boas-vindas?
 @id	ui.welcome_notebook_update_body	Um novo caderno de boas-vindas está disponível nesta versão (versão {version}). Sua cópia foi alterada, então a atualização irá substituí-la.

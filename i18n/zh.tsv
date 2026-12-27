@@ -824,6 +824,10 @@
 @id	ui.welcome_notebook_replace_warning	对现有欢迎笔记本所做的更改将丢失。其他笔记本不会改变。
 @id	ui.welcome_notebook_add_yes	是，添加
 @id	ui.welcome_notebook_add_no	否，暂不
+@id	ui.welcome_choice_demo	获取完整的演示笔记本
+@id	ui.welcome_choice_demo_note	从 GitHub 下载，并保存为 demo-notebook。您的其他笔记本不会改变。
+@id	ui.welcome_choice_small	只添加小型欢迎笔记本
+@id	ui.welcome_choice_later	稍后
 @id	ui.welcome_notebook_action_failed	无法更新欢迎笔记本：{error}
 @id	ui.welcome_wizard_back	上一步
 @id	ui.welcome_wizard_finish	完成
