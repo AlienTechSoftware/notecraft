@@ -16,7 +16,7 @@
 //! Add `--notebooks FOLDER` to use another notebooks folder (default: `NOTECRAFT_NOTEBOOKS`,
 //! then `Documents/NoteCraft`). Exit status: 0 on success, 1 on an error or a failed check.
 
-use notecraft_engine::{Output, Params, Session, registry};
+use notecraft_engine::{InvocationOrigin, Output, Params, Session, registry};
 use notecraft_import::joplin::{JoplinEvent, JoplinOptions, import_jex};
 use notecraft_import::obsidian::{ObsidianEvent, ObsidianOptions, import_vault};
 use notecraft_import::{Event, Existing, Options};
@@ -70,7 +70,7 @@ fn serve_mcp(root: &Path, connect: Option<String>) -> Result<(), String> {
 /// The page `open` shows for `path`, through the engine's `open.page`.
 fn page_for(root: &Path, settings: Settings, path: &str) -> Result<PathBuf, String> {
     let mut session = Session::new(root, settings).map_err(|e| e.to_string())?;
-    match session.run("open.page", &parse_params(&[format!("path={path}")])?).map_err(|e| e.to_string())? {
+    match session.run_with_origin("open.page", &parse_params(&[format!("path={path}")])?, InvocationOrigin::LocalUi).map_err(|e| e.to_string())? {
         Output::Path(page) => Ok(page),
         other => Err(format!("open.page answered {}", describe(&other))),
     }
@@ -392,7 +392,7 @@ fn run(mut args: Vec<String>) -> Result<(String, bool), String> {
         "run" => {
             let id = rest.first().ok_or("usage: run ID key=value ...")?;
             let p = parse_params(rest.get(1..).unwrap_or(&[]))?;
-            let o = session.run(id, &p).map_err(|e| e.to_string())?;
+            let o = session.run_with_origin(id, &p, InvocationOrigin::LocalUi).map_err(|e| e.to_string())?;
             Ok((describe(&o), true))
         }
         "check" => {

@@ -677,6 +677,11 @@ fn calculate_intrinsic_size(
         if idx == 0 {
             height = f32::max(height, job.first_row_min_height);
         }
+        // NoteCraft (#1092): an unwrapped paragraph is laid out as one row, which a shared
+        // baseline can make taller than its tallest line box (see `galley_from_rows`).
+        if let Some(shared) = SharedBaseline::of(job, &paragraph.glyphs) {
+            height = height.at_least(shared.row_height(point_scale.round_to_pixel(height)));
+        }
         intrinsic_size.y += point_scale.round_to_pixel(height);
     }
     intrinsic_size
@@ -1320,6 +1325,118 @@ fn halign_and_justify_row(
     row.size.x = target_max_x - target_min_x;
 }
 
+/// NoteCraft (#1092): where the bottom-aligned glyphs of a row that mixes font families stand.
+///
+/// egui places each section at the bottom of its row by its own font's line box
+/// ([`Align::BOTTOM`] is the default). For two sizes of one font that is how a smaller run, a
+/// subscript for one, sits a little lower, and it is kept exactly. For two fonts it puts each
+/// font's baseline at its own distance from the bottom, so a font with a shallow descent, such as
+/// the Bengali SutonnyMJ next to Arial, is drawn lower than the text around it.
+///
+/// So a row whose bottom-aligned sections use more than one font family takes one font as its
+/// reference: the one with the tallest line box, which is the one that sets the row's bottom
+/// today. A section in that family is placed exactly as before. A section in any other family is
+/// placed where the reference font, at that section's size and line height, would put its
+/// baseline: so changing the font no longer moves the text, and changing the size still does
+/// what it did. The row grows, if it has to, so every line box in it still fits.
+///
+/// Rows with one family among their bottom-aligned sections return `None` and are laid out
+/// exactly as upstream does it. Top and centre aligned sections (superscripts, egui's centred
+/// labels) are never part of the group.
+struct SharedBaseline {
+    /// How far the group's line boxes reach above the bottom of the reference box (zero or
+    /// negative) and below it (zero or positive).
+    top: f32,
+    bottom: f32,
+    /// For each glyph of the row, its baseline measured from the bottom of the reference box,
+    /// or `None` for a glyph that is not part of the group.
+    baselines: Vec<Option<f32>>,
+}
+
+impl SharedBaseline {
+    fn of(job: &LayoutJob, glyphs: &[Glyph]) -> Option<Self> {
+        let format = |glyph: &Glyph| &job.sections[glyph.section_index as usize].format;
+        let grouped = |glyph: &Glyph| format(glyph).valign == Align::BOTTOM;
+
+        // The reference: the first of the tallest bottom-aligned line boxes.
+        let mut reference: Option<&Glyph> = None;
+        for glyph in glyphs.iter().filter(|glyph| grouped(glyph)) {
+            if reference.is_none_or(|r| glyph.line_height > r.line_height) {
+                reference = Some(glyph);
+            }
+        }
+        let reference = reference?;
+        let family = &format(reference).font_id.family;
+        let size = format(reference).font_id.size;
+        if !(size > 0.0)
+            || glyphs
+                .iter()
+                .filter(|glyph| grouped(glyph))
+                .all(|glyph| &format(glyph).font_id.family == family)
+        {
+            return None;
+        }
+
+        // A glyph's line box, split at its baseline, with the half leading of an explicit line
+        // height on each side (the same centring upstream applies).
+        let above = |ascent: f32, font_height: f32, line_height: f32| {
+            ascent + 0.5 * (line_height - font_height)
+        };
+
+        // Each grouped glyph's baseline, measured up from the bottom of the reference box (so
+        // it is zero or negative), and its own box around it.
+        let mut placed: Vec<Option<f32>> = Vec::with_capacity(glyphs.len());
+        let mut top = 0.0_f32;
+        let mut bottom = 0.0_f32;
+        for glyph in glyphs {
+            if !grouped(glyph) {
+                placed.push(None);
+                continue;
+            }
+            let own_above = above(glyph.font_ascent, glyph.font_height, glyph.line_height);
+            let own_below = glyph.line_height - own_above;
+            let base = if &format(glyph).font_id.family == family {
+                -own_below
+            } else {
+                let scale = format(glyph).font_id.size / size;
+                let font_height = reference.font_height * scale;
+                let line_height = if format(glyph).line_height.is_some() {
+                    glyph.line_height
+                } else {
+                    font_height
+                };
+                let reference_above =
+                    above(reference.font_ascent * scale, font_height, line_height);
+                -(line_height - reference_above)
+            };
+            top = top.min(base - own_above);
+            bottom = bottom.max(base + own_below);
+            placed.push(Some(base));
+        }
+        Some(Self {
+            top,
+            bottom,
+            baselines: placed,
+        })
+    }
+
+    /// Where the bottom of the reference box goes in a row that is `align_height` tall without
+    /// the group: where upstream puts it (the row's bottom), or lower when the group reaches
+    /// higher than that row is tall. The reference font is never lifted.
+    fn anchor(&self, align_height: f32) -> f32 {
+        align_height.max(-self.top)
+    }
+
+    /// How tall the row must be so the whole group fits below the top and above the bottom.
+    fn row_height(&self, align_height: f32) -> f32 {
+        align_height.max(self.anchor(align_height) + self.bottom)
+    }
+
+    fn baseline(&self, index: usize) -> Option<f32> {
+        self.baselines.get(index).copied().flatten()
+    }
+}
+
 /// Calculate the Y positions and tessellate the text.
 fn galley_from_rows(
     point_scale: PointScale,
@@ -1339,17 +1456,42 @@ fn galley_from_rows(
         for glyph in &row.glyphs {
             max_row_height = max_row_height.at_least(glyph.line_height);
         }
+        // NoteCraft (#1092): a row that mixes font families shares one baseline. Sections
+        // outside that group are aligned within the height the row had without it, so a centre
+        // aligned section stays where it was when the group makes the row taller.
+        let align_height = point_scale.round_to_pixel(max_row_height);
+        let shared = SharedBaseline::of(&job, &row.glyphs);
+        if let Some(shared) = &shared {
+            max_row_height = max_row_height.at_least(shared.row_height(align_height));
+        }
         max_row_height = point_scale.round_to_pixel(max_row_height);
 
         // Now position each glyph vertically:
-        for glyph in &mut row.glyphs {
+        for (index, glyph) in row.glyphs.iter_mut().enumerate() {
             let format = &job.sections[glyph.section_index as usize].format;
+
+            if let Some((anchor, baseline)) = shared
+                .as_ref()
+                .and_then(|shared| Some((shared.anchor(align_height), shared.baseline(index)?)))
+            {
+                // The reference font stays where upstream puts it, at the bottom of the row it
+                // would have without the group, and every glyph in the group stands on its
+                // baseline; the row grows for a font that reaches further. A glyph
+                // drawn from a fallback face of its family keeps upstream's centring of that
+                // face within the family's line box, as it does in a row of one family.
+                glyph.pos.y = anchor
+                    + baseline
+                    + (glyph.font_face_ascent - glyph.font_ascent)
+                    + 0.5 * (glyph.font_height - glyph.font_face_height);
+                glyph.pos.y = point_scale.round_to_pixel(glyph.pos.y);
+                continue;
+            }
 
             glyph.pos.y = glyph.font_face_ascent
 
                 // Apply valign to the difference in height of the entire row,
                 // and the line height of this glyph (which is the font height, unless explicitly set):
-                + format.valign.to_factor() * (max_row_height - glyph.line_height)
+                + format.valign.to_factor() * (align_height - glyph.line_height)
 
                 // If the line height was set explicitly (e.g. taller than the font),
                 // we always center the text within that line height, like CSS does.

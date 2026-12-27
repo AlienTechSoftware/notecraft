@@ -703,10 +703,21 @@ pub fn paint_mono_svg(ui: &Ui, rect: Rect, name: &str, bytes: &[u8], colour: Col
 /// can only multiply that, so it can never show a light icon. The colour is written into the
 /// file instead, and the picture is keyed by that colour so each colour is loaded once.
 pub fn coloured_svg(name: &str, bytes: &[u8], colour: Color32) -> egui::Image<'static> {
-    let hex = format!("#{:02x}{:02x}{:02x}", colour.r(), colour.g(), colour.b());
-    let text = String::from_utf8_lossy(bytes).replace("#212121", &hex);
-    // Keep the extension in the URI: egui uses it to choose the SVG loader for byte-backed images.
-    egui::Image::from_bytes(format!("bytes://notecraft-fluent/{name}-{}.svg", &hex[1..]), text.into_bytes())
+    thread_local! {
+        /// The pictures made so far: each is asked for again every frame.
+        static MADE: std::cell::RefCell<std::collections::HashMap<(String, Color32), (String, egui::load::Bytes)>> = Default::default();
+    }
+    let (uri, bytes) = MADE.with_borrow_mut(|made| {
+        made.entry((name.to_string(), colour))
+            .or_insert_with(|| {
+                let hex = format!("#{:02x}{:02x}{:02x}", colour.r(), colour.g(), colour.b());
+                let text = String::from_utf8_lossy(bytes).replace("#212121", &hex);
+                // Keep the extension in the URI: egui uses it to choose the SVG loader for byte-backed images.
+                (format!("bytes://notecraft-fluent/{name}-{}.svg", &hex[1..]), text.into_bytes().into())
+            })
+            .clone()
+    });
+    egui::Image::from_bytes(uri, bytes)
 }
 
 /// The Fluent colour versions, for the icons that have one. The others stay monochrome.

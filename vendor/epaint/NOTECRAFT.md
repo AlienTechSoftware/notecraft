@@ -4,7 +4,8 @@ This is `epaint` 0.37.0, the crate that lays out and draws egui's text. The crat
 offered under MIT or Apache-2.0; NoteCraft takes it under Apache-2.0, whose text is in
 `LICENSE-APACHE`.
 
-Two changes, both for issue #857 (the words of a Hebrew or Arabic label read backwards):
+Two changes for issue #857 (the words of a Hebrew or Arabic label read backwards), and one for
+issue #1092 (a word in another font sits higher or lower than the words around it):
 
 - `src/text/text_layout.rs`: after the rows of a galley are broken, aligned and justified,
   `reorder_rtl_rows` puts the pieces of each row that has right-to-left letters in it in
@@ -22,11 +23,26 @@ Two changes, both for issue #857 (the words of a Hebrew or Arabic label read bac
   where they are, instead of taking the first glyph past it. On a row that runs left to right
   the answer is the same; on a reordered row it is still the visual position, which
   NoteCraft's page editor turns into a character (`pageedit::char_at_laid`).
+- `src/text/text_layout.rs` (#1092): `galley_from_rows` puts every section at the bottom of its
+  row by its own font's line box (`Align::BOTTOM`, the default), so two fonts with different
+  descents stand on two different baselines: Bengali in SutonnyMJ next to English in Arial sits
+  lower than the English. `SharedBaseline` takes the row's tallest bottom-aligned line box as
+  the reference and places a section in any other font family where the reference font, at
+  that section's size, would put its baseline. A section in the reference family is placed
+  exactly as before, so a row in one family (with any mix of sizes, and the small drop egui
+  gives a subscript) is laid out as upstream does it, and top or centre aligned sections are
+  not touched. The reference font stays where upstream puts it, and the row grows if a line
+  box would not fit, as a word processor makes a line taller rather than moving its words; the
+  galley's intrinsic size grows with it, and a centre aligned section is still centred in the
+  height the row had without the group. This is a stopgap: drop
+  it when page text is laid out by parley (Option B in
+  `SKILLS/nc-uiux-bidi/references/caret-options.md`), which puts every run on one baseline
+  itself. The tests are in `crates/ui-egui/tests/mixed_font_baseline.rs`.
 
 Nothing else in the crate changed, apart from dropping `Cargo.toml.orig` and adding the same
 `rustfmt.toml` as the other vendored crates.
 
-The crate is patched in through `[patch.crates-io]` in the root `Cargo.toml`. The tests are
-in `crates/ui-egui/tests/arabic_layout.rs`. Drop this copy when an egui release orders
-right-to-left text itself (its source says `TODO(emilk): heed bidi characters`); those tests
-say whether it does.
+The crate is patched in through `[patch.crates-io]` in the root `Cargo.toml`. The tests for
+the #857 changes are in `crates/ui-egui/tests/arabic_layout.rs`. Drop this copy when an egui
+release orders right-to-left text itself (its source says `TODO(emilk): heed bidi
+characters`) and page text no longer needs the #1092 change; those tests say whether it does.

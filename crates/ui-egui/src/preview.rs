@@ -2150,6 +2150,15 @@ pub fn is_blank(block: &Block) -> bool {
     }
 }
 
+/// Whether a block is something its box is kept for, even with no words in it: words, maths or a
+/// picture (not blank), emoji in its header, a to-do box, or a library style. This is the one
+/// rule for dropping a box the caret left and for leaving a trailing box out of the saved page,
+/// so a box somebody marked on purpose is never deleted for having no words yet. `is_blank`
+/// stays the layout question (does this line need the height of a line), which is not the same.
+pub fn keeps_its_box(block: &Block) -> bool {
+    !is_blank(block) || !block.emoji().is_empty() || matches!(block, Block::Item { task: Some(_), .. } | Block::Item { style: Some(_), .. })
+}
+
 /// The tag at the start of a line, and the words without its marker.
 pub fn tagged(spans: &[Span]) -> Option<(notecraft_model::Tag, Vec<Span>)> {
     let (tag, _) = notecraft_model::Tag::split(&text_of(spans));

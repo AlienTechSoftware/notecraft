@@ -276,6 +276,9 @@ notes in with the importer.
 cargo xtask ci     # fmt, clippy -D warnings, every test, layers, assets, links, text style
 ```
 
+That is the local gate. CI also runs the dependency policy, branch and PII checks, script
+self-tests, voice and Android clippy, and the coverage floor; CONTRIBUTING.md lists them.
+
 About 2,950 tests. The interesting ones:
 
 - **Paired pixel tests.** Every icon is drawn by the app and by an independent reference in the
@@ -298,7 +301,8 @@ About 2,950 tests. The interesting ones:
 The [latest release](https://github.com/AlienTechSoftware/notecraft/releases/latest) lists the
 builds below, and [all releases](https://github.com/AlienTechSoftware/notecraft/releases) keeps
 the earlier versions and their notes. `<ver>` in a file name is the version number, and
-`SHA256SUMS.txt` lists a checksum for every file.
+`SHA256SUMS.txt` lists a checksum for every package file; the signature covers that list,
+so the list, its signature and the public key are not entries in it.
 
 | Build | Installer | Portable |
 |---|---|---|

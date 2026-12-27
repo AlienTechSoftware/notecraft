@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Odzyskiwanie załączników
 @id	ui.authors	Autorzy
 @id	ui.auto	Automatycznie
-@id	ui.automatic_system_language	Automatycznie (język systemu)
 @id	ui.back	Wstecz
 @id	ui.back_to_the_notebook	Powrót do notatnika
 @id	ui.back_to_the_page_before_alt_left	Powrót do poprzedniej strony (Alt+Left)

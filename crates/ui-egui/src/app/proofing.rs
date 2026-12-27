@@ -3,11 +3,13 @@
 //! menu, and putting a word in place of another as one step Undo takes back.
 
 use super::NoteCraftApp;
+use crate::offthread::MOMENT;
 use crate::pageedit;
 use crate::spelling::{self, Found, Place, SpellMenu};
 use egui::{Context, Ui};
 use notecraft_proofing::{Meaning, Status, display_name};
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// How many corrections are offered for a word.
 const SUGGESTIONS: usize = 6;
@@ -23,6 +25,10 @@ pub(super) struct SpellingPane {
     /// checked again.
     pub seen: (String, String, u64),
     pub found: Found,
+    /// Whether a page has been checked yet: the dictionary may still be being read.
+    pub checked: bool,
+    /// Whether what the first check finds is still to be said.
+    pub announce: bool,
     /// The word spelt wrong that is chosen in the list.
     pub current: usize,
 }
@@ -69,14 +75,16 @@ impl NoteCraftApp {
             return;
         };
         self.prefer_navigation = false;
-        self.spelling = Some(SpellingPane { page, seen: Default::default(), found: Found::default(), current: 0 });
+        self.spelling = Some(SpellingPane { page, seen: Default::default(), found: Found::default(), checked: false, announce: true, current: 0 });
+        self.proofing.prepare(MOMENT);
         self.refresh_spelling();
-        let message = self.spelling_summary();
-        self.say(message);
     }
 
     /// What the pane's first line says: how many words are spelt wrong, or why none can be.
     fn spelling_summary(&mut self) -> String {
+        if self.spelling.as_ref().is_some_and(|p| !p.checked) {
+            return crate::tl_id!("ui.proofing_languages_looking").to_string();
+        }
         let language = display_name(&self.proofing.language());
         let count = self.spelling.as_ref().map_or(0, |p| p.found.places.len());
         match self.proofing.status().0 {
@@ -90,6 +98,9 @@ impl NoteCraftApp {
     /// Checks the page again when its words or the language changed. The pane follows the page
     /// that is open.
     pub(super) fn refresh_spelling(&mut self) {
+        if self.spelling.is_none() || !self.proofing.prepare(Duration::ZERO) {
+            return;
+        }
         let Some(pane) = self.spelling.as_ref() else { return };
         let Some(ed) = self.editor.as_ref() else { return };
         let language = self.proofing.language();
@@ -108,6 +119,48 @@ impl NoteCraftApp {
             pane.page = dir;
             pane.found = found;
             pane.seen = key;
+            pane.checked = true;
+            if std::mem::take(&mut pane.announce) {
+                let message = self.spelling_summary();
+                self.say(message);
+            }
+        }
+    }
+
+    /// Reads the dictionary a few seconds after a page is first opened, so that it is there when
+    /// Spelling is asked for. No frame is asked for to do it: a window with nothing happening
+    /// stays still, and the pointer moves before Spelling is clicked. In the browser it would
+    /// hold the window up.
+    pub(super) fn preload_dictionary(&mut self) {
+        const AFTER: Duration = Duration::from_secs(3);
+        if self.dictionary_preloaded || self.editor.is_none() || cfg!(target_arch = "wasm32") {
+            return;
+        }
+        let since = *self.dictionary_wanted.get_or_insert_with(super::Instant::now);
+        if since.elapsed() >= AFTER {
+            self.dictionary_preloaded = true;
+            self.proofing.prepare(Duration::ZERO);
+        }
+    }
+
+    /// Waits for the check and the corrections being looked for, so that `ui.inspect` tells of
+    /// the page as it is.
+    pub(super) fn finish_spelling(&mut self) {
+        if self.spelling.is_none() {
+            return;
+        }
+        while !self.proofing.prepare(Duration::from_secs(1)) {}
+        self.refresh_spelling();
+        if let Some(word) = self.spelling.as_ref().and_then(|p| p.found.places.get(p.current)).map(|p| p.word.clone()) {
+            self.proofing.proofer().suggest(&word, SUGGESTIONS);
+        }
+    }
+
+    /// Lets go of every word of a page in a section that was locked.
+    pub(super) fn forget_spelling(&mut self) {
+        self.proofing.clear_page();
+        if let Some(pane) = self.spelling.as_mut() {
+            (pane.found, pane.seen) = Default::default();
         }
     }
 
@@ -312,22 +365,38 @@ impl NoteCraftApp {
     /// Dictionary.
     pub(super) fn spelling_panel(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        if self.spelling.is_none() {
+            // One read ahead is taken; none is asked for while the pane is closed.
+            self.proofing.take_prepared();
+            return self.publish_spell_marks(&ctx);
+        }
+        let ready = self.proofing.prepare(Duration::ZERO);
+        if !ready && let Some(pane) = self.spelling.as_mut() {
+            // What was found with the dictionary before says nothing about this language.
+            (pane.found, pane.seen, pane.checked) = Default::default();
+        }
         self.refresh_spelling();
         self.publish_spell_marks(&ctx);
         if self.prefer_navigation || self.spelling.is_none() {
             return;
         }
         let summary = self.spelling_summary();
-        let (status, problem) = self.proofing.status();
+        let (status, problem) = if ready { self.proofing.status() } else { (Status::NotChecked, None) };
         let native = matches!(status, Status::Checking { native: true });
         let tokens = self.tokens;
         let Some(pane) = self.spelling.as_ref() else { return };
         let places = pane.found.places.clone();
-        let other = pane.found.other_script;
+        let (other, checked) = (pane.found.other_script, pane.checked);
         let current = pane.current.min(places.len().saturating_sub(1));
         let chosen = places.get(current).cloned();
-        let suggestions = chosen.as_ref().map(|p| self.proofing.proofer().suggest(&p.word, SUGGESTIONS)).unwrap_or_default();
-        let language = display_name(&self.proofing.language());
+        let suggested = chosen.as_ref().map(|p| self.proofing.proofer().poll_suggestions(&p.word, SUGGESTIONS));
+        let looking = suggested == Some(None);
+        let suggestions = suggested.flatten().unwrap_or_default();
+        // The dictionary may have come in just after the page was to be checked with it.
+        if looking || !ready || (!checked && self.editor.is_some()) {
+            ctx.request_repaint_after(Duration::from_millis(16));
+        }
+        let language = if ready { display_name(&self.proofing.language()) } else { String::new() };
         let (mut close, mut pick, mut action) = (false, None, None::<SpellAction>);
         let panel = if self.compact {
             egui::Panel::right("spelling-compact").resizable(false).exact_size(ui.available_width())
@@ -385,7 +454,9 @@ impl NoteCraftApp {
                 ui.label(egui::RichText::new(&word.word).strong().size(16.0).color(tokens.text));
                 ui.add_space(2.0);
                 ui.label(egui::RichText::new(crate::tl_id!("ui.spelling_suggestions")).small().color(tokens.muted));
-                if suggestions.is_empty() {
+                if looking {
+                    ui.spinner();
+                } else if suggestions.is_empty() {
                     ui.label(egui::RichText::new(crate::tl_id!("ui.spelling_no_suggestions")).color(tokens.muted));
                 }
                 for s in &suggestions {

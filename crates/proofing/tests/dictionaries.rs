@@ -38,3 +38,55 @@ fn a_hunspell_dictionary_checks_words_with_their_endings_and_suggests() {
     assert_eq!(wrong, vec![(20, 27), (33, 36)]);
     assert_eq!(other, 0);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn one_parse_serves_concurrent_windows_and_region_fallbacks() {
+    let dir = dictionary_folder();
+    std::fs::write(dir.join("en_US.dic"), "2\ncats\nwindows\n").unwrap();
+    let catalog = Catalog::scan(std::slice::from_ref(&dir));
+    let other = Catalog::scan(std::slice::from_ref(&dir));
+    let parses = std::thread::scope(|scope| {
+        let handles = [(&catalog, "en-US"), (&catalog, "en-GB"), (&other, "en"), (&other, "en-US")].map(|(source, tag)| {
+            let catalog = source.clone();
+            scope.spawn(move || catalog.preload(tag).expect("read"))
+        });
+        handles.into_iter().map(|h| h.join().expect("worker")).filter(|loaded| *loaded).count()
+    });
+    let (mut first, _) = Proofer::open(&catalog, "en", Personal::default());
+    first.ignore("teh");
+    let (second, _) = Proofer::open(&catalog, "en-GB", Personal::default());
+    assert!(first.is_correct("teh"));
+    assert!(!second.is_correct("teh"));
+    assert!(second.is_correct("cats"));
+    assert!(!catalog.preload("en").expect("still loaded"));
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(parses, 1);
+}
+
+fn dictionary_folder() -> PathBuf {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("nc-dict-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("en_US.aff"), "SET UTF-8\n").unwrap();
+    dir
+}
+
+#[test]
+fn reopening_sees_replaced_words_even_with_the_same_size_and_time() {
+    let dir = dictionary_folder();
+    let dic = dir.join("en_US.dic");
+    std::fs::write(&dic, "1\ncat\n").unwrap();
+    let time = dic.metadata().unwrap().modified().unwrap();
+    let catalog = Catalog::scan(std::slice::from_ref(&dir));
+    let (first, _) = Proofer::open(&catalog, "en", Personal::default());
+    std::fs::write(&dic, "1\ndog\n").unwrap();
+    std::fs::File::options().write(true).open(&dic).unwrap().set_modified(time).unwrap();
+    let (second, _) = Proofer::open(&catalog, "en", Personal::default());
+    assert!(first.is_correct("cat") && !first.is_correct("dog"));
+    assert!(second.is_correct("dog") && !second.is_correct("cat"));
+    std::fs::remove_dir_all(dir).unwrap();
+}

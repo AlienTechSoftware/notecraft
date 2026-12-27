@@ -90,7 +90,8 @@ pub fn install_at(
         return Err(format!("Cannot update {} to {}: installed version {} is newer", app.name, release.version_label(), inst_v));
     }
     log::info!("{}: starting {} to {} ({})", app.name, if existing.is_some() { "update" } else { "install" }, release.version_label(), kind.label());
-    let file = download(release, asset, job)?;
+    #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+    let (file, sha256) = download(release, asset, job)?;
     log::info!("{}: download ready ({}), running installer...", app.name, file.display());
     // Past this point the install can't be interrupted halfway.
     (job.phase)(JobPhase::Installing);
@@ -120,7 +121,7 @@ pub fn install_at(
         #[cfg(target_os = "linux")]
         PackageKind::Deb | PackageKind::Rpm | PackageKind::ArchPkg | PackageKind::Flatpak => {
             let id = app.bundle_id();
-            linux::install_package(kind, &file, Some(&id), job.stop, &mut *job.phase).map(|_| None)
+            linux::install_package(kind, &file, &sha256, Some(&id), job.stop, &mut *job.phase).map(|_| None)
         }
         #[cfg(target_os = "linux")]
         PackageKind::AppImage => {
@@ -373,7 +374,13 @@ pub fn available_kinds() -> Vec<PackageKind> {
 /// Fetches `asset` into the download folder, checked against its published SHA-256: the feed's
 /// or GitHub's per-file digest, else the release's `SHA256SUMS.txt`. A release with neither is
 /// refused before anything is fetched: a file nothing vouches for is never installed (#90).
-pub(crate) fn download(release: &Release, asset: &Asset, job: &mut Job<'_>) -> Result<PathBuf, String> {
+///
+/// Returns the file and the published SHA-256 (lower-case hex) it was checked against. The
+/// digest travels with the file to the installer: the download sits in a folder the user can
+/// write to, so a check made here says nothing about the bytes a root installer reads later,
+/// after a password prompt. The Linux root side re-checks its own copy against this digest
+/// (see `verified_root_args` in the Linux installer).
+pub(crate) fn download(release: &Release, asset: &Asset, job: &mut Job<'_>) -> Result<(PathBuf, String), String> {
     if !release::valid_file_name(&asset.name) {
         return Err("the release has an unexpected file name".into());
     }
@@ -394,7 +401,7 @@ pub(crate) fn download(release: &Release, asset: &Asset, job: &mut Job<'_>) -> R
         Transfer::Reconnecting { done, total } => phase(JobPhase::Reconnecting { done, total }),
     })?;
     (job.phase)(JobPhase::Verifying);
-    Ok(dest)
+    Ok((dest, sha.to_ascii_lowercase()))
 }
 
 /// The file's line in the release's `SHA256SUMS.txt`. `Ok(None)` only when the release really
@@ -736,6 +743,9 @@ fn root_outcome(code: Option<i32>) -> Result<(), String> {
         Some(0) => Ok(()),
         // pkexec: 126 = the password prompt was dismissed, 127 = not authorized.
         Some(126 | 127) => Err("cancelled".into()),
+        // The verified-install script's own refusal (`VERIFIED_INSTALL_SCRIPT` in the Linux installer):
+        // the copy root made does not match the published checksum, so nothing was installed.
+        Some(65) => Err("the downloaded file changed after it was verified, so it wasn't installed. Try again.".into()),
         Some(c) => Err(format!("the system installer stopped with error {c}")),
         None => Err("the system installer was interrupted".into()),
     }
@@ -800,8 +810,9 @@ pub(crate) mod linux {
 
     const SYSTEM: Root<'static> = Root { queue: &INSTALLER, run: &run_as_root, flatpak: &process::flatpak_command_c };
 
-    /// Runs `command target` as root. Jobs waiting for the same command go into one call
-    /// (`apt-get install a.deb b.deb`), so the password is asked for once.
+    /// Runs `command target` as root, for a target that is not a downloaded file (a package
+    /// name to remove). Jobs waiting for the same command go into one call, so the password
+    /// is asked for once.
     fn as_root(
         root: &Root<'_>,
         command: &[&str],
@@ -810,11 +821,157 @@ pub(crate) mod linux {
         phase: &mut dyn FnMut(JobPhase),
         working: JobPhase,
     ) -> Result<(), String> {
-        let command = command.iter().map(OsString::from).collect();
-        root.queue.batched(command, target.to_os_string(), &cancelled(stop), &mut turn(phase, working), &|command, targets| {
-            let args: Vec<&OsStr> = command.iter().chain(targets).map(OsString::as_os_str).collect();
-            shared_outcome((root.run)(&args), targets.len())
+        let command: Vec<OsString> = command.iter().map(OsString::from).collect();
+        let target = crate::queue::Target::plain(target.to_os_string());
+        root.queue.batched(command, target, &cancelled(stop), &mut turn(phase, working), &|command, targets| {
+            shared_outcome(run_batched(root, command, targets), targets.len())
         })
+    }
+
+    /// Runs `command file` as root, where `file` is a download verified against `sha256`
+    /// when it was fetched. The file itself is never handed to the root installer: it sits
+    /// in a folder the user can write to, and the password prompt gives anything running as
+    /// the user time to swap it for another package, which root would then install. Instead
+    /// [`verified_root_args`] has root copy it into a folder only root can write to, check
+    /// the copy against `sha256`, and install the copy. Jobs waiting for the same command
+    /// still share one call (`apt-get install a.deb b.deb`, each copy checked), so the
+    /// password is asked for once.
+    fn as_root_verified(
+        root: &Root<'_>,
+        command: &[&str],
+        file: &Path,
+        sha256: &str,
+        stop: &Stop,
+        phase: &mut dyn FnMut(JobPhase),
+        working: JobPhase,
+    ) -> Result<(), String> {
+        if !Path::new("/bin/sh").is_file() {
+            return Err("installing system-wide needs /bin/sh, which isn't installed".into());
+        }
+        let command: Vec<OsString> = command.iter().map(OsString::from).collect();
+        let target = crate::queue::Target::verified(file.as_os_str().to_os_string(), normalized_sha256(sha256)?);
+        // Refuse a command or file the root side would reject before waiting for a turn
+        // or asking for the password.
+        verified_root_args(&command, std::slice::from_ref(&target))?;
+        root.queue.batched(command, target, &cancelled(stop), &mut turn(phase, working), &|command, targets| {
+            shared_outcome(run_batched(root, command, targets), targets.len())
+        })
+    }
+
+    /// One queued call as root: plain targets go on the command line as they are; verified
+    /// files go through [`verified_root_args`]. A call mixing the two is refused rather
+    /// than downgraded: no caller builds one, and a verified file must never reach root
+    /// unchecked because it shared a call with a plain target.
+    fn run_batched(root: &Root<'_>, command: &[OsString], targets: &[crate::queue::Target]) -> Result<(), String> {
+        if targets.iter().any(|t| t.sha256.is_some()) {
+            let args = verified_root_args(command, targets)?;
+            let args: Vec<&OsStr> = args.iter().map(OsString::as_os_str).collect();
+            (root.run)(&args)
+        } else {
+            let args: Vec<&OsStr> = command.iter().map(OsString::as_os_str).chain(targets.iter().map(|t| t.value.as_os_str())).collect();
+            (root.run)(&args)
+        }
+    }
+
+    /// `sha256` as lower-case hex, refused unless it is exactly 64 hex digits. The digest
+    /// is passed to a root shell script as an argument, so nothing else may reach it.
+    pub(crate) fn normalized_sha256(sha256: &str) -> Result<String, String> {
+        if sha256.len() == 64 && sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+            Ok(sha256.to_ascii_lowercase())
+        } else {
+            Err("the release publishes no valid checksum for this file, so it wasn't installed".into())
+        }
+    }
+
+    /// The only installer commands a verified file may be installed with: exactly the
+    /// commands [`install_command`] and the system Flatpak bundle install build. A caller
+    /// cannot put any other program, or extra flags, in front of root.
+    const VERIFIED_COMMANDS: &[&[&str]] = &[
+        &["apt-get", "-o", APT_WAITS, "install", "-y", "--allow-downgrades"],
+        &["dnf", "install", "-y"],
+        &["zypper", "--non-interactive", "install", "--allow-unsigned-rpm"],
+        &["rpm", "-U", "--replacepkgs"],
+        &["pacman", "-U", "--noconfirm"],
+        &["flatpak", "install", "--system", "-y", "--noninteractive", "--reinstall", "--bundle"],
+    ];
+
+    /// The fixed script root runs to install verified files. It is a constant: the command,
+    /// the digests and the paths all arrive as arguments (`$1` onwards), never as script
+    /// text, so a file name cannot become shell code.
+    ///
+    /// Arguments: `<sha256> <file>` pairs, then `--`, then the installer command. The
+    /// script copies each file into a fresh root-owned `0700` folder, checks each copy
+    /// against its digest with `sha256sum`, and only then runs the installer on the
+    /// copies, so what root installs is byte for byte what was verified at download time,
+    /// whatever happened to the download in between. The folder is removed on the way out,
+    /// including on a signal. Exit 65 means a copy did not verify (nothing was installed);
+    /// 70 means the copy could not be made or checked; anything else is the installer's.
+    pub(crate) const VERIFIED_INSTALL_SCRIPT: &str = r#"PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+umask 077
+dir=
+cleanup() { [ -n "$dir" ] && rm -rf -- "$dir"; }
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+dir=$(mktemp -d /tmp/craft-update.XXXXXXXX) || exit 70
+chmod 700 "$dir" || exit 70
+n=0
+while [ $# -gt 0 ] && [ "$1" != "--" ]; do
+  [ $# -ge 3 ] || exit 65
+  sha=$1
+  src=$2
+  shift 2
+  case "$sha" in *[!0-9a-f]*|'') echo "craft-update: bad checksum" >&2; exit 65 ;; esac
+  [ ${#sha} -eq 64 ] || { echo "craft-update: bad checksum" >&2; exit 65; }
+  [ -f "$src" ] && [ ! -L "$src" ] || { echo "craft-update: $src is not a plain file; not installing it" >&2; exit 65; }
+  n=$((n + 1))
+  base=${src##*/}
+  [ -n "$base" ] || base=package
+  dst="$dir/$n-$base"
+  cp -- "$src" "$dst" || exit 70
+  chmod 600 "$dst" || exit 70
+  [ -f "$dst" ] && [ ! -L "$dst" ] || exit 65
+  actual=$(sha256sum -- "$dst") || exit 70
+  actual=${actual%% *}
+  [ "$actual" = "$sha" ] || { echo "craft-update: $src changed after it was verified; not installing it" >&2; exit 65; }
+done
+[ "$n" -ge 1 ] && [ $# -ge 2 ] && [ "$1" = "--" ] || exit 65
+shift
+"$@" "$dir"/*
+"#;
+
+    /// The arguments root is asked to run to install `targets` with `command`:
+    /// `/bin/sh -c <fixed script> craft-update-verified-install <sha256> <file>... -- <command>`,
+    /// handed to `pkexec` by the caller. `command` must be one of [`VERIFIED_COMMANDS`]
+    /// exactly, every target must carry a valid digest, and every file must be an absolute
+    /// path; anything else is refused before a password is asked for.
+    pub(crate) fn verified_root_args(command: &[OsString], targets: &[crate::queue::Target]) -> Result<Vec<OsString>, String> {
+        let words: Option<Vec<&str>> = command.iter().map(|w| w.to_str()).collect();
+        if !words.is_some_and(|words| VERIFIED_COMMANDS.contains(&words.as_slice())) {
+            return Err("that isn't a system installer command".into());
+        }
+        if targets.is_empty() {
+            return Err("there is no downloaded file to install".into());
+        }
+        let mut args: Vec<OsString> =
+            ["/bin/sh", "-c", VERIFIED_INSTALL_SCRIPT, "craft-update-verified-install"].iter().map(OsString::from).collect();
+        for target in targets {
+            let sha256 = target.sha256.as_deref().ok_or("a downloaded file reached the system installer without its checksum")?;
+            args.push(OsString::from(normalized_sha256(sha256)?));
+            let file = Path::new(&target.value);
+            // Absolute, so root reads the file the caller named whatever folder pkexec
+            // starts in; a plain file name, so the copy root makes keeps the name (and
+            // the extension the installer reads the format from).
+            if !file.is_absolute() || file.file_name().is_none_or(|name| name.len() > 240) {
+                return Err(format!("{} isn't a downloaded file that can be installed system-wide", file.display()));
+            }
+            args.push(target.value.clone());
+        }
+        args.push(OsString::from("--"));
+        args.extend(command.iter().cloned());
+        Ok(args)
     }
 
     /// What one call's result means for each of the `count` apps it handled: a failure can't be
@@ -924,25 +1081,50 @@ pub(crate) mod linux {
         }
     }
 
-    /// Program prefix for a system-wide bundle reinstall. Inside the sandbox the host runs it,
-    /// because this process cannot see the host's `pkexec` or write `/var/lib/flatpak`.
-    pub(crate) fn system_bundle_prefix(in_sandbox: bool) -> &'static [&'static str] {
-        if in_sandbox { &["flatpak-spawn", "--host", "pkexec", "/usr/bin/flatpak"] } else { &["pkexec", "/usr/bin/flatpak"] }
+    /// The full command line for a system-wide bundle reinstall: `pkexec` running the
+    /// verified-install script (see [`verified_root_args`]), which copies the bundle where
+    /// only root can write to it, checks the copy against `sha256`, and only then hands it
+    /// to `flatpak install --system`. The bundle in the user's cache is never installed by
+    /// root as it stands: it could be swapped while the password prompt is up. Inside the
+    /// sandbox the host runs it, because this process cannot see the host's `pkexec` or
+    /// write `/var/lib/flatpak`; `pkexec` is then the host's, found by `flatpak-spawn`.
+    pub(crate) fn system_bundle_args(in_sandbox: bool, pkexec: &OsStr, file: &Path, sha256: &str) -> Result<Vec<OsString>, String> {
+        let command: Vec<OsString> = std::iter::once("flatpak").chain(flatpak_bundle_flags(true).iter().copied()).map(OsString::from).collect();
+        let target = crate::queue::Target::verified(file.as_os_str().to_os_string(), normalized_sha256(sha256)?);
+        let verified = verified_root_args(&command, std::slice::from_ref(&target))?;
+        let prefix: &[&str] = if in_sandbox { &["flatpak-spawn", "--host"] } else { &[] };
+        Ok(prefix.iter().map(OsString::from).chain(std::iter::once(pkexec.to_os_string())).chain(verified).collect())
     }
 
-    fn system_bundle_command(file: &Path) -> Result<std::process::Command, String> {
-        if !process::in_sandbox() && pkexec().is_none() {
-            return Err("installing system-wide needs polkit (pkexec), which isn't installed".into());
+    fn system_bundle_command(file: &Path, sha256: &str) -> Result<std::process::Command, String> {
+        let in_sandbox = process::in_sandbox();
+        let pkexec = if in_sandbox {
+            OsString::from("pkexec")
+        } else {
+            pkexec().ok_or("installing system-wide needs polkit (pkexec), which isn't installed")?.into_os_string()
+        };
+        if !in_sandbox && !Path::new("/bin/sh").is_file() {
+            return Err("installing system-wide needs /bin/sh, which isn't installed".into());
         }
-        let prefix = system_bundle_prefix(process::in_sandbox());
-        let Some((program, rest)) = prefix.split_first() else {
+        let args = system_bundle_args(in_sandbox, &pkexec, file, sha256)?;
+        let Some((program, rest)) = args.split_first() else {
             return Err("couldn't start Flatpak".into());
         };
-        let mut cmd = process::command(*program);
+        let mut cmd = process::command(program);
         cmd.args(rest);
-        cmd.args(flatpak_bundle_flags(true));
-        cmd.arg(file);
         Ok(cmd)
+    }
+
+    /// Checks `file` against the digest it was downloaded with, for an install that runs
+    /// as the user (a per-user Flatpak bundle). Root installs check the copy root makes
+    /// instead (see [`verified_root_args`]); this keeps a bundle swapped after its
+    /// download from being installed under the user's own name either.
+    fn check_download(file: &Path, sha256: &str) -> Result<(), String> {
+        let sha256 = normalized_sha256(sha256)?;
+        match crate::http::sha256_file(file) {
+            Ok(actual) if actual == sha256 => Ok(()),
+            _ => Err("the downloaded file changed after it was verified, so it wasn't installed. Try again.".into()),
+        }
     }
 
     pub(crate) fn flatpak_bundle_error(output: &std::process::Output) -> Result<(), String> {
@@ -968,8 +1150,15 @@ pub(crate) mod linux {
 
     /// Puts a self-update's `.flatpak` bundle in place. `system` replaces the system-wide copy
     /// through `pkexec`. Per-user stays a normal `flatpak install --user`, which needs no password.
-    pub(crate) fn update_flatpak_bundle(file: &Path, id: &str, system: bool, stop: &Stop, phase: &mut dyn FnMut(JobPhase)) -> Result<(), String> {
-        update_flatpak_bundle_via(&SYSTEM, file, id, system, stop, phase)
+    pub(crate) fn update_flatpak_bundle(
+        file: &Path,
+        sha256: &str,
+        id: &str,
+        system: bool,
+        stop: &Stop,
+        phase: &mut dyn FnMut(JobPhase),
+    ) -> Result<(), String> {
+        update_flatpak_bundle_via(&SYSTEM, file, sha256, id, system, stop, phase)
     }
 
     /// An app never uninstalls itself here: its download goes after this, so a failed install would
@@ -977,12 +1166,13 @@ pub(crate) mod linux {
     pub(crate) fn update_flatpak_bundle_via(
         root: &Root<'_>,
         file: &Path,
+        sha256: &str,
         id: &str,
         system: bool,
         stop: &Stop,
         phase: &mut dyn FnMut(JobPhase),
     ) -> Result<(), String> {
-        match install_flatpak_bundle_via(root, file, None, system, stop, phase) {
+        match install_flatpak_bundle_via(root, file, sha256, None, system, stop, phase) {
             Err(e) if already_installed(&e, id) => {
                 log::info!("{id} is already installed: only the restart is left");
                 Ok(())
@@ -996,16 +1186,20 @@ pub(crate) mod linux {
     fn install_flatpak_bundle_via(
         root: &Root<'_>,
         file: &Path,
+        sha256: &str,
         bundle: Option<&str>,
         system: bool,
         stop: &Stop,
         phase: &mut dyn FnMut(JobPhase),
     ) -> Result<(), String> {
+        // Refuse a digest the root side would reject before waiting for a turn.
+        normalized_sha256(sha256)?;
         let install_one = || {
             log::info!("executing flatpak install --reinstall --bundle for {}", file.display());
             let mut cmd = if system {
-                system_bundle_command(file)?
+                system_bundle_command(file, sha256)?
             } else {
+                check_download(file, sha256)?;
                 // The C locale keeps the "already installed" error below readable.
                 let mut cmd = (root.flatpak)();
                 cmd.args(flatpak_bundle_flags(false));
@@ -1058,32 +1252,41 @@ pub(crate) mod linux {
         flatpak_version.split_whitespace().last().and_then(version::parse).is_some_and(|v| v < Version::new(1, 16, 2))
     }
 
-    /// Installs (or upgrades) a downloaded package with the system's own tools. `bundle` is the app
-    /// id a Flatpak bundle holds.
-    pub fn install_package(kind: PackageKind, file: &Path, bundle: Option<&str>, stop: &Stop, phase: &mut dyn FnMut(JobPhase)) -> Result<(), String> {
+    /// Installs (or upgrades) a downloaded package with the system's own tools. `sha256` is
+    /// the published digest the download was verified against; a system package is installed
+    /// by root from a copy checked against it again (see [`as_root_verified`]), never from
+    /// the user-writable download itself. `bundle` is the app id a Flatpak bundle holds.
+    pub fn install_package(
+        kind: PackageKind,
+        file: &Path,
+        sha256: &str,
+        bundle: Option<&str>,
+        stop: &Stop,
+        phase: &mut dyn FnMut(JobPhase),
+    ) -> Result<(), String> {
         if kind == PackageKind::Deb && system_tool("apt-get").is_none() {
             return Err("this system has no apt-get to install a Debian package with".into());
         }
         if kind == PackageKind::ArchPkg && system_tool("pacman").is_none() {
             return Err("this system has no pacman to install an Arch package with".into());
         }
-        install_package_via(&SYSTEM, kind, file, bundle, stop, phase)
+        install_package_via(&SYSTEM, kind, file, sha256, bundle, stop, phase)
     }
 
     pub fn install_package_via(
         root: &Root<'_>,
         kind: PackageKind,
         file: &Path,
+        sha256: &str,
         bundle: Option<&str>,
         stop: &Stop,
         phase: &mut dyn FnMut(JobPhase),
     ) -> Result<(), String> {
-        let f = file.as_os_str();
         if let Some(command) = install_command(kind) {
-            return as_root(root, command, f, stop, phase, JobPhase::Installing);
+            return as_root_verified(root, command, file, sha256, stop, phase, JobPhase::Installing);
         }
         match kind {
-            PackageKind::Flatpak => install_flatpak_bundle_via(root, file, bundle, false, stop, phase),
+            PackageKind::Flatpak => install_flatpak_bundle_via(root, file, sha256, bundle, false, stop, phase),
             other => Err(format!("{} isn't a system package", other.label())),
         }
     }
@@ -1908,8 +2111,39 @@ mod tests {
         let system = super::linux::flatpak_bundle_flags(true);
         assert_eq!(system, ["install", "--system", "-y", "--noninteractive", "--reinstall", "--bundle"]);
         assert!(!system.contains(&"--user"));
-        assert_eq!(super::linux::system_bundle_prefix(true), ["flatpak-spawn", "--host", "pkexec", "/usr/bin/flatpak"]);
-        assert_eq!(super::linux::system_bundle_prefix(false), ["pkexec", "/usr/bin/flatpak"]);
+        // Root never installs the bundle in the user's cache as it stands: pkexec runs the
+        // fixed verified-install script, which copies and re-checks it first. In the
+        // sandbox the host's pkexec does the same.
+        let sha = "a".repeat(64);
+        let file = Path::new("/home/me/.cache/app.flatpak");
+        let args = |in_sandbox, pkexec: &str| {
+            super::linux::system_bundle_args(in_sandbox, std::ffi::OsStr::new(pkexec), file, &sha)
+                .unwrap()
+                .iter()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        let host = args(false, "/usr/bin/pkexec");
+        assert_eq!(&host[..4], ["/usr/bin/pkexec", "/bin/sh", "-c", super::linux::VERIFIED_INSTALL_SCRIPT]);
+        assert_eq!(
+            &host[4..],
+            [
+                "craft-update-verified-install",
+                &sha,
+                "/home/me/.cache/app.flatpak",
+                "--",
+                "flatpak",
+                "install",
+                "--system",
+                "-y",
+                "--noninteractive",
+                "--reinstall",
+                "--bundle"
+            ]
+        );
+        let sandbox = args(true, "pkexec");
+        assert_eq!(&sandbox[..3], ["flatpak-spawn", "--host", "pkexec"]);
+        assert_eq!(&sandbox[3..], &host[1..]);
     }
 
     #[cfg(target_os = "linux")]
@@ -2576,7 +2810,7 @@ mod tests {
                 });
             });
             has_started.recv().unwrap();
-            let jobs = ["/downloads/a.deb", "/downloads/b.deb"].map(|file| {
+            let jobs = [("/downloads/a.deb", "a".repeat(64)), ("/downloads/b.deb", "b".repeat(64))].map(|(file, sha256)| {
                 let waiting = waiting.clone();
                 scope.spawn(move || {
                     let mut phase = |p: JobPhase| {
@@ -2584,7 +2818,7 @@ mod tests {
                             waiting.send(()).unwrap();
                         }
                     };
-                    linux::install_package_via(root, PackageKind::Deb, Path::new(file), None, &Stop::default(), &mut phase)
+                    linux::install_package_via(root, PackageKind::Deb, Path::new(file), &sha256, None, &Stop::default(), &mut phase)
                 })
             });
             waits.recv().unwrap();
@@ -2600,11 +2834,17 @@ mod tests {
     fn two_debs_reach_root_as_one_apt_call() {
         let (ran, results) = two_debs_through_pkexec(0);
         assert_eq!(ran.len(), 1, "{ran:?}");
-        let (command, files) = ran[0].split_at(6);
-        assert_eq!(command, ["apt-get", "-o", "DPkg::Lock::Timeout=60", "install", "-y", "--allow-downgrades"]);
-        let mut files = files.to_vec();
-        files.sort();
-        assert_eq!(files, ["/downloads/a.deb", "/downloads/b.deb"]);
+        // One call, and it is the fixed verified-install script, not apt on the downloads:
+        // each file reaches root with the digest it was verified against, and apt runs only
+        // on the copies the script checks.
+        let call = &ran[0];
+        assert_eq!(&call[..3], ["/bin/sh", "-c", linux::VERIFIED_INSTALL_SCRIPT]);
+        assert_eq!(call[3], "craft-update-verified-install");
+        let (pairs, command) = call[4..].split_at(4);
+        let mut pairs: Vec<(&str, &str)> = pairs.chunks(2).map(|pair| (pair[0].as_str(), pair[1].as_str())).collect();
+        pairs.sort();
+        assert_eq!(pairs, [("a".repeat(64).as_str(), "/downloads/a.deb"), ("b".repeat(64).as_str(), "/downloads/b.deb")]);
+        assert_eq!(command, ["--", "apt-get", "-o", "DPkg::Lock::Timeout=60", "install", "-y", "--allow-downgrades"]);
         assert_eq!(results, [Ok(()), Ok(())]);
 
         // The password prompt was dismissed: one call, and both apps are cancelled, not failed.
@@ -2619,16 +2859,164 @@ mod tests {
         assert_eq!(results, vec![Err(error.to_string()); 2]);
     }
 
+    /// The verified-install arguments: a fixed script, digest/file pairs, then exactly an
+    /// allowlisted installer command. Nothing a caller supplies becomes script text or an
+    /// extra flag in front of root.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn verified_root_args_carry_digests_and_only_allowlisted_commands() {
+        use std::ffi::OsString;
+        let os = |words: &[&str]| words.iter().map(OsString::from).collect::<Vec<_>>();
+        let target = |file: &str, sha: &str| crate::queue::Target::verified(OsString::from(file), sha.to_string());
+        let apt = os(&["apt-get", "-o", "DPkg::Lock::Timeout=60", "install", "-y", "--allow-downgrades"]);
+        let sha = "A".repeat(64);
+        let args = linux::verified_root_args(&apt, &[target("/cache/a b.deb", &sha)]).unwrap();
+        let args: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        assert_eq!(
+            args,
+            [
+                "/bin/sh",
+                "-c",
+                linux::VERIFIED_INSTALL_SCRIPT,
+                "craft-update-verified-install",
+                &"a".repeat(64),
+                "/cache/a b.deb",
+                "--",
+                "apt-get",
+                "-o",
+                "DPkg::Lock::Timeout=60",
+                "install",
+                "-y",
+                "--allow-downgrades",
+            ]
+        );
+        // The file name is an argument, never part of the script root runs.
+        assert!(!linux::VERIFIED_INSTALL_SCRIPT.contains("a b.deb"));
+
+        // Every installer the download paths build is allowed, exactly as built.
+        for command in [
+            os(&["dnf", "install", "-y"]),
+            os(&["zypper", "--non-interactive", "install", "--allow-unsigned-rpm"]),
+            os(&["rpm", "-U", "--replacepkgs"]),
+            os(&["pacman", "-U", "--noconfirm"]),
+            os(&["flatpak", "install", "--system", "-y", "--noninteractive", "--reinstall", "--bundle"]),
+        ] {
+            assert!(linux::verified_root_args(&command, &[target("/cache/a.pkg", &sha)]).is_ok(), "{command:?}");
+        }
+
+        // Any other program, or an allowlisted one with extra flags, is refused.
+        for command in [
+            os(&["sh", "-c", "id"]),
+            os(&["apt-get", "install", "-y", "--allow-unauthenticated"]),
+            os(&["apt-get", "-o", "DPkg::Lock::Timeout=60", "install", "-y", "--allow-downgrades", "--allow-unauthenticated"]),
+            os(&["flatpak", "install", "--user", "-y", "--noninteractive", "--reinstall", "--bundle"]),
+            os(&["/tmp/apt-get", "install", "-y"]),
+            os(&[]),
+        ] {
+            assert!(linux::verified_root_args(&command, &[target("/cache/a.deb", &sha)]).is_err(), "{command:?}");
+        }
+
+        // A digest that is not 64 hex digits, a relative path, a target with no digest,
+        // a batch mixing the two, and no target at all are all refused.
+        for bad_sha in ["", "abc", &"g".repeat(64), &"a".repeat(63), &format!("{};id", "a".repeat(61))] {
+            assert!(linux::verified_root_args(&apt, &[target("/cache/a.deb", bad_sha)]).is_err(), "{bad_sha:?}");
+        }
+        assert!(linux::verified_root_args(&apt, &[target("relative/a.deb", &sha)]).is_err());
+        assert!(linux::verified_root_args(&apt, &[crate::queue::Target::plain(OsString::from("/cache/a.deb"))]).is_err());
+        let mixed = [target("/cache/a.deb", &sha), crate::queue::Target::plain(OsString::from("/cache/b.deb"))];
+        assert!(linux::verified_root_args(&apt, &mixed).is_err());
+        assert!(linux::verified_root_args(&apt, &[]).is_err());
+    }
+
+    /// Runs the verified-install script itself (as the user; root differs only in who owns
+    /// the copy folder) with a stand-in installer that records the files it was given.
+    /// Returns the script's exit code and the recorded files, if the installer ran.
+    #[cfg(target_os = "linux")]
+    fn run_verified_script(files: &[(&Path, &str)], installer_exit: i32) -> (Option<i32>, Option<Vec<PathBuf>>, tempfile::TempDir) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let record = dir.path().join("installer-args");
+        let installer = dir.path().join("installer.sh");
+        std::fs::write(&installer, format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"{}\"\nexit {installer_exit}\n", record.display())).unwrap();
+        std::fs::set_permissions(&installer, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut cmd = std::process::Command::new("/bin/sh");
+        cmd.args(["-c", linux::VERIFIED_INSTALL_SCRIPT, "craft-update-verified-install"]);
+        for (file, sha256) in files {
+            cmd.arg(sha256).arg(file);
+        }
+        let status = cmd.arg("--").arg(&installer).status().unwrap();
+        let recorded = std::fs::read_to_string(&record).ok().map(|text| text.lines().map(PathBuf::from).collect());
+        (status.code(), recorded, dir)
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_verified_script_installs_only_copies_that_still_match() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a b.deb");
+        std::fs::write(&file, b"the verified package").unwrap();
+        let sha256 = crate::http::sha256_file(&file).unwrap();
+
+        // The installer is given a copy in a folder of the script's own, under the same
+        // name; the folder is gone afterwards.
+        let (code, recorded, _keep) = run_verified_script(&[(&file, &sha256)], 0);
+        assert_eq!(code, Some(0));
+        let recorded = recorded.expect("the installer ran");
+        assert_eq!(recorded.len(), 1);
+        let copy = &recorded[0];
+        assert_ne!(copy, &file);
+        assert_eq!(copy.file_name().unwrap(), "1-a b.deb");
+        assert!(copy.parent().unwrap().file_name().unwrap().to_string_lossy().starts_with("craft-update."));
+        assert!(!copy.parent().unwrap().exists(), "the copy folder is removed");
+
+        // Two files reach the installer together, as one batched call builds them.
+        let other = dir.path().join("b.deb");
+        std::fs::write(&other, b"another package").unwrap();
+        let other_sha = crate::http::sha256_file(&other).unwrap();
+        let (code, recorded, _keep) = run_verified_script(&[(&file, &sha256), (&other, &other_sha)], 0);
+        assert_eq!(code, Some(0));
+        assert_eq!(recorded.expect("the installer ran").len(), 2);
+
+        // The installer's own exit code is the script's.
+        let (code, recorded, _keep) = run_verified_script(&[(&file, &sha256)], 7);
+        assert_eq!(code, Some(7));
+        assert!(recorded.is_some());
+
+        // A file swapped after it was verified: nothing is installed, exit 65, which
+        // `root_outcome` reports as the change it is.
+        std::fs::write(&file, b"a different package").unwrap();
+        let (code, recorded, _keep) = run_verified_script(&[(&file, &sha256)], 0);
+        assert_eq!(code, Some(65));
+        assert!(recorded.is_none(), "the installer never ran");
+        assert!(root_outcome(code).unwrap_err().contains("changed after it was verified"));
+
+        // One bad file of two stops the whole call before the installer.
+        let (code, recorded, _keep) = run_verified_script(&[(&other, &other_sha), (&file, &sha256)], 0);
+        assert_eq!(code, Some(65));
+        assert!(recorded.is_none());
+
+        // A link in place of the download is refused even when it points at the right bytes.
+        std::fs::write(&file, b"the verified package").unwrap();
+        let link = dir.path().join("link.deb");
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        let (code, recorded, _keep) = run_verified_script(&[(&link, &sha256)], 0);
+        assert_eq!(code, Some(65));
+        assert!(recorded.is_none());
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn flatpak_bundle_install_failure_reports_clean_error() {
         if !crate::process::is_flatpak_available() {
             return;
         }
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = dir.path().join("file.flatpak");
+        std::fs::write(&bundle, b"not a bundle").unwrap();
+        let sha256 = crate::http::sha256_file(&bundle).unwrap();
         let queue = crate::queue::Queue::new();
         let root = linux::Root { queue: &queue, run: &|_| Ok(()), flatpak: &process::flatpak_command_c };
-        let result =
-            linux::install_package_via(&root, PackageKind::Flatpak, Path::new("/nonexistent/file.flatpak"), None, &Stop::default(), &mut |_| ());
+        let result = linux::install_package_via(&root, PackageKind::Flatpak, &bundle, &sha256, None, &Stop::default(), &mut |_| ());
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(err.starts_with("Flatpak couldn't install the bundle: "), "unexpected error: {err}");
@@ -2649,7 +3037,7 @@ mod tests {
         failures: u32,
         why: &str,
         uninstall_exit: u32,
-        install: impl FnOnce(&linux::Root<'_>) -> Result<(), String>,
+        install: impl FnOnce(&linux::Root<'_>, &Path, &str) -> Result<(), String>,
     ) -> (Result<(), String>, Vec<String>) {
         let dir = tempfile::tempdir().unwrap();
         let (script, calls) = (dir.path().join("flatpak"), dir.path().join("calls"));
@@ -2675,20 +3063,27 @@ esac
             cmd.arg(&script);
             cmd
         };
+        // A real bundle file with its real digest: the per-user install checks the file
+        // against the digest before Flatpak sees it. Its path in the log is written back
+        // as `/x.flatpak`, so the expected calls stay readable.
+        let bundle = dir.path().join("x.flatpak");
+        std::fs::write(&bundle, b"bundle").unwrap();
+        let sha256 = crate::http::sha256_file(&bundle).unwrap();
         let queue = crate::queue::Queue::new();
         let root = linux::Root { queue: &queue, run: &|_| Ok(()), flatpak: &flatpak };
-        let result = install(&root);
-        (result, std::fs::read_to_string(calls).unwrap().lines().map(str::to_string).collect())
+        let result = install(&root, &bundle, &sha256);
+        let logged = std::fs::read_to_string(calls).unwrap().replace(&bundle.display().to_string(), "/x.flatpak");
+        (result, logged.lines().map(str::to_string).collect())
     }
 
     #[cfg(target_os = "linux")]
-    fn install_bundle(root: &linux::Root<'_>, bundle: Option<&str>) -> Result<(), String> {
-        linux::install_package_via(root, PackageKind::Flatpak, Path::new("/x.flatpak"), bundle, &Stop::default(), &mut |_| {})
+    fn install_bundle(root: &linux::Root<'_>, file: &Path, sha256: &str, bundle: Option<&str>) -> Result<(), String> {
+        linux::install_package_via(root, PackageKind::Flatpak, file, sha256, bundle, &Stop::default(), &mut |_| {})
     }
 
     #[cfg(target_os = "linux")]
-    fn update_bundle(root: &linux::Root<'_>, system: bool) -> Result<(), String> {
-        linux::update_flatpak_bundle_via(root, Path::new("/x.flatpak"), FLATPAK_ID, system, &Stop::default(), &mut |_| {})
+    fn update_bundle(root: &linux::Root<'_>, file: &Path, sha256: &str, system: bool) -> Result<(), String> {
+        linux::update_flatpak_bundle_via(root, file, sha256, FLATPAK_ID, system, &Stop::default(), &mut |_| {})
     }
 
     #[cfg(target_os = "linux")]
@@ -2699,32 +3094,35 @@ esac
         let id = Some(FLATPAK_ID);
 
         // An old Flatpak: the data stays, because nothing else goes on the uninstall's command line.
-        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 0, |root| install_bundle(root, id));
+        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 0, |root, file, sha256| install_bundle(root, file, sha256, id));
         assert_eq!(result, Ok(()));
         assert_eq!(calls, [INSTALL_CALL, "--version", &uninstall, INSTALL_CALL]);
 
         // A first install that works, or a call with no bundle id, asks nothing more.
-        assert_eq!(with_fake_flatpak("1.14.6", 0, ALREADY_THERE, 0, |root| install_bundle(root, id)), (Ok(()), vec![INSTALL_CALL.to_string()]));
-        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 0, |root| install_bundle(root, None));
+        assert_eq!(
+            with_fake_flatpak("1.14.6", 0, ALREADY_THERE, 0, |root, file, sha256| install_bundle(root, file, sha256, id)),
+            (Ok(()), vec![INSTALL_CALL.to_string()])
+        );
+        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 0, |root, file, sha256| install_bundle(root, file, sha256, None));
         assert_eq!((result, calls), (Err(refused.clone()), vec![INSTALL_CALL.to_string()]));
 
         // A Flatpak that can reinstall a bundle meant the refusal, so the installed copy stays.
-        let (result, calls) = with_fake_flatpak("1.16.2", 1, ALREADY_THERE, 0, |root| install_bundle(root, id));
+        let (result, calls) = with_fake_flatpak("1.16.2", 1, ALREADY_THERE, 0, |root, file, sha256| install_bundle(root, file, sha256, id));
         assert_eq!(result, Err(refused.clone()));
         assert_eq!(calls, [INSTALL_CALL, "--version"]);
 
         // Any other failure leaves it alone too.
-        let (result, calls) = with_fake_flatpak("1.14.6", 1, "Invalid checksum", 0, |root| install_bundle(root, id));
+        let (result, calls) = with_fake_flatpak("1.14.6", 1, "Invalid checksum", 0, |root, file, sha256| install_bundle(root, file, sha256, id));
         assert_eq!(result, Err("Flatpak couldn't install the bundle: Failed to install bundle: Invalid checksum".to_string()));
         assert_eq!(calls, [INSTALL_CALL]);
 
         // A failed uninstall reports the first error, and the app is still there.
-        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 1, |root| install_bundle(root, id));
+        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 1, |root, file, sha256| install_bundle(root, file, sha256, id));
         assert_eq!(result, Err(refused.clone()));
         assert_eq!(calls, [INSTALL_CALL, "--version", &uninstall]);
 
         // A failure after the uninstall says what happened and what to do next.
-        let (result, calls) = with_fake_flatpak("1.14.6", 2, ALREADY_THERE, 0, |root| install_bundle(root, id));
+        let (result, calls) = with_fake_flatpak("1.14.6", 2, ALREADY_THERE, 0, |root, file, sha256| install_bundle(root, file, sha256, id));
         let error = result.unwrap_err();
         assert!(error.starts_with(&refused) && error.contains("uninstalled first") && error.contains("Install tries again"), "{error}");
         assert_eq!(calls, [INSTALL_CALL, "--version", &uninstall, INSTALL_CALL]);
@@ -2734,15 +3132,15 @@ esac
     #[test]
     fn a_self_update_never_uninstalls_the_app_it_runs_from() {
         // The update landed earlier and never restarted, so only the restart is left.
-        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 0, |root| update_bundle(root, false));
+        let (result, calls) = with_fake_flatpak("1.14.6", 1, ALREADY_THERE, 0, |root, file, sha256| update_bundle(root, file, sha256, false));
         assert_eq!((result, calls), (Ok(()), vec![INSTALL_CALL.to_string()]));
 
-        let (result, calls) = with_fake_flatpak("1.14.6", 0, ALREADY_THERE, 0, |root| update_bundle(root, false));
+        let (result, calls) = with_fake_flatpak("1.14.6", 0, ALREADY_THERE, 0, |root, file, sha256| update_bundle(root, file, sha256, false));
         assert_eq!((result, calls), (Ok(()), vec![INSTALL_CALL.to_string()]));
 
         // Anything else is still a failure: a broken bundle, or one holding another app.
         for why in ["Invalid checksum", "ai.storyteller.photocraft already installed"] {
-            let (result, calls) = with_fake_flatpak("1.14.6", 1, why, 0, |root| update_bundle(root, false));
+            let (result, calls) = with_fake_flatpak("1.14.6", 1, why, 0, |root, file, sha256| update_bundle(root, file, sha256, false));
             assert_eq!(result, Err(format!("Flatpak couldn't install the bundle: Failed to install bundle: {why}")));
             assert_eq!(calls, [INSTALL_CALL]);
         }

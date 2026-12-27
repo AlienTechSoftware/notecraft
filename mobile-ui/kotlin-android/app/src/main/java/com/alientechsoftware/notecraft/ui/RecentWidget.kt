@@ -69,7 +69,10 @@ class RecentWidget : AppWidgetProvider() {
             v.setRemoteAdapter(R.id.recent_list, service)
             v.setEmptyView(R.id.recent_list, R.id.recent_empty)
             // Each row fills in the page it opens (EXTRA_OPEN), as a home-screen shortcut does.
+            // The token rides in the template, so a row's fill-in only adds the path and
+            // MainActivity can tell the widget's open from another app's.
             val open = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            open.withShortcutToken(context)
             v.setPendingIntentTemplate(R.id.recent_list, PendingIntent.getActivity(context, 100, open, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             val newPage = quickIntent(context, QuickNote.Note).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             v.setOnClickPendingIntent(R.id.recent_new, PendingIntent.getActivity(context, 101, newPage, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))

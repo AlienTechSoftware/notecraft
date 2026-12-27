@@ -275,10 +275,11 @@ pub fn remove_container(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, at:
 /// line leaves, goes too. The caret, if it is in a box after this one, moves up with its
 /// block. Returns the blocks that went (none, for a box that held none), so what is kept
 /// against block numbers can be moved up too.
-/// Whether every block in `range` is a blank line: a box clicked into with nothing written in it.
-/// A to-do box with nothing beside it yet is something, made on purpose.
+/// Whether nothing in `range` keeps its box: a box clicked into with nothing written in it.
+/// Emoji, a to-do box and a library style are something, made on purpose
+/// ([`crate::preview::keeps_its_box`]).
 fn holds_nothing(blocks: &[Block], range: &std::ops::Range<usize>) -> bool {
-    blocks.get(range.clone()).is_some_and(|held| held.iter().all(|b| crate::preview::is_blank(b) && !matches!(b, Block::Item { task: Some(_), .. })))
+    blocks.get(range.clone()).is_some_and(|held| held.iter().all(|b| !crate::preview::keeps_its_box(b)))
 }
 
 pub fn drop_if_blank(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut Option<Caret>, left: usize) -> Option<std::ops::Range<usize>> {
@@ -289,9 +290,8 @@ pub fn drop_if_blank(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret:
     if caret.as_ref().is_some_and(|c| range.contains(&c.block)) {
         return None;
     }
-    // A to-do box with nothing written beside it yet is still a box somebody made on purpose.
-    let blank = |b: &Block| crate::preview::is_blank(b) && !matches!(b, Block::Item { task: Some(_), .. });
-    if !blocks[range.clone()].iter().all(blank) {
+    // A box marked on purpose (emoji, a to-do, a library style) is kept with no words in it.
+    if blocks[range.clone()].iter().any(crate::preview::keeps_its_box) {
         return None;
     }
     if !remove_container(blocks, boxes, left) {
@@ -774,13 +774,17 @@ pub fn show(
                 continue;
             };
             // The detected-text overlay is painted for every picture that has it shown, selected or not.
-            if crate::image_text::showing(ui.ctx(), page_dir, block) {
-                let boxes = crate::image_text::read_boxes(&page_dir.join(src));
-                if let Ok((w, h)) = image::image_dimensions(page_dir.join(src)) {
+            if crate::image_text::showing(ui.ctx(), page_dir, block)
+                && let Some(picture) = notecraft_store::assets::picture_path(page_dir, src)
+            {
+                let boxes = crate::image_text::read_boxes(&picture);
+                if let Ok((w, h)) = image::image_dimensions(&picture) {
                     crate::image_text::paint(ui.painter(), rect, [w, h], &boxes, t.accent);
                 }
             }
-            crate::image_text::menu(ui, rect, page_dir, block, &page_dir.join(src), src, &mut out.acts, t);
+            if let Some(picture) = notecraft_store::assets::picture_path(page_dir, src) {
+                crate::image_text::menu(ui, rect, page_dir, block, &picture, src, &mut out.acts, t);
+            }
         }
         // A picture among other blocks in one box (a page that was never arranged is one box
         // holding everything). It is moved by its body like any picture, which takes it out of
@@ -1782,9 +1786,7 @@ pub fn show(
                 // shaded here, and the ink layer outlines the writing ([`selection_preview`]).
                 for (i, f) in frames.iter().enumerate() {
                     let range = container::blocks_of(boxes, i);
-                    let something = blocks
-                        .get(range)
-                        .is_some_and(|held| held.iter().any(|b| !crate::preview::is_blank(b) || matches!(b, Block::Item { task: Some(_), .. })));
+                    let something = blocks.get(range).is_some_and(|held| held.iter().any(crate::preview::keeps_its_box));
                     if something && f.intersects(shown) {
                         ui.painter().rect_filled(*f, 3.0, t.accent.gamma_multiply(0.10));
                         ui.painter().rect_stroke(*f, 3.0 * zoom, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
@@ -1796,9 +1798,7 @@ pub fn show(
                 // A box with nothing in it has nothing to select: it is only where a cursor was put.
                 let holds_something = |i: usize| {
                     let range = container::blocks_of(boxes, i);
-                    blocks
-                        .get(range)
-                        .is_some_and(|held| held.iter().any(|b| !crate::preview::is_blank(b) || matches!(b, Block::Item { task: Some(_), .. })))
+                    blocks.get(range).is_some_and(|held| held.iter().any(crate::preview::keeps_its_box))
                 };
                 let picked: Vec<usize> =
                     frames.iter().enumerate().filter(|(i, f)| f.intersects(shown) && holds_something(*i)).map(|(i, _)| i).collect();
@@ -2859,6 +2859,34 @@ more
             assert_eq!(boxes.len(), 1);
             assert_eq!(blocks.len(), n);
         }
+    }
+
+    /// A box marked on purpose with no words in it stays when the caret leaves: emoji in its
+    /// header, a library style on its empty item, or an empty to-do task. All were deleted
+    /// as blank. A box with no mark at all still goes.
+    #[test]
+    fn a_box_marked_on_purpose_with_no_words_stays() {
+        let marked = [
+            Block::Paragraph(Vec::new(), vec!["\u{1F600}".to_string()]),
+            Block::Item { ordered: false, number: 0, task: None, depth: 0, spans: Vec::new(), emoji: Vec::new(), style: Some("stars".to_string()) },
+            Block::Item { ordered: false, number: 0, task: Some(false), depth: 0, spans: Vec::new(), emoji: Vec::new(), style: None },
+        ];
+        for block in marked {
+            let mut blocks = vec![block];
+            let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1)];
+            let mut caret = None;
+            assert_eq!(drop_if_blank(&mut blocks, &mut boxes, &mut caret, 0), None, "{:?} keeps its box", blocks[0]);
+            assert_eq!(boxes.len(), 1);
+            assert_eq!(blocks.len(), 1);
+            assert!(!holds_nothing(&blocks, &(0..1)), "and it is not held as nothing");
+        }
+        // The control: a truly blank box, no emoji, style or task, still disappears.
+        let mut blocks = vec![Block::Paragraph(Vec::new(), Vec::new())];
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1)];
+        let mut caret = None;
+        assert!(holds_nothing(&blocks, &(0..1)), "a blank box is held as nothing");
+        assert_eq!(drop_if_blank(&mut blocks, &mut boxes, &mut caret, 0), Some(0..1));
+        assert!(boxes.is_empty() && blocks.is_empty(), "the blank box and its block go");
     }
 
     /// The box the caret is still in is being written in, even when it is still blank.

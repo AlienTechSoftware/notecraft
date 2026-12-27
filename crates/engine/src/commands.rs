@@ -9,6 +9,7 @@ use notecraft_store::page::Page;
 use notecraft_store::page::Version;
 use notecraft_store::recycle::Recycled;
 use notecraft_store::tags::Tagged;
+use notecraft_store::tree::Reread;
 use notecraft_store::{StoreError, assets, check, ops, page, page_templates, recycle, search, tags, tree};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -69,9 +70,26 @@ pub struct CommandSpec {
     pub label: &'static str,
     /// Parameters, one per line: `name (required|optional): meaning`.
     pub params: &'static str,
-    /// True if the command can change the notebook tree (the session reloads it afterwards).
+    /// True if the command can change the notebook tree. It notes what it changed with
+    /// `Session::touched`, which is read again afterwards; when it notes nothing, everything is.
     pub changes_tree: bool,
     pub run: fn(&mut Session, &Params) -> Result<Output, EngineError>,
+}
+
+/// True when running this command would read or write a host path the caller
+/// supplied, outside the notebooks folder: a folder to create, export, back up
+/// or write a task into, a file to read or attach, a notebook to open from
+/// elsewhere, or the machine's cloud folders. Only the local window (and the
+/// local command line) may do that; automation and headless callers are
+/// confined to the notebooks folder. Checked by the session before dispatch.
+pub(crate) fn host_path_command(id: &str, p: &Params) -> bool {
+    let given = |key: &str| p.get(key).is_some_and(|v| !v.trim().is_empty());
+    match id {
+        "notebook.create" => given("folder"),
+        "cloud.folders" | "export.write" | "backup.now" | "backup.list" | "backup.restore" | "calendar.events" | "task.create" | "page.attach"
+        | "page.transcript" | "notebook.open" | "notebook.close" => true,
+        _ => false,
+    }
 }
 
 fn req<'a>(p: &'a Params, key: &'static str) -> Result<&'a str, EngineError> {
@@ -113,6 +131,7 @@ fn notebook_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     if folder.is_some() {
         return Ok(Output::Path(s.open_notebook(&dir)?));
     }
+    s.touched(&dir, Reread::Below);
     Ok(Output::Path(dir))
 }
 
@@ -126,6 +145,13 @@ fn cloud_folders(_s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
 
 fn node_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let parent = s.resolve(req(p, "parent")?)?;
+    let made = node_create_in(s, p, &parent)?;
+    // The nodes beside it may have been numbered again to make room.
+    s.touched(&parent, Reread::Children);
+    Ok(Output::Path(made))
+}
+
+fn node_create_in(s: &Session, p: &Params, parent: &Path) -> Result<PathBuf, EngineError> {
     let kind = NodeKind::parse(req(p, "kind")?).ok_or_else(|| EngineError::BadParam("kind must be section-group, section or page".into()))?;
     let order = match p.get("order").map(|o| o.trim()).filter(|o| !o.is_empty()) {
         Some(o) => Some(o.parse::<u32>().map_err(|_| EngineError::BadParam("order must be a whole number".into()))?),
@@ -143,28 +169,28 @@ fn node_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         .flatten()
         .and_then(|id| page_templates::find(s.root(), &id));
     if let Some(template) = template {
-        let page = page_templates::new_page(&template, &parent, &s.settings)?;
+        let page = page_templates::new_page(&template, parent, &s.settings)?;
         if let Some(order) = order {
-            let before = tree::child_dirs(&parent)
-                .into_iter()
-                .find(|d| *d != page && tree::read_node(d).is_some_and(|n| n.kind == NodeKind::Page && n.order >= order));
-            return Ok(Output::Path(ops::place_node(&page, &parent, before.as_deref())?));
+            let before = tree::children(parent).into_iter().find(|(d, n)| *d != page && n.kind == NodeKind::Page && n.order >= order);
+            return Ok(ops::place_node(&page, parent, before.as_ref().map(|(d, _)| d.as_path()))?);
         }
-        return Ok(Output::Path(page));
+        return Ok(page);
     }
-    let dir = match title {
-        Some(title) => ops::create_node_at(&parent, title, kind, opt_format(p)?, &s.settings, order)?,
-        None if kind == NodeKind::Page => ops::create_untitled_page(&parent, opt_format(p)?, order, &s.settings)?,
-        None => return Err(EngineError::MissingParam("title")),
-    };
-    Ok(Output::Path(dir))
+    match title {
+        Some(title) => Ok(ops::create_node_at(parent, title, kind, opt_format(p)?, &s.settings, order)?),
+        None if kind == NodeKind::Page => Ok(ops::create_untitled_page(parent, opt_format(p)?, order, &s.settings)?),
+        None => Err(EngineError::MissingParam("title")),
+    }
 }
 
 /// The template a section's new pages start from (issue #519): `template` is one
 /// `page.templates` lists, or left out to clear it.
 fn section_merge(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let into = s.resolve(req(p, "into")?)?;
-    let merged = ops::merge_section(&s.resolve(req(p, "path")?)?, &into)?;
+    let source = s.resolve(req(p, "path")?)?;
+    let merged = ops::merge_section(&source, &into)?;
+    touched_beside(s, &source);
+    s.touched(&into, Reread::Children);
     // Where each page went, by its folder's name in the section it left and the one it went to,
     // so a caller holding its own spelling of the two sections can follow them.
     let name = |p: &std::path::Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -184,16 +210,34 @@ fn section_set_template(s: &mut Session, p: &Params) -> Result<Output, EngineErr
     Ok(Output::Text(template.map_or_else(|| "no template for new pages".to_string(), |t| format!("new pages start from {t}"))))
 }
 
+/// Notes that a command changed the nodes `node` is among, or was.
+fn touched_beside(s: &mut Session, node: &Path) {
+    s.touched(node.parent().unwrap_or(node), Reread::Children);
+}
+
+/// Notes that a command put `from` where `to` is: both the nodes it left and the ones it is among.
+fn touched_move(s: &mut Session, from: &Path, to: PathBuf) -> Result<Output, EngineError> {
+    touched_beside(s, from);
+    touched_beside(s, &to);
+    Ok(Output::Path(to))
+}
+
 fn node_demote(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::make_subpage(&s.resolve(req(p, "path")?)?)?))
+    let path = s.resolve(req(p, "path")?)?;
+    let made = ops::make_subpage(&path)?;
+    touched_move(s, &path, made)
 }
 
 fn node_promote(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::promote_subpage(&s.resolve(req(p, "path")?)?)?))
+    let path = s.resolve(req(p, "path")?)?;
+    let made = ops::promote_subpage(&path)?;
+    touched_move(s, &path, made)
 }
 
 fn node_move(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::move_node(&s.resolve(req(p, "path")?)?, &s.resolve(req(p, "to")?)?)?))
+    let path = s.resolve(req(p, "path")?)?;
+    let moved = ops::move_node(&path, &s.resolve(req(p, "to")?)?)?;
+    touched_move(s, &path, moved)
 }
 
 fn node_place(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -201,13 +245,18 @@ fn node_place(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let before = p.get("before").filter(|b| !b.trim().is_empty()).map(|b| s.resolve(b)).transpose()?;
     // A notebook goes among the open notebooks, wherever each is kept: the window's own order.
     if notecraft_store::tree::read_node(&path).is_some_and(|n| n.kind == NodeKind::Notebook) {
-        return Ok(Output::Path(s.place_notebook(&path, before.as_deref())?));
+        let placed = s.place_notebook(&path, before.as_deref())?;
+        s.touched_nothing();
+        return Ok(Output::Path(placed));
     }
-    Ok(Output::Path(ops::place_node(&path, &s.resolve(req(p, "to")?)?, before.as_deref())?))
+    let placed = ops::place_node(&path, &s.resolve(req(p, "to")?)?, before.as_deref())?;
+    touched_move(s, &path, placed)
 }
 
 fn node_copy(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::copy_node(&s.resolve(req(p, "path")?)?, &s.resolve(req(p, "to")?)?)?))
+    let copy = ops::copy_node(&s.resolve(req(p, "path")?)?, &s.resolve(req(p, "to")?)?)?;
+    touched_beside(s, &copy);
+    Ok(Output::Path(copy))
 }
 
 fn export_prepare(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -248,7 +297,9 @@ fn page_from_template(s: &mut Session, p: &Params) -> Result<Output, EngineError
     let id = req(p, "template")?;
     let template =
         page_templates::find(s.root(), id).ok_or_else(|| EngineError::BadParam(format!("there is no template {id}; page.templates lists them")))?;
-    Ok(Output::Path(page_templates::new_page(&template, &parent, &s.settings)?))
+    let page = page_templates::new_page(&template, &parent, &s.settings)?;
+    s.touched(&parent, Reread::Children);
+    Ok(Output::Path(page))
 }
 
 fn page_save_template(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -263,17 +314,22 @@ fn page_remove_template(s: &mut Session, p: &Params) -> Result<Output, EngineErr
 }
 
 fn node_move_up(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::move_page(&s.resolve(req(p, "path")?)?, true)?))
+    let page = ops::move_page(&s.resolve(req(p, "path")?)?, true)?;
+    touched_beside(s, &page);
+    Ok(Output::Path(page))
 }
 
 fn node_renumber(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let section = s.resolve(req(p, "path")?)?;
     ops::renumber_children(&section)?;
+    s.touched(&section, Reread::Children);
     Ok(Output::Path(section))
 }
 
 fn node_move_down(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(ops::move_page(&s.resolve(req(p, "path")?)?, false)?))
+    let page = ops::move_page(&s.resolve(req(p, "path")?)?, false)?;
+    touched_beside(s, &page);
+    Ok(Output::Path(page))
 }
 
 fn node_color(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -288,6 +344,7 @@ fn node_color(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         )
     };
     ops::set_color(&path, color)?;
+    s.touched(&path, Reread::Itself);
     Ok(Output::None)
 }
 
@@ -306,7 +363,9 @@ fn node_delete(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         Some("permanent") => Some(recycle::Disposition::Permanent),
         Some(_) => return Err(EngineError::BadParam("disposition must be recycle or permanent".into())),
     };
-    Ok(Output::Count(recycle::delete_reviewed(&notebook, &path, reviewed)?))
+    let count = recycle::delete_reviewed(&notebook, &path, reviewed)?;
+    s.touched(&path, Reread::Below);
+    Ok(Output::Count(count))
 }
 
 fn recycle_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -316,13 +375,16 @@ fn recycle_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 
 fn recycle_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let notebook = s.resolve(req(p, "notebook")?)?;
-    recycle::restore(&notebook, req(p, "id")?)?;
+    let restored = recycle::restore(&notebook, req(p, "id")?)?;
+    s.touched(&restored, Reread::Below);
     Ok(Output::None)
 }
 
 fn recycle_purge(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let notebook = s.resolve(req(p, "notebook")?)?;
     recycle::purge(&notebook, req(p, "id")?)?;
+    // The bin is not part of the tree.
+    s.touched_nothing();
     Ok(Output::None)
 }
 
@@ -385,7 +447,11 @@ fn backup_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let snapshot = PathBuf::from(req(p, "backup")?);
     match p.get("node").map(|n| n.trim()).filter(|n| !n.is_empty()) {
-        None => Ok(Output::Path(backup::restore_notebook(&snapshot, s.root())?)),
+        None => {
+            let notebook = backup::restore_notebook(&snapshot, s.root())?;
+            s.touched(&notebook, Reread::Below);
+            Ok(Output::Path(notebook))
+        }
         Some(node) => {
             let snap = backup::open(&snapshot)?;
             let live =
@@ -394,7 +460,9 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
                 )?;
             let node = Path::new(node);
             let node = if node.is_absolute() { node.to_path_buf() } else { snap.notebook.join(node) };
-            Ok(Output::Path(backup::restore_copy(&snapshot, &node, &live)?))
+            let copy = backup::restore_copy(&snapshot, &node, &live)?;
+            touched_beside(s, &copy);
+            Ok(Output::Path(copy))
         }
     }
 }
@@ -402,6 +470,7 @@ fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = s.resolve(req(p, "path")?)?;
     ops::set_title(&path, req(p, "title")?)?;
+    s.touched(&path, Reread::Itself);
     Ok(Output::None)
 }
 
@@ -428,6 +497,7 @@ fn window_quick_note(s: &mut Session, _p: &Params) -> Result<Output, EngineError
         let notebook = s.root().join("quick-notes");
         if !notebook.exists() {
             ops::create_notebook(s.root(), "Quick Notes", None, &s.settings)?;
+            s.touched(&notebook, Reread::Below);
         }
         if !tree::read_node(&notebook).is_some_and(|n| n.kind == NodeKind::Notebook) {
             return Err(EngineError::BadParam("The Quick Notes notebook location is occupied by another file or folder.".into()));
@@ -435,13 +505,16 @@ fn window_quick_note(s: &mut Session, _p: &Params) -> Result<Output, EngineError
         let section = notebook.join("quick-notes");
         if !section.exists() {
             ops::create_node(&notebook, "Quick Notes", NodeKind::Section, None, &s.settings)?;
+            s.touched(&notebook, Reread::Children);
         }
         if !tree::read_node(&section).is_some_and(|n| n.kind == NodeKind::Section) {
             return Err(EngineError::BadParam("The Quick Notes section location is occupied by another file or folder.".into()));
         }
         section
     };
-    Ok(Output::Path(ops::create_untitled_page(&section, None, None, &s.settings)?))
+    let page = ops::create_untitled_page(&section, None, None, &s.settings)?;
+    s.touched(&section, Reread::Children);
+    Ok(Output::Path(page))
 }
 
 fn page_load(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -946,11 +1019,9 @@ pub fn picture_text(models: Option<&std::path::Path>, picture: &std::path::Path)
 fn ocr_text(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let page = s.resolve(req(p, "path")?)?;
     let name = req(p, "picture")?;
-    let name = name.strip_prefix("assets/").unwrap_or(name);
-    if name.is_empty() || name.contains(['/', '\\']) || name == "." || name == ".." {
+    let Some(picture) = assets::picture_path(&page, name) else {
         return Err(EngineError::BadParam(format!("not a picture of the page: {name}")));
-    }
-    let picture = page.join("assets").join(name);
+    };
     let models = models_setting(s);
     picture_text(models.as_deref(), &picture).map(Output::Text).map_err(|e| EngineError::BadParam(e.to_string()))
 }
@@ -1153,7 +1224,14 @@ fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         Some(w) => Some(w.to_string()),
         None => was,
     };
-    let (paper, colour) = (keep(paper, was_paper), keep(colour, was_colour));
+    // An explicit `none` paper is written as `none` (issue #1106): a page that says it has no
+    // lines keeps saying so after it is closed, instead of reading as never set.
+    let paper = match paper.map(|w| w.trim()) {
+        Some("") => None,
+        Some(w) => Some(w.to_string()),
+        None => was_paper,
+    };
+    let colour = keep(colour, was_colour);
     if let Some(c) = colour.as_deref()
         && notecraft_model::NodeColor::parse(c).is_none()
     {
@@ -1215,19 +1293,23 @@ fn notebook_open(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
 }
 
 fn open_page(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    Ok(Output::Path(s.page_to_show(req(p, "path")?)?))
+    let page = s.page_to_show(req(p, "path")?)?;
+    s.touched_shown(&page);
+    Ok(Output::Path(page))
 }
 
 /// Puts a notebook away again. The folder and its notes are untouched.
 fn notebook_close(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = std::path::PathBuf::from(req(p, "path")?);
     let closed = s.close_notebook(&path);
+    s.touched_nothing();
     Ok(Output::Text(if closed { "closed".into() } else { "that notebook is not open".into() }))
 }
 
 fn tree_refresh(s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
-    s.refresh();
-    Ok(Output::Count(s.tree().iter().map(|n| n.count()).sum()))
+    s.touched_everything();
+    // The session puts the number of nodes here once it has read them.
+    Ok(Output::Count(0))
 }
 
 /// One line per node: the title indented by its depth, what it is, and the path
@@ -1782,17 +1864,17 @@ mod tests {
         assert_eq!(std::fs::read_dir(&out).expect("out").count(), 0);
         assert_eq!(std::fs::read(&file).expect("source"), before);
         page::save_body(&page, "<p>Later edit</p>").expect("later");
-        let exported = path_of(s.run("export.write", &p(&[("folder", &dest)])).expect("write"));
+        let exported = path_of(s.run_with_origin("export.write", &p(&[("folder", &dest)]), crate::InvocationOrigin::LocalUi).expect("write"));
         assert_eq!(std::fs::read_to_string(exported.join("new-section-1/untitled-page/ink.svg")).expect("unsaved ink"), ink);
         assert!(!page.join("ink.svg").exists(), "the live drawing was not saved to the source");
         assert!(page::load_page(&exported.join(page.strip_prefix(&nb).expect("relative"))).expect("reopen").body.contains("Unsaved"));
         assert!(page::load_page(&page).expect("source").body.contains("Later edit"));
-        let again = path_of(s.run("export.write", &p(&[("folder", &dest)])).expect("collision safe"));
+        let again = path_of(s.run_with_origin("export.write", &p(&[("folder", &dest)]), crate::InvocationOrigin::LocalUi).expect("collision safe"));
         assert_ne!(exported, again);
         s.run("export.cancel", &Params::new()).expect("cancel");
-        assert!(s.run("export.write", &p(&[("folder", &dest)])).is_err());
+        assert!(s.run_with_origin("export.write", &p(&[("folder", &dest)]), crate::InvocationOrigin::LocalUi).is_err());
         assert!(s.run("export.prepare", &p(&[("path", &path), ("snapshot_path", "../outside"), ("body", "bad")])).is_err());
-        assert!(s.run("export.write", &p(&[("folder", &dest)])).is_err());
+        assert!(s.run_with_origin("export.write", &p(&[("folder", &dest)]), crate::InvocationOrigin::LocalUi).is_err());
     }
 
     /// node.place puts a page where a drag drops it: before another page, or last, or into
@@ -1835,7 +1917,7 @@ mod tests {
         std::fs::create_dir_all(&away).expect("dir");
         let mut other = Session::new(&away, Settings::at(t.path().join("other.toml"))).expect("other");
         let third = path_of(other.run("notebook.create", &p(&[("name", "Gamma")])).expect("notebook"));
-        s.run("notebook.open", &p(&[("path", &third.to_string_lossy())])).expect("open");
+        s.run_with_origin("notebook.open", &p(&[("path", &third.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("open");
         let titles = |s: &Session| s.tree().iter().map(|n| n.info.title.clone()).collect::<Vec<_>>();
         assert_eq!(titles(&s), ["Alpha", "Beta", "Gamma"]);
         s.run("node.place", &p(&[("path", &third.to_string_lossy()), ("before", &first.to_string_lossy())])).expect("place");
@@ -1853,17 +1935,17 @@ mod tests {
         let mut s = session(&t);
         let folder = t.path().join("backups");
         let folder_text = folder.to_string_lossy().into_owned();
-        assert!(s.run("backup.now", &p(&[])).is_err(), "no folder chosen and none given");
+        assert!(s.run_with_origin("backup.now", &p(&[]), crate::InvocationOrigin::LocalUi).is_err(), "no folder chosen and none given");
         let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
-        let made = match s.run("backup.now", &p(&[("folder", &folder_text)])).expect("back up") {
+        let made = match s.run_with_origin("backup.now", &p(&[("folder", &folder_text)]), crate::InvocationOrigin::LocalUi).expect("back up") {
             Output::Backups(made) => made,
             other => panic!("expected backups, got {other:?}"),
         };
         assert_eq!(made.len(), 1);
         assert_eq!(made[0].title, "Work");
         backup::Config { folder: Some(folder.clone()), automatic: false, every_hours: 24, keep: 1 }.save(&s.settings).expect("config");
-        s.run("backup.now", &p(&[])).expect("back up into the chosen folder");
-        let listed = match s.run("backup.list", &p(&[])).expect("list") {
+        s.run_with_origin("backup.now", &p(&[]), crate::InvocationOrigin::LocalUi).expect("back up into the chosen folder");
+        let listed = match s.run_with_origin("backup.list", &p(&[]), crate::InvocationOrigin::LocalUi).expect("list") {
             Output::Backups(list) => list,
             other => panic!("expected backups, got {other:?}"),
         };
@@ -1871,10 +1953,14 @@ mod tests {
         let snap = listed[0].path.to_string_lossy().into_owned();
         let section = tree::child_dirs(&nb).into_iter().next().expect("first section");
         let name = section.file_name().expect("name").to_string_lossy().into_owned();
-        let copy = path_of(s.run("backup.restore", &p(&[("backup", &snap), ("node", &name)])).expect("restore section"));
+        let copy = path_of(
+            s.run_with_origin("backup.restore", &p(&[("backup", &snap), ("node", &name)]), crate::InvocationOrigin::LocalUi)
+                .expect("restore section"),
+        );
         assert!(copy.starts_with(std::fs::canonicalize(&nb).expect("nb")));
         assert!(section.is_dir(), "the section that is there is not touched");
-        let restored = path_of(s.run("backup.restore", &p(&[("backup", &snap)])).expect("restore notebook"));
+        let restored =
+            path_of(s.run_with_origin("backup.restore", &p(&[("backup", &snap)]), crate::InvocationOrigin::LocalUi).expect("restore notebook"));
         assert_eq!(tree::load_notebooks(s.root()).len(), 2, "the whole backup comes back beside the notebook");
         assert!(tree::read_node(&restored).expect("restored").title.starts_with("Work (backup "));
     }
@@ -1891,7 +1977,7 @@ mod tests {
         let made = |s: &mut Session, extra: &[(&str, &str)]| {
             let mut params = p(&[("path", &page.to_string_lossy()), ("folder", &folder.to_string_lossy())]);
             params.extend(p(extra));
-            s.run("task.create", &params)
+            s.run_with_origin("task.create", &params, crate::InvocationOrigin::LocalUi)
         };
         let file = path_of(made(&mut s, &[("title", "Send the totals: Q4/2026"), ("due", "2026-12-04"), ("notes", "Check row 7")]).expect("task"));
         assert_eq!(file.file_name().and_then(|n| n.to_str()), Some("Send the totals Q4 2026.ics"));
@@ -1907,7 +1993,14 @@ mod tests {
         assert!(todo.url.is_empty() && todo.due.is_none());
         assert!(made(&mut s, &[("title", " ")]).is_err(), "a task needs a title");
         assert!(made(&mut s, &[("title", "x"), ("due", "next friday")]).is_err(), "a due day is a date");
-        assert!(s.run("task.create", &p(&[("path", &section.to_string_lossy()), ("title", "x"), ("folder", &folder.to_string_lossy())])).is_err());
+        assert!(
+            s.run_with_origin(
+                "task.create",
+                &p(&[("path", &section.to_string_lossy()), ("title", "x"), ("folder", &folder.to_string_lossy())]),
+                crate::InvocationOrigin::LocalUi
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -2074,11 +2167,13 @@ mod tests {
         .expect("fixture");
         let before = std::fs::read(&file).expect("read");
         let f = file.to_string_lossy().to_string();
-        let out = text_of(s.run("calendar.events", &p(&[("file", &f), ("day", "2026-11-23")])).expect("events"));
+        let out = text_of(
+            s.run_with_origin("calendar.events", &p(&[("file", &f), ("day", "2026-11-23")]), crate::InvocationOrigin::LocalUi).expect("events"),
+        );
         assert_eq!(out, "2026-11-23T09:15:00 Europe/Berlin\tStand-up\n2026-11-23T15:00:00Z\tReview");
         assert_eq!(std::fs::read(&file).expect("read"), before, "the file is only read");
-        assert!(s.run("calendar.events", &p(&[("file", &f), ("day", "23 Nov")])).is_err());
-        assert!(s.run("calendar.events", &p(&[("file", "/no/such/file.ics")])).is_err());
+        assert!(s.run_with_origin("calendar.events", &p(&[("file", &f), ("day", "23 Nov")]), crate::InvocationOrigin::LocalUi).is_err());
+        assert!(s.run_with_origin("calendar.events", &p(&[("file", "/no/such/file.ics")]), crate::InvocationOrigin::LocalUi).is_err());
     }
 
     #[test]
@@ -2122,6 +2217,30 @@ mod tests {
         // `empty=true` is the way to skip it.
         let bare = path_of(s.run("notebook.create", &p(&[("name", "Bare"), ("empty", "true")])).expect("nb"));
         assert_eq!(std::fs::read_dir(&bare).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).count(), 0);
+    }
+
+    /// Issue #1106: `paper=none` is written into the page as `none`, so a page that was given no
+    /// lines says so in its file, and an empty value still takes the line out.
+    #[test]
+    fn a_page_given_no_paper_says_none_in_its_file() {
+        let t = TempDir::new("engine-paper-none");
+        let mut s = session(&t);
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
+        let page = nb.join("new-section-1").join("untitled-page");
+        let path = page.to_string_lossy().to_string();
+        let text = |s: &mut Session, extra: &[(&str, &str)]| match s.run("page.paper", &p(extra)).expect("paper") {
+            Output::Text(t) => t,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(text(&mut s, &[("path", &path)]), "none none", "a new page has none of its own");
+        assert_eq!(page::appearance(&page).expect("read").0, None, "and its file says nothing");
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "college")]), "college none");
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "none")]), "none none");
+        assert_eq!(page::appearance(&page).expect("read").0.as_deref(), Some("none"), "none is written, not taken out");
+        assert_eq!(text(&mut s, &[("path", &path), ("color", "blue")]), "none blue", "a colour change keeps it");
+        assert_eq!(page::appearance(&page).expect("read").0.as_deref(), Some("none"));
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "")]), "none blue");
+        assert_eq!(page::appearance(&page).expect("read").0, None, "an empty paper takes the line out");
     }
 
     /// Issue #269: a page's sheet is set, reported and taken back to Auto, and a size that does
@@ -2201,7 +2320,7 @@ mod tests {
         other
             .run("page.save", &p(&[("path", &away_page.to_string_lossy()), ("body", "<p>external_unique_token and shared_token</p>")]))
             .expect("save");
-        s.run("notebook.open", &p(&[("path", &made.to_string_lossy())])).expect("open");
+        s.run_with_origin("notebook.open", &p(&[("path", &made.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("open");
 
         let hits = |s: &mut Session, q: &str, limit: &str| match s.run("search.query", &p(&[("q", q), ("limit", limit)])).expect("search") {
             Output::Hits(h) => h,
@@ -2226,7 +2345,7 @@ mod tests {
         let mut other = Session::new(&away, settings.clone()).expect("other session");
         let made = path_of(other.run("notebook.create", &p(&[("name", "Elsewhere")])).expect("notebook"));
 
-        s.run("notebook.open", &p(&[("path", &made.to_string_lossy())])).expect("open");
+        s.run_with_origin("notebook.open", &p(&[("path", &made.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("open");
         let titles: Vec<String> = s.tree().iter().map(|n| n.info.title.clone()).collect();
         assert_eq!(titles, vec!["Here".to_string(), "Elsewhere".to_string()], "both, the opened one last");
         // Its pages can be reached, which means paths inside it resolve.
@@ -2242,12 +2361,14 @@ mod tests {
         assert_eq!(again.opened_elsewhere().len(), 1);
 
         // Closing puts it away without touching the folder.
-        s.run("notebook.close", &p(&[("path", &made.to_string_lossy())])).expect("close");
+        s.run_with_origin("notebook.close", &p(&[("path", &made.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("close");
         assert_eq!(s.tree().len(), 1, "back to the one in the notebooks folder");
         assert!(made.is_dir(), "the folder is still there");
         // What is not a notebook is refused, and so is nothing at all.
-        assert!(s.run("notebook.open", &p(&[("path", &t.path().join("away").to_string_lossy())])).is_err());
-        assert!(s.run("notebook.open", &p(&[("path", "no/such/folder")])).is_err());
+        assert!(
+            s.run_with_origin("notebook.open", &p(&[("path", &t.path().join("away").to_string_lossy())]), crate::InvocationOrigin::LocalUi).is_err()
+        );
+        assert!(s.run_with_origin("notebook.open", &p(&[("path", "no/such/folder")]), crate::InvocationOrigin::LocalUi).is_err());
     }
 
     /// A notebook with one page, and that page's folder as a string.
@@ -2503,9 +2624,10 @@ mod tests {
         let linked = std::os::unix::fs::symlink(&made, &link).is_ok();
         assert!(linked, "the link was made");
         let through_link = link.join("new-section-1").join("untitled-page");
-        let opened = s.run("open.page", &p(&[("path", &through_link.to_string_lossy())]));
+        let opened = s.run_with_origin("open.page", &p(&[("path", &through_link.to_string_lossy())]), crate::InvocationOrigin::LocalUi);
         assert!(opened.is_ok(), "a page reached through a link opens: {opened:?}");
-        let loaded = s.run("page.load", &p(&[("path", &path_of(opened.expect("opened")).to_string_lossy())]));
+        let loaded =
+            s.run_with_origin("page.load", &p(&[("path", &path_of(opened.expect("opened")).to_string_lossy())]), crate::InvocationOrigin::LocalUi);
         assert!(loaded.is_ok(), "the linked page loads: {loaded:?}");
         let _ = page;
     }
@@ -2542,7 +2664,7 @@ mod tests {
         let here = path_of(s.run("notebook.create", &p(&[("name", "Here")])).expect("notebook"));
         let section = here.join("new-section-1");
         let page = section.join("untitled-page");
-        let open = |s: &mut Session, path: &str| s.run("open.page", &p(&[("path", path)])).map(path_of);
+        let open = |s: &mut Session, path: &str| s.run_with_origin("open.page", &p(&[("path", path)]), crate::InvocationOrigin::LocalUi).map(path_of);
 
         // A notebook and a section give their first page; a page is itself. Relative or full.
         assert_eq!(open(&mut s, "here").expect("notebook"), page);
@@ -2551,7 +2673,7 @@ mod tests {
         assert_eq!(open(&mut s, &page.to_string_lossy()).expect("page"), page);
 
         // A notebook that was put away is opened again.
-        s.run("notebook.close", &p(&[("path", &here.to_string_lossy())])).expect("close");
+        s.run_with_origin("notebook.close", &p(&[("path", &here.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("close");
         assert!(s.tree().is_empty());
         assert_eq!(open(&mut s, "here").expect("closed notebook"), page);
         assert_eq!(s.tree().len(), 1, "opened again");
@@ -2585,14 +2707,14 @@ mod tests {
         let original = std::fs::read(&metadata).expect("notebook metadata exists");
 
         assert!(
-            matches!(s.run("notebook.close", &p(&[("path", &made.to_string_lossy())])).expect("close"), Output::Text(result) if result == "closed")
+            matches!(s.run_with_origin("notebook.close", &p(&[("path", &made.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("close"), Output::Text(result) if result == "closed")
         );
         assert!(s.tree().is_empty(), "the notebook is put away from the tree");
         assert_eq!(std::fs::read(&metadata).expect("notebook remains on disk"), original, "its files are untouched");
 
         let mut again = Session::new(&t.path().join("notebooks"), settings).expect("reopen session");
         assert!(again.tree().is_empty(), "the closed notebook stays put away after restart");
-        again.run("notebook.open", &p(&[("path", &made.to_string_lossy())])).expect("reopen notebook");
+        again.run_with_origin("notebook.open", &p(&[("path", &made.to_string_lossy())]), crate::InvocationOrigin::LocalUi).expect("reopen notebook");
         assert_eq!(again.tree().first().map(|n| n.info.title.as_str()), Some("Testing"));
     }
 
@@ -2603,7 +2725,10 @@ mod tests {
         let empty = t.path().join("Testing");
         std::fs::create_dir(&empty).expect("empty folder");
 
-        let opened = path_of(s.run("notebook.open", &p(&[("path", &empty.to_string_lossy())])).expect("open empty folder"));
+        let opened = path_of(
+            s.run_with_origin("notebook.open", &p(&[("path", &empty.to_string_lossy())]), crate::InvocationOrigin::LocalUi)
+                .expect("open empty folder"),
+        );
         assert_eq!(opened, empty.canonicalize().expect("canonical path"));
         assert_eq!(s.tree().first().map(|n| n.info.title.as_str()), Some("Testing"));
         assert!(opened.join("_node.toml").is_file(), "the chosen folder is now a notebook");
@@ -2613,7 +2738,7 @@ mod tests {
         std::fs::create_dir(&ordinary).expect("ordinary folder");
         let keep = ordinary.join("keep.txt");
         std::fs::write(&keep, "leave this file alone").expect("write user file");
-        assert!(s.run("notebook.open", &p(&[("path", &ordinary.to_string_lossy())])).is_err());
+        assert!(s.run_with_origin("notebook.open", &p(&[("path", &ordinary.to_string_lossy())]), crate::InvocationOrigin::LocalUi).is_err());
         assert_eq!(std::fs::read_to_string(&keep).expect("preserved file"), "leave this file alone");
         assert!(!ordinary.join("_node.toml").exists(), "an ordinary nonempty folder stays untouched");
     }
@@ -2948,7 +3073,14 @@ mod tests {
         let page = path_of(s.run("node.create", &p(&[("parent", nb.to_str().expect("utf8")), ("kind", "page"), ("title", "P")])).expect("page"));
         let src = t.path().join("clip.mp4");
         std::fs::write(&src, b"v").expect("src");
-        match s.run("page.attach", &p(&[("path", page.to_str().expect("utf8")), ("source", src.to_str().expect("utf8"))])).expect("attach") {
+        match s
+            .run_with_origin(
+                "page.attach",
+                &p(&[("path", page.to_str().expect("utf8")), ("source", src.to_str().expect("utf8"))]),
+                crate::InvocationOrigin::LocalUi,
+            )
+            .expect("attach")
+        {
             Output::Text(link) => assert_eq!(link, "assets/clip.mp4"),
             other => panic!("{other:?}"),
         }
@@ -2977,13 +3109,15 @@ mod tests {
         let archive = s.root().join("Archive");
         std::fs::create_dir_all(&archive).expect("archive folder");
         let arg = archive.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Old trips"), ("folder", &arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Old trips"), ("folder", &arg)]), crate::InvocationOrigin::LocalUi).expect("notebook"),
+        );
         assert!(s.tree().iter().any(|n| n.path == nb), "the new notebook shows");
 
         let mut again = session(&t);
         assert!(again.tree().iter().any(|n| n.path == nb), "it is still open after a restart");
         let nb_arg = nb.to_string_lossy().to_string();
-        again.run("notebook.close", &p(&[("path", &nb_arg)])).expect("close");
+        again.run_with_origin("notebook.close", &p(&[("path", &nb_arg)]), crate::InvocationOrigin::LocalUi).expect("close");
         assert!(!again.tree().iter().any(|n| n.path == nb), "it can be closed");
         assert!(!session(&t).tree().iter().any(|n| n.path == nb), "and stays closed");
         assert!(nb.join("new-section-1").is_dir(), "closing deletes nothing");
@@ -2998,7 +3132,9 @@ mod tests {
         let archive = s.root().join("Archive");
         std::fs::create_dir_all(&archive).expect("archive folder");
         let arg = archive.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Book"), ("folder", &arg)]), crate::InvocationOrigin::LocalUi).expect("notebook"),
+        );
         s.set_root(&archive).expect("move the notebooks folder");
         assert!(s.close_notebook(&nb), "closed");
         assert!(!s.tree().iter().any(|n| n.path == nb), "not shown once closed");
@@ -3014,7 +3150,9 @@ mod tests {
         let archive = s.root().join("Archive");
         std::fs::create_dir_all(&archive).expect("archive folder");
         let arg = archive.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Book"), ("folder", &arg)]), crate::InvocationOrigin::LocalUi).expect("notebook"),
+        );
         assert!(s.close_notebook(&nb), "put away, so only the link lists it");
         let link = s.root().join("link");
         #[cfg(unix)]
@@ -3040,7 +3178,7 @@ mod tests {
         // so the window finds its pages by the path it is given back.
         for path in [nb.clone(), link.clone()] {
             let arg = path.to_string_lossy().to_string();
-            let opened = path_of(s.run("notebook.open", &p(&[("path", &arg)])).expect("open"));
+            let opened = path_of(s.run_with_origin("notebook.open", &p(&[("path", &arg)]), crate::InvocationOrigin::LocalUi).expect("open"));
             assert!(s.tree().iter().any(|n| n.path == opened), "{opened:?} is in the tree");
             assert_eq!(s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count(), 1);
         }
@@ -3055,7 +3193,10 @@ mod tests {
         let cloud = t.path().join("Dropbox");
         std::fs::create_dir_all(&cloud).expect("cloud folder");
         let cloud_arg = cloud.to_string_lossy().to_string();
-        let nb = path_of(s.run("notebook.create", &p(&[("name", "Shared"), ("folder", &cloud_arg)])).expect("notebook"));
+        let nb = path_of(
+            s.run_with_origin("notebook.create", &p(&[("name", "Shared"), ("folder", &cloud_arg)]), crate::InvocationOrigin::LocalUi)
+                .expect("notebook"),
+        );
         let canon = std::fs::canonicalize(&cloud).expect("canon");
         assert!(nb.starts_with(&canon), "{nb:?} is in {canon:?}");
         assert!(nb.join("new-section-1").join("untitled-page").is_dir());
@@ -3073,7 +3214,7 @@ mod tests {
     fn cloud_folders_lists_tab_separated_lines() {
         let t = TempDir::new("engine-cloud-list");
         let mut s = session(&t);
-        let text = text_of(s.run("cloud.folders", &Params::new()).expect("cloud folders"));
+        let text = text_of(s.run_with_origin("cloud.folders", &Params::new(), crate::InvocationOrigin::LocalUi).expect("cloud folders"));
         for line in text.lines() {
             let fields: Vec<&str> = line.split('\t').collect();
             assert_eq!(fields.len(), 4, "{line}");
