@@ -221,6 +221,12 @@ browser build has not been tried on a physical phone.
   expected but not yet checked. Closing it needs sub-pixel text in egui itself.
 - **No bold or italic font.** egui bundles none; the preview uses colour and slant for emphasis.
   A bundled font family is the fix and needs a licence check.
+- **A drawing over 16 MiB or 20,000 strokes cannot be saved** (issues #1259 and #1260). The page
+  keeps its last saved ink, a dialog says so, and a recovery copy of the page and all its ink is
+  kept up to date in `ink-recovery` beside the settings file. The copies have no password and are
+  not deleted by NoteCraft, so they take room until they are. A page in a protected section gets
+  no copy: its new ink is only in memory. On Android and in the browser there
+  is no dialog and no copy, and a stroke past 20,000 is not kept.
 - **Installed font selection is in progress.** The desktop font catalog can discover and load
   regular installed faces. Fonts named by a page are registered for the editor and preview;
   missing fonts are reported and fall back. The desktop ribbon can apply a family to a whole

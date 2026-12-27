@@ -299,6 +299,8 @@ impl NoteCraftApp {
         protect::protect(section, password).map_err(|e| e.to_string())?;
         self.sealed(section);
         self.say(crate::tl_id!("ui.section_protected"));
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.warn_of_open_ink_copies();
         Ok(())
     }
 
