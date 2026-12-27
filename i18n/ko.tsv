@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	첨부 파일 복구
 @id	ui.authors	저자
 @id	ui.auto	자동
-@id	ui.automatic_system_language	자동 (시스템 언어)
 @id	ui.back	뒤로
 @id	ui.back_to_the_notebook	노트북으로 돌아가기
 @id	ui.back_to_the_page_before_alt_left	이전 페이지로 돌아가기 (Alt+Left)
