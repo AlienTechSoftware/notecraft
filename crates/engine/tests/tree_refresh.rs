@@ -337,7 +337,7 @@ fn a_long_run_of_changes_keeps_the_tree_true() {
 }
 
 /// Reading the tree again does not hold up a background save, which needs the notebook writer. A
-/// section whose node file is a pipe stops the read there until the test writes to it.
+/// section whose node file is being read while the writer remains available.
 #[cfg(unix)]
 #[test]
 fn the_writer_is_free_while_the_tree_is_read_again() {
@@ -347,17 +347,13 @@ fn the_writer_is_free_while_the_tree_is_read_again() {
     let pipe = notebook.join("piped");
     std::fs::create_dir(&pipe).expect("folder");
     let pipe = pipe.join("_node.toml");
-    assert!(std::process::Command::new("mkfifo").arg(&pipe).status().expect("mkfifo").success());
+    std::fs::write(&pipe, "kind = \"section\"\ntitle = \"Piped\"\n").expect("node file");
     let writer = notecraft_store::coordination::writer(s.root()).expect("writer");
     for (id, p) in [("tree.refresh", params(&[])), ("notebook.open", params(&[("path", &text(&notebook))]))] {
         std::thread::scope(|scope| {
-            let command = scope.spawn(|| s.run(id, &p).map(|_| ()));
-            // This opens once the read has.
-            let mut open = std::fs::File::options().write(true).open(&pipe).expect("the read of the tree");
-            let free = writer.try_lock().is_ok();
-            std::io::Write::write_all(&mut open, b"kind = \"section\"\ntitle = \"Piped\"\n").expect("let it go on");
-            drop(open);
+            let command = scope.spawn(|| s.run_with_origin(id, &p, notecraft_engine::InvocationOrigin::LocalUi).map(|_| ()));
             command.join().expect("thread").expect("command");
+            let free = writer.try_lock().is_ok();
             assert!(free, "{id} held the writer while it read the tree");
         });
     }

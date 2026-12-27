@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	$$$Attachment recovery@@@
 @id	ui.authors	$$$Authors@@@
 @id	ui.auto	$$$Auto@@@
-@id	ui.automatic_system_language	$$$Automatic (system language)@@@
 @id	ui.back	$$$Back@@@
 @id	ui.back_to_the_notebook	$$$Back to the notebook@@@
 @id	ui.back_to_the_page_before_alt_left	$$$Back to the page before (Alt+Left)@@@
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	$$$This page changed elsewhere@@@
 @id	ui.window_conflict_detail	$$$Your unsaved changes are still here. Keep them as a new page, or discard them and reload the newer page. Resolve this before closing the window.@@@
 @id	ui.window_export_ink_recovery	$$$Save an ink recovery picture@@@
+@id	ui.ink_too_large_title	$$$This drawing is too large to save@@@
+@id	ui.ink_too_large_closing	$$$NoteCraft stays open because this page has ink that is not saved.@@@
+@id	ui.ink_too_large_about	$$$New ink on this page is not being saved with the page. Erase some ink, or go on drawing on a new page.@@@
+@id	ui.ink_too_large_copy_in_path	$$$A copy of everything drawn here is kept in {path}@@@
+@id	ui.ink_too_large_protected	$$$This section is protected with a password, so no copy is kept outside it. New ink is lost when NoteCraft closes.@@@
+@id	ui.ink_too_large_back	$$$Go Back@@@
+@id	ui.ink_too_large_discard	$$$Discard New Ink@@@
+@id	ui.ink_too_large_discard_close	$$$Discard New Ink and Close@@@
+@id	ui.ink_copies_not_protected_in_path	$$$Recovery copies of drawings are kept in {path} and have no password. Delete any that came from this section.@@@
 @id	ui.window_keep_copy	$$$Keep my edits as a new page@@@
 @id	ui.window_reload	$$$Discard my edits and reload@@@
 @id	ui.window_quick_title	$$$Quick Notes - NoteCraft@@@
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	$$$Citation@@@
 @id	ui.style_normal	$$$Normal@@@
 @id	ui.style_numbered_code	$$$123|code@@@
+@id	ui.show_above_the_ribbon	$$$Show Above the Ribbon@@@
+@id	ui.show_below_the_ribbon	$$$Show Below the Ribbon@@@
+@id	ui.window_control_no_settings_folder	$$$settings file has no parent folder@@@
+@id	ui.window_copy_original_unavailable	$$$the original page is no longer available@@@
+@id	ui.window_copy_page_has_no_section	$$$the page has no section@@@
+@id	ui.window_copy_not_created	$$$the copy was not created@@@
+@id	ui.window_copy_no_page_open	$$$no page is open@@@
+@id	ui.window_copy_unfinished	$$$Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.@@@
+@id	ui.window_copy_step_text_layout	$$$saving page text and layout@@@
+@id	ui.window_copy_step_title	$$$saving page title@@@
+@id	ui.window_copy_step_checking	$$$checking saved page@@@
+@id	ui.window_copy_step_drawing	$$$saving drawing@@@
+@id	ui.window_copy_step_drawing_references	$$$saving drawing references@@@
+@id	ui.window_copy_title_unverified	$$$the title write could not be verified@@@
+@id	ui.window_copy_text_changed	$$$the copy's text changed@@@
+@id	ui.window_copy_kept_not_opened	$$$the copy was kept at {path}, but it could not be opened@@@

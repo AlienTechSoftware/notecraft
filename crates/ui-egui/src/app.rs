@@ -140,6 +140,9 @@ mod calculator;
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
 mod deletion;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/ink_recovery.rs"]
+mod ink_recovery;
 #[cfg(test)]
 #[path = "app/large_notebook_tests.rs"]
 mod large_notebook_tests;
@@ -1999,6 +2002,9 @@ enum WelcomeTask {
 enum Dialog {
     /// Lock an unlocked section using the last saved data, only after explicit confirmation.
     LockSavedSection(section_locks::LockSaved),
+    /// The drawing is too large to save: keep it, copy it, or give the new ink up (issue #1259).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    InkTooLarge(ink_recovery::InkTooLarge),
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
     /// Review > Translate (issue #521).
@@ -2295,6 +2301,8 @@ impl Dialog {
             Self::OpenAttachmentWarning { .. } => "open-attachment-warning",
             Self::UnreferencedAttachment { .. } => "unreferenced-attachment",
             Self::LockSavedSection(_) => "lock-saved-section",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Self::InkTooLarge(_) => "ink-too-large",
         }
     }
 }
@@ -2510,6 +2518,9 @@ pub struct NoteCraftApp {
     ink_changes: u64,
     /// When the ink is next written: a moment after the last change, once the pen is lifted.
     ink_save_at: Option<Instant>,
+    /// The copy kept of a drawing that is too large to save.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    ink_recovery: ink_recovery::InkRecovery,
     /// What each Undo took back, newest last, so Redo puts it back the same way.
     undone: Vec<Undone>,
     /// Two columns in the side panel (organisers, then pages) instead of one tree.
@@ -2645,7 +2656,15 @@ pub struct NoteCraftApp {
     redact_paths: bool,
     control: Option<Receiver<ControlRequest>>,
     control_server: Option<ControlServer>,
+    /// Control requests that arrived while the window was not drawn, for its next frame.
+    control_waiting: Vec<ControlRequest>,
+    /// Whether [`Self::logic`] ran since the window was last drawn.
+    logic_since_drawn: bool,
+    /// The native window this view was last drawn in, or `None` before its first frame.
+    drawn_in: Option<egui::ViewportId>,
     event_frames: std::collections::VecDeque<Vec<egui::Event>>,
+    /// Whether the window was given input that no drawn frame has taken yet.
+    events_undrawn: bool,
     show_source: bool,
     /// The code view: which of the page's files is picked, and its text while it is read
     /// or edited.
@@ -2801,6 +2820,9 @@ pub struct NoteCraftApp {
     ribbon_peek: bool,
     /// Whether a widget had the keyboard when the last frame ended (see `leave_picked_lines`).
     control_had_keyboard: bool,
+    /// The page whose words had the keyboard last. Another control or Escape ends that; a click on
+    /// bare space, which gives the keyboard to nobody, does not (see `words_left_behind`).
+    words_had_keyboard: Option<PathBuf>,
     /// Where the band with the tab names ends, which is where a shown-over ribbon starts.
     band_bottom: f32,
     /// Where the ribbon was drawn last, and the page a click on it took the keyboard from.
@@ -3017,6 +3039,8 @@ impl NoteCraftApp {
             ink_saving: None,
             ink_changes: 0,
             ink_save_at: None,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ink_recovery: ink_recovery::InkRecovery::default(),
             undone: Vec::new(),
             open: HashSet::new(),
             selected: None,
@@ -3114,7 +3138,11 @@ impl NoteCraftApp {
             redact_paths: false,
             control: None,
             control_server: None,
+            control_waiting: Vec::new(),
+            logic_since_drawn: false,
+            drawn_in: None,
             event_frames: std::collections::VecDeque::new(),
+            events_undrawn: false,
             show_source,
             code: crate::codeview::State::default(),
             ribbon_tab: "Home".to_string(),
@@ -3182,6 +3210,7 @@ impl NoteCraftApp {
             ribbon_layout: session_ribbon_layout,
             ribbon_peek: false,
             control_had_keyboard: false,
+            words_had_keyboard: None,
             band_bottom: 0.0,
             ribbon_focus: ribbon_focus::RibbonFocus::default(),
             zoom_percent: 100,
@@ -3582,6 +3611,10 @@ impl NoteCraftApp {
         // The microphone is never left open behind a closed window (issue #300).
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.shut_down_live_captions();
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        if !can_close {
+            self.ask_about_large_ink(true);
+        }
         if !can_close || self.secondary_window {
             return can_close;
         }
@@ -4360,6 +4393,7 @@ impl NoteCraftApp {
             ribbon::Pointer::Write => Drag::PanOrClick,
             ribbon::Pointer::Pan => Drag::Pointer,
             ribbon::Pointer::Draw if draws => Drag::Ink,
+            ribbon::Pointer::Erase | ribbon::Pointer::Lasso | ribbon::Pointer::Shape(_) if draws => Drag::Tool,
             ribbon::Pointer::Draw | ribbon::Pointer::Erase | ribbon::Pointer::Lasso | ribbon::Pointer::Shape(_) if !draws => Drag::Pan,
             _ if !draws => Drag::PanOrClick,
             _ => Drag::Pointer,
@@ -4403,6 +4437,15 @@ impl NoteCraftApp {
             }
         });
         self.ink_text_tap = tap.filter(|&at| on_page(at) && on_text(at));
+        if self.touch.take_dropped_stroke()
+            && let Some(pad) = self.pad.as_mut()
+            && pad.drop_stroke()
+        {
+            // Rubbing out the last stroke took the ink's line out of the page: name it again.
+            self.ink_changes += 1;
+            self.ink_save_at = Some(Instant::now() + INK_SAVE_AFTER);
+            self.expect_ink_file();
+        }
         // A finger held still turns into a mouse after a while: a frame is asked for then, as
         // nothing else may come to wake the window.
         if let Some(at) = self.touch.wakes_at() {
@@ -5892,11 +5935,10 @@ impl NoteCraftApp {
             || ctx.memory(|m| m.top_modal_layer()).is_some()
     }
 
-    /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
-    /// so it is while no control has it and no menu or list is open over them.
-    fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
+    /// Whether no control has the keyboard and no menu or list is open over the page, so that a key
+    /// pressed now can be the page's.
+    fn nobody_has_keys(&self, ctx: &Context) -> bool {
         !self.show_source
-            && self.editor.as_ref().is_some_and(Editor::spanning)
             && ctx.memory(|m| m.focused()).is_none()
             && !self.page_covered(ctx)
             && !(self.ribbon_peek && self.ribbon_folded())
@@ -5905,12 +5947,44 @@ impl NoteCraftApp {
             && crate::keytips::level(ctx) == crate::keytips::Level::Off
     }
 
+    /// Whether the keyboard is with the lines picked across the page: they are nobody's text box,
+    /// so it is while nobody else has it.
+    fn picked_lines_have_keys(&self, ctx: &Context) -> bool {
+        self.editor.as_ref().is_some_and(Editor::spanning) && self.nobody_has_keys(ctx)
+    }
+
+    /// The caret's own text box, when its words had the keyboard last and nobody has it now: a
+    /// click on bare space took it and gave it to no control. Not while something the ribbon
+    /// opened has borrowed it, a drawing tool is out, or a box or picture is selected.
+    fn words_left_behind(&self, ctx: &Context) -> Option<egui::Id> {
+        let ed = self.editor.as_ref().filter(|ed| ed.caret.is_some() && self.words_had_keyboard.as_deref() == Some(ed.dir.as_path()))?;
+        let theirs = self.nobody_has_keys(ctx)
+            && !self.ribbon_focus.has_borrowed()
+            && !self.keyboard_put_away()
+            && matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+            && crate::containers::selected(ctx, &ed.dir).is_none()
+            && crate::containers::selected_object(ctx, &ed.dir).is_none();
+        // The box must have been drawn last frame. With the list or a pane filling a narrow window
+        // it is not, and a Tab taken for it would do nothing.
+        pageedit::caret_widget(ctx).filter(|&id| theirs && ctx.read_response(id).is_some())
+    }
+
+    /// Whether this frame's click was on a floating window or a pane beside the page. It may give
+    /// the keyboard to no control, but it left the words, so Tab is not theirs after it.
+    fn clicked_beside_page(&self, ctx: &Context) -> bool {
+        let Some(at) = ctx.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_click())) else { return false };
+        // The page's own scroll bar is beside its view and is not a pane.
+        ctx.layer_id_at(at).is_some_and(|layer| layer.order != egui::Order::Background)
+            || self.page_view.is_some_and(|view| !view.x_range().contains(at.x) && !self.page_scroll_strip.is_some_and(|bar| bar.contains(at)))
+    }
+
     /// Tab and Shift+Tab in the page's words belong to the page (issue #1081). egui reads them, before
     /// any widget is drawn, as going to the next control, so the caret left the line and what was
     /// typed next was lost. That move is called off here while the caret's own text box has the
-    /// keyboard; the line or the table then acts on the key itself. With lines picked no text box
-    /// has the keyboard, so their list items are moved here. Escape leaves the words
-    /// ([`Self::leave_picked_lines`] for lines picked), and Tab goes between controls again.
+    /// keyboard; the line or the table then acts on the key itself. After a click on bare space the
+    /// caret's words get the keyboard back with it. With lines picked no text box has the keyboard,
+    /// so their list items are moved here. Escape leaves the words ([`Self::leave_picked_lines`]
+    /// for lines picked), and Tab goes between controls again.
     fn page_tab(&mut self, ctx: &Context) {
         let plain = |m: &Modifiers| !m.command && !m.ctrl && !m.alt;
         let Some(back) = ctx.input(|i| {
@@ -5930,10 +6004,12 @@ impl NoteCraftApp {
             return;
         }
         let focused = ctx.memory(|m| m.focused());
-        if self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx) {
+        let left = self.words_left_behind(ctx);
+        if left.is_none() && (self.show_source || focused.is_none() || focused != pageedit::caret_widget(ctx) || self.page_covered(ctx)) {
             return;
         }
         let Some(caret) = ed.caret.as_ref() else { return };
+        let (at, anchor) = caret.selection;
         // A list item, code and a table cell have a use for Tab. Any other line has no level to
         // change (docs/gaps.md), and the status line says so, as Increase Indent does.
         let used = caret.cell.is_some()
@@ -5941,6 +6017,20 @@ impl NoteCraftApp {
         ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
         if !used {
             self.say(crate::tl_id!("ui.only_a_list_item_can_be_indented"));
+        }
+        if let Some(id) = left {
+            // Before the page is drawn, so the line has the keyboard when it reads this Tab. A code
+            // block reads it ahead of its text box.
+            ctx.memory_mut(|m| m.request_focus(id));
+            // The box let go of the picked words when it lost the keyboard.
+            if let Some(mut state) = egui::TextEdit::load_state(ctx, id) {
+                state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                    primary: egui::text::CCursor::new(at),
+                    secondary: egui::text::CCursor::new(anchor),
+                    h_pos: None,
+                }));
+                state.store(ctx, id);
+            }
         }
     }
 
@@ -8046,6 +8136,12 @@ impl NoteCraftApp {
             Act::CloseNotebook(path) => {
                 self.save_now();
                 let was_showing = self.editor.as_ref().is_some_and(|ed| ed.dir.starts_with(&path));
+                // The page could not be saved: closing its notebook would drop what is unsaved.
+                if was_showing && (self.is_dirty() || self.page_conflict) {
+                    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                    self.ask_about_large_ink(false);
+                    return;
+                }
                 if matches!(self.run("notebook.close", &params(&[("path", &path_str(&path))])), Some(Output::Text(ref result)) if result == "closed")
                 {
                     self.open.retain(|p| !p.starts_with(&path));
@@ -12094,6 +12190,18 @@ impl NoteCraftApp {
     }
 
     fn paste_picture(&mut self, dir: &std::path::Path, picture: crate::clipboard::Picture) {
+        // A page that is locked, or whose markup the block editor cannot write back
+        // without loss, takes no picture: attaching one would write into its folder
+        // and rebuild its body from the blocks, dropping what the blocks do not hold.
+        // The same guard `insert_literal_text` makes, so every paste route agrees.
+        let Some(ed) = self.editor.as_ref() else {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        };
+        if ed.locked || !ed.writable {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
         let name = crate::clipboard::picture_name();
         let (w, h) = (picture.width, picture.height);
         log::debug!("clipboard image paste received: width={w} height={h} bytes={}", picture.png.len());
@@ -12102,6 +12210,8 @@ impl NoteCraftApp {
                 log::debug!("clipboard image paste attached: name={name:?} link={link:?}");
                 self.read_pictures(dir);
                 if let Some(ed) = self.editor.as_mut() {
+                    // One Undo takes the pasted picture back out, as with a sticker.
+                    Self::remember_step(ed);
                     let at = ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block + 1).min(ed.blocks.len());
                     ed.blocks.insert(
                         at,
@@ -12117,6 +12227,7 @@ impl NoteCraftApp {
                     ed.rebuild_body();
                     Self::mark_dirty_from_blocks(ed);
                     ed.attachments = notecraft_store::assets::list(dir);
+                    Self::remember_edit(ed);
                     self.save_block_marks(marks);
                 }
                 self.say(crate::i18n::format_message_id(
@@ -15516,7 +15627,7 @@ impl NoteCraftApp {
             // height even when every language would fit on screen.
             ui.set_max_height(room);
             egui::ScrollArea::vertical().max_height(room).show(ui, |ui| {
-                let automatic = crate::tl_id!("ui.automatic_system_language");
+                let automatic = crate::language_flag::automatic_language_row(ui);
                 if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
                     picked = Some(crate::i18n::AUTO.to_string());
                 }
@@ -20799,6 +20910,8 @@ impl NoteCraftApp {
             }
             Dialog::Delete { targets, count } => keep = self.confirm_delete(ctx, targets, *count),
             Dialog::LockSavedSection(pending) => keep = self.confirm_lock_saved_section(ctx, pending),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::InkTooLarge(asked) => keep = self.confirm_large_ink(ctx, asked),
             Dialog::MeetingDetails(choice) => {
                 let t = self.tokens;
                 let offset = notecraft_model::time::local_offset();
@@ -21772,19 +21885,74 @@ impl NoteCraftApp {
     /// The input events for the next frame, from clicks, keys and text that control requests
     /// queued. A click is spread over three frames (move, press, release) the way a real mouse
     /// delivers it. The window's shell calls this once per frame and adds the events to its input.
+    ///
+    /// The shell tells of the native input it passes on with [`Self::note_input`].
     pub fn take_events(&mut self) -> Vec<egui::Event> {
-        self.event_frames.pop_front().unwrap_or_default()
+        let events = self.event_frames.pop_front().unwrap_or_default();
+        self.events_undrawn |= !events.is_empty();
+        events
+    }
+
+    /// Notes the native input for the next frame, which may not be drawn for a while. What an input
+    /// method only previews is not in the page yet; it sends an empty preview as it goes away.
+    pub fn note_input(&mut self, events: &[egui::Event]) {
+        self.events_undrawn |= events.iter().any(|e| acts_on_the_page(e) && !matches!(e, egui::Event::Ime(egui::ImeEvent::Preedit { .. })));
+    }
+
+    /// The control requests that wait to be answered, in the order they arrived.
+    fn take_control_requests(&mut self) -> Vec<ControlRequest> {
+        let mut requests = std::mem::take(&mut self.control_waiting);
+        if let Some(rx) = &self.control {
+            requests.extend(rx.try_iter());
+        }
+        requests
     }
 
     fn poll_control(&mut self, ctx: &Context) {
-        let mut pending = Vec::new();
-        if let Some(rx) = &self.control {
-            while let Ok(req) = rx.try_recv() {
-                pending.push(req);
-            }
-        }
-        for req in pending {
+        for req in self.take_control_requests() {
             self.handle_control(ctx, req);
+        }
+    }
+
+    /// Answers control requests while the window is not drawn: minimized, or behind others on a
+    /// system that then stops asking for frames (issue #1225). The native host calls this before
+    /// every frame, and also when no frame follows. So it answers from the second call without a
+    /// frame in between: a window that is drawn keeps answering in the frame, after the clicks and
+    /// keys that came first.
+    pub(crate) fn logic(&mut self, ctx: &Context) {
+        let not_drawn = std::mem::replace(&mut self.logic_since_drawn, true);
+        let requests = self.take_control_requests();
+        // Clicks, keys and a paste come before a request that arrived after them, and only a drawn
+        // frame takes them: the native window holds on to the events it was given while hidden.
+        let input_first = self.events_undrawn || !self.event_frames.is_empty() || self.keyboard_paste_requested;
+        if !not_drawn || input_first || self.drawn_in.is_none() {
+            if !not_drawn && !requests.is_empty() {
+                ctx.request_repaint();
+            }
+            self.control_waiting = requests;
+            return;
+        }
+        if requests.is_empty() {
+            return;
+        }
+        crate::i18n::set_current(&self.ui_language);
+        // As a frame does before it acts on anything.
+        self.take_saves(false);
+        self.take_ink_save(false);
+        self.take_outside_changes(ctx, false);
+        self.check_page_changes();
+        // A request that waits and changes something holds up the later ones that do, so that they
+        // run in the order they arrived. A screenshot changes nothing: it shows the window as it is
+        // when it is drawn again, and until then it does not keep the notes from being written.
+        let mut holds_changes = false;
+        for req in requests {
+            let only_reads = matches!(req.method.as_str(), "engine.commands" | "ui.inspect" | "ui.screenshot");
+            if answers_without_a_frame(&req) && (only_reads || !holds_changes) {
+                self.handle_control(ctx, req);
+            } else {
+                holds_changes |= !only_reads;
+                self.control_waiting.push(req);
+            }
         }
     }
 
@@ -21853,7 +22021,7 @@ impl NoteCraftApp {
                     self.date_formats = formats;
                     ctx.request_repaint();
                 }
-                if matches!(id, "window.new" | "window.quick-note")
+                if opens_a_window(id)
                     && let Output::Path(path) = &out
                 {
                     self.window_requests.push(crate::windows::Request { path: path.clone(), quick: id == "window.quick-note", docked: false });
@@ -22075,9 +22243,18 @@ impl NoteCraftApp {
         for n in self.session.tree() {
             walk(self, n, 0, &mut rows);
         }
-        let screen = ctx.content_rect();
+        // Its own window, also when another one is being drawn or none is (`Self::logic`).
+        let viewport = self.drawn_in.unwrap_or_else(|| ctx.viewport_id());
+        let (screen, pixels_per_point) = ctx.input_for(viewport, |i| (i.content_rect(), i.pixels_per_point));
         json!({
-            "window": {"width": screen.width(), "height": screen.height(), "pixelsPerPoint": ctx.pixels_per_point()},
+            // One object: a second `window` key further down would replace this one.
+            "window": {
+                "width": screen.width(),
+                "height": screen.height(),
+                "pixelsPerPoint": pixels_per_point,
+                "secondary": self.secondary_window,
+                "conflict": self.page_conflict,
+            },
             "canvas": {
                 "viewOffset": [self.canvas_pan.x, self.canvas_pan.y],
                 // The sideways scroll bar along the page's bottom and its thumb, as
@@ -22157,7 +22334,6 @@ impl NoteCraftApp {
             // Draw > Pencil Case: what is in it, where it stands, and whether its pen is in hand.
             "pencilCase": self.pencil_case_state(ctx),
             // Folded to its tab names (Ctrl+F1), and whether a clicked tab shows it over the page.
-            "window": {"secondary": self.secondary_window, "conflict": self.page_conflict},
             "ribbon": {"collapsed": self.ribbon_collapsed, "shown": !self.ribbon_folded() || self.ribbon_peek, "tab": self.ribbon_tab},
             // Whether a dialog is up over the window (Android's Back closes it first).
             "dialogOpen": self.dialog.is_some(),
@@ -22272,7 +22448,7 @@ impl NoteCraftApp {
             },
             // How many frames the window has drawn: read twice, a script sees whether an idle
             // window keeps drawing (issue #949).
-            "pass": ctx.cumulative_pass_nr(),
+            "pass": ctx.cumulative_pass_nr_for(viewport),
             "notebooksFolder": self.shown(self.session.root()),
             "status": {"text": self.status, "error": self.status_is_error},
             "rows": rows,
@@ -22360,25 +22536,11 @@ impl NoteCraftApp {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui) {
-        self.move_failed = false;
-        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
-        if self.backstage != Some("Options") {
-            crate::date_formats::discard_draft(ui.ctx());
-        }
-        self.ink_text_targets.clear();
-        self.take_saves(false);
-        self.tick_backups(ui.ctx());
-        self.dock_if_asked(ui.ctx());
-        crate::ribbon::sync_recent_fonts(
-            ui.ctx(),
-            || self.session.settings.get(RECENT_FONTS_KEY),
-            |text| {
-                let _ = self.session.settings.set(RECENT_FONTS_KEY, text);
-            },
-        );
+    /// Takes in what other programs and windows changed in the notebooks since the last look.
+    /// Returns whether the open page is among it. `in_front`: whether the window has the focus.
+    fn take_outside_changes(&mut self, ctx: &Context, in_front: bool) -> bool {
         if !self.watcher_woken {
-            let wake_ctx = ui.ctx().clone();
+            let wake_ctx = ctx.clone();
             self.watcher.set_wake(std::sync::Arc::new(move || wake_ctx.request_repaint()));
             self.watcher_woken = true;
         }
@@ -22395,7 +22557,6 @@ impl NoteCraftApp {
         }
         if !WATCHED {
             // What changed while the app was away is found as it comes back.
-            let in_front = ui.input(|i| i.focused);
             if in_front && !self.was_in_front {
                 self.tree_changes.note_all();
             }
@@ -22427,24 +22588,36 @@ impl NoteCraftApp {
                 self.tree_changes.note(page);
             }
         }
+        watched.page
+    }
+
+    pub fn show(&mut self, ui: &mut Ui) {
+        self.logic_since_drawn = false;
+        self.drawn_in = Some(ui.ctx().viewport_id());
+        self.events_undrawn = false;
+        self.move_failed = false;
+        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+        if self.backstage != Some("Options") {
+            crate::date_formats::discard_draft(ui.ctx());
+        }
+        self.ink_text_targets.clear();
+        self.take_saves(false);
+        self.tick_backups(ui.ctx());
+        self.dock_if_asked(ui.ctx());
+        crate::ribbon::sync_recent_fonts(
+            ui.ctx(),
+            || self.session.settings.get(RECENT_FONTS_KEY),
+            |text| {
+                let _ = self.session.settings.set(RECENT_FONTS_KEY, text);
+            },
+        );
+        let page_changed = self.take_outside_changes(ui.ctx(), ui.input(|i| i.focused));
         // Another window's writes are looked for before anything typed or clicked here is acted
         // on, and twice a second besides. Not every frame: each look asks the disk about the page
         // and its ink, and on a synced folder that held up every frame of a scroll or a pinch.
         let now = ui.input(|i| i.time);
-        let acting = ui.input(|i| {
-            i.events.iter().any(|e| {
-                matches!(
-                    e,
-                    egui::Event::Key { pressed: true, .. }
-                        | egui::Event::Text(_)
-                        | egui::Event::Paste(_)
-                        | egui::Event::Cut
-                        | egui::Event::Ime(_)
-                        | egui::Event::PointerButton { pressed: true, .. }
-                )
-            })
-        });
-        let due = watched.page || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
+        let acting = ui.input(|i| i.events.iter().any(acts_on_the_page));
+        let due = page_changed || acting || self.changes_checked_at.is_none_or(|at| now - at >= 0.5 || now < at);
         if due {
             self.changes_checked_at = Some(now);
             self.check_page_changes();
@@ -22750,6 +22923,9 @@ impl NoteCraftApp {
             self.take_prints(ctx);
             self.poll_printouts(ctx);
             self.poll_moves(ctx);
+            // Closing from here asks about ink too large to save, and Discard waits for its copy.
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            self.poll_ink_recovery(ctx);
             self.frame_edges(ctx);
             #[cfg(feature = "voice")]
             self.show_voice(ctx);
@@ -22843,7 +23019,20 @@ impl NoteCraftApp {
 
     fn finish_editor_frame(&mut self, ctx: &Context) {
         self.return_keyboard_from_ribbon(ctx);
-        self.control_had_keyboard = ctx.memory(|m| m.focused()).is_some();
+        let focused = ctx.memory(|m| m.focused());
+        self.control_had_keyboard = focused.is_some();
+        if focused.is_some() {
+            let words = self.editor.as_ref().filter(|_| focused == pageedit::caret_widget(ctx)).map(|ed| ed.dir.as_path());
+            if self.words_had_keyboard.as_deref() != words {
+                self.words_had_keyboard = words.map(Path::to_path_buf);
+            }
+        } else if ctx.input(|i| i.key_pressed(Key::Escape))
+            || self.clicked_beside_page(ctx)
+            // A list or pane over the page ends it too: a click there is beside no page view.
+            || pageedit::caret_widget(ctx).is_none_or(|id| ctx.read_response(id).is_none())
+        {
+            self.words_had_keyboard = None;
+        }
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.
@@ -22859,6 +23048,8 @@ impl NoteCraftApp {
         self.poll_printouts(ctx);
         self.poll_moves(ctx);
         self.take_saves(false);
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.poll_ink_recovery(ctx);
         #[cfg(feature = "voice")]
         self.show_voice(ctx);
         if let Some(delay) = self.poll_autosave() {
@@ -23063,6 +23254,34 @@ fn screenshot_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
         return Err(bad());
     }
     Ok(path)
+}
+
+/// Whether an event is something typed, pasted, cut or clicked, which may change the page.
+fn acts_on_the_page(event: &egui::Event) -> bool {
+    matches!(
+        event,
+        egui::Event::Key { pressed: true, .. }
+            | egui::Event::Text(_)
+            | egui::Event::Paste(_)
+            | egui::Event::Cut
+            | egui::Event::Ime(_)
+            | egui::Event::PointerButton { pressed: true, .. }
+    )
+}
+
+/// Whether a control method is answered while the window is not drawn: what a script or an agent
+/// needs to work with the notes. The others wait for a frame, which clicks, keys, screenshots,
+/// closing and opening another window need.
+fn answers_without_a_frame(req: &ControlRequest) -> bool {
+    match req.method.as_str() {
+        "engine.execute" => !req.params.get("command").and_then(Value::as_str).is_some_and(opens_a_window),
+        method => matches!(method, "engine.commands" | "ui.inspect" | "ui.open" | "ui.dialog.close"),
+    }
+}
+
+/// The engine commands after which the native host opens a window, which it does as it draws.
+fn opens_a_window(command: &str) -> bool {
+    matches!(command, "window.new" | "window.quick-note")
 }
 
 /// Saves a screenshot to `path`, or returns it as base64 PNG in the reply.
@@ -24828,6 +25047,62 @@ mod keep_boxes_tests {
         }
     }
 
+    /// A 1x1 PNG, for the picture paste tests below.
+    fn one_pixel_picture() -> crate::clipboard::Picture {
+        let png = vec![
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15,
+            0xc4, 0x89, 0, 0, 0, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0, 0, 0x05, 0, 0x01, 0xff, 0x89, 0x99,
+            0x3d, 0x1d, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+        ];
+        crate::clipboard::Picture { png, width: 1, height: 1 }
+    }
+
+    /// A picture pasted into a page that cannot be written changes nothing: not the
+    /// words, not the page file, and nothing is copied into the page's folder. That
+    /// covers a page locked read only and an HTML page holding markup the block
+    /// editor would lose if it wrote the body back from its blocks.
+    #[test]
+    fn a_pasted_picture_is_refused_on_a_page_that_cannot_be_written() {
+        for case in ["locked", "unknown markup"] {
+            let (_t, page, mut h) = two_boxes(true, "paste-picture-read-only");
+            match case {
+                "locked" => h.state_mut().set_read_only(&page, true),
+                _ => {
+                    let body = "<p>Keep me</p><aside data-x=\"1\">side</aside>";
+                    h.state_mut().session_mut().run("page.save", &params(&[("path", &path_str(&page)), ("body", body)])).expect("save");
+                    h.state_mut().open_path(&path_str(&page));
+                    for _ in 0..3 {
+                        h.step();
+                    }
+                }
+            }
+            let ed = h.state().editor.as_ref().expect("editor");
+            assert!(ed.locked || !ed.writable, "{case}: the page cannot be written");
+            let (blocks, body) = (ed.blocks.clone(), ed.body.clone());
+            let folder = notecraft_store::assets::list(&page);
+            let on_disk = notecraft_store::page::load_page(&page).expect("the page on disk").body;
+            h.state_mut().paste_picture(&page, one_pixel_picture());
+            let ed = h.state().editor.as_ref().expect("editor");
+            assert_eq!((&ed.blocks, &ed.body), (&blocks, &body), "{case}: the page's words stay");
+            assert!(ed.dirty_since.is_none(), "{case}: nothing to save");
+            assert_eq!(notecraft_store::assets::list(&page), folder, "{case}: nothing was copied into the page's folder");
+            assert_eq!(notecraft_store::page::load_page(&page).expect("the page on disk").body, on_disk, "{case}: the page file is unchanged");
+            assert_eq!(h.state().status, crate::tl_id!("ui.page_is_read_only"), "{case}: says why");
+        }
+    }
+
+    /// A picture pasted into a writable page is one step of the history, so one
+    /// Undo takes it back out again.
+    #[test]
+    fn a_pasted_picture_is_one_undo_step() {
+        let (_t, page, mut h) = two_boxes(false, "paste-picture-undo");
+        let blocks = h.state().editor.as_ref().map(|e| e.blocks.clone()).expect("editor");
+        h.state_mut().paste_picture(&page, one_pixel_picture());
+        assert_eq!(h.state().editor.as_ref().map(|e| e.blocks.len()), Some(blocks.len() + 1), "the picture went in");
+        h.state_mut().step_back(true);
+        assert_eq!(h.state().editor.as_ref().map(|e| &e.blocks), Some(&blocks), "one undo takes the picture back out");
+    }
+
     #[test]
     fn an_inserted_table_goes_into_the_caret_box_and_the_boxes_stay() {
         for html in [false, true] {
@@ -25733,6 +26008,38 @@ mod literal_formatting_tests {
             assert_eq!(original.body, "<p>words saved elsewhere</p>");
             assert_eq!(original.title, original_title);
         }
+    }
+
+    /// A drawing being written holds back changes from outside until the write is taken in, and a
+    /// window that is not drawn has to do that too before it answers.
+    #[test]
+    fn a_window_that_is_not_drawn_takes_in_a_finished_drawing() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        let original = notecraft_formats::markdown::parse("Words");
+        let (_temp, app, path) = opened_literal_page(&original, PageFormat::Html);
+        let (requests, received) = std::sync::mpsc::channel();
+        let mut app = app.with_requests(received);
+        let ctx = Context::default();
+        ctx.run_ui(egui::RawInput::default(), |ui| app.show(ui)).textures_delta.clear();
+        let mut mark = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+        mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
+        let pad = app.pad.as_mut().expect("open ink");
+        pad.drawing.strokes.push(mark);
+        pad.dirty = true;
+        app.start_ink_save();
+        assert!(app.ink_saving.is_some());
+        let started = Instant::now();
+        while app.ink_saving.is_some() {
+            assert!(started.elapsed().as_secs() < 20, "the write is never taken in");
+            let (request, reply) = ControlRequest::new("ui.inspect", json!({}));
+            requests.send(request).expect("the window takes requests");
+            app.logic(&ctx);
+            app.logic(&ctx);
+            assert!(reply.try_recv().expect("answered").is_ok());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(path.join(crate::inkpad::FILE).is_file());
+        assert!(!app.pad.as_ref().expect("open ink").dirty);
     }
 
     #[test]
@@ -27805,6 +28112,16 @@ mod page_open_tests {
         app.save_ink_here();
         assert!(app.is_dirty() && !app.page_conflict);
         assert!(!sample.html_page.join(crate::inkpad::FILE).exists());
+        // Answered first: its own Save a Copy has the same name as the status bar's.
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while !matches!(h.state().dialog, Some(Dialog::InkTooLarge(_))) {
+            assert!(std::time::Instant::now() < deadline, "nothing was said about the ink");
+            h.step();
+        }
+        for _ in 0..3 {
+            h.step();
+        }
+        h.get_by_label("Go Back").click();
         for _ in 0..3 {
             h.step();
         }
@@ -27812,8 +28129,16 @@ mod page_open_tests {
         for _ in 0..4 {
             h.step();
         }
-        let archives = std::fs::read_dir(t.path().join("ink-recovery")).map(|entries| entries.count());
-        assert_eq!(archives.ok(), Some(1), "{}", h.state().status);
+        // The one asked for, beside the one kept without asking (issue #1259).
+        let archives = || {
+            std::fs::read_dir(t.path().join("ink-recovery"))
+                .map(|all| all.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "zip")).count())
+        };
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while archives().ok() != Some(2) && std::time::Instant::now() < deadline {
+            h.step();
+        }
+        assert_eq!(archives().ok(), Some(2), "{}", h.state().status);
         assert!(h.state().is_dirty() && !h.state().page_conflict);
     }
 

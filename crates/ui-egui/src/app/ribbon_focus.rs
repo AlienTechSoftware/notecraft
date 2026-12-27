@@ -30,6 +30,13 @@ struct Borrowed {
     tabbed: bool,
 }
 
+impl RibbonFocus {
+    /// Whether the ribbon still has the page's keyboard, to give back later.
+    pub(super) fn has_borrowed(&self) -> bool {
+        self.borrowed.is_some()
+    }
+}
+
 impl Default for RibbonFocus {
     fn default() -> Self {
         Self { drawn: egui::Rangef::NOTHING, borrowed: None, caret_had_it: false }
