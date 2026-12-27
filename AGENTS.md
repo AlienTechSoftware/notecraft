@@ -70,7 +70,7 @@ Rules for AI agents working in this folder. The project-wide contract is one lev
 
 ## What this is
 
-NoteCraft is an open-source, clean-room recreation of the OneNote notebook experience, built around local files. Keep your notes on your device and sync or back them up with the tools you choose. Notebooks, section groups, sections and pages are plain folders. See [`docs/architecture.md`](docs/architecture.md).
+NoteCraft is an open-source note-taking and organization app, built to be user friendly and cross-platform. Your notes are local files: keep them on your device and sync or back them up with the tools you choose. Notebooks, section groups, sections and pages are plain folders. See [`docs/architecture.md`](docs/architecture.md).
 
 ## Harmony, reuse and platforms
 
@@ -275,6 +275,13 @@ active settings file.
 - **Themes.** The UI uses theme tokens only. Contrast tests must pass for all 12 themes.
 - **Assets.** Every file in `assets/` or `docs/images/` needs a row in `ATTRIBUTION.md`.
 - **Text style.** Plain ASCII, no em dashes, short sentences. `cargo xtask text` checks it.
+- **Product language.** Describe NoteCraft in its own terms: an open-source note-taking and
+  organization app, built to be user friendly and cross-platform. Do not name competing products
+  or their companies in user-facing text: the UI, docs, READMEs, the website, release notes, store
+  listings, and issue and pull request text. Do not call NoteCraft a recreation, clone or
+  alternative of another product, and do not compare it to one. Where a name is needed for a real
+  function, such as importing `.one` files, a file format, a platform API or a published
+  specification, use it only to describe that function.
 - **Honesty.** Mark what is verified and what is assumed. Do not claim coverage, platform
   support or licences that were not checked. Keep `docs/gaps.md` true.
 - **Personal data.** No owner name, email or real notebook names in tracked files. Never copy
