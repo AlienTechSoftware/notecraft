@@ -4,7 +4,7 @@
 //! A PDF of pictures is the simplest file every printer, viewer and "Print to PDF" reads alike.
 //! Each picture is compressed losslessly (Flate), so the words stay sharp.
 
-use super::raster::RgbImage;
+use super::raster::{RgbImage, StoredSheet};
 use std::io::Write as _;
 
 /// One sheet: its picture and its size in PDF points (1/72 inch).
@@ -16,6 +16,22 @@ pub struct Page<'a> {
 
 /// The PDF file of `pages`, titled `title`.
 pub fn write(pages: &[Page<'_>], title: &str) -> Vec<u8> {
+    let sheets: Vec<(usize, usize, Vec<u8>, f32, f32)> =
+        pages.iter().map(|page| (page.image.width, page.image.height, deflate(&page.image.bytes), page.width_pt, page.height_pt)).collect();
+    write_sheets(&sheets, title)
+}
+
+/// The PDF file of sheets kept compressed, each `width_pt` by `height_pt` points, titled
+/// `title`. The sheets' own zlib streams go into the file as they are, so no sheet is opened
+/// back up to be saved or sent.
+pub fn write_stored(sheets: &[StoredSheet], width_pt: f32, height_pt: f32, title: &str) -> Vec<u8> {
+    let sheets: Vec<(usize, usize, Vec<u8>, f32, f32)> =
+        sheets.iter().map(|sheet| (sheet.width, sheet.height, sheet.compressed.clone(), width_pt, height_pt)).collect();
+    write_sheets(&sheets, title)
+}
+
+/// The PDF file of sheets given as picture size, compressed pixels and size in points.
+fn write_sheets(pages: &[(usize, usize, Vec<u8>, f32, f32)], title: &str) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::new();
     let mut offsets: Vec<usize> = Vec::new();
     out.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
@@ -35,7 +51,7 @@ pub fn write(pages: &[Page<'_>], title: &str) -> Vec<u8> {
     object(&mut out, &mut offsets, format!("<< /Title {} /Producer (NoteCraft) >>", text_string(title)).as_bytes());
     for (i, page) in pages.iter().enumerate() {
         let id = page_ids[i];
-        let (w, h) = (number(page.width_pt), number(page.height_pt));
+        let (w, h) = (number(page.3), number(page.4));
         object(
             &mut out,
             &mut offsets,
@@ -48,15 +64,14 @@ pub fn write(pages: &[Page<'_>], title: &str) -> Vec<u8> {
         );
         let contents = format!("q {w} 0 0 {h} 0 0 cm /Sheet Do Q");
         object(&mut out, &mut offsets, format!("<< /Length {} >>\nstream\n{contents}\nendstream", contents.len()).as_bytes());
-        let pixels = deflate(&page.image.bytes);
         let mut picture = format!(
             "<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
-            page.image.width,
-            page.image.height,
-            pixels.len()
+            page.0,
+            page.1,
+            page.2.len()
         )
         .into_bytes();
-        picture.extend_from_slice(&pixels);
+        picture.extend_from_slice(&page.2);
         picture.extend_from_slice(b"\nendstream");
         object(&mut out, &mut offsets, &picture);
     }
@@ -125,6 +140,15 @@ mod tests {
             let offset: usize = line[..10].parse().expect("offset");
             assert!(pdf[offset..].starts_with(format!("{} 0 obj", n + 1).as_bytes()), "object {} at {offset}", n + 1);
         }
+    }
+
+    #[test]
+    fn stored_sheets_write_the_same_pdf_as_open_ones() {
+        let mut a = RgbImage::white(20, 30);
+        a.bytes[0] = 0;
+        let open = write(&[Page { image: &a, width_pt: 595.28, height_pt: 841.89 }], "Notes");
+        let stored = write_stored(&[StoredSheet::store(&a)], 595.28, 841.89, "Notes");
+        assert_eq!(stored, open, "the kept stream goes into the file as it is");
     }
 
     #[test]

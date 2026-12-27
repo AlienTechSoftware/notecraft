@@ -39,17 +39,25 @@ impl Textures {
     }
 }
 
-/// An image being painted: premultiplied RGBA, one `[f32; 4]` per pixel in `0.0..=1.0`.
+/// An image being painted: premultiplied RGBA, one `[f32; 4]` per pixel in `0.0..=1.0`. A canvas
+/// may hold one band of a taller picture: `top` is where its first row sits in the whole picture,
+/// in points, so a long note is painted a sheet-high band at a time and never held whole.
 pub struct Canvas {
     pub width: usize,
     pub height: usize,
+    top: f32,
     pixels: Vec<[f32; 4]>,
 }
 
 impl Canvas {
     /// A canvas of opaque white, the colour of paper.
     pub fn white(width: usize, height: usize) -> Canvas {
-        Canvas { width, height, pixels: vec![[1.0; 4]; width * height] }
+        Canvas::white_band(width, height, 0.0)
+    }
+
+    /// A white canvas for the band of a picture that starts `top` points down it.
+    pub fn white_band(width: usize, height: usize, top: f32) -> Canvas {
+        Canvas { width, height, top, pixels: vec![[1.0; 4]; width * height] }
     }
 
     /// Paints `primitives`, whose positions are in points, at `pixels_per_point`.
@@ -60,9 +68,9 @@ impl Canvas {
             let clip = primitive.clip_rect;
             let clip = [
                 (clip.min.x * pixels_per_point).floor().max(0.0) as i64,
-                (clip.min.y * pixels_per_point).floor().max(0.0) as i64,
+                ((clip.min.y - self.top) * pixels_per_point).floor().max(0.0) as i64,
                 ((clip.max.x * pixels_per_point).ceil() as i64).min(self.width as i64),
-                ((clip.max.y * pixels_per_point).ceil() as i64).min(self.height as i64),
+                (((clip.max.y - self.top) * pixels_per_point).ceil() as i64).min(self.height as i64),
             ];
             if clip[0] >= clip[2] || clip[1] >= clip[3] {
                 continue;
@@ -77,7 +85,7 @@ impl Canvas {
 
     fn triangle(&mut self, v: [&egui::epaint::Vertex; 3], texture: Option<&ColorImage>, ppp: f32, clip: [i64; 4]) {
         let mut v = v;
-        let mut p = v.map(|v| (v.pos.x * ppp, v.pos.y * ppp));
+        let mut p = v.map(|v| (v.pos.x * ppp, (v.pos.y - self.top) * ppp));
         let edge = |a: (f32, f32), b: (f32, f32), c: (f32, f32)| (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0);
         let mut area = edge(p[0], p[1], p[2]);
         if area.abs() < 1e-6 || !area.is_finite() {
@@ -216,6 +224,47 @@ impl RgbImage {
     }
 }
 
+/// A finished sheet kept for the preview, the PDF and the printer, with its pixels compressed
+/// (zlib, the same stream the PDF holds). A print may keep hundreds of sheets, and raw pixels
+/// would be gigabytes; a sheet of words compresses to a small part of that. One sheet at a time
+/// is opened back up, for the preview.
+pub struct StoredSheet {
+    pub width: usize,
+    pub height: usize,
+    /// The zlib stream of the sheet's RGB bytes.
+    pub compressed: Vec<u8>,
+    blank: bool,
+}
+
+impl StoredSheet {
+    /// Keeps `image`, compressed.
+    pub fn store(image: &RgbImage) -> StoredSheet {
+        use std::io::Write as _;
+        let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        // Writing into memory cannot fail; if it somehow did, the sheet is kept blank rather
+        // than the print being lost.
+        let compressed = encoder.write_all(&image.bytes).and_then(|()| encoder.finish()).unwrap_or_default();
+        StoredSheet { width: image.width, height: image.height, compressed, blank: (0..image.height).all(|y| image.row_is_blank(y)) }
+    }
+
+    /// The sheet's pixels again. A stream that cannot be read back gives blank paper of the
+    /// sheet's size, never a crash.
+    pub fn image(&self) -> RgbImage {
+        use std::io::Read as _;
+        let mut bytes = Vec::with_capacity(self.width * self.height * 3);
+        let read = flate2::read::ZlibDecoder::new(self.compressed.as_slice()).read_to_end(&mut bytes);
+        if read.is_err() || bytes.len() != self.width * self.height * 3 {
+            return RgbImage::white(self.width, self.height);
+        }
+        RgbImage { width: self.width, height: self.height, bytes }
+    }
+
+    /// Whether nothing was drawn on the sheet.
+    pub fn is_blank(&self) -> bool {
+        self.blank
+    }
+}
+
 fn rgba(c: Color32) -> [f32; 4] {
     let [r, g, b, a] = c.to_array();
     [f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, f32::from(a) / 255.0]
@@ -300,6 +349,48 @@ mod tests {
         let image = canvas.into_rgb();
         let dark = image.bytes.chunks(3).filter(|p| p[0] < 100).count();
         assert!(dark > 50, "the letters are drawn: {dark} dark pixels");
+    }
+
+    /// A long picture painted one band at a time is the same picture as painting it whole, so a
+    /// print never needs a canvas as tall as the note.
+    #[test]
+    fn painting_by_bands_gives_the_whole_picture() {
+        let shapes = vec![
+            egui::Shape::rect_filled(egui::Rect::from_min_max(egui::pos2(2.0, 5.0), egui::pos2(30.0, 55.0)), 0.0, Color32::from_rgb(10, 120, 200)),
+            egui::Shape::rect_filled(egui::Rect::from_min_max(egui::pos2(0.0, 28.0), egui::pos2(40.0, 33.0)), 0.0, Color32::from_black_alpha(128)),
+            egui::Shape::line_segment([egui::pos2(0.0, 0.0), egui::pos2(40.0, 90.0)], egui::Stroke::new(3.0, Color32::BLACK)),
+        ];
+        let whole = painted(shapes.clone(), (40, 90));
+        // The same shapes tessellated once, then painted into three bands of 30 rows.
+        let ctx = egui::Context::default();
+        let mut tex = Textures::default();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(40.0, 90.0))), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            for shape in shapes.clone() {
+                ui.painter().add(shape);
+            }
+        });
+        tex.apply(&out.textures_delta);
+        out.textures_delta.clear();
+        let prims = ctx.tessellate(out.shapes, 1.0);
+        let mut joined = Vec::new();
+        for band in 0..3 {
+            let mut canvas = Canvas::white_band(40, 30, band as f32 * 30.0);
+            canvas.paint(&prims, &tex, 1.0);
+            joined.extend_from_slice(&canvas.into_rgb().bytes);
+        }
+        assert_eq!(joined, whole.bytes, "bands join up into the whole picture");
+    }
+
+    #[test]
+    fn a_stored_sheet_opens_back_up_and_knows_it_is_blank() {
+        let mut sheet = RgbImage::white(20, 10);
+        assert!(StoredSheet::store(&sheet).is_blank());
+        sheet.bytes[..3].copy_from_slice(&[1, 2, 3]);
+        let stored = StoredSheet::store(&sheet);
+        assert!(!stored.is_blank());
+        assert_eq!(stored.image(), sheet);
+        assert!(stored.compressed.len() < sheet.bytes.len(), "words on paper compress");
     }
 
     #[test]
