@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	بازیابی پیوست‌ها
 @id	ui.authors	نویسندگان
 @id	ui.auto	خودکار
-@id	ui.automatic_system_language	خودکار (زبان سیستم)
 @id	ui.back	بازگشت
 @id	ui.back_to_the_notebook	بازگشت به دفترچه یادداشت
 @id	ui.back_to_the_page_before_alt_left	بازگشت به صفحه قبل (Alt+Left)

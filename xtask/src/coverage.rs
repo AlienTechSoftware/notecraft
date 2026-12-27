@@ -196,8 +196,10 @@ fn read_report(path: &Path) -> Result<Value, String> {
 
 pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     let report_path = target_dir(root).join("coverage-summary.json");
-    if matches!(options, [option] if option == "--report-existing") {
-        return report(root, &read_report(&report_path)?, None);
+    if let [option, rest @ ..] = options
+        && option == "--report-existing"
+    {
+        return report(root, &read_report(&report_path)?, None, report_platform(rest)?);
     }
     let update = match options {
         [] => false,
@@ -206,7 +208,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
             let report = read_report(&report_path).map_err(|e| format!("coverage evidence unavailable: {e}"))?;
             return check_floor(&report);
         }
-        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing]".into()),
+        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing [--platform NAME]]".into()),
     };
     let tool = first_line("cargo", &["llvm-cov", "--version"], root);
     if tool.is_empty() {
@@ -221,12 +223,24 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     // Pixel tests serialize access to the shared renderer within each test binary.
     // Include the UI suite in the workspace run so all tests share the same build graph.
     crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg])?;
-    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()))
+    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()), std::env::consts::OS)
 }
 
-fn report(root: &Path, coverage: &Value, update_tool: Option<&str>) -> Result<(), String> {
+/// The platform an existing report was measured on. CI merges every platform's report on one
+/// Linux runner, so it names the platform; without a name it is this one.
+fn report_platform(options: &[String]) -> Result<&'static str, String> {
+    match options {
+        [] => Ok(std::env::consts::OS),
+        [flag, name] if flag == "--platform" => PLATFORMS
+            .into_iter()
+            .find(|platform| platform == name)
+            .ok_or_else(|| format!("unknown platform '{name}': use one of {}", PLATFORMS.join(", "))),
+        _ => Err("usage: cargo xtask coverage --report-existing [--platform NAME]".into()),
+    }
+}
+
+fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, platform: &str) -> Result<(), String> {
     let now = summarize(coverage)?;
-    let platform = std::env::consts::OS;
     let shown = table(&now, platform);
     println!("\n{shown}");
 
@@ -296,6 +310,15 @@ mod tests {
             report["data"][0]["totals"]["lines"] = lines;
             assert!(check_floor(&report).unwrap_err().contains("unavailable"), "{report}");
         }
+    }
+
+    #[test]
+    fn an_existing_report_is_compared_with_the_platform_it_names() {
+        let options = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
+        assert_eq!(report_platform(&[]), Ok(std::env::consts::OS));
+        assert_eq!(report_platform(&options(&["--platform", "macos"])), Ok("macos"));
+        assert!(report_platform(&options(&["--platform", "beos"])).is_err());
+        assert!(report_platform(&options(&["--platform"])).is_err());
     }
 
     fn report() -> Value {

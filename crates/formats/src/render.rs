@@ -26,8 +26,13 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 out.push_str(&spans_to_markdown(spans));
                 out.push('\n');
             }
-            Block::Paragraph(spans, _) => {
-                out.push_str(&escape_block_start(&spans_to_markdown(spans)));
+            Block::Paragraph(spans, emoji) => {
+                let text = spans_to_markdown(spans);
+                if text.is_empty() && !emoji.is_empty() {
+                    out.push_str(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
+                } else {
+                    out.push_str(&escape_block_start(&text));
+                }
                 out.push('\n');
             }
             Block::Item { ordered, number, task, depth, spans, style, .. } => {
@@ -81,11 +86,11 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
             Block::Rule(_) => out.push_str("---\n"),
             Block::Drawing { alt, svg, data, raw, .. } => {
                 out.push_str(&format!(
-                    "![{alt}]({})
+                    "{}
 
 [ink data]({data}) · [original ink]({raw})
 ",
-                    destination(svg)
+                    markdown_image(alt, svg)
                 ));
             }
             Block::Image { alt, src, width, height, .. } => {
@@ -101,7 +106,7 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                     img_tag.push_str(">\n");
                     out.push_str(&img_tag);
                 } else {
-                    out.push_str(&format!("![{alt}]({})\n", destination(src)));
+                    out.push_str(&format!("{}\n", markdown_image(alt, src)));
                 }
             }
         }
@@ -299,7 +304,7 @@ pub(crate) fn code_span(text: &str) -> String {
 fn leaf(s: &Span, literal: &Literal) -> String {
     let styled = |text: String| inline_style(s, inline_marks(s, text));
     if let Some(src) = &s.image {
-        let image = format!("![{}]({})", s.text, destination(src));
+        let image = markdown_image(&s.text, src);
         let image = match &s.link {
             Some(target) => format!("[{image}]({})", destination(target)),
             None => image,
@@ -418,6 +423,54 @@ impl Literal {
         }
         out
     }
+}
+
+/// A balanced, reserved suffix in the image label marks a quoted terminal run.
+/// Older clients retain it as literal alt text and can still read and rewrite the
+/// image. New writers quote literal brackets, so their ordinary labels cannot
+/// accidentally emit this unquoted suffix.
+pub const ALT_ESCAPE_MARKER: &str = " [[nc-alt-v2:terminal-backslash-run]]";
+/// Read the previous proposed marker, but do not write it: older clients reject a
+/// destination containing a title separated by whitespace.
+pub(crate) const LEGACY_ALT_ESCAPE_DEST_MARKER: &str = " \"nc-alt-v1\"";
+
+/// Write a picture with a version marker only when its final backslash run needs quoting.
+pub fn markdown_image(alt: &str, src: &str) -> String {
+    let marker = if alt.ends_with('\\') { ALT_ESCAPE_MARKER } else { "" };
+    format!("![{}{marker}]({})", escape_alt(alt), destination(src))
+}
+
+/// Picture alt text as it is written between the brackets of `![alt](src)`: `[` and `]` are
+/// quoted, so an alt with unbalanced brackets still reads back as the same picture instead of
+/// ending the label early, and a `\` that would quote one of them (or the closing bracket) is
+/// quoted too. The reader takes the quoting off again.
+pub fn escape_alt(alt: &str) -> String {
+    if !alt.contains(['[', ']', '\\']) {
+        return alt.to_string();
+    }
+    let mut out = String::with_capacity(alt.len());
+    let mut chars = alt.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            let mut count = 1;
+            while chars.peek() == Some(&'\\') {
+                chars.next();
+                count += 1;
+            }
+            // Runs before ordinary text never needed quoting, including old UNC labels.
+            // Only a run before a bracket or the closing label delimiter has to be doubled.
+            if matches!(chars.peek(), None | Some('[' | ']')) {
+                count *= 2;
+            }
+            out.extend(std::iter::repeat_n('\\', count));
+            continue;
+        }
+        if matches!(c, '[' | ']') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// Quote literal inline text whose neighbours are not known, so none of it reads as markup.

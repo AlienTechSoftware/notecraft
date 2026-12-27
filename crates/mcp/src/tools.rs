@@ -115,10 +115,10 @@ pub static TOOLS: &[Tool] = &[
     },
     Tool {
         name: "screenshot",
-        description: "A picture of the running window, saved to a file. Needs a running window.",
-        params: &[("path", "string", false, "where to save the PNG; without it the picture comes back as base64")],
+        description: "A picture of the running window. Needs a running window. With a path it is saved as a new PNG inside the notebooks folder; without one the picture comes back as base64.",
+        params: &[("path", "string", false, "a new .png file inside the notebooks folder; without it the picture comes back as base64")],
         needs_window: true,
-        writes: false,
+        writes: true,
     },
 ];
 
@@ -247,8 +247,17 @@ pub fn call(backend: &mut dyn Backend, name: &str, args: &Value) -> Result<Strin
         "close_dialog" => backend.call("ui.dialog.close", &json!({})).map(|v| render(&v)),
         "screenshot" => {
             let mut p = json!({});
-            if let (Some(path), Some(obj)) = (optional(args, "path"), p.as_object_mut()) {
-                obj.insert("path".into(), json!(path));
+            if let Some(path) = optional(args, "path") {
+                // Confinement to the notebooks folder is enforced by the window,
+                // which knows the folder; refuse shapes that can never be inside
+                // it (a network share, a climb out, a non-PNG overwrite) here.
+                let lower = path.to_ascii_lowercase();
+                if path.starts_with("\\\\") || path.contains("..") || !lower.ends_with(".png") {
+                    return Err("a screenshot path is a new .png file inside the notebooks folder".into());
+                }
+                if let Some(obj) = p.as_object_mut() {
+                    obj.insert("path".into(), json!(path));
+                }
             }
             backend.call("ui.screenshot", &p).map(|v| render(&v))
         }
@@ -327,6 +336,18 @@ mod tests {
         // A path that is not there says so, not that a window is missing.
         let e = call(&mut b, "open", &json!({"path": "work/nothing-here"})).err().unwrap_or_default();
         assert!(!e.contains("no NoteCraft window"), "{e}");
+    }
+
+    #[test]
+    fn a_screenshot_path_is_a_new_png_or_nothing() {
+        let t = notecraft_store::testing::TempDir::new("mcp-screenshot-path");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let mut b = crate::Headless::open(&t.path().join("nb"), settings).unwrap_or_else(|e| panic!("{e}"));
+        for bad in [r"\\server\share\shot.png", "../shot.png", "shot.txt"] {
+            let e = call(&mut b, "screenshot", &json!({"path": bad})).err().unwrap_or_default();
+            assert!(e.contains("new .png"), "{bad}: {e}");
+        }
+        assert!(TOOLS.iter().find(|t| t.name == "screenshot").is_some_and(|t| t.writes));
     }
 
     #[test]

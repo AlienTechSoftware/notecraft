@@ -22,7 +22,7 @@
 #                                browser's clipboard (arboard has none for the browser).
 # The modules that use files or the clock take `std` from crates/model/src/playground.rs on wasm through ONE `use`
 # line at their end (a local `std` shadows the standard library's name in that module; everything else in it still
-# comes from the real std). Path::is_file / is_dir ask the real file system, so the three calls the tree needs read
+# comes from the real std). Path::is_file / is_dir ask the real file system, so the tree and search read
 # the same through `fs::metadata` (what those methods do). Native builds see none of this: every rule adds wasm-only
 # lines, or an expression that does exactly what it replaces.
 # If upstream starts using std::fs or Instant in another module, give that module the same one-line rule.
@@ -69,6 +69,32 @@
 - file: crates/store/src/settings.rs
   find: '(?![\s\S])'
   after: "\n// Playground's browser build: files (patches/onenote.yaml).\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+# The page reader, settings and read history must agree on the type of file metadata.
+- file: crates/store/src/coordination.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+- file: crates/store/src/read_state.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+- file: crates/store/src/read_state.rs
+  find: 'path\.metadata\(\)'
+  replace: 'std::fs::metadata(path)'
+# Search also reads the pages for tags, authors and transcripts.
+- file: crates/store/src/search.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+- file: crates/store/src/spoken.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+- file: crates/store/src/recent.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+- file: crates/store/src/protect.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+- file: crates/store/src/page_templates.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
 - file: crates/engine/src/session.rs
   find: '(?![\s\S])'
   after: "\n// Playground's browser build: files (patches/onenote.yaml).\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
@@ -98,16 +124,6 @@
   find: '(?![\s\S])'
   after: "\n// Playground's browser build: files (patches/onenote.yaml).\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
 
-# File::open in the browser must read from the same in-memory notebook as read_to_string and read_dir.
-- file: crates/model/src/playground.rs
-  find: 'pub\s+mod\s+fs\s*\{'
-  after: "\n        /// A read handle into one file in the browser's in-memory notebook.\n        pub struct File { path: PathBuf, position: usize }\n\n        impl File {\n            pub fn open<P: AsRef<Path>>(path: P) -> io::Result<Self> {\n                let path = key(path.as_ref());\n                if !metadata(&path)?.is_file() {\n                    return Err(io::Error::new(io::ErrorKind::InvalidInput, \"not a file\"));\n                }\n                Ok(Self { path, position: 0 })\n            }\n        }\n\n        impl io::Read for File {\n            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {\n                let path = self.path.clone();\n                let position = self.position;\n                let count = TREE.with(|tree| match tree.borrow().entries.get(&path) {\n                    Some(Entry::File(bytes, _)) => {\n                        let start = position.min(bytes.len());\n                        let rest = &bytes[start..];\n                        let count = rest.len().min(buffer.len());\n                        buffer[..count].copy_from_slice(&rest[..count]);\n                        Ok(count)\n                    }\n                    _ => Err(missing(&path)),\n                })?;\n                self.position += count;\n                Ok(count)\n            }\n        }\n"
-
-# Add Seek to the browser File shim so ZIP-backed imports can read through the virtual notebook.
-- file: crates/model/src/playground.rs
-  find: '(impl\s+io::Read\s+for\s+File\s*\{[\s\S]*?\n        \})'
-  replace: "$1\n\n        impl io::Seek for File {\n            fn seek(&mut self, from: io::SeekFrom) -> io::Result<u64> {\n                let length = metadata(&self.path)?.len() as i64;\n                let position = self.position as i64;\n                let next = match from {\n                    io::SeekFrom::Start(n) => n as i64,\n                    io::SeekFrom::Current(n) => position.saturating_add(n),\n                    io::SeekFrom::End(n) => length.saturating_add(n),\n                };\n                if next < 0 { return Err(io::Error::new(io::ErrorKind::InvalidInput, \"negative seek\")); }\n                self.position = next as usize;\n                Ok(self.position as u64)\n            }\n        }"
-
 # Rules 12-15/28: the page file, the child folders, the attachments and the page open last, as `fs::metadata` reads
 # them (Path::is_file and is_dir are exactly that, through the real file system).
 # Verify: the tree shows the notebooks and a page with a picture lists it. If upstream changes: anchor on the
@@ -115,12 +131,64 @@
 - file: crates/store/src/tree.rs
   find: '\|\(_,\s*p\)\|\s*p\.is_file\(\)'
   replace: '|(_, p)| fs::metadata(p).is_ok_and(|m| m.is_file())'
+# A partial refresh checks the parent and each new child too.
 - file: crates/store/src/tree.rs
-  find: '\.filter\(\|p\|\s*p\.is_dir\(\)\)'
-  replace: '.filter(|p| fs::metadata(p).is_ok_and(|m| m.is_dir()))'
+  find: 'real\.is_dir\(\)'
+  replace: 'fs::metadata(&real).is_ok_and(|m| m.is_dir())'
+- file: crates/store/src/tree.rs
+  find: 'node\.path\.is_dir\(\)'
+  replace: 'fs::metadata(&node.path).is_ok_and(|m| m.is_dir())'
+- file: crates/store/src/tree.rs
+  find: 'path\.is_dir\(\)\.then'
+  replace: 'fs::metadata(&path).is_ok_and(|m| m.is_dir()).then'
+- file: crates/store/src/search.rs
+  find: 'dir\.is_symlink\(\)'
+  replace: 'fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink())'
+- file: crates/store/src/search.rs
+  find: 'assets\.join\(picture\)\.is_file\(\)'
+  replace: 'fs::metadata(assets.join(picture)).is_ok_and(|m| m.is_file())'
+- file: crates/store/src/page.rs
+  find: 'entry\.path\(\)\.is_file\(\)'
+  replace: 'fs::metadata(entry.path()).is_ok_and(|m| m.is_file())'
+- file: crates/store/src/spoken.rs
+  find: 'path\.is_file\(\)'
+  replace: 'std::fs::metadata(path).is_ok_and(|m| m.is_file())'
+- file: crates/store/src/protect.rs
+  find: 'section\.join\(SEALED\)\.is_file\(\)'
+  replace: 'fs::metadata(section.join(SEALED)).is_ok_and(|m| m.is_file())'
+- file: crates/store/src/protect.rs
+  find: 'path\.is_dir\(\)'
+  replace: 'fs::metadata(&path).is_ok_and(|m| m.is_dir())'
+# Browser settings have no symbolic links.
+- file: crates/store/src/settings.rs
+  find: 'self\.path\.canonicalize\(\)'
+  replace: 'std::fs::canonicalize(&self.path)'
+- file: crates/store/src/settings.rs
+  find: 'parent\.canonicalize\(\)'
+  replace: 'std::fs::canonicalize(parent)'
+- file: crates/store/src/settings.rs
+  find: 'self\.path\.canonicalize\(\)'
+  replace: 'std::fs::canonicalize(&self.path)'
+# Applying a saved template checks its destination before copying.
+- file: crates/store/src/page_templates.rs
+  find: 'parent\.canonicalize\(\)'
+  replace: 'fs::canonicalize(parent)'
+- file: crates/store/src/page_templates.rs
+  find: 'hidden\.is_dir\(\)'
+  replace: 'fs::metadata(&hidden).is_ok_and(|m| m.is_dir())'
+- file: crates/store/src/ops.rs
+  find: 'folder\.is_dir\(\)'
+  replace: 'fs::metadata(&folder).is_ok_and(|m| m.is_dir())'
 - file: crates/store/src/assets.rs
   find: '\.filter\(\|e\|\s*e\.path\(\)\.is_file\(\)\)'
   replace: '.filter(|e| fs::metadata(e.path()).is_ok_and(|m| m.is_file()))'
+# Hide generated icons and never overwrite a user's picture with one.
+- file: crates/store/src/assets.rs
+  find: 'page_dir\.join\("assets"\)\.join\(source\)\.is_file\(\)'
+  replace: 'fs::metadata(page_dir.join("assets").join(source)).is_ok_and(|m| m.is_file())'
+- file: crates/store/src/assets.rs
+  find: '!page_dir\.join\("assets"\)\.join\(icon\)\.exists\(\)'
+  replace: 'fs::metadata(page_dir.join("assets").join(icon)).is_err()'
 - file: crates/store/src/ops.rs
   find: 'entry\.file_type\(\)\?\.is_dir\(\)'
   replace: 'fs::metadata(entry.path()).is_ok_and(|m| m.is_dir())'

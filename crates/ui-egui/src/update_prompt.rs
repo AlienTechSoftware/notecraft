@@ -1,6 +1,6 @@
 //! The update prompt, from the shared `craft-update` crate, in NoteCraft's own look: our icon,
-//! our accent colour and our words. Only the prompt is shared; installing still follows our own
-//! update code.
+//! our accent colour and our words. Checking, downloading and installing are all the shared
+//! crate's: this is NoteCraft's only updater, at start and from File > Check for updates.
 
 use std::sync::Arc;
 

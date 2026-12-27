@@ -25,6 +25,26 @@ pub fn split_front(text: &str) -> (String, String) {
     if closed { (front, rest) } else { (String::new(), text.to_string()) }
 }
 
+/// Where the front matter block ends in a page's bytes, its closing line included, or 0 when the
+/// page has none. `None` when `bytes` stop before that can be told.
+pub fn front_end(bytes: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    for (number, line) in bytes.split_inclusive(|b| *b == b'\n').enumerate() {
+        at += line.len();
+        if line.last() != Some(&b'\n') {
+            return None;
+        }
+        let line = if number == 0 { line.strip_prefix(b"\xef\xbb\xbf").unwrap_or(line) } else { line };
+        // As `split_front` tells it, which takes any space there is, not only the plain one.
+        match (number, std::str::from_utf8(line).is_ok_and(|line| line.trim_end() == "---")) {
+            (0, false) => return Some(0),
+            (0, true) | (_, false) => {}
+            (_, true) => return Some(at),
+        }
+    }
+    None
+}
+
 /// The value of `key:` in a front matter block, with surrounding quotes removed.
 pub fn value(front: &str, key: &str) -> Option<String> {
     let prefix = format!("{key}:");

@@ -39,7 +39,10 @@ impl Thesaurus {
         while let Some(line) = lines.next() {
             let Some((word, count)) = line.rsplit_once('|') else { continue };
             let Ok(count) = count.trim().parse::<usize>() else { continue };
-            let mut meanings = Vec::with_capacity(count);
+            // The count comes from the file and is not trusted with an
+            // allocation: a huge one must not panic or abort the app. The
+            // loop below stops at the end of the file either way.
+            let mut meanings = Vec::with_capacity(count.min(16));
             for _ in 0..count {
                 let Some(meaning) = lines.next() else { break };
                 let mut parts = meaning.split('|');
@@ -120,6 +123,14 @@ mod tests {
         assert_eq!(t.lookup("big"), vec![Meaning { part: String::new(), words: vec!["large".into(), "huge".into()] }]);
         assert!(t.lookup("missing").is_empty());
         assert_eq!(t.len(), 2, "an entry with no count is skipped");
+    }
+
+    #[test]
+    fn a_huge_meaning_count_does_not_panic() {
+        let t = Thesaurus::parse("UTF-8\nhappy|18446744073709551615\n(adj)|glad\n");
+        assert_eq!(t.lookup("happy"), vec![Meaning { part: "adj".into(), words: vec!["glad".into()] }]);
+        let t = Thesaurus::parse("UTF-8\nbig|100000000000\n-|large\n");
+        assert_eq!(t.lookup("big"), vec![Meaning { part: String::new(), words: vec!["large".into()] }]);
     }
 
     #[test]

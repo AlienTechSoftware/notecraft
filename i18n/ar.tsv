@@ -101,7 +101,6 @@
 @id	ui.attachment_recovery	استعادة المرفقات
 @id	ui.authors	المؤلفون
 @id	ui.auto	تلقائي
-@id	ui.automatic_system_language	تلقائي (لغة النظام)
 @id	ui.back	رجوع
 @id	ui.back_to_the_notebook	العودة إلى الدفتر
 @id	ui.back_to_the_page_before_alt_left	العودة إلى الصفحة السابقة (Alt+Left)

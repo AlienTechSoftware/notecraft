@@ -9,9 +9,7 @@
 //! A recording or video beside a page with no timed line under any link to it cannot be
 //! searched, and is reported as such, so the person knows which clips still need a transcript.
 
-use crate::page::load_page;
-use crate::tree::{child_dirs, page_file, read_node};
-use notecraft_formats::{Block, boxes, render};
+use notecraft_formats::{Block, render};
 use std::path::{Path, PathBuf};
 
 /// The setting that turns searching spoken words on. Off unless it is `true`, as OneNote's
@@ -66,7 +64,8 @@ fn millis(stamp: &str) -> Option<u64> {
     if parts.next().is_some() || m > 59 || s > 59 || ms.len() != 3 {
         return None;
     }
-    Some(((h * 60 + m) * 60 + s) * 1000 + ms.parse::<u64>().ok()?)
+    // Hours can be any number in a page written by hand.
+    h.checked_mul(60)?.checked_add(m)?.checked_mul(60)?.checked_add(s)?.checked_mul(1000)?.checked_add(ms.parse().ok()?)
 }
 
 /// A transcript line's time and words: `[start - end] words`.
@@ -93,9 +92,13 @@ fn linked_recording(block: &Block) -> Option<String> {
 
 /// The timed transcript lines of one page, and its recordings that have none.
 pub fn page_clips(dir: &Path) -> (Vec<Clip>, Vec<Unindexed>) {
-    let Ok(page) = load_page(dir) else { return (Vec::new(), Vec::new()) };
-    let title = read_node(dir).map(|n| n.title).unwrap_or_default();
-    let blocks = boxes::read(page.format, &page.body).0;
+    crate::search::with_pages(&[dir.to_owned()], true, true, |pages| {
+        let Some(page) = pages.iter().find(|p| p.path == dir) else { return Default::default() };
+        (page.clips.iter().map(|(clip, _)| clip.clone()).collect(), page.unindexed.clone())
+    })
+}
+
+pub(crate) fn from_blocks(dir: &Path, title: &str, blocks: &[Block], assets: &[PathBuf]) -> (Vec<Clip>, Vec<Unindexed>) {
     let mut clips = Vec::new();
     let mut linked: Vec<String> = Vec::new();
     let mut current: Option<String> = None;
@@ -112,7 +115,7 @@ pub fn page_clips(dir: &Path) -> (Vec<Clip>, Vec<Unindexed>) {
         if let Some((start_ms, end_ms, words)) = timed_line(&text) {
             clips.push(Clip {
                 page: dir.to_path_buf(),
-                title: title.clone(),
+                title: title.to_owned(),
                 recording: recording.clone(),
                 start_ms,
                 end_ms,
@@ -123,8 +126,14 @@ pub fn page_clips(dir: &Path) -> (Vec<Clip>, Vec<Unindexed>) {
     }
     // Every recording the page links to or keeps beside it, once, by its link.
     let mut recordings = linked;
-    let mut files: Vec<String> =
-        crate::assets::list(dir).into_iter().map(|(name, _)| format!("assets/{name}")).filter(|name| is_media(name)).collect();
+    // Generated attachment icons are PNG or SVG, never recordings.
+    let mut files: Vec<String> = assets
+        .iter()
+        .filter_map(|path| {
+            let name = path.file_name()?.to_string_lossy();
+            (is_media(&name) && path.is_file()).then(|| format!("assets/{name}"))
+        })
+        .collect();
     files.sort();
     for file in files {
         if !recordings.contains(&file) {
@@ -134,18 +143,9 @@ pub fn page_clips(dir: &Path) -> (Vec<Clip>, Vec<Unindexed>) {
     let unindexed = recordings
         .into_iter()
         .filter(|recording| !clips.iter().any(|clip| &clip.recording == recording))
-        .map(|recording| Unindexed { page: dir.to_path_buf(), title: title.clone(), recording })
+        .map(|recording| Unindexed { page: dir.to_path_buf(), title: title.to_owned(), recording })
         .collect();
     (clips, unindexed)
-}
-
-fn collect_pages(dir: &Path, out: &mut Vec<PathBuf>) {
-    if page_file(dir).is_some() {
-        out.push(dir.to_path_buf());
-    }
-    for child in child_dirs(dir) {
-        collect_pages(&child, out);
-    }
 }
 
 /// The timed transcript lines under `roots` (pages, or folders of them) that hold every word of
@@ -153,28 +153,25 @@ fn collect_pages(dir: &Path, out: &mut Vec<PathBuf>) {
 /// A word of the query matches a word of the line that starts with it, ignoring case.
 pub fn search(roots: impl IntoIterator<Item = PathBuf>, query: &str, limit: usize) -> Found {
     let wanted = notecraft_search::tokenize(query);
-    let mut found = Found::default();
-    let mut pages = Vec::new();
-    for root in roots {
-        collect_pages(&root, &mut pages);
-    }
-    for page in pages {
-        let (clips, unindexed) = page_clips(&page);
-        found.unindexed.extend(unindexed);
-        if wanted.is_empty() {
-            continue;
-        }
-        for clip in clips {
-            if found.clips.len() >= limit {
-                break;
+    let roots: Vec<_> = roots.into_iter().collect();
+    crate::search::with_pages(&roots, false, false, |pages| {
+        let mut found = Found::default();
+        for page in pages {
+            found.unindexed.extend_from_slice(&page.unindexed);
+            if wanted.is_empty() {
+                continue;
             }
-            let words = notecraft_search::tokenize(&clip.text);
-            if wanted.iter().all(|want| words.iter().any(|word| word.starts_with(want.as_str()))) {
-                found.clips.push(clip);
+            for (clip, words) in &page.clips {
+                if found.clips.len() >= limit {
+                    break;
+                }
+                if wanted.iter().all(|want| words.iter().any(|word| word.starts_with(want.as_str()))) {
+                    found.clips.push(clip.clone());
+                }
             }
         }
-    }
-    found
+        found
+    })
 }
 
 #[cfg(test)]
@@ -215,6 +212,12 @@ mod tests {
         };
         page::save_body(&page, &body).expect("save");
         (book, page)
+    }
+
+    #[test]
+    fn a_time_too_large_to_count_is_no_time() {
+        assert_eq!(timed_line("[00:00:01.500 - 100:00:02.000] words"), Some((1_500, 360_002_000, "words")));
+        assert_eq!(timed_line("[18446744073709551615:00:00.000 - 18446744073709551615:00:00.000] x"), None);
     }
 
     #[test]
