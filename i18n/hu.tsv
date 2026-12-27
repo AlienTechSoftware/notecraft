@@ -989,10 +989,6 @@
 @id	ui.welcome_notebook_replace_warning	A meglévő üdvözlő jegyzetfüzeten végzett módosítások elvesznek. A többi jegyzetfüzet nem változik.
 @id	ui.welcome_notebook_add_yes	Igen, add hozzá
 @id	ui.welcome_notebook_add_no	Most nem
-@id	ui.welcome_choice_demo	A teljes bemutató-jegyzetfüzet letöltése
-@id	ui.welcome_choice_demo_note	A GitHubról töltődik le, és demo-notebook néven marad meg. A többi jegyzetfüzet nem változik.
-@id	ui.welcome_choice_small	Csak a kis üdvözlő jegyzetfüzet
-@id	ui.welcome_choice_later	Később
 @id	ui.welcome_notebook_action_failed	Az üdvözlő jegyzetfüzetet nem sikerült frissíteni: {error}
 @id	ui.welcome_notebook_update_title	Frissíted az üdvözlő jegyzetfüzetet?
 @id	ui.welcome_notebook_update_body	Ebben a kiadásban új üdvözlő jegyzetfüzet érhető el ({version}. verzió). A te példányod módosult, ezért a frissítés lecseréli.
@@ -2553,14 +2549,6 @@
 @id	ui.style_citation	Hivatkozás
 @id	ui.style_normal	Normál
 @id	ui.style_numbered_code	Kód sorszámokkal
-@id	ui.demo_download_title	Demó jegyzetfüzet
-@id	ui.demo_download_running	Demó jegyzetfüzet letöltése ({format})
-@id	ui.demo_download_cancel	Mégse
-@id	ui.demo_download_cancelling	Megszakítás. A részben letöltött fájl törlődik.
-@id	ui.demo_download_cancelled	A letöltés megszakadt. Semmi nem lett telepítve.
-@id	ui.demo_download_failed	A demó jegyzetfüzet nem telepíthető: {error}
-@id	ui.demo_download_again	Újra letöltés
-@id	ui.demo_download_close	Bezárás
 @id	ui.show_above_the_ribbon	Show Above the Ribbon
 @id	ui.show_below_the_ribbon	Show Below the Ribbon
 @id	ui.window_control_no_settings_folder	settings file has no parent folder

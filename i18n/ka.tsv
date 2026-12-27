@@ -989,10 +989,6 @@
 @id	ui.welcome_notebook_replace_warning	არსებულ მისასალმებელ ბლოკნოტში შეტანილი ცვლილებები დაიკარგება. სხვა ბლოკნოტები არ შეიცვლება.
 @id	ui.welcome_notebook_add_yes	დიახ, დაემატოს
 @id	ui.welcome_notebook_add_no	არა, ახლა არა
-@id	ui.welcome_choice_demo	სრული დემო-ბლოკნოტის მიღება
-@id	ui.welcome_choice_demo_note	GitHub-იდან ჩამოიტვირთება და შეინახება როგორც demo-notebook. სხვა ბლოკნოტები არ შეიცვლება.
-@id	ui.welcome_choice_small	მხოლოდ პატარა მისალმების ბლოკნოტი
-@id	ui.welcome_choice_later	მოგვიანებით
 @id	ui.welcome_notebook_action_failed	მისასალმებელი ბლოკნოტის განახლება ვერ მოხერხდა: {error}
 @id	ui.welcome_notebook_update_title	განახლდეს მისასალმებელი ბლოკნოტი?
 @id	ui.welcome_notebook_update_body	ამ გამოშვებაში ხელმისაწვდომია ახალი მისასალმებელი ბლოკნოტი (ვერსია {version}). თქვენი ასლი შეცვლილია, ამიტომ განახლება მას ჩაანაცვლებს.
@@ -2553,14 +2549,6 @@
 @id	ui.style_citation	წყაროს მითითება
 @id	ui.style_normal	ჩვეულებრივი
 @id	ui.style_numbered_code	კოდი ხაზების ნომრებით
-@id	ui.demo_download_title	დემო რვეული
-@id	ui.demo_download_running	დემო რვეულის ჩამოტვირთვა ({format})
-@id	ui.demo_download_cancel	გაუქმება
-@id	ui.demo_download_cancelling	გაუქმება მიმდინარეობს. ნაწილობრივ ჩამოტვირთული ფაილი წაიშლება.
-@id	ui.demo_download_cancelled	ჩამოტვირთვა გაუქმდა. არაფერი დაინსტალირდა.
-@id	ui.demo_download_failed	დემო რვეულის დაინსტალირება ვერ მოხერხდა: {error}
-@id	ui.demo_download_again	ხელახლა ჩამოტვირთვა
-@id	ui.demo_download_close	დახურვა
 @id	ui.show_above_the_ribbon	Show Above the Ribbon
 @id	ui.show_below_the_ribbon	Show Below the Ribbon
 @id	ui.window_control_no_settings_folder	settings file has no parent folder

@@ -3889,12 +3889,9 @@ dependencies = [
  "raw-window-handle",
  "rfd",
  "serde_json",
- "sha2",
- "tempfile",
  "time",
  "web-time",
  "winresource",
- "zip",
 ]
 
 [[package]]
@@ -4108,11 +4105,6 @@ version = "0.0.45"
 dependencies = [
  "notecraft-store",
  "rfd",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "zip",
 ]
 
 [[package]]

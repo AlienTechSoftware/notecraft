@@ -989,10 +989,6 @@
 @id	ui.welcome_notebook_replace_warning	Le modifiche apportate al taccuino di benvenuto esistente andranno perse. Gli altri taccuini non cambieranno.
 @id	ui.welcome_notebook_add_yes	Sì, aggiungilo
 @id	ui.welcome_notebook_add_no	No, non ora
-@id	ui.welcome_choice_demo	Scarica il blocco demo completo
-@id	ui.welcome_choice_demo_note	Scaricato da GitHub e salvato come demo-notebook. Gli altri blocchi non cambiano.
-@id	ui.welcome_choice_small	Solo il piccolo blocco di benvenuto
-@id	ui.welcome_choice_later	Più tardi
 @id	ui.welcome_notebook_action_failed	Non è possibile aggiornare il taccuino di benvenuto: {error}
 @id	ui.welcome_notebook_update_title	Aggiornare il taccuino di benvenuto?
 @id	ui.welcome_notebook_update_body	In questa versione è disponibile un nuovo taccuino di benvenuto (versione {version}). La tua copia è stata modificata, quindi l'aggiornamento la sostituirà.
@@ -2553,14 +2549,6 @@
 @id	ui.style_citation	Citazione bibliografica
 @id	ui.style_normal	Normale
 @id	ui.style_numbered_code	Codice con numeri di riga
-@id	ui.demo_download_title	Blocco note demo
-@id	ui.demo_download_running	Download del blocco note demo in corso ({format})
-@id	ui.demo_download_cancel	Annulla
-@id	ui.demo_download_cancelling	Annullamento in corso. Il download parziale verrà rimosso.
-@id	ui.demo_download_cancelled	Il download è stato annullato. Non è stato installato nulla.
-@id	ui.demo_download_failed	Impossibile installare il blocco note demo: {error}
-@id	ui.demo_download_again	Scarica di nuovo
-@id	ui.demo_download_close	Chiudi
 @id	ui.show_above_the_ribbon	Show Above the Ribbon
 @id	ui.show_below_the_ribbon	Show Below the Ribbon
 @id	ui.window_control_no_settings_folder	settings file has no parent folder

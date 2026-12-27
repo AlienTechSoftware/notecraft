@@ -989,10 +989,6 @@
 @id	ui.welcome_notebook_replace_warning	Changes made to the existing Welcome notebook will be lost. Other notebooks will not change.
 @id	ui.welcome_notebook_add_yes	Yes, add it
 @id	ui.welcome_notebook_add_no	No, not now
-@id	ui.welcome_choice_demo	Get the full demo notebook
-@id	ui.welcome_choice_demo_note	Downloaded from GitHub and kept as demo-notebook. Your other notebooks are not changed.
-@id	ui.welcome_choice_small	Only the small Welcome notebook
-@id	ui.welcome_choice_later	Later
 @id	ui.welcome_notebook_action_failed	Could not update the Welcome notebook: {error}
 @id	ui.welcome_notebook_update_title	Update the Welcome notebook?
 @id	ui.welcome_notebook_update_body	A new Welcome notebook is available in this release (version {version}). Your copy was changed, so updating will replace it.
@@ -2553,14 +2549,6 @@
 @id	ui.style_citation	Citation
 @id	ui.style_normal	Normal
 @id	ui.style_numbered_code	123|code
-@id	ui.demo_download_title	Demo notebook
-@id	ui.demo_download_running	Downloading the demo notebook ({format})
-@id	ui.demo_download_cancel	Cancel
-@id	ui.demo_download_cancelling	Cancelling. The partial download will be removed.
-@id	ui.demo_download_cancelled	The download was cancelled. Nothing was installed.
-@id	ui.demo_download_failed	The demo notebook could not be installed: {error}
-@id	ui.demo_download_again	Download again
-@id	ui.demo_download_close	Close
 @id	ui.show_above_the_ribbon	Show Above the Ribbon
 @id	ui.show_below_the_ribbon	Show Below the Ribbon
 @id	ui.window_control_no_settings_folder	settings file has no parent folder

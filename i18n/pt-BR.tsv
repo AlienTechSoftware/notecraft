@@ -989,10 +989,6 @@
 @id	ui.welcome_notebook_replace_warning	As alterações feitas no caderno de boas-vindas existente serão perdidas. Os outros cadernos não serão alterados.
 @id	ui.welcome_notebook_add_yes	Sim, adicionar
 @id	ui.welcome_notebook_add_no	Não, agora não
-@id	ui.welcome_choice_demo	Baixar o caderno de demonstração completo
-@id	ui.welcome_choice_demo_note	Baixado do GitHub e guardado como demo-notebook. Seus outros cadernos não são alterados.
-@id	ui.welcome_choice_small	Apenas o pequeno caderno de boas-vindas
-@id	ui.welcome_choice_later	Depois
 @id	ui.welcome_notebook_action_failed	Não foi possível atualizar o caderno de boas-vindas: {error}
 @id	ui.welcome_notebook_update_title	Atualizar o caderno de boas-vindas?
 @id	ui.welcome_notebook_update_body	Um novo caderno de boas-vindas está disponível nesta versão (versão {version}). Sua cópia foi alterada, então a atualização irá substituí-la.
@@ -2553,14 +2549,6 @@
 @id	ui.style_citation	Referência
 @id	ui.style_normal	Normal
 @id	ui.style_numbered_code	Código com números de linha
-@id	ui.demo_download_title	Caderno de demonstração
-@id	ui.demo_download_running	Baixando o caderno de demonstração ({format})
-@id	ui.demo_download_cancel	Cancelar
-@id	ui.demo_download_cancelling	Cancelando. O download parcial será removido.
-@id	ui.demo_download_cancelled	O download foi cancelado. Nada foi instalado.
-@id	ui.demo_download_failed	O caderno de demonstração não pôde ser instalado: {error}
-@id	ui.demo_download_again	Baixar novamente
-@id	ui.demo_download_close	Fechar
 @id	ui.show_above_the_ribbon	Show Above the Ribbon
 @id	ui.show_below_the_ribbon	Show Below the Ribbon
 @id	ui.window_control_no_settings_folder	settings file has no parent folder

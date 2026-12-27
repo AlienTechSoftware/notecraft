@@ -10,7 +10,6 @@
 //! full path; anything but a page opens on its first page. A notebook kept elsewhere is opened.
 
 mod applog;
-mod demo_fetch;
 mod telemetry;
 
 use notecraft_engine::Session;
@@ -507,7 +506,6 @@ fn main() -> eframe::Result {
                         .map_err(|error| error.to_string()),
                     None => notecraft_setup::install_edition(&setup_payload, notebooks_root, format).map(Some).map_err(|error| error.to_string()),
                 })
-                .with_demo_download(demo_fetch::install_full_demo)
                 .with_clipboard(clipboard);
             // A newer bundled Welcome notebook replaces the installed copy when it is
             // untouched, or asks once when it was changed. First-use setup is untouched:

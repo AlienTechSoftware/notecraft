@@ -1995,21 +1995,8 @@ enum Picked {
 /// The next Welcome operation on Finish. Never reuse a pre-install manifest after the swap.
 enum WelcomeTask {
     None,
-    /// Installs the small bundled Welcome notebook, replacing an existing one only after a copy check.
-    Install {
-        expected: String,
-    },
-    /// Downloads the full demo notebook in the background. It never replaces the Welcome notebook.
-    Demo,
+    Install { expected: String },
     Open(PathBuf),
-}
-
-/// What the first-use wizard offers for the notebook step.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum WelcomeChoice {
-    Demo,
-    Small,
-    Later,
 }
 
 enum Dialog {
@@ -2216,7 +2203,7 @@ enum Dialog {
         step: u8,
         level: String,
         format: PageFormat,
-        choice: WelcomeChoice,
+        add_demo: bool,
         existing: bool,
         welcome: WelcomeTask,
         error: Option<String>,
@@ -2939,47 +2926,6 @@ pub struct NoteCraftApp {
     playback: Option<recording::Playback>,
     attachment_consent: AttachmentConsent,
     welcome_notebook_setup: Option<Box<dyn FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String>>>,
-    /// Downloads and installs the full demo in the given format. It runs on a background thread,
-    /// so it must not touch the UI. It returns the installed notebook folder.
-    #[cfg(not(target_family = "wasm"))]
-    demo_download: Option<DemoDownloadFn>,
-    /// The running full-demo download, if any.
-    #[cfg(not(target_family = "wasm"))]
-    demo_job: Option<DemoJob>,
-    /// The last download that ended without installing: cancelled, or failed. Offers a new attempt.
-    #[cfg(not(target_family = "wasm"))]
-    demo_outcome: Option<DemoOutcome>,
-}
-
-/// Runs one full-demo download. It gets the notebooks folder, the format, a stop handle, and a
-/// progress sink. It runs off the UI thread.
-#[cfg(not(target_family = "wasm"))]
-type DemoDownloadFn =
-    Arc<dyn Fn(&Path, &str, &craft_update::http::Stop, &mut dyn FnMut(craft_update::http::Transfer)) -> Result<PathBuf, String> + Send + Sync>;
-
-/// A full-demo download running on a background thread.
-#[cfg(not(target_family = "wasm"))]
-struct DemoJob {
-    format: String,
-    rx: Receiver<DemoEvent>,
-    stop: Arc<craft_update::http::Stop>,
-    progress: (u64, u64),
-    logged_quarter: u64,
-    cancel_requested: bool,
-}
-
-#[cfg(not(target_family = "wasm"))]
-enum DemoEvent {
-    Progress { done: u64, total: u64 },
-    Finished(Result<PathBuf, String>),
-}
-
-/// A download that ended without installing. `message` is `None` when the person cancelled it.
-#[cfg(not(target_family = "wasm"))]
-#[derive(Clone)]
-struct DemoOutcome {
-    format: String,
-    message: Option<String>,
 }
 
 impl NoteCraftApp {
@@ -3325,12 +3271,6 @@ impl NoteCraftApp {
             #[cfg(feature = "voice")]
             voice,
             welcome_notebook_setup: None,
-            #[cfg(not(target_family = "wasm"))]
-            demo_download: None,
-            #[cfg(not(target_family = "wasm"))]
-            demo_job: None,
-            #[cfg(not(target_family = "wasm"))]
-            demo_outcome: None,
         }
     }
 
@@ -3345,185 +3285,6 @@ impl NoteCraftApp {
         self
     }
 
-    /// Sets how "Get the demo notebook now" downloads and installs the full demo. The callback
-    /// gets the notebooks folder, the format, a stop handle (pause or cancel), and a progress sink.
-    /// It runs on a background thread, never on the UI thread.
-    #[cfg(not(target_family = "wasm"))]
-    pub fn with_demo_download(
-        mut self,
-        download: impl Fn(&Path, &str, &craft_update::http::Stop, &mut dyn FnMut(craft_update::http::Transfer)) -> Result<PathBuf, String>
-        + Send
-        + Sync
-        + 'static,
-    ) -> Self {
-        self.demo_download = Some(Arc::new(download));
-        self
-    }
-
-    /// Starts the full-demo download, or a new attempt after a failure or a cancel. Refused while
-    /// one is running, or when no download is configured.
-    #[cfg(target_family = "wasm")]
-    fn demo_download_configured(&self) -> bool {
-        false
-    }
-
-    #[cfg(target_family = "wasm")]
-    fn start_demo_download(&mut self, _format: &str) -> Result<(), String> {
-        Err("The demo notebook download is not available in this build.".to_owned())
-    }
-
-    #[cfg(not(target_family = "wasm"))]
-    fn demo_download_configured(&self) -> bool {
-        self.demo_download.is_some()
-    }
-
-    #[cfg(not(target_family = "wasm"))]
-    fn start_demo_download(&mut self, format: &str) -> Result<(), String> {
-        if self.demo_job.is_some() {
-            return Err("The demo notebook is already downloading.".to_owned());
-        }
-        let download = self.demo_download.clone().ok_or_else(|| "The demo notebook download is not available in this build.".to_owned())?;
-        let root = self.session.root().to_path_buf();
-        let format = format.to_owned();
-        let stop = Arc::new(craft_update::http::Stop::default());
-        let (tx, rx) = std::sync::mpsc::channel();
-        let worker_stop = stop.clone();
-        let worker_format = format.clone();
-        log::info!("demo download started (format={format})");
-        std::thread::spawn(move || {
-            let progress_tx = tx.clone();
-            let result = download(&root, &worker_format, &worker_stop, &mut |transfer| {
-                if let craft_update::http::Transfer::Bytes { done, total } = transfer {
-                    let _ = progress_tx.send(DemoEvent::Progress { done, total });
-                }
-            });
-            let _ = tx.send(DemoEvent::Finished(result));
-        });
-        self.demo_job = Some(DemoJob { format, rx, stop, progress: (0, 0), logged_quarter: 0, cancel_requested: false });
-        self.demo_outcome = None;
-        Ok(())
-    }
-
-    /// Asks the running download to stop. It deletes its partial file and reports as cancelled.
-    #[cfg(not(target_family = "wasm"))]
-    fn cancel_demo_download(&mut self) {
-        if let Some(job) = self.demo_job.as_mut()
-            && !job.cancel_requested
-        {
-            job.stop.cancel();
-            job.cancel_requested = true;
-            log::info!("demo download: cancel requested (format={})", job.format);
-        }
-    }
-
-    /// Reads the download's progress and result. Progress is logged at each quarter. On success the
-    /// demo opens its first page. A cancel or failure is kept so the person can download again.
-    #[cfg(not(target_family = "wasm"))]
-    fn poll_demo_download(&mut self) {
-        let Some(job) = self.demo_job.as_mut() else { return };
-        let mut finished = None;
-        loop {
-            match job.rx.try_recv() {
-                Ok(DemoEvent::Progress { done, total }) => {
-                    job.progress = (done, total);
-                    if let Some(quarter) = done.saturating_mul(4).checked_div(total)
-                        && quarter > job.logged_quarter
-                        && quarter < 4
-                    {
-                        job.logged_quarter = quarter;
-                        log::info!("demo download: {}% (format={})", quarter * 25, job.format);
-                    }
-                }
-                Ok(DemoEvent::Finished(result)) => {
-                    finished = Some(result);
-                    break;
-                }
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => {
-                    finished = Some(Err("the download stopped unexpectedly".to_owned()));
-                    break;
-                }
-            }
-        }
-        let Some(result) = finished else { return };
-        let Some(job) = self.demo_job.take() else { return };
-        match result {
-            Ok(installed) => {
-                log::info!("demo download: installed (format={}) at {}", job.format, installed.display());
-                self.demo_outcome = None;
-                self.open_path(&installed.join("00-start/welcome").to_string_lossy());
-            }
-            Err(message) if job.cancel_requested => {
-                log::info!("demo download: cancelled (format={}): {message}", job.format);
-                self.demo_outcome = Some(DemoOutcome { format: job.format, message: None });
-            }
-            Err(message) => {
-                log::error!("demo download failed (format={}): {message}", job.format);
-                self.status_is_error = true;
-                self.status = format!("The demo notebook could not be installed: {message}");
-                self.demo_outcome = Some(DemoOutcome { format: job.format, message: Some(message) });
-            }
-        }
-    }
-
-    /// The download window: progress and Cancel while it runs; the outcome with Download again and
-    /// Close once it has stopped. Nothing is shown when no download is running or waiting to retry.
-    #[cfg(not(target_family = "wasm"))]
-    fn show_demo_download(&mut self, ctx: &Context) {
-        let running = self.demo_job.as_ref().map(|job| (job.format.clone(), job.progress, job.cancel_requested));
-        let outcome = self.demo_outcome.clone();
-        if running.is_none() && outcome.is_none() {
-            return;
-        }
-        let mut cancel = false;
-        let mut retry = None;
-        let mut close = false;
-        egui::Window::new(crate::tl_id!("ui.demo_download_title"))
-            .collapsible(false)
-            .resizable(false)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                if let Some((format, (done, total), cancelling)) = &running {
-                    ui.label(crate::i18n::format_message_id("ui.demo_download_running", &[("format", format.as_str())]));
-                    let fraction = if *total > 0 { (*done as f32 / *total as f32).clamp(0.0, 1.0) } else { 0.0 };
-                    ui.add(egui::ProgressBar::new(fraction).show_percentage());
-                    if *cancelling {
-                        ui.label(crate::tl_id!("ui.demo_download_cancelling"));
-                    } else if ui.button(crate::tl_id!("ui.demo_download_cancel")).clicked() {
-                        cancel = true;
-                    }
-                } else if let Some(outcome) = &outcome {
-                    match &outcome.message {
-                        None => ui.label(crate::tl_id!("ui.demo_download_cancelled")),
-                        Some(message) => ui.colored_label(
-                            self.tokens.warn,
-                            crate::i18n::format_message_id("ui.demo_download_failed", &[("error", message.as_str())]),
-                        ),
-                    };
-                    ui.horizontal(|ui| {
-                        if ui.button(crate::tl_id!("ui.demo_download_again")).clicked() {
-                            retry = Some(outcome.format.clone());
-                        }
-                        if ui.button(crate::tl_id!("ui.demo_download_close")).clicked() {
-                            close = true;
-                        }
-                    });
-                }
-            });
-        if cancel {
-            self.cancel_demo_download();
-        }
-        if let Some(format) = retry {
-            log::info!("demo download: download again (format={format})");
-            if let Err(message) = self.start_demo_download(&format) {
-                self.demo_outcome = Some(DemoOutcome { format, message: Some(message) });
-            }
-        }
-        if close {
-            self.demo_outcome = None;
-        }
-    }
-
     /// The first-use wizard, starting at the logging step with the current settings.
     fn first_use_wizard(&self) -> Dialog {
         let level = self.session.settings.get("telemetry_level").unwrap_or_else(|| default_telemetry_level(cfg!(debug_assertions)).to_owned());
@@ -3536,7 +3297,7 @@ impl NoteCraftApp {
             step: 0,
             level,
             format: session.settings.global_format().0,
-            choice: if existing { WelcomeChoice::Later } else { WelcomeChoice::Demo },
+            add_demo: !existing,
             existing,
             welcome: WelcomeTask::None,
             error: None,
@@ -3549,12 +3310,7 @@ impl NoteCraftApp {
     fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, welcome: &mut WelcomeTask) -> Result<(), String> {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
-        if let WelcomeTask::Demo = welcome {
-            // The full demo downloads in the background. The wizard closes now; the result
-            // opens the demo, or reports the error in the status line.
-            self.start_demo_download(format.id())?;
-            *welcome = WelcomeTask::None;
-        } else if let WelcomeTask::Install { expected } = welcome {
+        if let WelcomeTask::Install { expected } = welcome {
             let installed =
                 self.update_welcome_notebook(format, expected)?.ok_or_else(|| crate::tl_id!("ui.welcome_notebook_replace_warning").to_owned())?;
             *welcome = WelcomeTask::Open(installed.join("00-start/welcome"));
@@ -19578,17 +19334,12 @@ impl NoteCraftApp {
                     }
                 }
             }
-            Dialog::FirstUseWizard { step, level, format, choice, existing, welcome, error } => {
+            Dialog::FirstUseWizard { step, level, format, add_demo, existing, welcome, error } => {
                 let mut back = false;
                 let mut next = false;
                 let mut finish = false;
                 let mut close = false;
                 let previous_step = *step;
-                // Without a download hook (the web build) the demo choice is not offered.
-                let demo_available = self.demo_download_configured();
-                if !demo_available && *choice == WelcomeChoice::Demo {
-                    *choice = WelcomeChoice::Small;
-                }
                 let last_step: u8 = 4;
                 let escape = ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
                 let backdrop = modal_backdrop(ctx, "first-use-wizard-modal-backdrop");
@@ -19663,28 +19414,34 @@ impl NoteCraftApp {
                                         }
                                     }
                                     3 => {
+                                        if *existing {
+                                            ui.label(crate::tl_id!("ui.welcome_notebook_prompt_body"));
+                                        }
                                         ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
                                         ui.add_space(6.0);
-                                        if demo_available {
-                                            ui.radio_value(&mut *choice, WelcomeChoice::Demo, crate::tl_id!("ui.welcome_choice_demo"));
-                                            ui.label(crate::tl_id!("ui.welcome_choice_demo_note"));
-                                            ui.add_space(4.0);
-                                        }
-                                        ui.radio_value(&mut *choice, WelcomeChoice::Small, crate::tl_id!("ui.welcome_choice_small"));
-                                        if *existing && *choice == WelcomeChoice::Small {
+                                        if *existing {
                                             ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                                            ui.add_space(8.0);
                                         }
-                                        ui.radio_value(&mut *choice, WelcomeChoice::Later, crate::tl_id!("ui.welcome_choice_later"));
+                                        ui.radio_value(&mut *add_demo, true, crate::tl_id!("ui.welcome_notebook_add_yes"));
+                                        ui.radio_value(&mut *add_demo, false, crate::tl_id!("ui.welcome_notebook_add_no"));
                                     }
                                     _ => {
                                         ui.label(backstage::diagnostics_level_name(level));
                                         ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
-                                        ui.strong(match *choice {
-                                            WelcomeChoice::Demo => crate::tl_id!("ui.welcome_choice_demo"),
-                                            WelcomeChoice::Small => crate::tl_id!("ui.welcome_choice_small"),
-                                            WelcomeChoice::Later => crate::tl_id!("ui.welcome_choice_later"),
+                                        ui.label(crate::tl_id!("ui.the_welcome_notebook"));
+                                        ui.strong(if *add_demo {
+                                            if *existing {
+                                                crate::tl_id!("ui.welcome_notebook_update")
+                                            } else {
+                                                crate::tl_id!("ui.welcome_notebook_add_yes")
+                                            }
+                                        } else if *existing {
+                                            crate::tl_id!("ui.welcome_notebook_keep_mine")
+                                        } else {
+                                            crate::tl_id!("ui.welcome_notebook_add_no")
                                         });
-                                        if *existing && *choice == WelcomeChoice::Small {
+                                        if *existing && matches!(welcome, WelcomeTask::Install { .. }) {
                                             ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
                                         }
                                     }
@@ -19733,19 +19490,18 @@ impl NoteCraftApp {
                     if *step == 3 {
                         // An empty value cannot match a SHA-256 digest. For a fresh install
                         // the setup must refuse any copy that arrives before the swap.
-                        *welcome = match *choice {
-                            WelcomeChoice::Later => WelcomeTask::None,
-                            WelcomeChoice::Demo => WelcomeTask::Demo,
-                            WelcomeChoice::Small if *existing => {
-                                match Self::welcome_notebook_manifest(&self.session.root().join(WELCOME_NOTEBOOK_DIR)) {
-                                    Ok(digest) => WelcomeTask::Install { expected: digest },
-                                    Err(e) => {
-                                        *error = Some(e);
-                                        WelcomeTask::None
-                                    }
+                        *welcome = if !*add_demo {
+                            WelcomeTask::None
+                        } else if *existing {
+                            match Self::welcome_notebook_manifest(&self.session.root().join(WELCOME_NOTEBOOK_DIR)) {
+                                Ok(digest) => WelcomeTask::Install { expected: digest },
+                                Err(e) => {
+                                    *error = Some(e);
+                                    WelcomeTask::None
                                 }
                             }
-                            WelcomeChoice::Small => WelcomeTask::Install { expected: String::new() },
+                        } else {
+                            WelcomeTask::Install { expected: String::new() }
                         };
                     }
                     if error.is_none() {
@@ -19759,8 +19515,8 @@ impl NoteCraftApp {
                     // A synced copy may arrive during setup. Review the destination again
                     // on entering this step, including Back or Escape after a failed Finish.
                     let present = self.session.root().join(WELCOME_NOTEBOOK_DIR).try_exists().unwrap_or(true);
-                    if present && (!*existing || error.is_some()) && *choice == WelcomeChoice::Small {
-                        *choice = WelcomeChoice::Later;
+                    if present && (!*existing || error.is_some()) {
+                        *add_demo = false;
                     }
                     *existing = present;
                     *welcome = WelcomeTask::None;
@@ -23043,14 +22799,6 @@ impl NoteCraftApp {
         }
         self.poll_control(ctx);
         self.poll_import(ctx);
-        #[cfg(not(target_family = "wasm"))]
-        self.poll_demo_download();
-        #[cfg(not(target_family = "wasm"))]
-        self.show_demo_download(ctx);
-        #[cfg(not(target_family = "wasm"))]
-        if self.demo_job.is_some() {
-            ctx.request_repaint_after(std::time::Duration::from_millis(250));
-        }
         self.poll_paste_picture(ctx);
         #[cfg(feature = "voice")]
         self.poll_voice(ctx);
@@ -29184,148 +28932,5 @@ impl NoteCraftApp {
         return self.live_captions_state();
         #[cfg(any(target_arch = "wasm32", target_os = "android"))]
         Value::Null
-    }
-}
-
-#[cfg(all(test, not(target_family = "wasm")))]
-mod demo_download_wizard_tests {
-    use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
-
-    /// Waits for the background download to report, polling as the UI would.
-    fn wait_for_demo(app: &mut NoteCraftApp) {
-        for _ in 0..500 {
-            app.poll_demo_download();
-            if app.demo_job.is_none() {
-                return;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-    }
-
-    #[test]
-    fn get_demo_now_downloads_in_the_background_and_reports_failure_without_the_bundled_copy() {
-        let t = notecraft_store::testing::TempDir::new("demo-download-wizard");
-        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
-        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let called = Arc::new(AtomicBool::new(false));
-        let flag = called.clone();
-        let mut app = NoteCraftApp::new(session).with_demo_download(move |_root, format, _stop, _progress| {
-            flag.store(true, Ordering::SeqCst);
-            assert_eq!(format, "html", "the chosen page format is requested");
-            Err("offline".to_owned())
-        });
-
-        app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Demo).expect("the wizard finishes while the download runs");
-        wait_for_demo(&mut app);
-
-        assert!(called.load(Ordering::SeqCst), "the download hook ran");
-        assert!(app.status_is_error, "a failed download is reported");
-        assert!(app.status.contains("could not be installed") && app.status.contains("offline"), "{}", app.status);
-        assert!(!t.path().join("notebooks").join("welcome-to-notecraft").exists(), "the bundled Welcome copy is not installed");
-    }
-
-    #[test]
-    fn the_demo_choice_starts_the_full_demo_download() {
-        let t = notecraft_store::testing::TempDir::new("demo-choice-starts");
-        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
-        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let called = Arc::new(AtomicBool::new(false));
-        let flag = called.clone();
-        let mut app = NoteCraftApp::new(session).with_demo_download(move |_root, _format, _stop, _progress| {
-            flag.store(true, Ordering::SeqCst);
-            Err("offline".to_owned())
-        });
-        app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Demo).expect("the wizard finishes");
-        wait_for_demo(&mut app);
-        assert!(called.load(Ordering::SeqCst), "the demo choice runs the full download");
-    }
-
-    #[test]
-    fn the_small_welcome_choice_never_starts_the_demo_download() {
-        let t = notecraft_store::testing::TempDir::new("small-choice-no-demo");
-        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
-        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let called = Arc::new(AtomicBool::new(false));
-        let flag = called.clone();
-        let mut app = NoteCraftApp::new(session)
-            .with_demo_download(move |_root, _format, _stop, _progress| {
-                flag.store(true, Ordering::SeqCst);
-                Err("offline".to_owned())
-            })
-            .with_welcome_notebook_setup(|_root, _format, _expected| Ok(None));
-        let _ = app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Install { expected: String::new() });
-        wait_for_demo(&mut app);
-        assert!(!called.load(Ordering::SeqCst), "the small Welcome choice must not download the demo");
-    }
-
-    #[test]
-    fn the_demo_choice_is_refused_where_no_download_is_configured() {
-        let t = notecraft_store::testing::TempDir::new("demo-choice-unavailable");
-        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
-        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let mut app = NoteCraftApp::new(session);
-        let error = app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Demo).expect_err("no demo download is available");
-        assert!(error.contains("not available"), "{error}");
-    }
-
-    #[test]
-    fn a_second_download_is_refused_while_one_is_running() {
-        let t = notecraft_store::testing::TempDir::new("demo-download-busy");
-        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
-        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let mut app = NoteCraftApp::new(session).with_demo_download(|_root, _format, _stop, _progress| {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-            Err("offline".to_owned())
-        });
-        app.start_demo_download("html").expect("first download starts");
-        assert!(app.start_demo_download("html").is_err(), "a second download is refused");
-        wait_for_demo(&mut app);
-    }
-
-    #[test]
-    fn progress_cancel_and_download_again_follow_the_real_download() {
-        use craft_update::http::Transfer;
-        let t = notecraft_store::testing::TempDir::new("demo-download-lifecycle");
-        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
-        let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
-        let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let counter = attempts.clone();
-        let mut app = NoteCraftApp::new(session).with_demo_download(move |root, _format, stop, progress| {
-            let attempt = counter.fetch_add(1, Ordering::SeqCst);
-            progress(Transfer::Bytes { done: 50, total: 100 });
-            if attempt == 0 {
-                // The first attempt runs until the person cancels it.
-                while stop.check().is_ok() {
-                    std::thread::sleep(std::time::Duration::from_millis(5));
-                }
-                return Err("cancelled".to_owned());
-            }
-            Ok(root.join("demo-notebook"))
-        });
-
-        app.start_demo_download("html").expect("first attempt starts");
-        // Progress reaches the window while the download runs.
-        for _ in 0..500 {
-            app.poll_demo_download();
-            if app.demo_job.as_ref().is_some_and(|job| job.progress == (50, 100)) {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(5));
-        }
-        assert!(app.demo_job.as_ref().is_some_and(|job| job.progress == (50, 100)), "progress is reported while running");
-
-        // Cancel: the attempt ends, nothing is installed, and the outcome offers a new attempt.
-        app.cancel_demo_download();
-        wait_for_demo(&mut app);
-        let outcome = app.demo_outcome.clone().expect("a cancelled download is kept for a new attempt");
-        assert!(outcome.message.is_none(), "a cancel is not reported as a failure");
-        assert!(!app.status_is_error, "a cancel does not raise an error");
-
-        // Download again: a new attempt runs and installs.
-        app.start_demo_download(&outcome.format).expect("download again starts");
-        wait_for_demo(&mut app);
-        assert!(app.demo_outcome.is_none(), "a successful retry clears the outcome");
-        assert_eq!(attempts.load(Ordering::SeqCst), 2, "the second attempt ran");
     }
 }

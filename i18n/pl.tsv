@@ -989,10 +989,6 @@
 @id	ui.welcome_notebook_replace_warning	Zmiany wprowadzone w istniejącym notatniku powitalnym zostaną utracone. Inne notatniki pozostaną bez zmian.
 @id	ui.welcome_notebook_add_yes	Tak, dodaj go
 @id	ui.welcome_notebook_add_no	Nie, nie teraz
-@id	ui.welcome_choice_demo	Pobierz pełny notatnik demonstracyjny
-@id	ui.welcome_choice_demo_note	Pobrany z GitHuba i zapisany jako demo-notebook. Pozostałe notatniki się nie zmienią.
-@id	ui.welcome_choice_small	Tylko mały notatnik powitalny
-@id	ui.welcome_choice_later	Później
 @id	ui.welcome_notebook_action_failed	Nie udało się zaktualizować notatnika powitalnego: {error}
 @id	ui.welcome_notebook_update_title	Zaktualizować notatnik powitalny?
 @id	ui.welcome_notebook_update_body	W tym wydaniu (wersja {version}) dostępny jest nowy notatnik powitalny. Twoja kopia została zmieniona, więc aktualizacja ją zastąpi.
@@ -2553,14 +2549,6 @@
 @id	ui.style_citation	Odwołanie do źródła
 @id	ui.style_normal	Normalny
 @id	ui.style_numbered_code	Kod z numerami wierszy
-@id	ui.demo_download_title	Notatnik demonstracyjny
-@id	ui.demo_download_running	Pobieranie notatnika demonstracyjnego ({format})
-@id	ui.demo_download_cancel	Anuluj
-@id	ui.demo_download_cancelling	Anulowanie. Częściowo pobrany plik zostanie usunięty.
-@id	ui.demo_download_cancelled	Pobieranie anulowano. Nic nie zostało zainstalowane.
-@id	ui.demo_download_failed	Nie udało się zainstalować notatnika demonstracyjnego: {error}
-@id	ui.demo_download_again	Pobierz ponownie
-@id	ui.demo_download_close	Zamknij
 @id	ui.show_above_the_ribbon	Show Above the Ribbon
 @id	ui.show_below_the_ribbon	Show Below the Ribbon
 @id	ui.window_control_no_settings_folder	settings file has no parent folder
