@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Редагування стилів
 @id	ui.style_preset_label	Набір налаштувань
 @id	ui.style_preset_default	Типово
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Класичний
 @id	ui.style_preset_custom	Власний
 @id	ui.save_preset	Зберегти набір налаштувань...
 @id	ui.delete_preset	Видалити набір налаштувань

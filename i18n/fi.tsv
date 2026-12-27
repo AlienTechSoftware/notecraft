@@ -2518,7 +2518,7 @@
 @id	ui.edit_styles_title	Muokkaa tyylejä
 @id	ui.style_preset_label	Esiasetus
 @id	ui.style_preset_default	Oletus
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klassinen
 @id	ui.style_preset_custom	Mukautettu
 @id	ui.save_preset	Tallenna esiasetus...
 @id	ui.delete_preset	Poista esiasetus

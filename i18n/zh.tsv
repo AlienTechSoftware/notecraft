@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	编辑样式
 @id	ui.style_preset_label	预设
 @id	ui.style_preset_default	默认
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	经典
 @id	ui.style_preset_custom	自定义
 @id	ui.save_preset	保存预设...
 @id	ui.delete_preset	删除预设

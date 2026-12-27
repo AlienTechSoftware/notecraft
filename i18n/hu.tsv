@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Stílusok szerkesztése
 @id	ui.style_preset_label	Előbeállítás
 @id	ui.style_preset_default	Alapértelmezett
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klasszikus
 @id	ui.style_preset_custom	Egyéni
 @id	ui.save_preset	Előbeállítás mentése...
 @id	ui.delete_preset	Előbeállítás törlése

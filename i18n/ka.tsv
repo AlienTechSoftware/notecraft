@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	სტილების რედაქტირება
 @id	ui.style_preset_label	პრესეტი
 @id	ui.style_preset_default	ნაგულისხმევი
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	კლასიკური
 @id	ui.style_preset_custom	მორგებული
 @id	ui.save_preset	პრესეტის შენახვა...
 @id	ui.delete_preset	პრესეტის წაშლა

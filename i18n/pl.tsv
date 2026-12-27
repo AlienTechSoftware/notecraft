@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Edytuj style
 @id	ui.style_preset_label	Zestaw ustawień
 @id	ui.style_preset_default	Domyślny
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klasyczny
 @id	ui.style_preset_custom	Niestandardowy
 @id	ui.save_preset	Zapisz zestaw ustawień...
 @id	ui.delete_preset	Usuń zestaw ustawień

@@ -2520,7 +2520,7 @@
 @id	ui.edit_styles_title	עריכת סגנונות
 @id	ui.style_preset_label	ערכת סגנונות
 @id	ui.style_preset_default	ברירת מחדל
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	קלאסי
 @id	ui.style_preset_custom	מותאמת אישית
 @id	ui.save_preset	שמור ערכת סגנונות...
 @id	ui.delete_preset	מחק ערכת סגנונות

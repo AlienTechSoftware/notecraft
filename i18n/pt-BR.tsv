@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Editar estilos
 @id	ui.style_preset_label	Predefinição
 @id	ui.style_preset_default	Padrão
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Clássico
 @id	ui.style_preset_custom	Personalizado
 @id	ui.save_preset	Salvar predefinição...
 @id	ui.delete_preset	Excluir predefinição

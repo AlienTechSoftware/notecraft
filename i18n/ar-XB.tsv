@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	[[RLI]]$$$Edit Styles@@@[[PDI]]
 @id	ui.style_preset_label	[[RLI]]$$$Preset@@@[[PDI]]
 @id	ui.style_preset_default	[[RLI]]$$$Default@@@[[PDI]]
-@id	ui.style_preset_onenote	[[RLI]]$$$OneNote@@@[[PDI]]
+@id	ui.style_preset_onenote	[[RLI]]$$$Classic@@@[[PDI]]
 @id	ui.style_preset_custom	[[RLI]]$$$Custom@@@[[PDI]]
 @id	ui.save_preset	[[RLI]]$$$Save Preset...@@@[[PDI]]
 @id	ui.delete_preset	[[RLI]]$$$Delete Preset@@@[[PDI]]
