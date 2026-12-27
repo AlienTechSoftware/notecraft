@@ -1197,7 +1197,9 @@ mod tests {
         // Git skips a hook without the executable bit there, and only prints a hint. The mode is
         // read from the index, so this also holds on Windows, where files have no such bit.
         let staged = git_output(&root(), &["ls-files", "--stage", ".githooks"]).expect("the hooks' modes");
-        assert!(staged.lines().count() >= 3, "pre-commit, commit-msg and pre-push: {staged}");
+        for name in ["pre-commit", "commit-msg", "pre-push"] {
+            assert!(staged.lines().any(|hook| hook.ends_with(&format!("\t.githooks/{name}"))), "{name} is missing: {staged}");
+        }
         for hook in staged.lines() {
             assert!(hook.starts_with("100755 "), "run `git update-index --chmod=+x` on this hook: {hook}");
         }
