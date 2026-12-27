@@ -1360,6 +1360,15 @@
 @id	ui.window_conflict_title	Ta strona została zmieniona w innym miejscu
 @id	ui.window_conflict_detail	Twoje niezapisane zmiany nadal tu są. Zachowaj je jako nową stronę albo odrzuć je i wczytaj ponownie nowszą wersję strony. Rozwiąż ten konflikt przed zamknięciem okna.
 @id	ui.window_export_ink_recovery	Zapisz rysunek odręczny jako obraz do odzyskania
+@id	ui.ink_too_large_title	Ten rysunek jest zbyt duży, aby go zapisać
+@id	ui.ink_too_large_closing	NoteCraft pozostaje otwarty, ponieważ na tej stronie jest niezapisane pismo odręczne.
+@id	ui.ink_too_large_about	Nowe pismo odręczne na tej stronie nie jest zapisywane razem ze stroną. Wymaż jego część lub rysuj dalej na nowej stronie.
+@id	ui.ink_too_large_copy_in_path	Kopia wszystkiego, co tu narysowano, jest przechowywana w {path}
+@id	ui.ink_too_large_protected	Ta sekcja jest chroniona hasłem, więc poza nią nie jest przechowywana żadna kopia. Nowe pismo odręczne zostanie utracone po zamknięciu NoteCraft.
+@id	ui.ink_too_large_back	Wróć
+@id	ui.ink_too_large_discard	Odrzuć nowe pismo odręczne
+@id	ui.ink_too_large_discard_close	Odrzuć nowe pismo odręczne i zamknij
+@id	ui.ink_copies_not_protected_in_path	Kopie odzyskiwania rysunków są przechowywane w {path} i nie mają hasła. Usuń te, które pochodzą z tej sekcji.
 @id	ui.window_keep_copy	Zachowaj moje zmiany jako nową stronę
 @id	ui.window_reload	Odrzuć moje zmiany i wczytaj ponownie
 @id	ui.window_quick_title	Szybkie notatki - NoteCraft

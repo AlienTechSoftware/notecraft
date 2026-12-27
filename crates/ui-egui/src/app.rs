@@ -140,6 +140,9 @@ mod calculator;
 mod customize_ribbon;
 #[path = "app/deletion.rs"]
 mod deletion;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/ink_recovery.rs"]
+mod ink_recovery;
 #[cfg(test)]
 #[path = "app/large_notebook_tests.rs"]
 mod large_notebook_tests;
@@ -2012,6 +2015,9 @@ enum WelcomeChoice {
 enum Dialog {
     /// Lock an unlocked section using the last saved data, only after explicit confirmation.
     LockSavedSection(section_locks::LockSaved),
+    /// The drawing is too large to save: keep it, copy it, or give the new ink up (issue #1259).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    InkTooLarge(ink_recovery::InkTooLarge),
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
     /// Review > Translate (issue #521).
@@ -2308,6 +2314,8 @@ impl Dialog {
             Self::OpenAttachmentWarning { .. } => "open-attachment-warning",
             Self::UnreferencedAttachment { .. } => "unreferenced-attachment",
             Self::LockSavedSection(_) => "lock-saved-section",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Self::InkTooLarge(_) => "ink-too-large",
         }
     }
 }
@@ -2523,6 +2531,9 @@ pub struct NoteCraftApp {
     ink_changes: u64,
     /// When the ink is next written: a moment after the last change, once the pen is lifted.
     ink_save_at: Option<Instant>,
+    /// The copy kept of a drawing that is too large to save.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    ink_recovery: ink_recovery::InkRecovery,
     /// What each Undo took back, newest last, so Redo puts it back the same way.
     undone: Vec<Undone>,
     /// Two columns in the side panel (organisers, then pages) instead of one tree.
@@ -3082,6 +3093,8 @@ impl NoteCraftApp {
             ink_saving: None,
             ink_changes: 0,
             ink_save_at: None,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ink_recovery: ink_recovery::InkRecovery::default(),
             undone: Vec::new(),
             open: HashSet::new(),
             selected: None,
@@ -3842,6 +3855,10 @@ impl NoteCraftApp {
         // The microphone is never left open behind a closed window (issue #300).
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.shut_down_live_captions();
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        if !can_close {
+            self.ask_about_large_ink(true);
+        }
         if !can_close || self.secondary_window {
             return can_close;
         }
@@ -8363,6 +8380,12 @@ impl NoteCraftApp {
             Act::CloseNotebook(path) => {
                 self.save_now();
                 let was_showing = self.editor.as_ref().is_some_and(|ed| ed.dir.starts_with(&path));
+                // The page could not be saved: closing its notebook would drop what is unsaved.
+                if was_showing && (self.is_dirty() || self.page_conflict) {
+                    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                    self.ask_about_large_ink(false);
+                    return;
+                }
                 if matches!(self.run("notebook.close", &params(&[("path", &path_str(&path))])), Some(Output::Text(ref result)) if result == "closed")
                 {
                     self.open.retain(|p| !p.starts_with(&path));
@@ -21127,6 +21150,8 @@ impl NoteCraftApp {
             }
             Dialog::Delete { targets, count } => keep = self.confirm_delete(ctx, targets, *count),
             Dialog::LockSavedSection(pending) => keep = self.confirm_lock_saved_section(ctx, pending),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::InkTooLarge(asked) => keep = self.confirm_large_ink(ctx, asked),
             Dialog::MeetingDetails(choice) => {
                 let t = self.tokens;
                 let offset = notecraft_model::time::local_offset();
@@ -23146,6 +23171,9 @@ impl NoteCraftApp {
             self.take_prints(ctx);
             self.poll_printouts(ctx);
             self.poll_moves(ctx);
+            // Closing from here asks about ink too large to save, and Discard waits for its copy.
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            self.poll_ink_recovery(ctx);
             self.frame_edges(ctx);
             #[cfg(feature = "voice")]
             self.show_voice(ctx);
@@ -23268,6 +23296,8 @@ impl NoteCraftApp {
         self.poll_printouts(ctx);
         self.poll_moves(ctx);
         self.take_saves(false);
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.poll_ink_recovery(ctx);
         #[cfg(feature = "voice")]
         self.show_voice(ctx);
         if let Some(delay) = self.poll_autosave() {
@@ -28330,6 +28360,16 @@ mod page_open_tests {
         app.save_ink_here();
         assert!(app.is_dirty() && !app.page_conflict);
         assert!(!sample.html_page.join(crate::inkpad::FILE).exists());
+        // Answered first: its own Save a Copy has the same name as the status bar's.
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while !matches!(h.state().dialog, Some(Dialog::InkTooLarge(_))) {
+            assert!(std::time::Instant::now() < deadline, "nothing was said about the ink");
+            h.step();
+        }
+        for _ in 0..3 {
+            h.step();
+        }
+        h.get_by_label("Go Back").click();
         for _ in 0..3 {
             h.step();
         }
@@ -28337,8 +28377,16 @@ mod page_open_tests {
         for _ in 0..4 {
             h.step();
         }
-        let archives = std::fs::read_dir(t.path().join("ink-recovery")).map(|entries| entries.count());
-        assert_eq!(archives.ok(), Some(1), "{}", h.state().status);
+        // The one asked for, beside the one kept without asking (issue #1259).
+        let archives = || {
+            std::fs::read_dir(t.path().join("ink-recovery"))
+                .map(|all| all.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "zip")).count())
+        };
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while archives().ok() != Some(2) && std::time::Instant::now() < deadline {
+            h.step();
+        }
+        assert_eq!(archives().ok(), Some(2), "{}", h.state().status);
         assert!(h.state().is_dirty() && !h.state().page_conflict);
     }
 

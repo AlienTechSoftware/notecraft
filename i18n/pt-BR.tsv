@@ -1360,6 +1360,15 @@
 @id	ui.window_conflict_title	Esta página foi alterada em outro lugar
 @id	ui.window_conflict_detail	Suas alterações não salvas ainda estão aqui. Mantenha-as como uma nova página, ou descarte-as e recarregue a página mais recente. Resolva isto antes de fechar a janela.
 @id	ui.window_export_ink_recovery	Salvar o desenho à tinta como imagem de recuperação
+@id	ui.ink_too_large_title	Este desenho é grande demais para ser salvo
+@id	ui.ink_too_large_closing	O NoteCraft continua aberto porque esta página tem tinta que não foi salva.
+@id	ui.ink_too_large_about	A tinta nova desta página não está sendo salva com a página. Apague um pouco de tinta ou continue desenhando em uma nova página.
+@id	ui.ink_too_large_copy_in_path	Uma cópia de tudo o que foi desenhado aqui é mantida em {path}
+@id	ui.ink_too_large_protected	Esta seção é protegida por senha, por isso nenhuma cópia é mantida fora dela. A tinta nova será perdida quando o NoteCraft for fechado.
+@id	ui.ink_too_large_back	Voltar
+@id	ui.ink_too_large_discard	Descartar tinta nova
+@id	ui.ink_too_large_discard_close	Descartar tinta nova e fechar
+@id	ui.ink_copies_not_protected_in_path	As cópias de recuperação dos desenhos ficam em {path} e não têm senha. Exclua as que vieram desta seção.
 @id	ui.window_keep_copy	Manter minhas edições como uma nova página
 @id	ui.window_reload	Descartar minhas edições e recarregar
 @id	ui.window_quick_title	Notas Rápidas - NoteCraft
