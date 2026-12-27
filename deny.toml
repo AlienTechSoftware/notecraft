@@ -11,8 +11,9 @@ all-features = true
 
 [advisories]
 yanked = "deny"
-# Each ignore is an unmaintained warning, not a vulnerability. None has a patched version we can
-# take without a change to the crate that pulls it in. Each needs its removal condition met.
+# Each ignore is an unmaintained warning, except RUSTSEC-2026-0724, which is a vulnerability. None
+# has a patched version we can take without a change to the crate that pulls it in. Each needs its
+# removal condition met.
 ignore = [
     { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained. craft-update uses it for release dates. Remove when craft-update moves to jiff or time." },
     { id = "RUSTSEC-2024-0370", reason = "proc-macro-error is unmaintained. It is a build-time macro dependency of craft-print, which is an ArtCraft library. Remove when craft-libs moves off it." },
@@ -22,6 +23,7 @@ ignore = [
     { id = "RUSTSEC-2026-0374", reason = "basic-toml is unmaintained (informational, no patched version). It comes from Askama in the UniFFI Kotlin binding generator. Remove when that generator no longer resolves basic-toml." },
     { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5 stops reading D-Bus after a message header with an unknown field (denial of service, no data exposed). Fixed only in zbus 6.9. It arrives through accesskit_unix and atspi (Linux screen reader) and through ashpd and rfd (file dialogs); accesskit_unix has no release on zbus 6 yet. Tracked in #1288. Remove when accesskit_unix, atspi and rfd move to zbus 6.9 or later." },
 ]
 
 [licenses]
