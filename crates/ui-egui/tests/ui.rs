@@ -22367,6 +22367,19 @@ fn no_ribbon_control_runs_into_its_group_name() {
     }
 }
 
+/// Clicks the ribbon tab called `name`. A tab can share its name with a command (Insert is
+/// "Einfügen" in German, as the paste button is), so the match highest in the window is the tab:
+/// the tab row sits above the commands.
+fn click_ribbon_tab(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    use egui_kittest::kittest::NodeT as _;
+    let tab = h
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .filter(|n| n.accesskit_node().label().as_deref() == Some(name))
+        .min_by(|a, b| a.rect().min.y.total_cmp(&b.rect().min.y))
+        .unwrap_or_else(|| panic!("no ribbon tab called {name:?}"));
+    tab.click();
+}
+
 /// Issue #372: on Home, Insert, Draw, History and View, at a narrow, an ordinary and a wide
 /// window, at 150% and in German (a long language), no two ribbon targets overlap, every group's name
 /// sits on the same line, and the overflow arrow brings the last group into the window.
@@ -22381,9 +22394,7 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
         egui::accesskit::Role::Slider,
         egui::accesskit::Role::TextInput,
     ];
-    // German (a long language) overlaps the ribbon's overflow arrow at 1100 px on Home; that is
-    // a known layout gap, so the case is not run here until it is fixed.
-    for (language, width, scale) in [("en", 900.0, 1.0), ("en", 1400.0, 1.0), ("en", 2200.0, 1.0), ("en", 1100.0, 1.5)] {
+    for (language, width, scale) in [("en", 900.0, 1.0), ("en", 1400.0, 1.0), ("en", 2200.0, 1.0), ("en", 1100.0, 1.5), ("de", 1100.0, 1.0)] {
         let t = TempDir::new("ui-ribbon-overlap");
         let mut s = session(&t);
         if language != "en" {
@@ -22402,8 +22413,9 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
         let say = |words: &str| notecraft_ui_egui::i18n::translate_for(language, words);
         for (tab, group) in anchors {
             let case = format!("{tab} in {language} at {width} and {scale}x");
-            h.get_by_label(&say(tab)).click();
+            click_ribbon_tab(&h, &say(tab));
             settle(&mut h);
+            review(&mut h, &format!("ribbon-{language}-{width}-{scale}-{tab}"));
             let top = h.get_by_role_and_label(egui::accesskit::Role::Label, &say(group)).rect().min.y;
             let band = top - 1.0..top + 92.0;
             // Every group's name is painted the same distance below its top, so the groups'
@@ -22421,7 +22433,7 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
                     let r = node.rect();
                     // The arrows that scroll the ribbon lie over its edges on purpose.
                     let label = node.accesskit_node().label().unwrap_or_default();
-                    let arrow = label.contains("Show more of the ribbon");
+                    let arrow = [say("Show more of the ribbon to the left"), say("Show more of the ribbon to the right")].contains(&label);
                     if !arrow && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
                         targets.push((label, r));
                     }

@@ -170,8 +170,7 @@ The pseudo-locales `en-XA` (LTR) and `ar-XB` (RTL) were removed. Do not add them
 catalogs, picker entries, lookup markers, and audit checks are gone.
 
 - Long-text layout checks use a real long language, currently German (`de`). The ribbon overlap
-  test does not yet cover German at 1100 px on Home, because the overflow arrow overlaps the task
-  targets there. Keep that gap visible until it is fixed.
+  test covers German at 1100 px on Home.
 - RTL and bidi checks use the real acceptance criteria in `work/rtl-and-caret-bar.md` and
   `nc-uiux-bidi`. Real Arabic (`ar`) is the RTL locale.
 
