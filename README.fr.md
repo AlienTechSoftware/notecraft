@@ -94,7 +94,7 @@ et non une maquette.
 
 - **Vos notes sont des fichiers.** Un carnet est un dossier. Une page est un `index.html` ou un `index.md`, avec ses images à côté.
   Ouvrez-les dans n'importe quel éditeur, recherchez-y du texte, placez-les dans git, ou supprimez l'application.
-- **Vous pouvez regarder à l'intérieur.** Une section OneNote est un seul fichier binaire, et un éditeur de texte n'y voit que du bruit.
+- **Vous pouvez regarder à l'intérieur.** Chaque page est un ensemble de fichiers ordinaires que vous pouvez ouvrir.
   La vue source d'une page de NoteCraft liste chaque fichier qu'une page possède et montre ce qu'il contient : le texte de la page
   avec son en-tête, le dessin, les images. Vous pouvez donc vérifier ce que contiennent vos notes sans avoir à faire confiance à personne.
   Voir [Regarder à l'intérieur d'une page](docs/how-to/look-inside-a-page.md).

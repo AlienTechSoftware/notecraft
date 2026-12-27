@@ -92,7 +92,7 @@
 
 - **노트는 파일입니다.** 노트북은 폴더이고, 페이지는 옆에 사진을 둔 `index.html` 또는 `index.md`입니다.
   아무 편집기에서나 열고, 검색하고, git에 넣거나, 앱을 지워도 됩니다.
-- **안을 들여다볼 수 있습니다.** OneNote 섹션은 하나의 바이너리 파일이라 텍스트 편집기에서는 잡음처럼 보입니다.
+- **안을 들여다볼 수 있습니다.** 모든 페이지는 직접 열어 볼 수 있는 평범한 파일들로 이루어져 있습니다.
   NoteCraft의 페이지 소스 보기는 페이지가 가진 파일을 모두 나열하고 각 파일의 내용을 보여 줍니다. 머리말이 포함된 페이지 텍스트, 그림, 사진을 보면서 노트에 무엇이 들었는지 남의 말을 믿지 않고 확인할 수 있습니다.
   [페이지 안 들여다보기](docs/how-to/look-inside-a-page.md)를 참고하세요.
 - **동기화는 사용자의 것입니다.** OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing 또는 iCloud가 이미 감시하는 폴더에 노트북을 넣으세요. Windows, macOS, Linux에서는 파일 > 새로 만들기와 파일 > 열기가 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud 폴더를 자동으로 찾아 줍니다. 찾지 못한 폴더(예: Syncthing 폴더, 또는 Android에서 동기화 앱이 관리하는 폴더)는 찾아보기로 열 수 있습니다. NoteCraft 서버도 계정도 없습니다.

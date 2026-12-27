@@ -92,7 +92,7 @@ Jedes Bild unten ist NoteCraft selbst, außerhalb des Bildschirms gezeichnet vom
 
 - **Ihre Notizen sind Dateien.** Ein Notizbuch ist ein Ordner. Eine Seite ist eine `index.html` oder `index.md` mit ihren Bildern daneben.
   Öffnen Sie sie in jedem Editor, durchsuchen Sie sie, legen Sie sie in git ab oder löschen Sie die App.
-- **Sie können hineinsehen.** Ein OneNote-Abschnitt ist eine einzelne Binärdatei, und ein Texteditor zeigt nur Rauschen.
+- **Sie können hineinsehen.** Jede Seite besteht aus gewöhnlichen Dateien, die Sie öffnen können.
   Die Quelltextansicht von NoteCraft listet jede Datei auf, die eine Seite besitzt, und zeigt, was in jeder steht: den Seitentext mit seinem Kopf,
   die Zeichnung, die Bilder. So können Sie prüfen, was Ihre Notizen enthalten, ohne jemandem zu glauben.
   Siehe [In eine Seite hineinsehen](docs/how-to/look-inside-a-page.md).

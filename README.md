@@ -97,7 +97,7 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 
 - **Your notes are files.** A notebook is a folder. A page is `index.html` or `index.md` with its
   pictures beside it. Open them in any editor, grep them, put them in git, or delete the app.
-- **You can look inside.** A OneNote section is one binary file, and a text editor shows noise.
+- **You can look inside.** Every page is a set of ordinary files you can open.
   NoteCraft's page source view lists every file a page owns and shows what is in each, the page's
   own text with its head, the drawing, the pictures, so you can check what your notes contain
   without taking anyone's word for it. See [Look inside a page](docs/how-to/look-inside-a-page.md).

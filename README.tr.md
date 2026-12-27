@@ -92,7 +92,7 @@ Aşağıdaki her resim NoteCraft'ın kendisidir; kendi test altyapısı tarafın
 
 - **Notlarınız dosyadır.** Bir defter bir klasördür. Bir sayfa, yanında resimleri olan bir `index.html` veya `index.md` dosyasıdır.
   Herhangi bir düzenleyicide açın, içinde arayın, git'e koyun veya uygulamayı silin.
-- **İçine bakabilirsiniz.** Bir OneNote bölümü tek bir ikili dosyadır ve bir metin düzenleyicide yalnızca gürültü görünür.
+- **İçine bakabilirsiniz.** Her sayfa, açabileceğiniz sıradan dosyalardan oluşur.
   NoteCraft'ın sayfa kaynak görünümü, bir sayfanın sahip olduğu her dosyayı listeler ve her birinde ne olduğunu gösterir: başlığıyla birlikte sayfa metni, çizim, resimler.
   Böylece kimseye güvenmeden notlarınızda ne olduğunu kontrol edebilirsiniz.
   [Bir sayfanın içine bakmak](docs/how-to/look-inside-a-page.md) bölümüne bakın.

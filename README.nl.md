@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. Een opensource-app voor notities en organisatie, gebruiksvriendelijk en voor elk platform." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. Een opensource-app voor notities en organisatie, gebruiksvriendelijk en platformonafhankelijk." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>Een opensource-app voor notities en organisatie, gebruiksvriendelijk en voor elk platform.</b>
+  <b>Een opensource-app voor notities en organisatie, gebruiksvriendelijk en platformonafhankelijk.</b>
 </p>
 
 <p align="center">
-  NoteCraft is een opensource-app voor notities en organisatie, gemaakt om gebruiksvriendelijk te zijn en op elk platform te werken. Notitieblokken, secties en pagina's geven elk idee, elke vergadering en elk project een duidelijke plek, zodat je kunt schrijven, tekenen en bestanden toevoegen en alles toch snel terugvindt. Je notities zijn gewone bestanden en mappen die van jou blijven, zonder account, en jij kiest hoe je ze synchroniseert en back-upt. Omdat het opensource is, kan iedereen zien hoe het werkt, verbeteringen voorstellen of meebouwen.
+  NoteCraft is een opensource-app voor notities en organisatie, gemaakt om gebruiksvriendelijk en platformonafhankelijk te zijn. Notitieblokken, secties en pagina's geven elk idee, elke vergadering en elk project een duidelijke plek, zodat je kunt schrijven, tekenen en bestanden toevoegen en alles toch snel terugvindt. Je notities zijn gewone bestanden en mappen die van jou blijven, zonder account, en jij kiest hoe je ze synchroniseert en back-upt. Omdat het opensource is, kan iedereen zien hoe het werkt, verbeteringen voorstellen of meebouwen.
 </p>
 
 <p align="center">
@@ -92,7 +92,7 @@ Elke afbeelding hieronder is NoteCraft zelf, buiten het scherm getekend door de 
 
 - **Je notities zijn bestanden.** Een notitieboek is een map. Een pagina is een `index.html` of `index.md` met zijn afbeeldingen ernaast.
   Open ze in elke editor, zoek erin, zet ze in git, of verwijder de app.
-- **Je kunt naar binnen kijken.** Een OneNote-sectie is één binair bestand, en een teksteditor toont daar alleen ruis.
+- **Je kunt naar binnen kijken.** Elke pagina bestaat uit gewone bestanden die je kunt openen.
   De bronweergave van een pagina in NoteCraft somt elk bestand op dat een pagina bezit en toont wat er in elk staat: de paginatekst met zijn kop,
   de tekening, de afbeeldingen, zodat je kunt nagaan wat je notities bevatten zonder iemand op zijn woord te geloven.
   Zie [In een pagina kijken](docs/how-to/look-inside-a-page.md).

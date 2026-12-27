@@ -92,7 +92,7 @@
 
 - **你的笔记就是文件。** 笔记本是一个文件夹。页面是 `index.html` 或 `index.md`，其图片放在旁边。
   你可以用任何编辑器打开、用 grep 搜索、放入 git，或者删除这个应用。
-- **你可以看到内部。** OneNote 的分区是一个二进制文件，文本编辑器只会显示乱码。NoteCraft 的页面源代码视图
+- **你可以看到内部。** 每个页面都由可以直接打开的普通文件组成。NoteCraft 的页面源代码视图
   列出页面拥有的每个文件，并显示每个文件的内容：页面文本及其头部、绘图、图片，让你无需依赖他人的说法就能检查笔记里有什么。
   参见[查看页面内部](docs/how-to/look-inside-a-page.md)。
 - **同步由你掌控。** 把笔记本放进 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、Syncthing 或 iCloud 已经在监视的文件夹里。在 Windows、macOS 和 Linux 上，文件 > 新建 和 文件 > 打开 会为你找到 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud 和 iCloud 文件夹。找不到的文件夹（例如 Syncthing 的，或 Android 上同步应用保存的文件夹）可用「浏览」打开。没有 NoteCraft 服务器，也不需要账户。

@@ -95,8 +95,7 @@ pruebas (`cargo xtask screenshots`), no una maqueta.
 - **Tus notas son archivos.** Un cuaderno es una carpeta. Una página es `index.html` o `index.md`
   con sus imágenes al lado. Ábrelos con cualquier editor, búscalos con grep, ponlos en git o
   desinstala la aplicación.
-- **Puedes ver dentro.** Una sección de OneNote es un solo archivo binario, y un editor de texto
-  muestra ruido. La vista de código fuente de páginas de NoteCraft lista cada archivo que posee
+- **Puedes ver dentro.** Cada página es un conjunto de archivos normales que puedes abrir. La vista de código fuente de páginas de NoteCraft lista cada archivo que posee
   una página y muestra lo que contiene cada uno: el texto de la página con su cabecera, el dibujo,
   las imágenes, para que compruebes qué contienen tus notas sin fiarte de nadie. Consulta
   [Mirar dentro de una página](docs/how-to/look-inside-a-page.md).
