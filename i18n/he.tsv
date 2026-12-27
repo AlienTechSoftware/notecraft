@@ -69,7 +69,6 @@
 @id	ui.attachment_recovery	שחזור קבצים מצורפים
 @id	ui.authors	מחברים
 @id	ui.auto	אוטומטי
-@id	ui.automatic_system_language	אוטומטי (שפת המערכת)
 @id	ui.back	חזרה
 @id	ui.all_backups	כל הגיבויים
 @id	ui.android_no_file_picker	Android עדיין לא יכול להציג את חלון הקבצים הזה. המחברות נמצאות ב-Android/data/com.alientechsoftware.notecraft/files/NoteCraft.

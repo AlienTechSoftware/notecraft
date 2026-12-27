@@ -1441,6 +1441,11 @@ fn params(pairs: &[(&str, &str)]) -> Params {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
+fn run_local_ui(h: &mut Harness<'_, NoteCraftApp>, command: &str, p: &[(&str, &str)]) {
+    h.state_mut().session_mut().run_with_origin(command, &params(p), InvocationOrigin::LocalUi).unwrap_or_else(|e| panic!("{command}: {e}"));
+    h.run();
+}
+
 fn session(t: &TempDir) -> Session {
     let settings = Settings::at(t.path().join("settings.toml"));
     settings.set("privacy_welcome_seen", "true").expect("test settings");
@@ -2750,6 +2755,34 @@ fn ribbon_click_keeps_the_picked_words() {
     ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
     settle(&mut h);
     assert_eq!(caret_offsets(&mut h), (Some(6), Some(3)), "Shift+Right adds to the words that were picked");
+}
+
+/// Issue #1051: the font size box takes the keyboard from the page, and egui stops painting what
+/// is picked without it, so the words looked let go of.
+#[test]
+fn picked_words_stay_painted_while_the_font_size_box_has_the_keyboard() {
+    fn filled(shape: &egui::Shape, fill: egui::Color32) -> bool {
+        match shape {
+            egui::Shape::Text(text) if text.galley.text() == "Second line" => {
+                text.galley.rows.iter().any(|row| row.row.visuals.mesh.vertices.iter().any(|v| v.color == fill))
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().any(|s| filled(s, fill)),
+            _ => false,
+        }
+    }
+    let painted = |h: &Harness<'_, NoteCraftApp>| h.output().shapes.iter().any(|c| filled(&c.shape, LIGHT.visuals().selection.bg_fill));
+    let (_t, mut h) = caret_in_a_line("ui-size-box-highlight");
+    assert!(!painted(&h), "control: nothing is picked");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert!(painted(&h), "control: the picked letters are painted");
+    let words = h.ctx.memory(|m| m.focused());
+    let size_box = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size_box);
+    assert_ne!(h.ctx.memory(|m| m.focused()), words, "control: the size box has the keyboard");
+    assert!(painted(&h), "the picked letters are still painted");
 }
 
 /// Issue #1000: a menu or a text box of the ribbon has the keyboard while it is in use, and the page
@@ -4195,13 +4228,13 @@ fn a_notebook_opened_from_elsewhere_joins_the_others() {
         }
     };
 
-    ask(&mut h, "engine.execute", json!({"command": "notebook.open", "params": {"path": made.to_string_lossy()}})).expect("open");
+    run_local_ui(&mut h, "notebook.open", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before + 1, "it joined the others rather than replacing them");
     assert!(h.state().session().tree().iter().any(|n| n.info.title == "Elsewhere"));
 
     // Closing it leaves the rest alone.
-    ask(&mut h, "engine.execute", json!({"command": "notebook.close", "params": {"path": made.to_string_lossy()}})).expect("close");
+    run_local_ui(&mut h, "notebook.close", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before, "and goes away again without taking anything with it");
     assert!(made.is_dir(), "the folder is untouched");
@@ -4829,6 +4862,25 @@ fn the_control_channel_closes_the_welcome_wizard() {
     ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("Ctrl+F1");
     settle(&mut h);
     assert_eq!(inspect(&mut h)["ribbon"]["collapsed"], json!(true), "the window takes keys again");
+}
+
+/// `ui.inspect` tells the window's size next to what it says of note windows, and the size
+/// follows the window (issue #1264).
+#[test]
+fn ui_inspect_reports_the_window_size() {
+    let (_t, app, _s) = sample_app("ui-inspect-window-size");
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let mut sizes = Vec::new();
+    for size in [egui::vec2(1200.0, 760.0), egui::vec2(900.0, 640.0)] {
+        h.set_size(size);
+        settle(&mut h);
+        let window = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["window"].clone();
+        let expected = json!({"width": size.x, "height": size.y, "pixelsPerPoint": h.ctx.pixels_per_point(), "secondary": false, "conflict": false});
+        assert_eq!(window, expected);
+        sizes.push(window["width"].clone());
+    }
+    assert_ne!(sizes[0], sizes[1], "the size is the window's own");
 }
 
 /// Issue #98: a click on the dimmed backdrop outside the wizard used to raise the backdrop
@@ -9312,7 +9364,7 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     let page = s.md_page.to_string_lossy().into_owned();
     let dropped = t.path().join("picture.png");
     std::fs::write(&dropped, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": dropped.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &dropped.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -9352,7 +9404,7 @@ fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
     let page = page_of(&mut h, &s, "Pictures", "Words.\n");
     let source = t.path().join("unreferenced.png");
     std::fs::write(&source, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -13841,7 +13893,7 @@ fn double_clicking_an_attachment_card_opens_it() {
     app.open_path(&page);
     let mut h = harness(app, LIGHT);
     settle(&mut h);
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     // Windows may extract a PNG Shell icon. macOS uses the generated SVG fallback.
     // Name the icon that the attachment command actually wrote, so the rendered card exists.
     let icon = if PathBuf::from(&page).join("assets/brief.docx.png").is_file() { "png" } else { "svg" };
@@ -20995,6 +21047,37 @@ fn tab_still_moves_between_controls_outside_the_page_words() {
     settle(&mut h);
     let now = h.ctx.memory(|m| m.focused());
     assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
+/// Issue #1081: a click on bare space gave the keyboard to nobody and left the caret in its line,
+/// so Tab went to the first control of the window. It goes back to the words and indents the item.
+#[test]
+fn tab_after_a_click_on_bare_space_goes_back_to_the_words() {
+    let (_t, mut h) = caret_in("ui-tab-bare-space", "<ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let words = h.ctx.memory(|m| m.focused());
+    // The middle of the footer, between the save state and the default format.
+    let bare = egui::pos2(950.0, h.get_by_label("Notebook details").rect().center().y);
+    click_and_settle(&mut h, bare);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_eq!(h.ctx.memory(|m| m.focused()), words, "the words have the keyboard again");
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "the caret is where it was");
+    let body = h.state().body().unwrap_or_default().split_whitespace().collect::<String>();
+    assert_eq!(body, "<ul><li>oneitem<ul><li>seconditem</li></ul></li></ul>", "Tab put the item in a level");
+}
+
+/// With the notebooks filling a narrow window the line the caret was in is not drawn, so Tab is
+/// not taken for it.
+#[test]
+fn tab_is_left_to_the_controls_while_the_caret_line_is_not_shown() {
+    let (_t, mut h) = caret_in("ui-tab-line-away", "<ul><li>one item</li><li>second item</li></ul>", 390.0);
+    let back = h.get_by_label("NOTEBOOKS").rect().center();
+    click_and_settle(&mut h, back);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab went to a control");
 }
 
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.

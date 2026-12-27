@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	添付ファイルの復元
 @id	ui.authors	著者
 @id	ui.auto	自動
-@id	ui.automatic_system_language	自動（システム言語）
 @id	ui.back	戻る
 @id	ui.back_to_the_notebook	ノートブックに戻る
 @id	ui.back_to_the_page_before_alt_left	前のページに戻る（Alt+←）

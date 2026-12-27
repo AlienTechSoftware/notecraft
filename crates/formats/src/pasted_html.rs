@@ -137,6 +137,13 @@ pub fn clean(html: &str) -> String {
             rest = rest.find('>').and_then(|end| rest.get(end + 1..)).unwrap_or_default();
             continue;
         }
+        if !rest.get(1..).is_some_and(|after| after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/')) {
+            // A bare `<` is text, as in the HTML reader. Keep it and read on, so
+            // the words and tags after it are still read as themselves.
+            c.text("<");
+            rest = rest.get(1..).unwrap_or_default();
+            continue;
+        }
         let Some(end) = tag_end(rest) else {
             c.text(rest);
             break;
@@ -402,8 +409,12 @@ fn is_html_space(c: char) -> bool {
     c.is_ascii_whitespace()
 }
 
-/// Where the tag starting at `<` ends, past quoted attribute values.
+/// Where the tag starting at `<` ends, past quoted attribute values. A `<` that
+/// does not start a tag (not before a letter or `/`) has no tag end.
 fn tag_end(s: &str) -> Option<usize> {
+    if !s.get(1..).is_some_and(|after| after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/')) {
+        return None;
+    }
     let mut quote: Option<char> = None;
     for (at, c) in s.char_indices().skip(1) {
         match (quote, c) {
@@ -817,6 +828,16 @@ mod tests {
             matches!(&blocks[0], Block::Item { ordered: true, spans, .. } if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "Second"),
             "{blocks:?}"
         );
+    }
+
+    #[test]
+    fn a_bare_less_than_in_pasted_text_is_kept_as_text() {
+        let cleaned = clean("<p>x < y and <b>z</b></p>");
+        assert!(cleaned.contains("x < y and"), "{cleaned}");
+        assert!(cleaned.contains("<b>z</b>"), "the real tag after it still counts: {cleaned}");
+        let cleaned = clean("<p>if a < b then c</p>");
+        assert!(cleaned.contains("if a < b then c"), "{cleaned}");
+        assert!(!cleaned.contains("<b>"), "no bold tag is invented: {cleaned}");
     }
 
     #[test]

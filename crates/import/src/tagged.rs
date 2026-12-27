@@ -3,9 +3,9 @@
 //! The ordinary OneNote reader loses a tag: the To Do box and the star or question mark beside
 //! a line come out as plain words. So a section with a tag in it is read here instead, and a
 //! tag becomes what a person writes in NoteCraft: a To Do is a task
-//! item, and every other tag that NoteCraft knows is its marker word at the start of the line
-//! (see `notecraft_model::tag`). A tag NoteCraft does not know keeps its name as words in front
-//! of the line, so nothing is lost.
+//! item, and the first other tag that NoteCraft knows is its marker word at the start of the
+//! line (see `notecraft_model::tag`). A further known tag, and a tag NoteCraft does not know,
+//! keeps its name as words in front of the line, so nothing is lost.
 //!
 //! Text and tables are read. Pictures and embedded files are not yet, so the caller keeps the
 //! other reader for a section that has them.
@@ -135,6 +135,23 @@ struct Line {
     names: Vec<String>,
 }
 
+/// Keeps one tag of a line. A line holds one marker word, so the first known tag
+/// becomes the marker and every further known tag is written as its label and a colon,
+/// the way a tag NoteCraft does not know is written. No tag on the line disappears.
+fn keep_tag(label: &str, completed: bool, todo: &mut Option<bool>, marker: &mut Option<Tag>, names: &mut Vec<String>) {
+    if label == Tag::ToDo.label() {
+        *todo = Some(completed);
+    } else if let Some(tag) = Tag::ALL.iter().copied().find(|t| t.label() == label) {
+        match marker {
+            None => *marker = Some(tag),
+            Some(kept) if *kept == tag => {}
+            Some(_) => names.push(format!("{label}:")),
+        }
+    } else {
+        names.push(format!("{label}:"));
+    }
+}
+
 impl Line {
     fn read(rich: &RichText, tags: &mut usize) -> Option<Self> {
         let mut todo = None;
@@ -144,14 +161,7 @@ impl Line {
             // A tag whose definition the file does not carry has no name to write.
             let Some(definition) = note.definition() else { continue };
             *tags += 1;
-            let label = definition.label();
-            if label == Tag::ToDo.label() {
-                todo = Some(note.item_status().completed());
-            } else if let Some(tag) = Tag::ALL.iter().copied().find(|t| t.label() == label) {
-                marker.get_or_insert(tag);
-            } else {
-                names.push(format!("{label}:"));
-            }
+            keep_tag(definition.label(), note.item_status().completed(), &mut todo, &mut marker, &mut names);
         }
         let runs = rich_runs(rich);
         if !runs.iter().any(|r| !r.text.trim().is_empty()) && todo.is_none() && marker.is_none() && names.is_empty() {
@@ -370,6 +380,21 @@ mod tests {
         assert!(lines.contains(&"#important Important".to_string()), "{lines:?}");
         assert!(lines.contains(&"#remember Remember for later".to_string()), "{lines:?}");
         assert!(lines.contains(&"#critical Critical".to_string()), "{lines:?}");
+    }
+
+    /// A line can carry more than one tag. The first known tag is the marker word and
+    /// the next is kept as words, so neither disappears from the page.
+    #[test]
+    fn a_line_with_two_known_tags_keeps_both() {
+        let (mut todo, mut marker, mut names) = (None, None, Vec::new());
+        keep_tag("Important", false, &mut todo, &mut marker, &mut names);
+        keep_tag("Remember for later", false, &mut todo, &mut marker, &mut names);
+        keep_tag("Important", false, &mut todo, &mut marker, &mut names);
+        assert_eq!(marker, Some(Tag::Important));
+        assert_eq!(names, ["Remember for later:"], "the second tag is kept, the repeated first is not written twice");
+        let line = Line { runs: vec![Run { text: "call them".into(), ..Run::default() }], style: None, todo, marker, names };
+        let blocks = line.blocks(0);
+        assert_eq!(text(&blocks[0]), "#important Remember for later: call them");
     }
 
     #[test]
