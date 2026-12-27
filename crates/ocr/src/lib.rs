@@ -454,7 +454,7 @@ mod tests {
     /// The model files the website serves are the ones ATTRIBUTION.md records: same size, same SHA-256.
     #[test]
     fn the_bundled_models_are_the_recorded_ones() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.notecraft-assets/shared/models/ocr");
+        let dir = std::path::Path::new(env!("NOTECRAFT_ASSETS")).join("shared/models/ocr");
         for (name, size, sha) in [
             ("text-detection.onnx", 2_499_479u64, "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"),
             ("text-recognition.onnx", 9_713_177u64, "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"),

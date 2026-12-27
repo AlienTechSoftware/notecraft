@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# The shared assets checkout (cargo xtask assets-fetch); NOTECRAFT_ASSETS points at another one.
+ASSETS="${NOTECRAFT_ASSETS:-$ROOT/.notecraft-assets}"
 VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"$/\1/p' | head -n 1)"
 [[ -n "$VERSION" ]] || { echo "could not read workspace package version from Cargo.toml" >&2; exit 1; }
 ARCH="$(uname -m)"
@@ -74,7 +76,7 @@ install -Dm644 "$ROOT/packaging/linux/com.alientechsoftware.notecraft.metainfo.x
     "$STAGE/usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml"
 
 for size in 32 64 128 256 512; do
-    install -Dm644 "$ROOT/.notecraft-assets/shared/brand/notecraft-$size.png" \
+    install -Dm644 "$ASSETS/shared/brand/notecraft-$size.png" \
         "$STAGE/usr/share/icons/hicolor/${size}x${size}/apps/com.alientechsoftware.notecraft.png"
 done
 # Send to NoteCraft (issue #818): the CUPS backend, the script that hands a print to the person
@@ -179,7 +181,7 @@ if has_format appimage; then
             echo "X-AppImage-UpdateURL=$HOMEPAGE"
         fi
     } > "$APPDIR/com.alientechsoftware.notecraft.desktop"
-    install -Dm644 "$ROOT/.notecraft-assets/shared/brand/notecraft-256.png" "$APPDIR/com.alientechsoftware.notecraft.png"
+    install -Dm644 "$ASSETS/shared/brand/notecraft-256.png" "$APPDIR/com.alientechsoftware.notecraft.png"
     UPDATE_ARGS=()
     if [ -n "$UPDATE_REPO" ]; then
         UPDATE_ARGS=(--updateinformation "gh-releases-zsync|${UPDATE_REPO%%/*}|${UPDATE_REPO#*/}|latest|notecraft-*-linux-$ARCH.AppImage.zsync")

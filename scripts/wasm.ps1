@@ -9,8 +9,9 @@
 #   start  Serves local\wasm\dist on http://127.0.0.1:8080/ in the background, and checks that it runs.
 #   stop   Stops that server, but only the process this script started (its PID and start time are kept).
 #
-# Needs: trunk, Python 3 with pyyaml. wasm-opt is found on PATH, or downloaded once into local\wasm\tools
-# (binaryen version_133, as the pipeline pins it).
+# Needs: trunk, Python 3 with pyyaml, and network access the first time, for the shared assets.
+# wasm-opt is found on PATH, or downloaded once into local\wasm\tools (binaryen version_133, as the
+# pipeline pins it).
 
 param(
     [Parameter(Mandatory = $true)][ValidateSet('build', 'start', 'stop')][string]$Action,
@@ -59,6 +60,11 @@ function Invoke-Build {
 
     Push-Location $src
     try {
+        # The shared assets at this commit's pin (assets.lock), inside the clone: the code and the page template
+        # read them from .notecraft-assets there. git clean leaves the folder alone, as git ignores it.
+        $env:NOTECRAFT_ASSETS = Join-Path $src '.notecraft-assets'
+        Invoke-Checked 'the shared assets' { cargo xtask assets-fetch }
+
         Invoke-Checked 'apply-web-diff' { python .github/web-build/apply-web-diff.py . .github/web-build/web.diff }
         Invoke-Checked 'apply-web-patches' { python .github/web-build/apply-web-patches.py . .github/web-build/patches.yaml }
 
@@ -88,7 +94,7 @@ function Invoke-Build {
         # The OCR models, which the browser reads from models/ocr beside the app, and their credit.
         $models = Join-Path $demo 'models\ocr'
         New-Item -ItemType Directory -Force -Path $models | Out-Null
-        Copy-Item (Join-Path $src 'assets\models\ocr\*') $models
+        Copy-Item (Join-Path $env:NOTECRAFT_ASSETS 'shared\models\ocr\*') $models
         Copy-Item (Join-Path $src 'ATTRIBUTION.md') $models
     } finally {
         Pop-Location

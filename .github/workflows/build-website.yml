@@ -17,7 +17,8 @@ on:
       - "apps/**"
       - "crates/**"
       - "docs/demo/**"
-      - "assets/**"
+      # The shared assets come from notecraft-assets at the commit pinned here.
+      - "assets.lock"
 
 permissions:
   contents: read
