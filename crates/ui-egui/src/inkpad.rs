@@ -164,6 +164,8 @@ pub struct Pad {
     pub drawing: Drawing,
     /// Changed since it was last written.
     pub dirty: bool,
+    /// How many changes were made to the drawing, so a copy of it can be told from a newer one.
+    pub(crate) edits: u64,
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     recovery_offered: bool,
     saved_bytes: Option<Vec<u8>>,
@@ -273,6 +275,7 @@ impl Pad {
             file,
             drawing,
             dirty: false,
+            edits: 0,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             recovery_offered: false,
             saved_bytes,
@@ -435,27 +438,7 @@ impl Pad {
     /// Never publish the recovery picture as editable page ink or clear the live edits.
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub fn export_recovery(&self, folder: &Path, title: &str, body: &str) -> std::io::Result<PathBuf> {
-        use std::io::Write as _;
-        std::fs::create_dir_all(folder)?;
-        let mut pending = tempfile::NamedTempFile::new_in(folder)?;
-        let mut archive = zip::ZipWriter::new(pending.as_file_mut());
-        let options = zip::write::SimpleFileOptions::default().large_file(true);
-        archive.start_file("title.txt", options).map_err(std::io::Error::other)?;
-        archive.write_all(title.as_bytes())?;
-        archive.start_file("page-source.txt", options).map_err(std::io::Error::other)?;
-        archive.write_all(body.as_bytes())?;
-        archive.start_file("drawing.svg", options).map_err(std::io::Error::other)?;
-        svg::write_recovery(&self.drawing, &mut archive)?;
-        archive.finish().map_err(std::io::Error::other)?.sync_all()?;
-        for n in 1..=10_000 {
-            let name = folder.join(format!("page-recovery-{n}.zip"));
-            match pending.persist_noclobber(&name) {
-                Ok(_) => return Ok(name),
-                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
-                Err(e) => return Err(e.error),
-            }
-        }
-        Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink recovery name is taken"))
+        write_recovery_archive(&self.drawing, folder, title, body, None, || Ok(()))
     }
 
     /// Writes it again as a plain picture, beside the ink, for sending somewhere else.
@@ -529,6 +512,7 @@ impl Pad {
         }
         self.drawing.migrated_sheets.push((name_digest, content_digest));
         self.dirty = true;
+        self.edits += 1;
         Some(count)
     }
 
@@ -542,6 +526,7 @@ impl Pad {
         self.redo_steps.push(std::mem::replace(&mut self.drawing.strokes, before));
         self.kept = self.drawing.strokes.clone();
         self.dirty = true;
+        self.edits += 1;
         true
     }
 
@@ -554,6 +539,7 @@ impl Pad {
         self.undo_steps.push((before, std::time::Instant::now()));
         self.kept = self.drawing.strokes.clone();
         self.dirty = true;
+        self.edits += 1;
         true
     }
 
@@ -568,6 +554,23 @@ impl Pad {
         mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
         self.drawing.strokes = vec![mark; notecraft_ink::MAX_STROKES + 1];
         self.dirty = true;
+        self.edits += 1;
+    }
+
+    /// One more stroke on a drawing that is over the limit already.
+    #[cfg(test)]
+    pub(super) fn fixture_add_stroke_over_limit(&mut self) {
+        let last = self.drawing.strokes.last().cloned().expect("a drawing over the limit");
+        self.drawing.strokes.push(last);
+        self.dirty = true;
+        self.edits += 1;
+    }
+
+    #[cfg(test)]
+    pub(super) fn fixture_draw(&mut self, stroke: Stroke) {
+        assert!(self.drawing.add(stroke));
+        self.dirty = true;
+        self.edits += 1;
     }
 
     pub fn strokes(&self) -> usize {
@@ -633,6 +636,7 @@ impl Pad {
             Some(before) if before != self.drawing.strokes => {
                 self.drawing.strokes = before;
                 self.dirty = true;
+                self.edits += 1;
                 true
             }
             _ => false,
@@ -677,13 +681,13 @@ impl Pad {
     fn lay_down(&mut self, first: Stroke) -> bool {
         let rest = std::mem::take(&mut self.shape_rest);
         if rest.is_empty() {
-            return self.drawing.add(first);
+            return keep_drawn(&mut self.drawing, first);
         }
         let group = notecraft_model::group::fresh(&self.box_groups, &self.stroke_groups());
         let mut changed = false;
         for mut stroke in std::iter::once(first).chain(rest) {
             stroke.group = group;
-            changed |= self.drawing.add(stroke);
+            changed |= keep_drawn(&mut self.drawing, stroke);
         }
         changed
     }
@@ -691,7 +695,7 @@ impl Pad {
     /// Keeps a stroke the hand drew and then the shape it was read as, as two steps (issue
     /// #294): undo puts back what the hand drew, and redo the shape again.
     fn add_recognised(&mut self, hand: Stroke, shape: Stroke, kind: &'static str) -> bool {
-        if !self.drawing.add(hand) {
+        if !keep_drawn(&mut self.drawing, hand) {
             return false;
         }
         let before = std::mem::replace(&mut self.kept, self.drawing.strokes.clone());
@@ -735,6 +739,7 @@ impl Pad {
         }
         pick::move_by(&mut self.drawing, &self.held, dx, dy);
         self.dirty = true;
+        self.edits += 1;
         self.touched = true;
     }
 
@@ -760,6 +765,7 @@ impl Pad {
             }
         }
         self.dirty |= moved;
+        self.edits += u64::from(moved);
         self.touched |= moved;
         moved
     }
@@ -776,6 +782,7 @@ impl Pad {
         }
         pick::move_by(&mut self.drawing, &below, 0.0, dy);
         self.dirty = true;
+        self.edits += 1;
         self.touched = true;
         true
     }
@@ -803,6 +810,7 @@ impl Pad {
         let Some((x0, y0, x1, y1)) = pick::bounds(&self.drawing, &self.held) else { return false };
         pick::turn_about(&mut self.drawing, &self.held, (x0 + x1) / 2.0, (y0 + y1) / 2.0, turn);
         self.dirty = true;
+        self.edits += 1;
         self.touched = true;
         self.settle();
         true
@@ -831,6 +839,7 @@ impl Pad {
         }
         if made > 0 {
             self.dirty = true;
+            self.edits += 1;
             self.touched = true;
             self.settle();
         }
@@ -867,6 +876,7 @@ impl Pad {
             }
         }
         self.dirty |= changed;
+        self.edits += u64::from(changed);
         self.touched |= changed;
         if changed {
             self.settle();
@@ -891,6 +901,7 @@ impl Pad {
             }
         }
         self.dirty |= changed;
+        self.edits += u64::from(changed);
         self.touched |= changed;
         if changed {
             self.settle();
@@ -932,6 +943,7 @@ impl Pad {
             }
         }
         self.dirty |= changed;
+        self.edits += u64::from(changed);
         self.touched |= changed;
         if changed {
             self.settle();
@@ -966,6 +978,7 @@ impl Pad {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
         self.let_go();
         self.dirty |= went;
+        self.edits += u64::from(went);
         self.touched |= went;
         went
     }
@@ -1465,6 +1478,7 @@ pub fn show(
             changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
         }
         pad.dirty |= changed;
+        pad.edits += u64::from(changed);
         pad.touched |= changed;
         return changed;
     }
@@ -1599,7 +1613,7 @@ pub fn show(
                             let clean = notecraft_ink::recognise::redraw(&hand, shape);
                             pad.add_recognised(hand, clean, shape.id())
                         }
-                        None => pad.drawing.add(hand),
+                        None => keep_drawn(&mut pad.drawing, hand),
                     };
                 }
             }
@@ -1680,6 +1694,7 @@ pub fn show(
         changed |= pad.delete_held();
     }
     pad.dirty |= changed;
+    pad.edits += u64::from(changed);
     pad.touched |= changed;
     changed
 }
@@ -2666,6 +2681,60 @@ fn frame_moves(ui: &Ui, body: egui::Rect, origin: egui::Pos2, zoom: f32, pressur
         }
         moves
     })
+}
+
+/// Keeps a stroke drawn by hand. One past the stroke limit is kept where a copy and a warning follow
+/// (`app/ink_recovery.rs`); elsewhere it is refused, or the page could be neither saved nor left.
+fn keep_drawn(drawing: &mut Drawing, stroke: Stroke) -> bool {
+    if cfg!(any(target_arch = "wasm32", target_os = "android")) { drawing.add(stroke) } else { drawing.add_past_limit(stroke) }
+}
+
+/// Writes a page's title, source and ink to a private archive in `folder` and returns where it is.
+/// `replace` is an earlier archive of the same drawing this one takes the place of, once it is
+/// whole. Without one, or when that one is gone or held by another program, it gets a name of its own.
+/// `allowed` is asked last, before anything is replaced or appears under its name.
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub(crate) fn write_recovery_archive(
+    drawing: &Drawing,
+    folder: &Path,
+    title: &str,
+    body: &str,
+    replace: Option<&Path>,
+    allowed: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<PathBuf> {
+    use std::io::Write as _;
+    std::fs::create_dir_all(folder)?;
+    let mut pending = tempfile::NamedTempFile::new_in(folder)?;
+    let mut archive = zip::ZipWriter::new(std::io::BufWriter::new(pending.as_file_mut()));
+    let options = zip::write::SimpleFileOptions::default().large_file(true);
+    archive.start_file("title.txt", options).map_err(std::io::Error::other)?;
+    archive.write_all(title.as_bytes())?;
+    archive.start_file("page-source.txt", options).map_err(std::io::Error::other)?;
+    archive.write_all(body.as_bytes())?;
+    archive.start_file("drawing.svg", options).map_err(std::io::Error::other)?;
+    svg::write_recovery(drawing, &mut archive)?;
+    archive.finish().map_err(std::io::Error::other)?.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+    allowed()?;
+    if let Some(earlier) = replace.filter(|earlier| earlier.is_file()) {
+        match pending.persist(earlier) {
+            Ok(_) => return Ok(earlier.to_path_buf()),
+            Err(e) => pending = e.file,
+        }
+    }
+    // The time, process and count keep a name from being taken again after its archive is deleted.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let stamp: String = notecraft_model::time::iso_now().chars().filter(char::is_ascii_alphanumeric).collect();
+    let stem = format!("page-recovery-{stamp}-{}", std::process::id());
+    for _ in 0..10_000 {
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let name = folder.join(format!("{stem}-{n}.zip"));
+        match pending.persist_noclobber(&name) {
+            Ok(_) => return Ok(name),
+            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
+            Err(e) => return Err(e.error),
+        }
+    }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink recovery name is taken"))
 }
 
 /// One write of the ink, prepared on the window's thread and made anywhere ([`Pad::prepare_save`]).
