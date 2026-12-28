@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	आपके पेन नोटबुक फ़ोल्डर में रखता है, ताकि सिंक किया गया फ़ोल्डर उन्हें आपके अन्य डिवाइस तक ले जाए
 @id	ui.load_saved_pens_tip	आपके पेन को नोटबुक फ़ोल्डर में सहेजे गए पेन से बदल देता है
 @id	ui.cloud_storage	क्लाउड स्टोरेज
-@id	ui.cloud_storage_explainer	क्लाउड फ़ोल्डर में रखी नोटबुक उस प्रदाता के अपने ऐप से सिंक होती है, और उसी फ़ोल्डर वाला हर डिवाइस उसे खोल सकता है। NoteCraft OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud और iCloud Drive खोजता है।
+@id	ui.cloud_storage_explainer	क्लाउड फ़ोल्डर में रखी नोटबुक उस प्रदाता के अपने ऐप से सिंक होती है, और उसी फ़ोल्डर वाला हर डिवाइस उसे खोल सकता है। NoteCraft OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud और iCloud Drive खोजता है।
 @id	ui.no_cloud_folder_found	इस कंप्यूटर पर कोई क्लाउड फ़ोल्डर नहीं मिला। प्रदाता का डेस्कटॉप ऐप स्थापित करें, या कोई भी ऐसा फ़ोल्डर ब्राउज़ करें जिस पर आपका सिंक टूल नज़र रखता है।
 @id	ui.new_notebook_in_name	{name} में नई नोटबुक
 @id	ui.open_from_name	{name} से खोलें
 @id	ui.stored_in_name	{name} में संग्रहीत
-@id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
+@id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
 @id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।
 @id	ui.send_to_notecraft	NoteCraft को भेजें
 @id	ui.print_to_notecraft	NoteCraft में प्रिंट करें

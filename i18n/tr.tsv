@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Kalemlerinizi not defterleri klasöründe saklar; böylece eşitlenen bir klasör onları diğer cihazlarınıza taşır
 @id	ui.load_saved_pens_tip	Kalemlerinizi not defterleri klasöründe kayıtlı olanlarla değiştirir
 @id	ui.cloud_storage	Bulut depolama
-@id	ui.cloud_storage_explainer	Bir bulut klasöründe tutulan not defteri, o sağlayıcının kendi uygulamasıyla eşitlenir ve aynı klasöre sahip her cihaz onu açabilir. NoteCraft; OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ve iCloud Drive klasörlerini arar.
+@id	ui.cloud_storage_explainer	Bir bulut klasöründe tutulan not defteri, o sağlayıcının kendi uygulamasıyla eşitlenir ve aynı klasöre sahip her cihaz onu açabilir. NoteCraft; OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud ve iCloud Drive klasörlerini arar.
 @id	ui.no_cloud_folder_found	Bu bilgisayarda bulut klasörü bulunamadı. Sağlayıcının masaüstü uygulamasını yükleyin veya eşitleme aracınızın izlediği herhangi bir klasöre göz atın.
 @id	ui.new_notebook_in_name	{name} içinde yeni not defteri
 @id	ui.open_from_name	Şuradan aç: {name}
 @id	ui.stored_in_name	Konum: {name}
-@id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
+@id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
 @id	ui.send_to_notecraft	NoteCraft'a Gönder
 @id	ui.print_to_notecraft	NoteCraft'a Yazdır
