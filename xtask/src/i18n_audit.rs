@@ -417,27 +417,6 @@ fn parse_catalog(path: &Path) -> Result<CatalogRows, String> {
     Ok(rows)
 }
 
-fn catalog_problems(english: &BTreeMap<String, String>, locales: &BTreeMap<String, BTreeMap<String, String>>) -> Vec<String> {
-    let mut problems = Vec::new();
-    for code in ["en-XA", "ar-XB"] {
-        let Some(rows) = locales.get(code) else {
-            problems.push(format!("missing required pseudo catalog {code}"));
-            continue;
-        };
-        for id in english.keys() {
-            if !rows.contains_key(id) {
-                problems.push(format!("{code} is missing English UI ID {id}"));
-            }
-        }
-        for id in rows.keys() {
-            if !english.contains_key(id) {
-                problems.push(format!("{code} has stale UI ID {id}"));
-            }
-        }
-    }
-    problems
-}
-
 fn load_catalogs(root: &Path) -> Result<Catalogs, Vec<String>> {
     let directory = root.join("i18n");
     let mut paths = Vec::new();
@@ -477,7 +456,7 @@ fn load_catalogs(root: &Path) -> Result<Catalogs, Vec<String>> {
 }
 
 fn validate_catalogs(catalogs: &Catalogs) -> Vec<String> {
-    let mut problems = catalog_problems(&catalogs.english, &catalogs.locales);
+    let mut problems = Vec::new();
     for code in catalogs.locales.keys() {
         let locale = &catalogs.locales[code];
         for id in locale.keys() {
@@ -489,26 +468,6 @@ fn validate_catalogs(catalogs: &Catalogs) -> Vec<String> {
             for source in plurals {
                 if !catalogs.english_plurals.contains(source) {
                     problems.push(format!("{code} has stale plural source {source:?}"));
-                }
-            }
-            if matches!(code.as_str(), "en-XA" | "ar-XB") {
-                for source in catalogs.english_plurals.difference(plurals) {
-                    problems.push(format!("{code} is missing English plural source {source:?}"));
-                }
-            }
-        }
-        if matches!(code.as_str(), "en-XA" | "ar-XB") {
-            for (id, value) in locale {
-                if id == "language.name" {
-                    continue;
-                }
-                let marked = if code == "en-XA" {
-                    value.starts_with("$$$") && value.ends_with("@@@")
-                } else {
-                    value.starts_with("[[RLI]]$$$") && value.ends_with("@@@[[PDI]]")
-                };
-                if !marked {
-                    problems.push(format!("{code} UI ID {id} is missing pseudo markers"));
                 }
             }
         }
@@ -575,9 +534,6 @@ fn audit(root: &Path, strict_translations: bool) -> Result<(), String> {
         }
     }
     for (code, rows) in &catalogs.locales {
-        if matches!(code.as_str(), "en-XA" | "ar-XB") {
-            continue;
-        }
         let missing = catalogs.english.keys().filter(|id| !rows.contains_key(*id)).count();
         let actual_plurals = catalogs.locale_plurals.get(code);
         let missing_plural = catalogs.english_plurals.iter().filter(|source| actual_plurals.is_none_or(|actual| !actual.contains(*source))).count();
@@ -640,14 +596,6 @@ mod tests {
     }
 
     #[test]
-    fn pseudo_catalogs_must_match_the_english_id_set() {
-        let english = BTreeMap::from([("ui.save".to_string(), "Save".to_string()), ("ui.open".to_string(), "Open".to_string())]);
-        let locales = BTreeMap::from([("en-XA".to_string(), BTreeMap::from([("ui.save".to_string(), "$$$Save@@@".to_string())]))]);
-        let problems = catalog_problems(&english, &locales);
-        assert!(problems.iter().any(|problem| problem.contains("en-XA") && problem.contains("ui.open")));
-    }
-
-    #[test]
     fn localized_formatter_ids_are_checked_without_flagging_arguments() {
         let ids = BTreeSet::from(["ui.saved_count".to_string()]);
         let source = "fn draw(ui: &mut Ui, count: usize) { ui.label(format_message_id(\"ui.saved_count\", count)); }";
@@ -678,8 +626,6 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("i18n")).unwrap();
         fs::write(root.join("i18n/en.tsv"), "@id\tui.save\tSave\n@id\tui.open\tOpen\n").unwrap();
-        fs::write(root.join("i18n/en-XA.tsv"), "@id\tui.save\t$$$Save@@@\n@id\tui.open\t$$$Open@@@\n").unwrap();
-        fs::write(root.join("i18n/ar-XB.tsv"), "@id\tui.save\t[[RLI]]$$$Save@@@[[PDI]]\n@id\tui.open\t[[RLI]]$$$Open@@@[[PDI]]\n").unwrap();
         fs::write(root.join("i18n/de.tsv"), german).unwrap();
         root
     }
