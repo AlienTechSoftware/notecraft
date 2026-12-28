@@ -3,14 +3,22 @@
 //! A `.jex` file is an uncompressed POSIX tar archive containing `<id>.md` item files
 //! (notes, notebooks/folders, resources, tags) and `resources/<id>[.ext]` binary blobs.
 //! The source archive is only ever read.
+//!
+//! A notebook that fails to write is recorded in the report's skipped list and the import
+//! continues with the next notebook, so one bad notebook never drops the whole run's report.
+//! Folders that no root can reach (a parent cycle, for example) are imported as top-level
+//! notebooks rather than dropped, and folder nesting past `MAX_FOLDER_DEPTH` is reported
+//! as skipped instead of recursing without bound.
 
 use crate::{Existing, Skipped, child_by_title, clean_title, reads_right_to_left};
 use notecraft_formats::markdown::{self, Block, Span};
 use notecraft_formats::render::{blocks_to_html, blocks_to_markdown};
+use notecraft_model::id::new_id;
 use notecraft_model::names::safe_file_name;
 use notecraft_model::text::Dir;
 use notecraft_model::{NodeKind, PageFormat};
 use notecraft_store::assets::{MAX_ASSET_BYTES, MediaKind};
+use notecraft_store::tree::{child_dirs, read_node};
 use notecraft_store::{Settings, assets, ops, page};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -20,6 +28,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
+
+/// How deep folder nesting may go inside a notebook. Deeper folders are reported as
+/// skipped. This also bounds every walk over the planned tree, which recurses per level.
+const MAX_FOLDER_DEPTH: usize = 64;
+const RECOVERED_ROOT_MARKER: &str = ".notecraft-joplin-recovered";
+const PARTIAL_NOTEBOOK_MARKER: &str = ".notecraft-joplin-partial";
 
 #[derive(Clone, Debug)]
 pub struct JoplinOptions {
@@ -74,12 +88,15 @@ impl fmt::Display for JoplinReport {
         }
         if !self.skipped.is_empty() {
             writeln!(f, "  skipped: {}", self.skipped.len())?;
-            let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
+            let mut reasons: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
             for s in &self.skipped {
-                *reasons.entry(s.reason.as_str()).or_default() += 1;
+                reasons.entry(s.reason.as_str()).or_default().push(&s.label);
             }
-            for (reason, n) in reasons {
-                writeln!(f, "    {n} x {reason}")?;
+            for (reason, labels) in reasons {
+                writeln!(f, "    {} x {reason}", labels.len())?;
+                for label in labels {
+                    writeln!(f, "      - {label}")?;
+                }
             }
         }
         write!(f, "  took {:.1} s", self.elapsed.as_secs_f64())
@@ -144,12 +161,17 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
     let settings = Settings::default_location();
     let mut report = JoplinReport { dry_run: options.dry_run, ..JoplinReport::default() };
 
-    let plan = build_plan(&options.source, options, &index);
+    let mut plan = build_plan(&options.source, options, &index);
     progress(&JoplinEvent::Found { notebooks: plan.notebooks.len(), notes: plan.total_notes, resources: index.resource_locs.len() });
 
     if plan.total_notes == 0 {
-        return Err(format!("no matching notes were found in {}", options.source.display()));
+        if plan.skipped.is_empty() {
+            return Err(format!("no matching notes were found in {}", options.source.display()));
+        }
+        let omissions = plan.skipped.iter().map(|skip| format!("{}: {}", skip.label, skip.reason)).collect::<Vec<_>>().join("; ");
+        return Err(format!("no matching notes were found in {}; {omissions}", options.source.display()));
     }
+    report.skipped.append(&mut plan.skipped);
 
     let mut archive_file = if options.dry_run {
         None
@@ -158,12 +180,20 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
     };
 
     // Snapshot pre-existing notebooks before creating any new ones in this run.
-    let pre_existing: HashMap<String, PathBuf> = plan
+    let pre_existing: HashMap<String, ExistingNotebook> = plan
         .notebooks
         .iter()
         .filter_map(|nb| {
             let key = nb.title.to_lowercase();
-            child_by_title(&options.dest, &nb.title, NodeKind::Notebook).map(|p| (key, p))
+            let matched = nb.recovered_root.as_deref().and_then(|id| {
+                child_dirs(&options.dest).into_iter().find(|path| {
+                    read_node(path).is_some_and(|n| n.kind == NodeKind::Notebook && n.title == nb.title) && owns_recovered_root(path, id)
+                })
+            });
+            matched.or_else(|| child_by_title(&options.dest, &nb.title, NodeKind::Notebook)).and_then(|path| {
+                let node = read_node(&path)?;
+                Some((key, ExistingNotebook { path, id: node.id }))
+            })
         })
         .collect();
 
@@ -173,19 +203,14 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
             report.cancelled = true;
             break;
         }
-        let existing_path = pre_existing.get(&nb.title.to_lowercase()).map(PathBuf::as_path);
-        import_notebook(
-            options,
-            &settings,
-            nb,
-            existing_path,
-            &index,
-            archive_file.as_mut(),
-            &mut note_index,
-            plan.total_notes,
-            &mut report,
-            progress,
-        )?;
+        let existing = pre_existing.get(&nb.title.to_lowercase());
+        // One notebook failing must not stop the archive or drop the report of the
+        // notebooks that already imported: record it as skipped and carry on.
+        if let Err(err) =
+            import_notebook(options, &settings, nb, existing, &index, archive_file.as_mut(), &mut note_index, plan.total_notes, &mut report, progress)
+        {
+            report.skipped.push(Skipped { label: nb.title.clone(), reason: format!("could not be imported: {err}"), file: None });
+        }
     }
 
     report.elapsed = started.elapsed();
@@ -311,6 +336,10 @@ fn parse_kv_line(line: &str) -> Option<(&str, &str)> {
 struct PlannedNotebook {
     title: String,
     nodes: Vec<PlannedNode>,
+    /// Matching notes omitted at the depth cap; never replace an existing notebook with this plan.
+    incomplete: bool,
+    /// Stable source folder identity for a newly promoted, previously unreachable root.
+    recovered_root: Option<String>,
 }
 
 enum PlannedNode {
@@ -321,6 +350,8 @@ enum PlannedNode {
 struct Plan {
     notebooks: Vec<PlannedNotebook>,
     total_notes: usize,
+    /// Folders left out while planning, for example ones nested too deeply.
+    skipped: Vec<Skipped>,
 }
 
 fn matches_only(only: &[String], text: &str) -> bool {
@@ -356,12 +387,19 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
     }
 
     let mut notebooks: Vec<PlannedNotebook> = Vec::new();
-    let top_folders = children_by_parent.get("").cloned().unwrap_or_default();
+    let mut skipped: Vec<Skipped> = Vec::new();
+    // Folders no root can reach, such as a parent cycle, would otherwise be dropped
+    // with their notes and no word in the report. Treat them as top-level folders.
+    let mut top_folders = children_by_parent.get("").cloned().unwrap_or_default();
+    let ordinary_roots = top_folders.len();
+    top_folders.extend(unreached_roots(data, &children_by_parent));
 
     if let Some(nb_title) = &options.notebook {
         let mut nodes = Vec::new();
         for fid in &top_folders {
-            if let Some(node) = build_folder_node(fid, data, &children_by_parent, &notes_by_folder, &options.only, nb_title) {
+            if let Some(node) =
+                build_folder_node(fid, data, &children_by_parent, &notes_by_folder, &options.only, nb_title, 1, &mut Vec::new(), &mut skipped)
+            {
                 nodes.push(node);
             }
         }
@@ -370,17 +408,38 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
         if !filtered_orphans.is_empty() {
             nodes.push(PlannedNode::Section { title: "Notes".to_string(), notes: filtered_orphans });
         }
-        if !nodes.is_empty() {
-            notebooks.push(PlannedNotebook { title: clean_title(nb_title, "Joplin import"), nodes });
+        if !nodes.is_empty() || !skipped.is_empty() {
+            notebooks.push(PlannedNotebook {
+                title: clean_title(nb_title, "Joplin import"),
+                nodes,
+                incomplete: !skipped.is_empty(),
+                recovered_root: None,
+            });
         }
     } else {
-        for fid in &top_folders {
+        let mut recovered = Vec::new();
+        for (root_index, fid) in top_folders.iter().enumerate() {
+            let skipped_before = skipped.len();
             let Some(folder) = data.folders.get(fid) else { continue };
             let nb_title = clean_title(&folder.title, "Joplin notebook");
             let mut nodes = Vec::new();
             if let Some(child_ids) = children_by_parent.get(fid) {
                 for cid in child_ids {
-                    if let Some(node) = build_folder_node(cid, data, &children_by_parent, &notes_by_folder, &options.only, &nb_title) {
+                    // A promoted self-parent is the notebook itself, not one of its children.
+                    if cid == fid {
+                        continue;
+                    }
+                    if let Some(node) = build_folder_node(
+                        cid,
+                        data,
+                        &children_by_parent,
+                        &notes_by_folder,
+                        &options.only,
+                        &nb_title,
+                        1,
+                        &mut vec![fid.clone()],
+                        &mut skipped,
+                    ) {
                         nodes.push(node);
                     }
                 }
@@ -395,8 +454,16 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             if !direct.is_empty() {
                 nodes.push(PlannedNode::Section { title: "Notes".to_string(), notes: direct });
             }
-            if !nodes.is_empty() {
-                notebooks.push(PlannedNotebook { title: nb_title, nodes });
+            let incomplete = skipped.len() != skipped_before;
+            // An omitted-only notebook still reserves its legacy title; otherwise a later
+            // colliding root can accidentally replace the earlier root on a rerun.
+            if !nodes.is_empty() || incomplete {
+                let nb = PlannedNotebook { title: nb_title, nodes, incomplete, recovered_root: (root_index >= ordinary_roots).then(|| fid.clone()) };
+                if root_index < ordinary_roots {
+                    notebooks.push(nb);
+                } else {
+                    recovered.push(nb);
+                }
             }
         }
         if !orphan_notes.is_empty() {
@@ -405,10 +472,17 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
             let filtered: Vec<JoplinNote> =
                 orphan_notes.into_iter().filter(|n| matches_only(&options.only, &n.title) || matches_only(&options.only, &nb_title)).collect();
             if !filtered.is_empty() {
-                notebooks
-                    .push(PlannedNotebook { title: nb_title, nodes: vec![PlannedNode::Section { title: "Notes".to_string(), notes: filtered }] });
+                notebooks.push(PlannedNotebook {
+                    title: nb_title,
+                    nodes: vec![PlannedNode::Section { title: "Notes".to_string(), notes: filtered }],
+                    incomplete: false,
+                    recovered_root: None,
+                });
             }
         }
+        // The merge-base plan assigned names to ordinary roots and the unattached-note
+        // fallback first. Newly recovered folders must not steal any of those titles.
+        notebooks.extend(recovered);
     }
 
     // Ensure every planned notebook in this run has a distinct title within MAX_TITLE
@@ -428,10 +502,120 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
         nb.title = candidate;
     }
 
+    // Reserve titles above, but do not produce empty notebook folders for omitted-only plans.
+    notebooks.retain(|nb| !nb.nodes.is_empty());
     let total_notes = notebooks.iter().map(|nb| count_notes(&nb.nodes)).sum();
-    Plan { notebooks, total_notes }
+    Plan { notebooks, total_notes, skipped }
 }
 
+/// One folder from each part of the folder graph that no root can reach, in title
+/// order, to be imported as a top-level folder. A parent cycle is the usual cause:
+/// every folder in it has a parent, so none of them is keyed as a root.
+fn unreached_roots(data: &ArchiveIndex, children_by_parent: &HashMap<String, Vec<String>>) -> Vec<String> {
+    let mut covered: HashSet<String> = HashSet::new();
+    let mut stack: Vec<String> = children_by_parent.get("").cloned().unwrap_or_default();
+    while let Some(fid) = stack.pop() {
+        if covered.insert(fid.clone())
+            && let Some(children) = children_by_parent.get(&fid)
+        {
+            stack.extend(children.iter().cloned());
+        }
+    }
+    let mut unreached: Vec<&JoplinFolder> = data.folders.values().filter(|f| !covered.contains(&f.id)).collect();
+    unreached.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)));
+    let mut roots = Vec::new();
+    for folder in unreached {
+        if covered.contains(&folder.id) {
+            continue;
+        }
+        // A leaf can sort before the cycle it hangs from. Starting at that leaf
+        // would make it a second top-level notebook when its ancestor is visited.
+        // Follow parent links to the cycle and choose one deterministic member.
+        let mut trail: Vec<&JoplinFolder> = Vec::new();
+        let mut positions: HashMap<&str, usize> = HashMap::new();
+        let mut current = folder;
+        let root = loop {
+            if let Some(start) = positions.insert(current.id.as_str(), trail.len()) {
+                break trail[start..]
+                    .iter()
+                    .copied()
+                    .min_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)))
+                    .unwrap_or(current)
+                    .id
+                    .clone();
+            }
+            trail.push(current);
+            let Some(parent) = data.folders.get(&current.parent_id) else { break current.id.clone() };
+            current = parent;
+        };
+        roots.push(root.clone());
+        let mut stack = vec![root];
+        while let Some(fid) = stack.pop() {
+            if covered.insert(fid.clone())
+                && let Some(children) = children_by_parent.get(&fid)
+            {
+                stack.extend(children.iter().cloned());
+            }
+        }
+    }
+    roots.sort_by(|a, b| {
+        let a_folder = &data.folders[a];
+        let b_folder = &data.folders[b];
+        a_folder.title.cmp(&b_folder.title).then_with(|| a.cmp(b))
+    });
+    roots
+}
+
+/// Count matching notes below an omitted folder. Keep only the suffix of the
+/// ancestor-title text that could complete a filter, so very deep chains do not
+/// build an unbounded path string at each step.
+fn count_subtree_notes(
+    fid: &str,
+    data: &ArchiveIndex,
+    children_by_parent: &HashMap<String, Vec<String>>,
+    notes_by_folder: &HashMap<String, Vec<JoplinNote>>,
+    only: &[String],
+    ancestor_match_text: &str,
+    ancestors: &[String],
+) -> usize {
+    let filters: Vec<_> = only.iter().map(|w| w.to_lowercase()).collect();
+    let limit = filters.iter().map(String::len).max().unwrap_or(0);
+    let matches = |text: &str| filters.is_empty() || filters.iter().any(|w| text.contains(w));
+    let suffix = |text: &str| {
+        let mut start = text.len().saturating_sub(limit);
+        while !text.is_char_boundary(start) {
+            start += 1;
+        }
+        text[start..].to_owned()
+    };
+    let initial = ancestor_match_text.to_lowercase();
+    // A long cycle may reach the depth cap before the back edge. The omitted
+    // count must not follow that edge into folders already planned above it.
+    let mut seen: HashSet<String> = ancestors.iter().cloned().collect();
+    let mut stack = vec![(fid.to_string(), matches(&initial), suffix(&initial))];
+    let mut total = 0;
+    while let Some((id, inherited_match, tail)) = stack.pop() {
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        let Some(folder) = data.folders.get(&id) else { continue };
+        let (matched, tail) = if inherited_match {
+            (true, String::new())
+        } else {
+            let combined = format!("{tail} {}", clean_title(&folder.title, "Section").to_lowercase());
+            (matches(&combined), suffix(&combined))
+        };
+        if let Some(notes) = notes_by_folder.get(&id) {
+            total += notes.iter().filter(|n| matched || matches(&n.title.to_lowercase())).count();
+        }
+        if let Some(children) = children_by_parent.get(&id) {
+            stack.extend(children.iter().cloned().map(|child| (child, matched, tail.clone())));
+        }
+    }
+    total
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_folder_node(
     fid: &str,
     data: &ArchiveIndex,
@@ -439,9 +623,21 @@ fn build_folder_node(
     notes_by_folder: &HashMap<String, Vec<JoplinNote>>,
     only: &[String],
     ancestor_match_text: &str,
+    depth: usize,
+    ancestors: &mut Vec<String>,
+    skipped: &mut Vec<Skipped>,
 ) -> Option<PlannedNode> {
     let folder = data.folders.get(fid)?;
     let title = clean_title(&folder.title, "Section");
+    if depth > MAX_FOLDER_DEPTH {
+        let left_out = count_subtree_notes(fid, data, children_by_parent, notes_by_folder, only, ancestor_match_text, ancestors);
+        let reason =
+            if left_out == 1 { "nested too deeply, 1 note left out".to_string() } else { format!("nested too deeply, {left_out} notes left out") };
+        if left_out > 0 {
+            skipped.push(Skipped { label: title, reason, file: None });
+        }
+        return None;
+    }
     let combined = format!("{ancestor_match_text} {title}");
     let direct: Vec<JoplinNote> = notes_by_folder
         .get(fid)
@@ -460,11 +656,19 @@ fn build_folder_node(
     }
 
     let mut children = Vec::new();
+    ancestors.push(fid.to_string());
     for cid in child_ids {
-        if let Some(child) = build_folder_node(cid, data, children_by_parent, notes_by_folder, only, &combined) {
+        // A folder that is its own ancestor is a parent cycle. Its notes are
+        // already planned at the level where the cycle was entered, so cut the
+        // edge here instead of recursing round it for ever.
+        if ancestors.iter().any(|a| a == cid) {
+            continue;
+        }
+        if let Some(child) = build_folder_node(cid, data, children_by_parent, notes_by_folder, only, &combined, depth + 1, ancestors, skipped) {
             children.push(child);
         }
     }
+    ancestors.pop();
     if !direct.is_empty() {
         children.push(PlannedNode::Section { title: "Notes".to_string(), notes: direct });
     }
@@ -481,12 +685,44 @@ fn count_notes(nodes: &[PlannedNode]) -> usize {
         .sum()
 }
 
+struct ExistingNotebook {
+    path: PathBuf,
+    id: String,
+}
+
+fn marker_equals(path: &Path, marker: &str, expected: &str) -> bool {
+    let mut value = String::new();
+    File::open(path.join(marker)).and_then(|file| file.take(expected.len() as u64 + 1).read_to_string(&mut value)).is_ok() && value == expected
+}
+
+fn partial_marker(state: &str, title: &str) -> String {
+    format!("{state}\n{title}")
+}
+
+fn write_partial_marker(path: &Path, state: &str, title: &str) -> Result<(), String> {
+    page::write_atomic(&path.join(PARTIAL_NOTEBOOK_MARKER), &partial_marker(state, title))
+        .map_err(|err| format!("could not record partial import at {}; recover or remove it before retrying: {err}", path.display()))
+}
+
+fn find_partial_notebook(dest: &Path, nb: &PlannedNotebook) -> Option<PathBuf> {
+    let ready = partial_marker("ready", &nb.title);
+    let truncated = partial_marker("truncated", &nb.title);
+    child_dirs(dest).into_iter().find(|dir| {
+        read_node(dir).is_some_and(|n| n.kind == NodeKind::Notebook && n.title.starts_with("Joplin partial "))
+            && (marker_equals(dir, PARTIAL_NOTEBOOK_MARKER, &ready) || (nb.incomplete && marker_equals(dir, PARTIAL_NOTEBOOK_MARKER, &truncated)))
+    })
+}
+
+fn owns_recovered_root(path: &Path, root: &str) -> bool {
+    marker_equals(path, RECOVERED_ROOT_MARKER, root)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn import_notebook(
     options: &JoplinOptions,
     settings: &Settings,
     nb: &PlannedNotebook,
-    existing_path: Option<&Path>,
+    existing: Option<&ExistingNotebook>,
     index: &ArchiveIndex,
     archive_file: Option<&mut File>,
     note_index: &mut usize,
@@ -494,8 +730,36 @@ fn import_notebook(
     report: &mut JoplinReport,
     progress: &mut dyn FnMut(&JoplinEvent),
 ) -> Result<(), String> {
+    let existing_path = existing.map(|notebook| notebook.path.as_path());
+    // A recovered root did not participate in title matching before this feature.
+    // A title collision alone cannot establish ownership. Keep is an explicit
+    // request to import beside the existing notebook; never silently skip or replace it.
+    if let (Some(existing), Some(root)) = (existing_path, nb.recovered_root.as_deref())
+        && options.existing != Existing::Keep
+        && !owns_recovered_root(existing, root)
+    {
+        return Err("recovered source folder has the same title as an unrelated notebook; use Keep or a different destination".to_string());
+    }
+
+    // A previous complete-but-unpublished or same-title truncated copy is
+    // recoverable, not a benign Skip. Keep explicitly requests another copy.
+    if options.existing != Existing::Keep
+        && let Some(partial) = find_partial_notebook(&options.dest, nb)
+    {
+        return Err(format!("a previous partial import is retained at {}; recover or remove it before retrying, or use Keep", partial.display()));
+    }
+
     if existing_path.is_some() && options.existing == Existing::Skip {
         report.skipped.push(Skipped { label: nb.title.clone(), reason: "already in the destination".to_string(), file: None });
+        return Ok(());
+    }
+
+    if existing_path.is_some() && options.existing == Existing::Replace && nb.incomplete {
+        report.skipped.push(Skipped {
+            label: nb.title.clone(),
+            reason: "replacement withheld because matching notes are nested too deeply; original kept".to_string(),
+            file: None,
+        });
         return Ok(());
     }
 
@@ -508,27 +772,82 @@ fn import_notebook(
     // Write the new notebook first (create_notebook picks a unique folder when existing_path
     // is still on disk). For Existing::Replace, keep the original intact until all writes
     // complete without error or cancellation, and keep counts local until committed.
-    let nb_dir = ops::create_notebook(&options.dest, &nb.title, Some(options.format), settings).map_err(|e| e.to_string())?;
+    // Never expose an unfinished notebook under the final display title. If cleanup
+    // fails or the process stops, the next default Skip cannot mistake it for a
+    // completed import. The ordinary slug is retained for finished notebooks.
+    let pending_title = clean_title(&format!("Joplin partial {}: {}", new_id(), nb.title), "Joplin partial import");
+    let nb_dir = ops::create_notebook_with_initial_title(&options.dest, &nb.title, &pending_title, Some(options.format), settings)
+        .map_err(|e| e.to_string())?;
     let mut nb_report = JoplinReport::default();
     let write_res = write_nodes(options, settings, &nb_dir, &nb.nodes, index, archive_file, note_index, total_notes, &mut nb_report, progress);
 
     if let Err(err) = write_res {
-        let _ = ops::delete_node(&options.dest, &nb_dir);
+        if let Err(cleanup) = ops::delete_node(&options.dest, &nb_dir) {
+            return Err(format!("{err}; could not remove partial notebook at {}: {cleanup}", nb_dir.display()));
+        }
         return Err(err);
     }
 
     if nb_report.cancelled {
-        let _ = ops::delete_node(&options.dest, &nb_dir);
         report.cancelled = true;
+        if let Err(cleanup) = ops::delete_node(&options.dest, &nb_dir) {
+            return Err(format!("cancelled; could not remove partial notebook at {}: {cleanup}", nb_dir.display()));
+        }
         return Ok(());
     }
 
-    if let Some(orig) = existing_path
-        && options.existing == Existing::Replace
-    {
-        ops::delete_node(&options.dest, orig).map_err(|e| e.to_string())?;
-        if nb_dir != orig && !orig.exists() {
-            let _ = fs::rename(&nb_dir, orig);
+    if nb.incomplete {
+        write_partial_marker(&nb_dir, "truncated", &nb.title)?;
+        // Salvage the in-limit notes, but a later complete import must not match
+        // this notebook by the finished title.
+        report.skipped.push(Skipped {
+            label: nb.title.clone(),
+            reason: format!("partial import retained at {}; retry with a shallower hierarchy", nb_dir.display()),
+            file: None,
+        });
+    } else {
+        // Record a completed but not-yet-published copy, so a failed title write
+        // or retirement cannot cause an unintentional duplicate on retry.
+        write_partial_marker(&nb_dir, "ready", &nb.title)?;
+        if let Some(root) = &nb.recovered_root {
+            page::write_atomic(&nb_dir.join(RECOVERED_ROOT_MARKER), root)
+                .map_err(|e| format!("could not record recovered notebook identity at {}: {e}", nb_dir.display()))?;
+        }
+        // Do not retire whichever notebook happens to occupy the path after
+        // a lengthy write. Revalidate the original instance and recovered ID.
+        if let Some(orig) = existing
+            && options.existing == Existing::Replace
+            && (!read_node(&orig.path).is_some_and(|node| node.kind == NodeKind::Notebook && node.id == orig.id)
+                || nb.recovered_root.as_deref().is_some_and(|root| !owns_recovered_root(&orig.path, root)))
+        {
+            return Err(format!("original notebook changed during import; completed replacement retained at {}", nb_dir.display()));
+        }
+        ops::set_title(&nb_dir, &nb.title)
+            .map_err(|e| format!("could not publish completed notebook at {}; recover it before retrying: {e}", nb_dir.display()))?;
+
+        if let Some(orig) = existing
+            && options.existing == Existing::Replace
+        {
+            let id = &orig.id;
+            let orig = orig.path.as_path();
+            // Keep the completed replacement available if retiring the original fails.
+            // Avoid another normal-title match on a later Skip.
+            if let Err(err) = ops::delete_node_if_id(&options.dest, orig, id) {
+                return Err(match ops::set_title(&nb_dir, &pending_title) {
+                    Ok(()) => format!("could not retire original notebook: {err}; replacement retained at {}", nb_dir.display()),
+                    Err(rename) => format!(
+                        "could not retire original notebook: {err}; replacement at {} could not be marked partial: {rename}",
+                        nb_dir.display()
+                    ),
+                });
+            }
+            // A completed published notebook no longer needs its recovery marker.
+            let _ = fs::remove_file(nb_dir.join(PARTIAL_NOTEBOOK_MARKER));
+            if nb_dir != orig && !orig.exists() {
+                let _ = fs::rename(&nb_dir, orig);
+            }
+        } else {
+            let _ = fs::remove_file(nb_dir.join(PARTIAL_NOTEBOOK_MARKER));
         }
     }
 
