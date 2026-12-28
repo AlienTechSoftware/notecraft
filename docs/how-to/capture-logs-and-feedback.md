@@ -48,8 +48,9 @@ The exported ZIP archive contains two files:
   build profile (production or debug).
 - `events.jsonl`: records timestamped JSON lines for each event.
 
-File paths recorded in `events.jsonl` are automatically redacted so local directory
-names are replaced with `[path]`.
+A field value that contains a path is replaced whole with `[path]` before it is recorded,
+so directory and user names do not reach `events.jsonl`. Values that are not paths, such
+as counts and setting names, are kept.
 
 ## The application log (notecraft.log)
 
@@ -60,7 +61,11 @@ directory outside your notebooks:
 - Linux and macOS: `~/.config/notecraft/notecraft.log`
 
 Each line records the UTC timestamp, log level, and message. Panic backtraces, GPU
-initialization errors, and windowing failures are written here. When the file reaches
+initialization errors, and windowing failures are written here. The start line names the
+executable file and the number of arguments, not their values, and paths under your home
+folder are shown with `~` in place of the home folder, so a pasted line does not publish
+your account name. Other lines can still name folders outside your home folder; read a
+line before pasting it. When the file reaches
 1 MB, it rotates to `notecraft.log.old`.
 
 If NoteCraft fails to open or closes unexpectedly before you can reach the **Options**
