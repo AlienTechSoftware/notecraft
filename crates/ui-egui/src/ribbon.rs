@@ -3115,9 +3115,9 @@ fn align_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                     // meets what they already know. They decide how many kashidas a line
                     // may take; `docs/rtl-in-word-and-onenote.md` has the comparison.
                     for (strength, icon, label) in [
-                        (notecraft_model::justify::Strength::Low, Icon::JustifyLow, "Justify Low"),
-                        (notecraft_model::justify::Strength::Medium, Icon::JustifyMedium, "Justify Medium"),
-                        (notecraft_model::justify::Strength::High, Icon::JustifyHigh, "Justify High"),
+                        (notecraft_model::justify::Strength::Low, Icon::JustifyLow, crate::tl_id!("ui.justify_low")),
+                        (notecraft_model::justify::Strength::Medium, Icon::JustifyMedium, crate::tl_id!("ui.justify_medium")),
+                        (notecraft_model::justify::Strength::High, Icon::JustifyHigh, crate::tl_id!("ui.justify_high")),
                     ] {
                         if floating::menu_row(ui, Some(Glyph::Icon(icon)), label, t).clicked() {
                             acts.push(Act::Justify(strength));
@@ -3294,18 +3294,8 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option
     resp
 }
 
-/// One line of the Tags gallery: OneNote's own mark and the name, with its shortcut.
-fn tag_row(ui: &mut Ui, tag: Tag, height: f32, t: &Tokens) -> egui::Response {
-    // A fixed width: the gallery box is as wide as its rows, not as wide as the ribbon.
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().clamp(150.0, 230.0), height), Sense::click());
-    let painter = ui.painter_at(rect);
-    if resp.hovered() || resp.has_focus() {
-        painter.rect_filled(rect, 3.0, t.row_hover);
-    }
-    if resp.has_focus() {
-        painter.rect_stroke(rect.shrink(0.5), 3.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
-    }
-    let emoji = match tag {
+pub(crate) fn tag_emoji(tag: Tag) -> &'static str {
+    match tag {
         Tag::ToDo => "✅",
         Tag::Important => "⭐",
         Tag::Question => "❓",
@@ -3319,7 +3309,21 @@ fn tag_row(ui: &mut Ui, tag: Tag, height: f32, t: &Tokens) -> egui::Response {
         Tag::Idea => "💡",
         Tag::Critical => "❗",
         Tag::Custom(_) => "🏷️",
-    };
+    }
+}
+
+/// One line of the Tags gallery: OneNote's own mark and the name, with its shortcut.
+fn tag_row(ui: &mut Ui, tag: Tag, height: f32, t: &Tokens) -> egui::Response {
+    // A fixed width: the gallery box is as wide as its rows, not as wide as the ribbon.
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().clamp(150.0, 230.0), height), Sense::click());
+    let painter = ui.painter_at(rect);
+    if resp.hovered() || resp.has_focus() {
+        painter.rect_filled(rect, 3.0, t.row_hover);
+    }
+    if resp.has_focus() {
+        painter.rect_stroke(rect.shrink(0.5), 3.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+    }
+    let emoji = tag_emoji(tag);
     painter.text(egui::pos2(rect.min.x + 11.0, rect.center().y), Align2::CENTER_CENTER, emoji, egui::FontId::proportional(14.0), t.text);
     // Issue #373: icon, name and shortcut in three columns, the shortcut right-aligned in the quiet
     // colour as a menu draws it, so the names line up and the keys can be scanned on their own.
@@ -6105,6 +6109,34 @@ mod grid_line_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn justify_rows_follow_the_interface_language() {
+        let ctx = egui::Context::default();
+        crate::fonts::install_once(&ctx);
+        ctx.enable_accesskit();
+        let t = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
+        for (lang, expected) in [
+            ("he", ["יישור לשני הצדדים ברמה נמוכה", "יישור לשני הצדדים ברמה בינונית", "יישור לשני הצדדים ברמה גבוהה"]),
+            ("en", ["Justify Low", "Justify Medium", "Justify High"]),
+        ] {
+            crate::i18n::set_current(lang);
+            let frame = || {
+                ctx.run_ui(egui::RawInput::default(), |ui| {
+                    ui.data_mut(|d| d.insert_temp(egui::Id::new("ribbon-align-menu"), true));
+                    super::align_menu(ui, &t, &mut Vec::new());
+                })
+            };
+            // The first frame measures the floating window.
+            frame().textures_delta.clear();
+            let mut out = frame();
+            out.textures_delta.clear();
+            let update = out.platform_output.accesskit_update.expect("alignment menu");
+            for label in expected {
+                assert!(update.nodes.iter().any(|(_, n)| n.label() == Some(label)), "missing {label}");
+            }
+        }
+    }
+
     #[test]
     fn built_in_style_labels_are_localized_without_changing_style_ids() {
         crate::i18n::set_current("he");
