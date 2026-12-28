@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	قلم‌های شما را در پوشه دفترچه‌ها نگه می‌دارد تا یک پوشه همگام‌سازی‌شده آن‌ها را به دستگاه‌های دیگرتان ببرد
 @id	ui.load_saved_pens_tip	قلم‌های شما را با قلم‌های ذخیره‌شده در پوشه دفترچه‌ها جایگزین می‌کند
 @id	ui.cloud_storage	فضای ابری
-@id	ui.cloud_storage_explainer	دفترچه‌ای که در یک پوشه ابری نگه داشته شود با برنامه خود آن ارائه‌دهنده همگام‌سازی می‌شود و هر دستگاهی که همان پوشه را دارد می‌تواند آن را باز کند. NoteCraft به دنبال OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud و iCloud Drive می‌گردد.
+@id	ui.cloud_storage_explainer	دفترچه‌ای که در یک پوشه ابری نگه داشته شود با برنامه خود آن ارائه‌دهنده همگام‌سازی می‌شود و هر دستگاهی که همان پوشه را دارد می‌تواند آن را باز کند. NoteCraft به دنبال OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud و iCloud Drive می‌گردد.
 @id	ui.no_cloud_folder_found	هیچ پوشه ابری در این رایانه پیدا نشد. برنامه دسکتاپ ارائه‌دهنده را نصب کنید، یا هر پوشه‌ای را که ابزار همگام‌سازی شما زیر نظر دارد مرور کنید.
 @id	ui.new_notebook_in_name	دفترچه جدید در {name}
 @id	ui.open_from_name	باز کردن از {name}
 @id	ui.stored_in_name	ذخیره‌شده در {name}
-@id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
+@id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
 @id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.
 @id	ui.send_to_notecraft	ارسال به NoteCraft
 @id	ui.print_to_notecraft	چاپ در NoteCraft

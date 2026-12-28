@@ -17,7 +17,7 @@ Parameters:
 
 ## `cloud.folders`
 
-List the cloud storage folders on this machine (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive).
+List the cloud storage folders on this machine (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive).
 
 No parameters.
 

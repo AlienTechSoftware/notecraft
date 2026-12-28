@@ -2,8 +2,8 @@
 // resolved by the generated catalog map and locale parsing/matching stays in craft-i18n.
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashMap};
-use std::sync::{LazyLock, Mutex};
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use craft_i18n::{I18n, Lang};
 
@@ -12,11 +12,8 @@ include!(concat!(env!("OUT_DIR"), "/i18n_source_ids.rs"));
 /// Follow the platform's preferred language until the user chooses one explicitly.
 pub const AUTO: &str = "auto";
 
-/// Languages shown by NoteCraft. XA/XB are ordinary catalog-backed locales whose translations
-/// mark the English source; a missing row deliberately falls back to unmarked English.
+/// Languages shown by NoteCraft.
 static EMBEDDED: &craft_i18n::Embedded = &[
-    ("en-XA", "", include_str!("../../../i18n/en-XA.tsv")),
-    ("ar-XB", "", include_str!("../../../i18n/ar-XB.tsv")),
     ("ar", "", include_str!("../../../i18n/ar.tsv")),
     ("de", "", include_str!("../../../i18n/de.tsv")),
     ("es", "", include_str!("../../../i18n/es.tsv")),
@@ -40,12 +37,8 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("ur", "", include_str!("../../../i18n/ur.tsv")),
     ("zh", "", include_str!("../../../i18n/zh.tsv")),
 ];
-static OFFERED: &[&str] = &[
-    "en-XA", "ar-XB", "ar", "de", "es", "fa", "fi", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk",
-    "ur", "zh",
-];
-static PSEUDO_LOOKED_UP: LazyLock<Mutex<std::collections::BTreeSet<String>>> = LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
-static AR_XB_RENDERED: LazyLock<Mutex<BTreeMap<String, &'static str>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
+static OFFERED: &[&str] =
+    &["ar", "de", "es", "fa", "fi", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk", "ur", "zh"];
 
 static I18N: LazyLock<I18n> = LazyLock::new(|| {
     let (i18n, problems) = I18n::new(EMBEDDED, OFFERED);
@@ -70,12 +63,7 @@ pub fn available_languages() -> Vec<LanguageChoice> {
         .into_iter()
         .map(|language| LanguageChoice { code: canonical_code(I18N.code(language)), name: I18N.name(language).to_string() })
         .collect();
-    languages.sort_by_key(|language| match language.code.as_str() {
-        "en" => 0,
-        "en-XA" => 2,
-        "ar-XB" => 3,
-        _ => 1,
-    });
+    languages.sort_by_key(|language| if language.code == "en" { 0 } else { 1 });
     languages
 }
 
@@ -92,8 +80,6 @@ pub fn system_language() -> LanguageChoice {
 
 fn canonical_code(code: &str) -> String {
     match code {
-        "en-xa" => "en-XA".to_string(),
-        "ar-xb" => "ar-XB".to_string(),
         "pt-br" => "pt-BR".to_string(),
         _ => code.to_string(),
     }
@@ -103,12 +89,6 @@ fn canonical_code(code: &str) -> String {
 pub fn normalize_preference(preference: &str) -> String {
     if preference.eq_ignore_ascii_case(AUTO) {
         return AUTO.to_string();
-    }
-    if preference.eq_ignore_ascii_case("en-XA") {
-        return "en-XA".to_string();
-    }
-    if preference.eq_ignore_ascii_case("ar-XB") {
-        return "ar-XB".to_string();
     }
     I18N.from_code(preference).map_or_else(|| AUTO.to_string(), |language| canonical_code(I18N.code(language)))
 }
@@ -120,8 +100,7 @@ pub fn resolve_preference(preference: &str, system_tags: &[&str]) -> String {
     if preference != AUTO {
         return preference;
     }
-    let language =
-        I18N.match_tags(system_tags.iter().copied().filter(|tag| !tag.eq_ignore_ascii_case("en-XA") && !tag.eq_ignore_ascii_case("ar-XB")));
+    let language = I18N.match_tags(system_tags.iter().copied());
     canonical_code(I18N.code(language))
 }
 
@@ -136,8 +115,7 @@ pub fn set_current(preference: &str) {
     CURRENT.set(language);
 }
 
-/// Translate one source string in the current language. Missing rows, including pseudo-catalog
-/// rows, remain English so the pseudo locale can expose catalog coverage gaps.
+/// Translate one source string in the current language. Missing rows fall back to English.
 pub fn t(source: &str) -> &str {
     let Some(id) = source_id(source) else {
         return source;
@@ -147,11 +125,7 @@ pub fn t(source: &str) -> &str {
 
 /// Translate a stable UI catalog ID, falling back to the English value in `i18n/en.tsv`.
 pub fn t_id(id: &str) -> &'static str {
-    let language = CURRENT.get();
-    if is_pseudo(language) {
-        PSEUDO_LOOKED_UP.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(id.to_owned());
-    }
-    lookup_id(language, id)
+    lookup_id(CURRENT.get(), id)
 }
 
 fn lookup_id(language: Lang, id: &str) -> &'static str {
@@ -159,36 +133,7 @@ fn lookup_id(language: Lang, id: &str) -> &'static str {
         log::warn!("interface catalog has no English value for ID {id:?}");
         return "[missing UI translation]";
     };
-    let translated = I18N.tid(language, id, english);
-    if I18N.code(language) != "ar-xb" || translated == english {
-        return translated;
-    }
-    let mut rendered = AR_XB_RENDERED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    rendered.entry(translated.to_owned()).or_insert_with(move || Box::leak(pseudo_render(language, translated).into_boxed_str()))
-}
-
-fn pseudo_render(language: Lang, text: &str) -> String {
-    if I18N.code(language) == "ar-xb" { text.replace("[[RLI]]", "\u{2067}").replace("[[PDI]]", "\u{2069}") } else { text.to_owned() }
-}
-
-/// Source strings observed by the catalog runtime, for UI coverage audits.
-pub fn pseudo_looked_up() -> std::collections::BTreeSet<String> {
-    PSEUDO_LOOKED_UP.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
-}
-
-fn is_pseudo(language: Lang) -> bool {
-    matches!(I18N.code(language), "en-xa" | "ar-xb")
-}
-
-/// Remove all ASCII pseudo delimiters while preserving source and dynamic wording.
-pub fn pseudo_unmarked(text: &str) -> String {
-    text.replace("$$$", "").replace("@@@", "").replace("\u{2067}", "").replace("\u{2069}", "").replace("~!~", "")
-}
-
-/// Keep runtime-provided text unchanged. In pseudo locales, only a catalog lookup may mark it;
-/// wrapping arbitrary dynamic text here would conceal missing extraction.
-pub fn pseudo_dynamic(text: &str) -> String {
-    text.to_string()
+    I18N.tid(language, id, english)
 }
 
 /// Translate and format a user-facing message with named placeholders.
@@ -201,11 +146,7 @@ pub fn format_message(source: &str, args: &[(&str, &str)]) -> String {
 
 /// Translate and format a message by stable catalog ID.
 pub fn format_message_id(id: &str, args: &[(&str, &str)]) -> String {
-    let language = CURRENT.get();
-    if is_pseudo(language) {
-        PSEUDO_LOOKED_UP.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(id.to_owned());
-    }
-    pseudo_render(language, &craft_i18n::fmt(t_id(id), args))
+    craft_i18n::fmt(t_id(id), args)
 }
 
 /// Format a count with the locale's plural rule, translating both the singular and plural forms.
@@ -229,11 +170,7 @@ pub fn format_count_id(id: &str, count: u64) -> String {
         log::warn!("interface catalog plural ID {id:?} must contain one|other forms");
         return pair.to_string();
     };
-    let language = CURRENT.get();
-    if is_pseudo(language) {
-        PSEUDO_LOOKED_UP.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(id.to_owned());
-    }
-    pseudo_render(language, &I18N.trn(language, count, one, other))
+    I18N.trn(CURRENT.get(), count, one, other)
 }
 
 /// Format a plural template that also contains named placeholders after its count is selected.
@@ -246,12 +183,8 @@ pub fn format_count_message_id(id: &str, count: u64, args: &[(&str, &str)]) -> S
         log::warn!("interface catalog plural ID {id:?} must contain one|other forms");
         return pair.to_string();
     };
-    let language = CURRENT.get();
-    if is_pseudo(language) {
-        PSEUDO_LOOKED_UP.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(id.to_owned());
-    }
-    let translated = I18N.trn(language, count, one, other);
-    pseudo_render(language, &craft_i18n::fmt(&translated, args))
+    let translated = I18N.trn(CURRENT.get(), count, one, other);
+    craft_i18n::fmt(&translated, args)
 }
 
 /// Translate and format a user-facing message in a specified language, falling back to English.
@@ -260,7 +193,7 @@ pub fn format_message_for(language: &str, source: &str, args: &[(&str, &str)]) -
     let Some(id) = source_id(source) else {
         return craft_i18n::fmt(source, args);
     };
-    pseudo_render(language, &craft_i18n::fmt(lookup_id(language, id), args))
+    craft_i18n::fmt(lookup_id(language, id), args)
 }
 
 /// Translate a source string in a specified language, falling back to English.
@@ -293,18 +226,16 @@ mod tests {
     }
 
     #[test]
-    fn embedded_languages_and_ltr_pseudo_locale_are_offered() {
+    fn embedded_languages_are_offered() {
         let languages = available_languages();
         let codes: Vec<&str> = languages.iter().map(|language| language.code.as_str()).collect();
         assert_eq!(
             codes,
             [
                 "en", "ar", "de", "es", "fa", "fi", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk",
-                "ur", "zh", "en-XA", "ar-XB"
+                "ur", "zh"
             ]
         );
-        assert_eq!(languages[23].name, "English (Pseudo, LTR)");
-        assert_eq!(languages[24].name, "Arabic (Pseudo, RTL)");
         for (code, name) in [
             ("ar", "العربية"),
             ("de", "Deutsch"),
@@ -601,37 +532,6 @@ mod tests {
     }
 
     #[test]
-    fn en_xa_is_a_normal_persistable_locale_with_pseudo_lookups() {
-        assert_eq!(normalize_preference("EN-xa"), "en-XA");
-        assert_eq!(resolve_preference("en-XA", &["fr-FR"]), "en-XA");
-        assert_eq!(resolve_preference(AUTO, &["en-XA", "fr-FR"]), "fr");
-        set_current("en-XA");
-        assert_eq!(t("Saved"), "$$$Saved@@@");
-        assert_eq!(
-            format_message_for("en-XA", "{name} is not built yet. See the roadmap for what is coming.", &[("name", "Search")]),
-            "$$$Search is not built yet. See the roadmap for what is coming.@@@"
-        );
-        assert_eq!(translate_for("en-XA", "Saved"), "$$$Saved@@@");
-        let missing = ["missing ", "pseudo ", "key 21943"].concat();
-        assert_eq!(translate_for("en-XA", &missing), missing);
-        set_current("en");
-    }
-
-    #[test]
-    fn ar_xb_keeps_source_words_and_adds_rtl_isolation() {
-        assert_eq!(normalize_preference("AR-xb"), "ar-XB");
-        assert_eq!(resolve_preference("ar-XB", &["en-US"]), "ar-XB");
-        assert_eq!(resolve_preference(AUTO, &["ar-XB", "en-US"]), "en");
-        set_current("ar-XB");
-        assert_eq!(current_code(), "ar-XB");
-        assert_eq!(t("Options"), "\u{2067}$$$Options@@@\u{2069}");
-        assert_eq!(pseudo_unmarked(t("Options")), "Options");
-        let missing = ["missing ", "pseudo ", "key 21943"].concat();
-        assert_eq!(t(&missing), missing);
-        set_current("en");
-    }
-
-    #[test]
     fn french_translates_the_pilot_and_missing_strings_fall_back_to_english() {
         assert_eq!(translate_for("fr", "Interface language"), "Langue de l’interface");
         assert_eq!(translate_for("fr", "Notebook title"), "Notebook title");
@@ -658,34 +558,6 @@ mod tests {
         let french = I18N.from_code("fr").unwrap_or(Lang::EN);
         assert_eq!(I18N.trn(french, 2, "{n} notebook", "{n} notebooks"), "2 blocs-notes");
         assert_eq!(I18N.trn(french, 14, "{n} item", "{n} items"), "14 éléments");
-    }
-
-    #[test]
-    fn pseudo_catalogs_mark_only_existing_rows_and_record_lookups() {
-        set_current("en-XA");
-        assert_eq!(t("Saved"), "$$$Saved@@@");
-        let missing = ["missing ", "pseudo ", "key 21943"].concat();
-        assert_eq!(t(&missing), missing);
-        assert_eq!(pseudo_unmarked("prefix $$$marked@@@ suffix"), "prefix marked suffix");
-        assert!(source_id("Saved").is_some_and(|id| pseudo_looked_up().contains(id)));
-        assert!(!available_languages().iter().any(|language| language.code == "pseudo"));
-        set_current("en");
-    }
-
-    #[test]
-    fn pseudo_dynamic_does_not_wrap_an_already_translated_lookup_twice() {
-        set_current("en-XA");
-        assert_eq!(pseudo_dynamic(t("Ready")), "$$$Ready@@@");
-        assert_eq!(pseudo_dynamic("unextracted runtime text"), "unextracted runtime text");
-        set_current("en");
-    }
-
-    #[test]
-    fn selecting_english_restores_source_text_after_pseudo_locale() {
-        set_current("en-XA");
-        assert_eq!(t("Saved"), "$$$Saved@@@");
-        set_current("en");
-        assert_eq!(t("Saved"), "Saved");
     }
 
     #[test]
@@ -723,7 +595,6 @@ mod tests {
     #[test]
     fn saved_language_preferences_are_canonical_and_reject_unknown_languages() {
         assert_eq!(normalize_preference("FR"), "fr");
-        assert_eq!(normalize_preference("EN-xa"), "en-XA");
         assert_eq!(normalize_preference("en"), "en");
         assert_eq!(normalize_preference("xx"), AUTO);
     }
