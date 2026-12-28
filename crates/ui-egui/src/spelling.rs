@@ -9,12 +9,15 @@
 //! (kept in the settings, apart from the language NoteCraft's own words are in), the checker for
 //! it, the words ignored until NoteCraft is closed, and the thesauri read so far.
 
+use crate::offthread::{self, Answer};
 use crate::pageedit;
 use notecraft_formats::Block;
 use notecraft_proofing::{Catalog, Personal, Proofer, Status, Thesaurus};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::mpsc::Receiver;
+use std::time::Duration;
 
 /// The setting the proofing language is kept under. Empty, or not there, is Automatic.
 pub const LANGUAGE_KEY: &str = "proofing_language";
@@ -106,9 +109,18 @@ pub struct Proofing {
     /// The words the person added, one per line.
     personal_path: PathBuf,
     catalog: Option<Catalog>,
+    /// The language chosen when its dictionary was asked for, whether the dictionaries had been
+    /// looked for by then, and what was found, while it is read away from the window's thread;
+    /// then the language it was read for.
+    preparing: Option<(String, bool, Receiver<Catalog>)>,
+    prepared: Option<String>,
     proofer: Option<Proofer>,
     /// Why the chosen language's dictionary could not be read, when it could not.
     problem: Option<String>,
+    /// The same for the person's own words.
+    personal_problem: Option<String>,
+    /// The person's own words where they have no file (the browser), for the next checker.
+    session_words: Option<Personal>,
     thesauri: HashMap<String, Result<Rc<Thesaurus>, String>>,
     /// The language chosen; empty is Automatic.
     chosen: String,
@@ -127,8 +139,12 @@ impl Proofing {
             user_folder: dir.join("dictionaries"),
             personal_path: dir.join("dictionary.txt"),
             catalog: None,
+            preparing: None,
+            prepared: None,
             proofer: None,
             problem: None,
+            personal_problem: None,
+            session_words: None,
             thesauri: HashMap::new(),
             chosen,
             system: sys_locale::get_locale(),
@@ -141,6 +157,8 @@ impl Proofing {
         self.folders = Some(folders);
         self.system = system.map(str::to_string);
         self.catalog = None;
+        self.preparing = None;
+        self.prepared = None;
         self.proofer = None;
         self
     }
@@ -167,6 +185,8 @@ impl Proofing {
     /// Looks for the dictionaries again next time, so one just put in a folder is found.
     pub fn forget_scan(&mut self) {
         self.catalog = None;
+        self.preparing = None;
+        self.prepared = None;
         self.proofer = None;
         self.thesauri.clear();
     }
@@ -218,19 +238,90 @@ impl Proofing {
         self.problem = None;
     }
 
+    /// Whether the dictionary is in memory, so that asking for the checker holds nothing up. If
+    /// not, it is read away from the window's thread, and waited for `wait` at most.
+    pub fn prepare(&mut self, wait: Duration) -> bool {
+        if self.proofer.is_some() || self.prepared.as_ref() == Some(&self.chosen) {
+            return true;
+        }
+        // One that is for a language chosen before is let go.
+        if let Some((chosen, looked, coming)) = self.preparing.take().filter(|(chosen, ..)| *chosen == self.chosen) {
+            match coming.recv_timeout(wait) {
+                // The dictionaries were looked for again meanwhile: the one now chosen may be
+                // another, and is read from what that found.
+                Ok(_) if !looked && self.catalog.is_some() => {}
+                Ok(catalog) => return self.now_prepared(Some(catalog)),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    self.preparing = Some((chosen, looked, coming));
+                    return false;
+                }
+                // Nothing came of it: it is read as it is asked for.
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return self.now_prepared(None),
+            }
+        }
+        let (catalog, folders, user) = (self.catalog.clone(), self.folders.clone(), self.user_folder.clone());
+        let (chosen, system, looked) = (self.chosen.clone(), self.system.clone(), catalog.is_some());
+        let read = move || {
+            let catalog = catalog.unwrap_or_else(|| match &folders {
+                Some(folders) => Catalog::scan(folders),
+                None => Catalog::of_computer(&user),
+            });
+            let tag = if chosen.is_empty() { catalog.automatic(system.as_deref()) } else { Some(chosen) };
+            // Why one cannot be read is said when the checker is opened.
+            let _ = tag.map(|tag| catalog.preload(&tag));
+            catalog
+        };
+        match offthread::ask("notecraft-dictionary", wait, read) {
+            Answer::Here(catalog) => self.now_prepared(Some(catalog)),
+            Answer::Coming(coming) => {
+                self.preparing = Some((self.chosen.clone(), looked, coming));
+                false
+            }
+        }
+    }
+
+    fn now_prepared(&mut self, catalog: Option<Catalog>) -> bool {
+        self.catalog = catalog.or(self.catalog.take());
+        self.prepared = Some(self.chosen.clone());
+        true
+    }
+
+    /// Takes a dictionary that has been read since it was asked for, without asking for one.
+    pub fn take_prepared(&mut self) {
+        if self.preparing.as_ref().is_some_and(|(chosen, ..)| *chosen == self.chosen) {
+            self.prepare(Duration::ZERO);
+        }
+    }
+
+    /// Lets go of the words of the page last checked: another page is open, or its section locked.
+    pub fn clear_page(&mut self) {
+        if let Some(proofer) = self.proofer.as_mut() {
+            proofer.clear_page();
+        }
+    }
+
     /// The checker for the language, opened the first time it is asked.
     pub fn proofer(&mut self) -> &mut Proofer {
         if self.proofer.is_none() {
             let tag = self.language();
-            let personal = Personal::load(&self.personal_path);
+            // A personal dictionary that cannot be read is reported, and adding a word
+            // refuses until it can be.
+            let (personal, personal_problem) = match self.session_words.clone().map_or_else(|| Personal::load(&self.personal_path), Ok) {
+                Ok(personal) => (personal, None),
+                Err(e) => {
+                    let why = format!("{}: {e}", self.personal_path.display());
+                    (Personal::unreadable(&self.personal_path), Some(why))
+                }
+            };
             let (mut proofer, problem) = Proofer::open(self.catalog(), &tag, personal);
             for word in &self.ignored {
                 proofer.ignore(word);
             }
-            if let Some(problem) = &problem {
+            for problem in problem.iter().chain(&personal_problem) {
                 log::warn!("proofing: {problem}");
             }
             self.problem = problem;
+            self.personal_problem = personal_problem;
             self.proofer = Some(proofer);
         }
         self.proofer.get_or_insert_with(|| Proofer::open(&Catalog::default(), "en-US", Personal::default()).0)
@@ -239,7 +330,7 @@ impl Proofing {
     /// What the checker can do, and why not when it cannot.
     pub fn status(&mut self) -> (Status, Option<String>) {
         let status = self.proofer().status();
-        (status, self.problem.clone())
+        (status, self.problem.clone().or_else(|| self.personal_problem.clone()))
     }
 
     /// Passes over a word everywhere until NoteCraft is closed.
@@ -250,7 +341,11 @@ impl Proofing {
 
     /// Adds a word to the person's dictionary.
     pub fn add(&mut self, word: &str) -> std::io::Result<()> {
-        self.proofer().add(word)
+        self.proofer().add(word)?;
+        self.session_words = Some(self.proofer().personal()).filter(|personal| !personal.has_file()).cloned();
+        // The file was just read and written, so whatever was wrong with it is over.
+        self.personal_problem = None;
+        Ok(())
     }
 
     /// The thesaurus for `tag`, read the first time it is asked. `Ok(None)` when there is none
@@ -322,5 +417,69 @@ mod tests {
         assert_eq!(tag, "en-US");
         assert!(!th.lookup("happy").is_empty());
         let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn an_unreadable_personal_dictionary_is_reported_until_a_word_is_saved_again() {
+        let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
+        let t = notecraft_store::testing::TempDir::new("personal-dictionary");
+        let words = t.path().join("dictionary.txt");
+        std::fs::write(&words, b"caf\xe9\n").expect("dictionary");
+        let mut p = Proofing::new(&t.path().join("settings.toml"), String::new()).with_folders(vec![dicts], Some("en-US"));
+        assert!(p.status().1.is_some_and(|why| why.contains("dictionary.txt")));
+        p.add("speling").expect_err("the file is still unreadable");
+        assert!(p.status().1.is_some(), "still reported");
+        assert!(!p.proofer().is_correct("speling"));
+        std::fs::write(&words, "szat\n").expect("repaired");
+        p.add("speling").expect("saved");
+        assert_eq!(p.status().1, None);
+        assert!(p.proofer().is_correct("szat"), "a word from the file is known without a restart");
+        assert_eq!(std::fs::read_to_string(&words).expect("dictionary").lines().skip(1).collect::<Vec<_>>(), ["speling", "szat"]);
+    }
+
+    #[test]
+    fn words_added_without_a_file_outlast_a_change_of_language() {
+        let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
+        let t = notecraft_store::testing::TempDir::new("session-words");
+        let mut p = Proofing::new(&t.path().join("settings.toml"), "en-US".to_string()).with_folders(vec![dicts], Some("en-US"));
+        // As in the browser: a checker whose personal words have no file.
+        p.proofer = Some(proofer());
+        p.add("speling").expect("kept in memory");
+        p.choose("fr-FR");
+        assert_eq!(p.status().0, Status::NoDictionary);
+        p.choose("en-US");
+        assert!(p.proofer().is_correct("speling"));
+        assert!(!t.path().join("dictionary.txt").exists());
+    }
+
+    #[test]
+    fn dictionaries_found_while_one_is_read_are_kept_and_read_too() {
+        let t = notecraft_store::testing::TempDir::new("read-ahead");
+        let add = |tag: &str| {
+            std::fs::write(t.path().join(format!("{tag}.aff")), "SET UTF-8\n").expect("affixes");
+            std::fs::write(t.path().join(format!("{tag}.dic")), format!("1\nword-{tag}\n")).expect("dictionary");
+        };
+        let folders = vec![t.path().to_owned()];
+        let mut p = Proofing::new(&t.path().join("settings.toml"), String::new()).with_folders(folders.clone(), Some("de-DE"));
+        p.take_prepared();
+        assert!(!p.scanned() && p.preparing.is_none(), "nothing was asked for");
+
+        // Read ahead with one dictionary there; then another is put there, and the Language menu
+        // looks before word comes back.
+        add("en_US");
+        let english = Catalog::scan(&folders);
+        let (tx, coming) = std::sync::mpsc::channel();
+        p.preparing = Some((String::new(), false, coming));
+        add("de_DE");
+        assert_eq!(p.languages(), ["de-DE", "en-US"]);
+        tx.send(english).expect("still wanted");
+        let end = std::time::Instant::now() + Duration::from_secs(20);
+        while p.prepared.is_none() {
+            assert!(std::time::Instant::now() < end, "it was not read");
+            p.take_prepared();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(p.automatic().as_deref(), Some("de-DE"));
+        assert_eq!(p.catalog().preload("de-DE"), Ok(false), "it is in memory already");
     }
 }

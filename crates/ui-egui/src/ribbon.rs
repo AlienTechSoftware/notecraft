@@ -1510,12 +1510,6 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             if resp.double_clicked() && name != FILE_TAB {
                 acts.push(Act::TabDoubleClicked(name.to_string()));
             } else if resp.clicked() {
-                // Issue #1000: a tab that a mouse picked keeps no keyboard focus, so the page keeps
-                // its caret and the arrow keys move it, as they do after Bold. Keyboard use of the
-                // tabs is unchanged: it still focuses the tab.
-                ui.ctx().memory_mut(|m| m.surrender_focus(resp.id));
-                ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("ribbon-tab-mouse-pick"), true));
-                ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("ribbon-tab-mouse-pick"), true));
                 acts.push(if name == FILE_TAB { Act::File } else { Act::Tab(name.to_string()) });
             }
         }

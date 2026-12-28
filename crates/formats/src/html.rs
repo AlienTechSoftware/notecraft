@@ -80,6 +80,41 @@ pub fn meta(text: &str, name: &str) -> Option<String> {
     text.get(start..start + end).map(unescape)
 }
 
+const HEAD_END: &str = "</head>";
+
+/// Where the head of a page ends in its bytes, `</head>` included. `None` when it is not there. One
+/// written in a comment or in the value of an attribute does not end it.
+pub fn head_end(bytes: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        at += bytes.get(at..)?.iter().position(|b| *b == b'<')?;
+        let rest = bytes.get(at..)?;
+        if rest.starts_with(HEAD_END.as_bytes()) {
+            return Some(at + HEAD_END.len());
+        }
+        at += if rest.starts_with(b"<!--") {
+            2 + rest.get(2..)?.windows(3).position(|w| w == b"-->")? + 3
+        } else if rest.get(1).is_some_and(u8::is_ascii_alphabetic) {
+            let mut quote = None;
+            1 + rest.iter().position(|b| {
+                match (quote, b) {
+                    (None, b'"' | b'\'') => quote = Some(*b),
+                    (Some(q), b) if q == *b => quote = None,
+                    _ => {}
+                }
+                quote.is_none() && *b == b'>'
+            })?
+        } else {
+            1
+        };
+    }
+}
+
+/// The page up to the end of its head, or all of it when it has none.
+pub fn head(text: &str) -> &str {
+    head_end(text.as_bytes()).and_then(|end| text.get(..end)).unwrap_or(text)
+}
+
 /// The text of `<title>...</title>`.
 pub fn title(text: &str) -> Option<String> {
     between(text, "<title>", "</title>").map(|t| unescape(&t))
@@ -145,14 +180,22 @@ const INLINE_TAGS: &[&str] = &[
     "strike", "strong", "sub", "sup", "time", "tt", "u", "var", "wbr",
 ];
 
+/// A `<` starts a tag only before a letter, `/`, `!` or `?`, as in the HTML tokenizer.
+/// Before anything else it is text: `a < b` keeps its words instead of opening a tag
+/// that runs to the next `>`.
+fn starts_tag(next: Option<char>) -> bool {
+    next.is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '/' | '!' | '?'))
+}
+
 /// Plain text of an HTML fragment: tags removed, entities decoded. A tag that starts or ends
 /// a block, a line break or a cell leaves a space behind; formatting inside a line leaves
 /// nothing, so a word that is partly bold is still one word (issue #105).
 pub fn strip_tags(html: &str) -> String {
     let (mut out, mut tag, mut in_tag) = (String::new(), String::new(), false);
-    for c in html.chars() {
+    let mut chars = html.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
-            '<' => {
+            '<' if !in_tag && starts_tag(chars.peek().copied()) => {
                 in_tag = true;
                 tag.clear();
             }
@@ -232,6 +275,11 @@ pub fn unsupported_tag(html: &str) -> Option<String> {
     let mut rest = html;
     while let Some(at) = rest.find('<') {
         let after = rest.get(at + 1..)?;
+        if !starts_tag(after.chars().next()) {
+            // A bare `<` is text. Skip it alone, so a real tag after it is still seen.
+            rest = after;
+            continue;
+        }
         let end = after.find('>')?;
         let raw = after.get(..end).unwrap_or("");
         rest = after.get(end + 1..).unwrap_or("");
@@ -307,7 +355,7 @@ pub fn to_markdown(html: &str) -> String {
     let mut i = 0;
     while i < chars.len() {
         let c = chars.get(i).copied().unwrap_or(' ');
-        if c == '<' {
+        if c == '<' && starts_tag(chars.get(i + 1).copied()) {
             let Some(close) = chars.get(i..).and_then(|s| s.iter().position(|&x| x == '>')) else {
                 w.text(&chars.get(i..).map(|s| s.iter().collect::<String>()).unwrap_or_default());
                 break;
@@ -322,7 +370,9 @@ pub fn to_markdown(html: &str) -> String {
                 // Skip to the matching close tag.
                 let needle = format!("</{name}");
                 let rest: String = chars.get(i..).map(|s| s.iter().collect()).unwrap_or_default();
-                match rest.to_lowercase().find(&needle) {
+                // ASCII lowercasing keeps byte offsets. Full lowercasing expands some
+                // characters (U+0130 grows by a byte), which would move the cut.
+                match rest.to_ascii_lowercase().find(&needle) {
                     Some(p) => i += rest.get(..p).map(|s| s.chars().count()).unwrap_or(0),
                     None => i = chars.len(),
                 }
@@ -331,7 +381,10 @@ pub fn to_markdown(html: &str) -> String {
             w.tag(&name, closing, &attrs);
         } else {
             let start = i;
-            while i < chars.len() && chars.get(i).copied() != Some('<') {
+            while let Some(&c) = chars.get(i) {
+                if c == '<' && starts_tag(chars.get(i + 1).copied()) {
+                    break;
+                }
                 i += 1;
             }
             let t: String = chars.get(start..i).map(|s| s.iter().collect()).unwrap_or_default();
@@ -358,6 +411,13 @@ fn attr(attrs: &str, key: &str) -> Option<String> {
     let start = lower.find(&marker)? + marker.len();
     let end = attrs.get(start..)?.find('"')?;
     attrs.get(start..start + end).map(unescape)
+}
+
+/// Whether the `class` attribute holds `wanted` as a whole word. Math and diagram
+/// markers are class words, so a font name or other attribute that merely contains
+/// the same letters does not count.
+fn has_class(attrs: &str, wanted: &str) -> bool {
+    attr(attrs, "class").is_some_and(|class| class.split_whitespace().any(|word| word.eq_ignore_ascii_case(wanted)))
 }
 
 fn font_size(attrs: &str) -> Option<u8> {
@@ -405,13 +465,16 @@ struct Writer {
     fence_at: Option<usize>,
     in_math: bool,
     in_math_block: bool,
-    span_sizes: Vec<bool>,
+    /// Open spans: whether each one wrote a style tag, and whether it is math.
+    spans: Vec<(bool, bool)>,
     href: Vec<Option<String>>,
     row: Option<Vec<String>>,
     cell: String,
     in_cell: bool,
     rows_in_table: usize,
     quote: bool,
+    /// Output position immediately after an emoji marker on an open paragraph.
+    emoji_paragraph_start: Option<usize>,
     /// The stored data and raw-ink links of the drawing whose `<figure>` is open (RFC 0003).
     drawing: Option<(String, String)>,
 }
@@ -535,6 +598,9 @@ impl Writer {
 ",
                     names.join(" ")
                 ));
+                if name == "p" {
+                    self.emoji_paragraph_start = Some(self.out.len());
+                }
             }
         }
         match (name, closing) {
@@ -544,7 +610,7 @@ impl Writer {
                 self.push(&format!("{} ", "#".repeat(level)));
             }
             // A div with the class `mermaid` holds a diagram, as a pre does. Its text is the source.
-            ("div", false) if !self.in_pre && attrs.to_lowercase().contains("mermaid") => {
+            ("div", false) if !self.in_pre && has_class(attrs, "mermaid") => {
                 self.block_break();
                 self.open_fence();
                 self.push("```mermaid\n");
@@ -570,6 +636,22 @@ impl Writer {
                 self.block_break();
             }
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "blockquote", true) => {
+                if let Some(level) = name.strip_prefix('h').and_then(|n| n.parse::<usize>().ok())
+                    && self.out.lines().last().is_some_and(|line| line.trim_end() == "#".repeat(level) && line.ends_with(' '))
+                {
+                    // Keep the heading separator on an otherwise empty heading, so a
+                    // literal hash-only paragraph is not needed as an empty-heading alias.
+                    self.push("\n");
+                }
+                if name == "p"
+                    && let Some(start) = self.emoji_paragraph_start.take()
+                    && self.out.get(start..).is_some_and(|body| body.trim().is_empty())
+                {
+                    // Give the marked empty paragraph an explicit body, so ordinary
+                    // whitespace in externally edited Markdown keeps its old meaning.
+                    self.push(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
+                    self.push("\n");
+                }
                 if name == "blockquote" {
                     self.quote = false;
                     // A paragraph end leaves a quote prefix ready for another paragraph.
@@ -580,7 +662,7 @@ impl Writer {
                 }
                 self.block_break();
             }
-            ("p", false) if attrs.to_lowercase().contains("class=\"math\"") => {
+            ("p", false) if has_class(attrs, "math") => {
                 self.block_break();
                 self.push("$$\n");
                 self.in_math_block = true;
@@ -680,7 +762,8 @@ impl Writer {
                 let colour = span_colour(attrs, "color");
                 let highlight = span_colour(attrs, "background-color");
                 let styled = size.is_some() || family.is_some() || colour.is_some() || highlight.is_some();
-                self.span_sizes.push(styled);
+                self.spans.push((styled, has_class(attrs, "math")));
+                self.in_math = self.spans.iter().any(|&(_, math)| math);
                 if styled {
                     let mut styles = Vec::new();
                     if let Some(family) = family {
@@ -697,16 +780,15 @@ impl Writer {
                     }
                     self.push(&format!("<span style=\"{}\">", styles.join("; ")));
                 }
-                if attrs.to_lowercase().contains("math") {
-                    self.in_math = true;
-                }
             }
             ("span", true) => {
-                if self.span_sizes.pop().unwrap_or(false) {
+                // The close restores the math state of the spans still open, so a
+                // styled span inside math, or after it, changes nothing.
+                let (styled, _) = self.spans.pop().unwrap_or_default();
+                if styled {
                     self.push("</span>");
-                } else {
-                    self.in_math = false;
                 }
+                self.in_math = self.spans.iter().any(|&(_, math)| math);
             }
             ("figure", false) if attr(attrs, "class").is_some_and(|c| c.split_whitespace().any(|w| w == "drawing")) => {
                 self.block_break();
@@ -749,7 +831,7 @@ impl Writer {
                     self.push(&img_tag);
                     self.block_break();
                 } else {
-                    self.push(&format!("![{alt}]({})", crate::render::destination(&src)));
+                    self.push(&crate::render::markdown_image(&alt, &src));
                 }
             }
             ("video" | "audio", false) => {
@@ -835,9 +917,11 @@ impl Writer {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        while s.ends_with('\n') || s.ends_with(' ') {
-            s.pop();
-        }
+        // A heading's final space is its separator even when the heading is empty.
+        let trimmed = s.trim_end_matches(['\n', ' ']);
+        let last = trimmed.lines().last().unwrap_or_default();
+        let empty_heading = s.as_bytes().get(trimmed.len()) == Some(&b' ') && (1..=6).contains(&last.len()) && last.bytes().all(|b| b == b'#');
+        s.truncate(trimmed.len() + usize::from(empty_heading));
         s.push('\n');
         s
     }
@@ -855,6 +939,20 @@ mod tests {
         let out = replace_inner(PAGE, "<p>new</p>");
         assert!(out.contains("<title>A &amp; B</title>"));
         assert_eq!(inner(&out), "<p>new</p>");
+    }
+
+    #[test]
+    fn the_head_ends_at_its_own_closing_tag() {
+        for before in
+            ["<!-- </head> -->", "<!--></head>-->", "<meta name=\"x\" content=\"</head> it's\">", "<meta name='x' content='</head> \"'>", "1 < 2 "]
+        {
+            let page = format!("<head>{before}<title>Plan</title></head><body></body>");
+            let expected = if before == "<!--></head>-->" { "<head><!--></head>" } else { page.strip_suffix("<body></body>").expect("body") };
+            assert_eq!(head(&page), expected);
+            assert_eq!(head_end(page.as_bytes()), Some(expected.len()));
+        }
+        assert_eq!(head_end(b"<head><!-- </head>"), None, "the rest of the comment is still to be read");
+        assert_eq!(head("<p>no head</p>"), "<p>no head</p>");
     }
 
     #[test]
@@ -1011,6 +1109,59 @@ mod tests {
         // An ordinary div is still just a block of text.
         let md = to_markdown("<div class=\"note\">plain words</div>");
         assert!(!md.contains("mermaid") && md.contains("plain words"), "{md}");
+    }
+
+    #[test]
+    fn a_font_name_with_math_does_not_turn_later_text_into_markup() {
+        // The span is styled, and its font name holds the word Math. Neither fact
+        // makes it an equation, and the next paragraph stays literal text.
+        let md = to_markdown("<p><span style=\"font-family: Cambria Math\">x</span></p><p>*a* and [b](c)</p>");
+        assert!(md.contains("\\*a\\* and \\[b\\](c)"), "{md}");
+    }
+
+    #[test]
+    fn math_is_a_class_word_and_closes_with_its_span() {
+        let md = to_markdown("<span class=\"display math\">$a*b$</span><p>*c*</p>");
+        assert!(md.contains("$a*b$"), "{md}");
+        assert!(md.contains("\\*c\\*"), "text after the math span is escaped again: {md}");
+        // A styled span nested in math does not end the equation early.
+        let md = to_markdown("<span class=\"math\">$a <span style=\"font-family: Cambria Math\">b</span> c*d$</span><p>*e*</p>");
+        assert!(md.contains("c*d$"), "{md}");
+        assert!(md.contains("\\*e\\*"), "{md}");
+    }
+
+    #[test]
+    fn a_mermaid_div_is_found_by_its_class_not_its_style() {
+        let md = to_markdown("<div class=\"chart mermaid\">graph TD; A--&gt;B;</div>");
+        assert!(md.contains("```mermaid\ngraph TD; A-->B;\n```"), "{md}");
+        let md = to_markdown("<div style=\"font-family: Mermaid Sans\">plain words</div>");
+        assert!(!md.contains("```"), "{md}");
+        assert!(md.contains("plain words"), "{md}");
+    }
+
+    #[test]
+    fn a_bare_less_than_is_text_not_a_tag() {
+        let md = to_markdown("<p>x < y and z > w</p>");
+        assert!(md.contains("x \\< y and z > w"), "{md}");
+        let md = to_markdown("<p>if a < b then c</p>");
+        assert!(md.contains("if a \\< b then c"), "{md}");
+        assert!(!md.contains("**"), "no bold mark is opened: {md}");
+        // The stray `<` must not hide the unsupported span after it.
+        let page = "<p>x < y <span style=\"background-image: url(a)\">z</span></p>";
+        assert_eq!(unsupported_tag(page).as_deref(), Some("span"));
+        let words = strip_tags("<p>x < y and z > w</p>").split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(words, "x < y and z > w");
+    }
+
+    #[test]
+    fn skipping_a_style_block_keeps_its_offsets_through_dotted_capital_i() {
+        // U+0130 grows by a byte when fully lowercased, which used to move the
+        // cut past the close tag and leak part of it into the page.
+        let md = to_markdown("<style>\u{130}{x}</style><p>Hello</p>");
+        assert!(md.contains("Hello"), "{md}");
+        assert!(!md.contains("style") && !md.contains("{x}"), "{md}");
+        let md = to_markdown("<script>\u{130}()</script><p>Hello</p>");
+        assert!(md.contains("Hello") && !md.contains("()"), "{md}");
     }
 
     #[test]

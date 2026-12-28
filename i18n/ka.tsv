@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	ჩაიკეტა {n} სექცია.|ჩაიკეტა {n} სექცია.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} ჩანაწერს არ აქვს დროის ნიშნულებიანი ტრანსკრიპტი, ამიტომ მის სიტყვებში ძებნა არ ხდება.|{n} ჩანაწერს არ აქვს დროის ნიშნულებიანი ტრანსკრიპტი, ამიტომ მათ სიტყვებში ძებნა არ ხდება.
 @id	language.name	ქართული
-@id	product.about	NoteCraft მთლიანად Rust-ზე დაწერილი პროექტია, რომელიც ღიად ვითარდება ორიგინალური, დამოუკიდებლად დაწერილი კოდისა და საჯარო დოკუმენტაციის საფუძველზე. მისი მიზანია OneNote-ის ნაცნობი ორგანიზების წესი შეუთავსოს ლოკალურ, გადატანად ფაილებს, რომელთა დათვალიერება, სარეზერვო ასლების შექმნა და სინქრონიზაცია თქვენ მიერ არჩეული სერვისებითა და ხელსაწყოებით შეგიძლიათ.
-@id	product.long_description	NoteCraft არის OneNote-ის ბლოკნოტებთან მუშაობის გამოცდილების ღია კოდის, „სუფთა ოთახის“ მეთოდით შექმნილი ხელახალი რეალიზაცია. ბლოკნოტებს, სექციებს, გვერდებს, სურათებსა და დანართებს ის თქვენს მოწყობილობაზე ჩვეულებრივ საქაღალდეებად და ფაილებად ინახავს. თავად ირჩევთ, როგორ მოახდინოთ მათი სინქრონიზაცია და სარეზერვო ასლების შექმნა იმ ხელსაწყოებით, რომლებსაც უკვე ენდობით, NoteCraft-ის სერვერისა და ანგარიშის გარეშე.
-@id	product.short_description	NoteCraft არის OneNote-ის ბლოკნოტებთან მუშაობის გამოცდილების ღია კოდის, „სუფთა ოთახის“ მეთოდით შექმნილი ხელახალი რეალიზაცია, ლოკალურ ფაილებზე აგებული. შეინახეთ შენიშვნები თქვენს მოწყობილობაზე და მოახდინეთ მათი სინქრონიზაცია ან სარეზერვო ასლების შექმნა თქვენ მიერ არჩეული ხელსაწყოებით.
-@id	product.tagline	OneNote-ის „სუფთა ოთახის“ რეალიზაცია ლოკალური ფაილებისთვის და სინქრონიზაცია თქვენი პირობებით.
+@id	product.about	NoteCraft მთლიანად Rust-ზე დაწერილი პროექტია, რომელიც ღიად ვითარდება ორიგინალური, დამოუკიდებლად დაწერილი კოდისა და საჯარო დოკუმენტაციის საფუძველზე. მისი მიზანია ბლოკნოტების ნაცნობი ორგანიზების წესი შეუთავსოს ლოკალურ, გადატანად ფაილებს, რომელთა დათვალიერება, სარეზერვო ასლების შექმნა და სინქრონიზაცია თქვენ მიერ არჩეული სერვისებითა და ხელსაწყოებით შეგიძლიათ.
+@id	product.long_description	NoteCraft არის ღია კოდის აპი ჩანაწერების შესაქმნელად და მოსაწესრიგებლად, რომელიც შექმნილია მარტივად გამოსაყენებლად და სხვადასხვა პლატფორმაზე სამუშაოდ. ბლოკნოტები, განყოფილებები და გვერდები ყველა იდეას, შეხვედრას და პროექტს მკაფიო ადგილს აძლევს, ასე რომ შეგიძლიათ წეროთ, დახატოთ და ფაილები დაურთოთ და მაინც სწრაფად იპოვოთ ყველაფერი. თქვენი ჩანაწერები ინახება ჩვეულებრივ ფაილებად და საქაღალდეებად, რომლებიც თქვენი რჩება, ანგარიშის გარეშე, ხოლო სინქრონიზაციისა და სარეზერვო ასლების წესს თავად ირჩევთ. რადგან კოდი ღიაა, ნებისმიერს შეუძლია ნახოს, როგორ მუშაობს, შესთავაზოს გაუმჯობესებები ან დაეხმაროს მის შექმნაში.
+@id	product.short_description	NoteCraft არის ღია კოდის აპი ჩანაწერების შესაქმნელად და მოსაწესრიგებლად, რომელიც თქვენს ბლოკნოტებს, განყოფილებებსა და გვერდებს მოწესრიგებულსა და ადვილად მოსაძებნს ინახავს, მარტივია გამოსაყენებლად და ყველა პლატფორმაზე ერთნაირად მუშაობს.
+@id	product.tagline	ღია კოდის აპი ჩანაწერების შესაქმნელად და მოსაწესრიგებლად, მარტივი გამოსაყენებლად და მრავალპლატფორმული.
 @id	ui.a_bullet_list	ბურთულებიანი სია
 @id	ui.a_column_left_of_the_caret_s	სვეტი კურსორის სვეტის მარცხნივ
 @id	ui.a_column_right_of_the_caret_s	სვეტი კურსორის სვეტის მარჯვნივ
@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	დანართების აღდგენა
 @id	ui.authors	ავტორები
 @id	ui.auto	ავტომატური
-@id	ui.automatic_system_language	ავტომატური (სისტემის ენა)
 @id	ui.back	უკან
 @id	ui.back_to_the_notebook	ბლოკნოტში დაბრუნება
 @id	ui.back_to_the_page_before_alt_left	წინა გვერდზე დაბრუნება (Alt+Left)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	ეს გვერდი სხვაგან შეიცვალა
 @id	ui.window_conflict_detail	თქვენი შეუნახავი ცვლილებები ისევ აქ არის. შეინახეთ ისინი ახალ გვერდად, ან გააუქმეთ და ჩატვირთეთ უფრო ახალი გვერდი. ფანჯრის დახურვამდე გადაწყვიტეთ ეს საკითხი.
 @id	ui.window_export_ink_recovery	მელნით შესრულებული ნახატის აღსადგენ სურათად შენახვა
+@id	ui.ink_too_large_title	ეს ნახატი შესანახად ძალიან დიდია
+@id	ui.ink_too_large_closing	NoteCraft ღია რჩება, რადგან ამ გვერდზე შეუნახავი მელანია.
+@id	ui.ink_too_large_about	ამ გვერდზე ახალი მელანი გვერდთან ერთად არ ინახება. წაშალეთ მელნის ნაწილი ან გააგრძელეთ ხატვა ახალ გვერდზე.
+@id	ui.ink_too_large_copy_in_path	აქ დახატული ყველაფრის ასლი ინახება აქ: {path}
+@id	ui.ink_too_large_protected	ეს სექცია პაროლით არის დაცული, ამიტომ მის გარეთ ასლი არ ინახება. ახალი მელანი დაიკარგება NoteCraft-ის დახურვისას.
+@id	ui.ink_too_large_back	დაბრუნება
+@id	ui.ink_too_large_discard	ახალი მელნის გაუქმება
+@id	ui.ink_too_large_discard_close	ახალი მელნის გაუქმება და დახურვა
+@id	ui.ink_copies_not_protected_in_path	ნახატების აღდგენის ასლები ინახება აქ: {path}, პაროლის გარეშე. წაშალეთ ის ასლები, რომლებიც ამ სექციიდანაა.
 @id	ui.window_keep_copy	ჩემი ცვლილებების ახალ გვერდად შენახვა
 @id	ui.window_reload	ჩემი ცვლილებების გაუქმება და ხელახლა ჩატვირთვა
 @id	ui.window_quick_title	სწრაფი შენიშვნები - NoteCraft
@@ -2523,7 +2531,7 @@
 @id	ui.edit_styles_title	სტილების რედაქტირება
 @id	ui.style_preset_label	პრესეტი
 @id	ui.style_preset_default	ნაგულისხმევი
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	კლასიკური
 @id	ui.style_preset_custom	მორგებული
 @id	ui.save_preset	პრესეტის შენახვა...
 @id	ui.delete_preset	პრესეტის წაშლა
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	წყაროს მითითება
 @id	ui.style_normal	ჩვეულებრივი
 @id	ui.style_numbered_code	კოდი ხაზების ნომრებით
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened

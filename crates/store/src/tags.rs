@@ -4,12 +4,10 @@
 //! A tag is part of the line it is on (see [`notecraft_model::tag`]): a To Do is a task list
 //! item, and every other tag is its marker word at the start of the line. So the pages are read
 //! the way the editor reads them, block by block, and a block counts by the same rule the editor
-//! draws its tag by. Nothing is cached or indexed: the folders are the notebook, and what they
-//! say now is what is listed.
+//! draws its tag by. Keep candidate lines with the page. Resolve their markers here so a
+//! custom tag can be added or removed without editing the page.
 
-use crate::page::load_page;
-use crate::tree::{NodeInfo, child_dirs, page_file, read_node};
-use notecraft_formats::boxes;
+use crate::tree::{NodeInfo, read_node};
 use notecraft_formats::markdown::{Block, Span};
 use notecraft_model::{NodeKind, Tag};
 use std::path::{Path, PathBuf};
@@ -35,15 +33,6 @@ pub struct Tagged {
 /// The most lines listed: a summary longer than this is not one a person reads.
 pub const MAX: usize = 2000;
 
-fn pages_under(dir: &Path, out: &mut Vec<PathBuf>) {
-    if page_file(dir).is_some() {
-        out.push(dir.to_path_buf());
-    }
-    for c in child_dirs(dir) {
-        pages_under(&c, out);
-    }
-}
-
 fn plain(spans: &[Span]) -> String {
     spans.iter().filter(|s| s.image.is_none()).map(|s| s.text.as_str()).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -51,13 +40,21 @@ fn plain(spans: &[Span]) -> String {
 /// The tags on one block: the To Do box of a task item, and the tag marker at the start of
 /// its words. A task item can carry both, the way a OneNote line can carry two tags.
 pub fn tags_of(block: &Block) -> Vec<(Tag, String, Option<bool>)> {
+    candidate(block).map_or_else(Vec::new, |(text, task)| split(&text, task))
+}
+
+pub(crate) fn candidate(block: &Block) -> Option<(String, Option<bool>)> {
     let (spans, task) = match block {
         Block::Item { spans, task, .. } => (spans, *task),
         Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) => (spans, None),
-        _ => return Vec::new(),
+        _ => return None,
     };
     let text = plain(spans);
-    let (marked, rest) = Tag::split(&text);
+    (task.is_some() || notecraft_model::text::without_mark(&text).starts_with('#')).then_some((text, task))
+}
+
+fn split(text: &str, task: Option<bool>) -> Vec<(Tag, String, Option<bool>)> {
+    let (marked, rest) = Tag::split(text);
     let rest = notecraft_model::text::without_mark(rest).trim().to_string();
     let mut out = Vec::new();
     if let Some(done) = task {
@@ -69,16 +66,23 @@ pub fn tags_of(block: &Block) -> Vec<(Tag, String, Option<bool>)> {
     out
 }
 
-/// The section a page is in: the nearest folder above it that is a section.
-fn section_of(page: &Path) -> String {
-    let mut at = page.parent();
-    while let Some(dir) = at {
-        match read_node(dir) {
-            Some(NodeInfo { kind: NodeKind::Section, title, .. }) => return title,
-            Some(NodeInfo { kind: NodeKind::Page, .. }) => {}
-            _ => return String::new(),
+/// Pages in the same section share its title. Do not keep it across calls as a
+/// section rename does not touch the pages below it.
+fn section_of(page: &Path, pages: &std::collections::HashSet<&Path>, sections: &mut std::collections::HashMap<PathBuf, String>) -> String {
+    for dir in page.ancestors().skip(1) {
+        if pages.contains(dir) {
+            continue;
         }
-        at = dir.parent();
+        if let Some(title) = sections.get(dir) {
+            return title.clone();
+        }
+        let title = match read_node(dir) {
+            Some(NodeInfo { kind: NodeKind::Section, title, .. }) => title,
+            Some(NodeInfo { kind: NodeKind::Page, .. }) => continue,
+            _ => String::new(),
+        };
+        sections.insert(dir.to_owned(), title.clone());
+        return title;
     }
     String::new()
 }
@@ -89,40 +93,40 @@ fn section_of(page: &Path) -> String {
 /// scope is read once. At most `limit` lines, and never more than [`MAX`].
 pub fn find(scopes: &[PathBuf], only_page: bool, limit: usize) -> Vec<Tagged> {
     let limit = limit.min(MAX);
-    let mut pages = Vec::new();
-    for scope in scopes {
-        if only_page && page_file(scope).is_some() {
-            pages.push(scope.clone());
-        } else {
-            pages_under(scope, &mut pages);
-        }
+    if limit == 0 {
+        return Vec::new();
     }
-    let mut seen = std::collections::HashSet::new();
-    pages.retain(|page| seen.insert(std::fs::canonicalize(page).unwrap_or_else(|_| page.clone())));
-    let mut out = Vec::new();
-    for dir in pages {
-        let Ok(page) = load_page(&dir) else { continue };
-        let (blocks, _) = boxes::read(page.format, &page.body);
-        let section = section_of(&dir);
-        for (block, b) in blocks.iter().enumerate() {
-            for (tag, text, done) in tags_of(b) {
-                if out.len() >= limit {
-                    return out;
+    crate::search::with_pages(scopes, only_page, true, |pages| {
+        let paths = pages.iter().map(|p| p.path.as_path()).collect();
+        let mut sections = std::collections::HashMap::new();
+        let mut out = Vec::new();
+        for page in pages {
+            if page.tags.is_empty() {
+                continue;
+            }
+            let section = section_of(&page.path, &paths, &mut sections);
+            for (block, line, task) in &page.tags {
+                for (tag, text, done) in split(line, *task) {
+                    out.push(Tagged { path: page.path.clone(), page: page.title.clone(), section: section.clone(), tag, text, done, block: *block });
+                    if out.len() == limit {
+                        return out;
+                    }
                 }
-                out.push(Tagged { path: dir.clone(), page: page.title.clone(), section: section.clone(), tag, text, done, block });
             }
         }
-    }
-    out
+        out
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ops;
+    use crate::page::load_page;
     use crate::page::save_body;
     use crate::settings::Settings;
     use crate::testing::TempDir;
+    use notecraft_formats::boxes;
     use notecraft_model::PageFormat;
 
     struct Fixture {
