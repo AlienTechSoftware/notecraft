@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} szakasz zárolva.|{n} szakasz zárolva.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} felvételnek nincs időzített átirata, ezért a szavai nincsenek keresve.|{n} felvételnek nincs időzített átirata, ezért a szavaik nincsenek keresve.
 @id	language.name	Magyar
-@id	product.about	A NoteCraft tisztán Rust nyelven írt projekt, amelyet nyíltan fejlesztünk eredeti, önállóan megírt kódból és nyilvános dokumentációból. Célja, hogy a OneNote megszokott rendszerezését helyi, hordozható fájlokkal párosítsa, amelyeket megvizsgálhatsz, menthetsz, és a választott szolgáltatásokkal és eszközökkel szinkronizálhatsz.
-@id	product.long_description	A NoteCraft a OneNote jegyzetfüzet-élményének nyílt forráskódú, tiszta szobás újraalkotása. A jegyzetfüzeteket, szakaszokat, oldalakat, képeket és mellékleteket közönséges mappákként és fájlokként tárolja az eszközödön. Te döntöd el, hogyan szinkronizálod és mented őket, a már megbízható eszközeiddel, NoteCraft-kiszolgáló és -fiók nélkül.
-@id	product.short_description	A NoteCraft a OneNote jegyzetfüzet-élményének nyílt forráskódú, tiszta szobás újraalkotása, helyi fájlokra építve. Tartsd a jegyzeteidet az eszközödön, és szinkronizáld vagy mentsd őket a választott eszközökkel.
-@id	product.tagline	Tiszta szobás OneNote-újraalkotás helyi fájlokhoz, a saját feltételeid szerinti szinkronizálással.
+@id	product.about	A NoteCraft tisztán Rust nyelven írt projekt, amelyet nyíltan fejlesztünk eredeti, önállóan megírt kódból és nyilvános dokumentációból. Célja, hogy a megszokott jegyzetfüzet-rendszerezést helyi, hordozható fájlokkal párosítsa, amelyeket megvizsgálhatsz, menthetsz, és a választott szolgáltatásokkal és eszközökkel szinkronizálhatsz.
+@id	product.long_description	A NoteCraft nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amelyet könnyen kezelhetőre és többplatformosra terveztünk. A jegyzetfüzetek, szakaszok és oldalak minden ötletnek, megbeszélésnek és projektnek egyértelmű helyet adnak, így írhatsz, rajzolhatsz és fájlokat csatolhatsz, majd mindent gyorsan újra megtalálhatsz. A jegyzeteid közönséges fájlok és mappák maradnak, amelyek a tieid, fiók nélkül, és te döntöd el, hogyan szinkronizálod és mented őket. Mivel nyílt forráskódú, bárki megnézheti, hogyan működik, javaslatokat tehet, vagy részt vehet a fejlesztésében.
+@id	product.short_description	A NoteCraft nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely rendben és könnyen megtalálhatóan tartja a jegyzetfüzeteidet, szakaszaidat és oldalaidat, könnyen kezelhető, és minden platformon ugyanúgy működik.
+@id	product.tagline	Nyílt forráskódú jegyzetelő és rendszerező alkalmazás, könnyen kezelhető és többplatformos.
 @id	ui.a_bullet_list	Felsorolás
 @id	ui.a_column_left_of_the_caret_s	Egy oszlop a kurzoré mellett balra
 @id	ui.a_column_right_of_the_caret_s	Egy oszlop a kurzoré mellett jobbra
@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Stílusok szerkesztése
 @id	ui.style_preset_label	Előbeállítás
 @id	ui.style_preset_default	Alapértelmezett
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klasszikus
 @id	ui.style_preset_custom	Egyéni
 @id	ui.save_preset	Előbeállítás mentése...
 @id	ui.delete_preset	Előbeállítás törlése

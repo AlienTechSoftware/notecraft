@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} sezione bloccata.|{n} sezioni bloccate.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} registrazione non ha una trascrizione temporizzata, quindi le sue parole non vengono cercate.|{n} registrazioni non hanno una trascrizione temporizzata, quindi le loro parole non vengono cercate.
 @id	language.name	Italiano
-@id	product.about	NoteCraft è un progetto interamente in Rust, sviluppato apertamente a partire da codice originale scritto in modo indipendente e da documentazione pubblica. Il suo obiettivo è unire l'organizzazione familiare di OneNote a file locali e portatili che puoi ispezionare, di cui puoi eseguire il backup e che puoi sincronizzare con i servizi e gli strumenti che preferisci.
-@id	product.long_description	NoteCraft è una ricreazione open source e clean-room dell'esperienza dei taccuini di OneNote. Conserva taccuini, sezioni, pagine, immagini e allegati come normali cartelle e file sul tuo dispositivo. Puoi scegliere come sincronizzarli ed eseguirne il backup con strumenti di cui già ti fidi, senza un server o un account NoteCraft.
-@id	product.short_description	NoteCraft è una ricreazione indipendente e open source dell'esperienza dei taccuini di OneNote, basata sui file locali. Conserva le tue note sul tuo dispositivo e sincronizzale o eseguine il backup con gli strumenti che scegli.
-@id	product.tagline	Una ricreazione indipendente di OneNote per file locali e sincronizzazione alle tue condizioni.
+@id	product.about	NoteCraft è un progetto interamente in Rust, sviluppato apertamente a partire da codice originale scritto in modo indipendente e da documentazione pubblica. Il suo obiettivo è unire un'organizzazione familiare a taccuini a file locali e portatili che puoi ispezionare, di cui puoi eseguire il backup e che puoi sincronizzare con i servizi e gli strumenti che preferisci.
+@id	product.long_description	NoteCraft è un'app open source per prendere appunti e organizzarli, pensata per essere facile da usare e multipiattaforma. Taccuini, sezioni e pagine danno a ogni idea, riunione e progetto un posto chiaro, così puoi scrivere, disegnare e allegare file e ritrovare tutto in fretta. Le tue note sono normali file e cartelle che restano tuoi, senza bisogno di un account, e scegli tu come sincronizzarle e farne il backup. Essendo open source, chiunque può vedere come funziona, suggerire miglioramenti o aiutare a costruirla.
+@id	product.short_description	NoteCraft è un'app open source per prendere appunti e organizzarli che mantiene i tuoi taccuini, le sezioni e le pagine in ordine e facili da trovare, pensata per essere facile da usare e funzionare allo stesso modo su tutte le piattaforme.
+@id	product.tagline	Un'app open source per prendere appunti e organizzarli, facile da usare e multipiattaforma.
 @id	ui.a_bullet_list	Un elenco puntato
 @id	ui.a_column_left_of_the_caret_s	Una colonna a sinistra del cursore
 @id	ui.a_column_right_of_the_caret_s	Una colonna a destra del cursore
@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Modifica stili
 @id	ui.style_preset_label	Preimpostazione
 @id	ui.style_preset_default	Predefinito
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Classico
 @id	ui.style_preset_custom	Personalizzato
 @id	ui.save_preset	Salva preimpostazione...
 @id	ui.delete_preset	Elimina preimpostazione
