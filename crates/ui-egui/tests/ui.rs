@@ -1978,6 +1978,8 @@ fn file_share_and_export_is_one_entry_and_its_review_row_has_a_name() {
 /// with more, each card's Open is outlined, as a page has at most one filled button.
 #[test]
 fn file_info_fills_open_when_there_is_one_notebook() {
+    // Reads pixels: takes the pixel-test lock so no other test uses the shared GPU device meanwhile.
+    let _pixels = support::gui::pixel_test();
     let t = TempDir::new("ui-info-one-notebook");
     let mut s = session(&t);
     let notecraft_engine::Output::Path(_book) = s.run("notebook.create", &params(&[("name", "Only")])).expect("notebook") else {
@@ -3055,9 +3057,10 @@ fn render_reopened_note(h: &mut Harness<'_, NoteCraftApp>, page: &str, words: &s
     render_note_body(h)
 }
 
-/// An independently painted colour reference using the same renderer as the window.
+/// An independently painted colour reference, drawn on its own device.
 fn rendered_swatch(colour: egui::Color32) -> image::Rgba<u8> {
-    let mut h = Harness::builder().with_size(egui::vec2(64.0, 64.0)).renderer(support::gui::renderer()).build_ui(move |ui| {
+    // Its own device, not the shared one: a readback here blanked a window that was already built on the shared device.
+    let mut h = Harness::builder().with_size(egui::vec2(64.0, 64.0)).wgpu().build_ui(move |ui| {
         ui.painter().rect_filled(ui.max_rect(), 0.0, colour);
     });
     h.run();
@@ -21785,6 +21788,8 @@ fn notebooks_sections_and_pages_are_dragged_where_they_go() {
 /// the empty area under it, which this checks.
 #[test]
 fn the_font_list_stays_inside_its_popup_in_the_app() {
+    // Reads pixels: takes the pixel-test lock so no other test uses the shared GPU device meanwhile.
+    let _pixels = support::gui::pixel_test();
     let (_t, app, s) = sample_app("ui-font-list-inside");
     let mut h = sized_harness(app, LIGHT, egui::vec2(1280.0, 760.0));
     notecraft_store::page::save_body(
@@ -28383,6 +28388,8 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
 /// name and details and wrap there: never over the name, never past the window's edge.
 #[test]
 fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() {
+    // Reads pixels: takes the pixel-test lock so no other test uses the shared GPU device meanwhile.
+    let _pixels = support::gui::pixel_test();
     use egui::accesskit::Role;
     use notecraft_ui_egui::backups::{self, Choice};
     let t = TempDir::new("ui-backup-long-title");
