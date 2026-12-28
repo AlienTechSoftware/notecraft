@@ -64,8 +64,7 @@ errors, and accessibility labels were rendered.
 
 Run `cargo xtask i18n-audit` before reviewing i18n changes. The command is also part of
 `cargo xtask ci` and the repository pre-commit hook. It checks English catalog structure and
-duplicate IDs, verifies that `en-XA` and `ar-XB` contain the English ID and plural sets with the
-expected wrappers, validates literal IDs passed through `tl_id!` and localized formatter calls,
+duplicate IDs, validates literal IDs passed through `tl_id!` and localized formatter calls,
 and scans production Rust UI code for literal text passed directly into common egui text sinks.
 Helpers that accept UI text must be marked directly above the function with a parameter list, for
 example `// i18n-ui-text: label,tip`; callers are then checked for raw literals too. Prefer passing
@@ -73,8 +72,7 @@ example `// i18n-ui-text: label,tip`; callers are then checked for raw literals 
 
 The audit is deliberately a static source gate, not proof of rendered coverage. It cannot infer
 all project-specific helper semantics, runtime-generated text, all accessibility metadata, or
-whether every hidden UI state was exercised. Keep the `en-XA`/`ar-XB` rendered-state audit in the
-workflow and expand helper annotations/sinks when new patterns are added. Real-locale missing-row
+whether every hidden UI state was exercised. Keep a rendered-state audit in the workflow (using a real long language such as German for long text) and expand helper annotations/sinks when new patterns are added. Real-locale missing-row
 counts are informational because runtime English fallback remains supported.
 
 For a necessary non-language literal, put a narrow reason on the same line or immediately above
@@ -107,34 +105,11 @@ Until an owner-approved cutover:
 - Record the last synchronized state before any later catalog migration.
 - Test the exact runtime and catalog revisions used by the build.
 
-## Pseudo-language audit
+## Pseudo-language audit (removed)
 
-Use the canonical pseudo-locale tags `en-XA` (LTR) and `ar-XB` (RTL). Offer them in the ordinary
-interface language picker and persist them as normal UI preferences. Their only locale-set
-exception is the demo notebook; do not add them as demo content languages. Keep real Arabic `ar`
-distinct from `ar-XB`. Store pseudo translations in `i18n/en-XA.tsv` and `i18n/ar-XB.tsv` and load
-them through the same catalog runtime as real locales. Every extracted source key needs rows in both
-files: `en-XA` wraps each line in `$$$` and `@@@`; `ar-XB` adds RLI/PDI isolation around each marked
-line. A missing pseudo row must fall back to plain English. This makes pseudo rendering validate
-both extraction and pseudo-catalog coverage, while still not verifying Arabic translation quality
-or shaping.
-
-Follow WordCraft's approach rather than relying on a list of string literals alone:
-
-1. Run the UI through selected reproducible states using `en-XA` and `ar-XB`. Every extracted
-   lookup with a pseudo catalog row must be visibly marked; missing rows intentionally remain plain
-   English. `ar-XB` must also exercise RTL ordering and mixed-direction text.
-2. Collect rendered text from the UI output and report remaining ordinary-language text.
-3. Exercise different screens, menus, dialogs, tooltips, and accessible widget metadata. A single
-   default frame does not cover hidden states.
-4. Whitelist only known non-interface text, such as actual notebook content, user-supplied names,
-   stable codes, keyboard shortcuts, and machine-oriented status values. Name the exemption and
-   its reason in the audit.
-5. Keep the pseudo audit a failing check for untranslated call sites and missing pseudo rows. Keep
-   missing real translations a report so normal builds can safely fall back to English.
-
-Passing the pseudo audit checks lookup coverage and layout stress only. It does not verify real
-translation quality or replace the separate RTL interaction acceptance work.
+The `en-XA` and `ar-XB` pseudo-locales were removed. For rendered-state checks, use a real long
+language (German) for layout stress and the real RTL acceptance work for `ar`. A clean report
+from a narrow state set is still not proof of whole-app extraction.
 
 The audit is incomplete until the coverage list includes every implemented user-facing state in
 its declared scope. A clean report from a narrow state set is not proof of whole-app extraction.

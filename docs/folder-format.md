@@ -355,6 +355,10 @@ and are not verified for every sync tool.
 
 - A page is written to a temporary file next to it and renamed over the original, so a
   crash cannot leave half a page.
+- A page file that is a link is written in place through the link instead, so the link
+  stays a link (issue #1124). A crash during that write can leave the linked file cut short;
+  the page's versions are the way back. The link must point inside the page's notebook, or
+  the save is refused.
 - Pages over 50 MB are refused.
 - Page versions are kept in the page's hidden `.notecraft/versions` folder. At most 50
   snapshots and 128 MB are retained, page files and the copies below counted together (each
