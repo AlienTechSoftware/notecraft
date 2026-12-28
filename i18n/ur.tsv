@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	آپ کے قلم نوٹ بکس فولڈر میں رکھتا ہے، تاکہ ہم آہنگ فولڈر انہیں آپ کے دوسرے آلات تک لے جائے
 @id	ui.load_saved_pens_tip	آپ کے قلموں کی جگہ نوٹ بکس فولڈر میں محفوظ کردہ قلم رکھتا ہے
 @id	ui.cloud_storage	کلاؤڈ اسٹوریج
-@id	ui.cloud_storage_explainer	کلاؤڈ فولڈر میں رکھی گئی نوٹ بک اس فراہم کنندہ کی اپنی ایپ سے ہم آہنگ ہوتی ہے، اور اسی فولڈر والا ہر آلہ اسے کھول سکتا ہے۔ NoteCraft OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud اور iCloud Drive تلاش کرتا ہے۔
+@id	ui.cloud_storage_explainer	کلاؤڈ فولڈر میں رکھی گئی نوٹ بک اس فراہم کنندہ کی اپنی ایپ سے ہم آہنگ ہوتی ہے، اور اسی فولڈر والا ہر آلہ اسے کھول سکتا ہے۔ NoteCraft OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud اور iCloud Drive تلاش کرتا ہے۔
 @id	ui.no_cloud_folder_found	اس کمپیوٹر پر کوئی کلاؤڈ فولڈر نہیں ملا۔ فراہم کنندہ کی ڈیسک ٹاپ ایپ انسٹال کریں، یا کوئی بھی ایسا فولڈر براؤز کریں جس پر آپ کا ہم آہنگی ٹول نظر رکھتا ہو۔
 @id	ui.new_notebook_in_name	{name} میں نئی نوٹ بک
 @id	ui.open_from_name	{name} سے کھولیں
 @id	ui.stored_in_name	{name} میں محفوظ
-@id	ui.cloud_notebooks_info	کلاؤڈ فولڈر (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) میں رکھی گئی نوٹ بک اس فراہم کنندہ کی ایپ سے ہم آہنگ ہوتی ہے۔ NoteCraft خود کبھی کچھ اپ لوڈ نہیں کرتا۔
+@id	ui.cloud_notebooks_info	کلاؤڈ فولڈر (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud، iCloud Drive) میں رکھی گئی نوٹ بک اس فراہم کنندہ کی ایپ سے ہم آہنگ ہوتی ہے۔ NoteCraft خود کبھی کچھ اپ لوڈ نہیں کرتا۔
 @id	ui.new_notebook_goes_in_folder	نوٹ بک {folder} میں بنائی جاتی ہے۔
 @id	ui.send_to_notecraft	NoteCraft کو بھیجیں
 @id	ui.print_to_notecraft	NoteCraft میں پرنٹ کریں
