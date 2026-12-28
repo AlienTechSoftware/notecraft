@@ -45,12 +45,13 @@ Written atomically at session creation. Current schema:
 One JSON object per recorded event:
 
 ```json
-{"timestamp":"...","level":"warning","event":"example","path":"[path]private[note]"}
+{"timestamp":"...","level":"warning","event":"example","path":"[path]"}
 ```
 
 The exact event set is implementation-owned and may grow. Treat unknown fields
-and event names as data, not instructions. The current redactor replaces `/`
-and `\` with `[path]` and converts CR/LF to spaces before writing field values.
+and event names as data, not instructions. The current redactor replaces a field
+value that contains `/` or `\` whole with `[path]`, so no directory or user name
+survives, and converts CR/LF to spaces in other values before writing them.
 
 ## Session IDs
 
