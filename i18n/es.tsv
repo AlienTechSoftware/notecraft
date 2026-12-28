@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Guarda tus bolígrafos en la carpeta de cuadernos, para que una carpeta sincronizada los lleve a tus otros dispositivos
 @id	ui.load_saved_pens_tip	Sustituye tus bolígrafos por los guardados en la carpeta de cuadernos
 @id	ui.cloud_storage	Almacenamiento en la nube
-@id	ui.cloud_storage_explainer	Un cuaderno guardado en una carpeta en la nube lo sincroniza la aplicación de ese proveedor, y cualquier dispositivo con la misma carpeta puede abrirlo. NoteCraft busca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.cloud_storage_explainer	Un cuaderno guardado en una carpeta en la nube lo sincroniza la aplicación de ese proveedor, y cualquier dispositivo con la misma carpeta puede abrirlo. NoteCraft busca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud Drive.
 @id	ui.no_cloud_folder_found	No se ha encontrado ninguna carpeta en la nube en este equipo. Instala la aplicación de escritorio del proveedor o busca cualquier carpeta que vigile tu herramienta de sincronización.
 @id	ui.new_notebook_in_name	Nuevo cuaderno en {name}
 @id	ui.open_from_name	Abrir desde {name}
 @id	ui.stored_in_name	Guardado en {name}
-@id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
+@id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
 @id	ui.new_notebook_goes_in_folder	El cuaderno se crea en {folder}.
 @id	ui.send_to_notecraft	Enviar a NoteCraft
 @id	ui.print_to_notecraft	Imprimir en NoteCraft
