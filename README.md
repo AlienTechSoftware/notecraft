@@ -5,7 +5,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. A clean-room OneNote recreation for local files and sync on your terms." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. An open-source note-taking and organization app, built to be user-friendly and cross-platform." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -14,11 +14,11 @@
 </p>
 
 <p align="center">
-  <b>A clean-room OneNote recreation for local files and sync on your terms.</b>
+  <b>An open-source note-taking and organization app, built to be user-friendly and cross-platform.</b>
 </p>
 
 <p align="center">
-  NoteCraft is an open-source, clean-room recreation of the OneNote notebook experience. It keeps notebooks, sections, pages, pictures and attachments as ordinary folders and files on your device. You can choose how to sync and back them up, using tools you already trust, without a NoteCraft server or account.
+  NoteCraft is an open-source note-taking and organization app built to be user-friendly and cross-platform. Notebooks, sections and pages give every idea, meeting and project a clear place, so you can write, sketch and attach files and still find them again quickly. Your notes live as ordinary files and folders that stay yours, with no account needed, and you choose how to sync and back them up. Because it's open source, anyone can check how it works, suggest improvements or help build it.
 </p>
 
 <p align="center">
@@ -97,18 +97,18 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 
 - **Your notes are files.** A notebook is a folder. A page is `index.html` or `index.md` with its
   pictures beside it. Open them in any editor, grep them, put them in git, or delete the app.
-- **You can look inside.** A OneNote section is one binary file, and a text editor shows noise.
+- **You can look inside.** Every page is a set of ordinary files you can open.
   NoteCraft's page source view lists every file a page owns and shows what is in each, the page's
   own text with its head, the drawing, the pictures, so you can check what your notes contain
   without taking anyone's word for it. See [Look inside a page](docs/how-to/look-inside-a-page.md).
 - **Sync is your sync.** Put a notebook in the folder OneDrive, Google Drive, Dropbox, kDrive,
-  Nextcloud, ownCloud, Syncthing or iCloud already watches. On Windows, macOS and Linux,
+  Nextcloud, ownCloud, pCloud, Syncthing or iCloud already watches. On Windows, macOS and Linux,
   File > New and File > Open find the OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
-  ownCloud and iCloud folders for you. A folder that is not found, such as Syncthing's or one a
+  ownCloud, pCloud and iCloud folders for you. A folder that is not found, such as Syncthing's or one a
   sync app keeps on Android, is opened with Browse. There is no NoteCraft server and no account.
 - **No depth limit.** Note taking apps usually cap sub-pages at a level or three, because their
   file format says so. Here a page is a folder, so pages nest as deep as you like.
-- **Familiar.** The Office-style ribbon, the File screen, coloured notebooks and sections, tags,
+- **Familiar.** The ribbon, the File screen, coloured notebooks and sections, tags,
   to-do boxes, a page you write on directly. Nothing new to learn.
 - **Fast and small.** One Rust binary on the GPU through [egui](https://github.com/emilk/egui).
   No Electron, no browser engine, no database.
@@ -403,9 +403,9 @@ NoteCraft is funded by AlienTech Software.
 
 ## Mentions
 
-NoteCraft is listed on [I Did My Own](https://idmo.app/p/notecraft) as an open-source OneNote alternative.
+NoteCraft is listed on [I Did My Own](https://idmo.app/p/notecraft).
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## Credits and licence
 

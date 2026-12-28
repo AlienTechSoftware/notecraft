@@ -10,8 +10,8 @@ maintainer: NoteCraft maintainers <notecraft@example.invalid>
 homepage: https://github.com/AlienTechSoftware/notecraft
 license: MIT OR Apache-2.0
 description: |-
-  NoteCraft is a clean-room note taking app.
-  Notes live as plain files in plain folders.
+  NoteCraft is an open-source note-taking and organization app, built to be
+  user-friendly and cross-platform. Notes live as plain files in plain folders.
 contents:
   - src: ${STAGE}/usr/bin/notecraft
     dst: /usr/bin/notecraft

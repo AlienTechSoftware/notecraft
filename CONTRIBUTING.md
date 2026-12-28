@@ -1,7 +1,7 @@
 # Contributing to NoteCraft
 
-NoteCraft is an open-source, clean-room recreation of the OneNote notebook
-experience. Notebooks, sections, pages, pictures and attachments are ordinary
+NoteCraft is an open-source note-taking and organization app, built to be
+user-friendly and cross-platform. Notebooks, sections, pages, pictures and attachments are ordinary
 folders and files on the device. There is no NoteCraft server and no account.
 Contributions are welcome: bug reports, feature and parity requests,
 documentation, and code.
@@ -24,8 +24,8 @@ For questions, ask in the
    - what you expected, and what happened instead.
 3. Remove private data before attaching a notebook, a screenshot, or a log.
    Use synthetic notes for reproduction.
-4. For a missing OneNote feature, state the OneNote behaviour you expect.
-   Feature parity is tracked against OneNote in
+4. For a missing feature, describe the behaviour you expect.
+   Feature parity is tracked in
    [`docs/feature-parity.md`](docs/feature-parity.md), and what is missing or
    unproven is listed in [`docs/gaps.md`](docs/gaps.md).
 

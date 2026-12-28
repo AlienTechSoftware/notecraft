@@ -2207,11 +2207,10 @@ mod tests {
     #[test]
     fn setup_and_review_messages_use_catalogs_with_named_placeholders() {
         for text in ["Dictation setup", "Dictated words", "Test microphone", "No speech was recognized."] {
-            assert_eq!(crate::i18n::translate_for("en-XA", text), format!("$$${text}@@@"));
-            assert_eq!(crate::i18n::pseudo_unmarked(&crate::i18n::translate_for("ar-XB", text)), text);
+            assert_eq!(crate::i18n::translate_for("en", text), text);
         }
-        let message = crate::i18n::format_message_for("en-XA", "Ready to insert {place}", &[("place", "PLACE")]);
-        assert_eq!(message, "$$$Ready to insert PLACE@@@");
+        let message = crate::i18n::format_message_for("en", "Ready to insert {place}", &[("place", "PLACE")]);
+        assert_eq!(message, "Ready to insert PLACE");
         for (_, id) in super::LANGUAGES {
             assert!(crate::i18n::english_text(id).is_some(), "speech language label {id} has an English source");
         }

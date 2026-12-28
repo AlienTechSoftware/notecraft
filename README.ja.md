@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft。ローカルファイルと、あなたの方針で選べる同期のためのクリーンな OneNote 再実装です。" src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft。使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリ。" src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>ローカルファイルと、あなたの方針で選べる同期のためのクリーンな OneNote 再実装です。</b>
+  <b>使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリ。</b>
 </p>
 
 <p align="center">
-  NoteCraft は、OneNote のノートブック体験をゼロから再実装したオープンソースのアプリです。ノートブック、セクション、ページ、画像、添付ファイルを、お使いの端末上の普通のフォルダーとファイルとして保存します。NoteCraft のサーバーもアカウントも使わず、信頼しているツールで同期やバックアップの方法を選べます。
+  NoteCraft は、使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリです。ノートブック、セクション、ページが、アイデアや会議、プロジェクトのひとつひとつに分かりやすい居場所を与えるので、書いたり、スケッチしたり、ファイルを添付したりしても、すぐにまた見つけられます。ノートは普通のファイルとフォルダーとして保存され、ずっとあなたのものです。アカウントは不要で、同期やバックアップの方法も自分で選べます。オープンソースなので、誰でも仕組みを確かめたり、改善を提案したり、開発に参加したりできます。
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="リボンの「ホーム」タブ。クリップボード、基本の文字書式、スタイル、タグ、メール、会議のグループがあり、スタイルの欄には見出し 1 と見出し 2 のプレビュー、タグの欄には「To Do」と「重要」が表示されている" width="100%"><p align="center"><sub><b>ホーム。</b>Office 風のリボン。グループ、スタイルとタグのギャラリー、まだ実装されていない機能はその旨が表示されます。</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="リボンの「ホーム」タブ。クリップボード、基本の文字書式、スタイル、タグ、メール、会議のグループがあり、スタイルの欄には見出し 1 と見出し 2 のプレビュー、タグの欄には「To Do」と「重要」が表示されている" width="100%"><p align="center"><sub><b>ホーム。</b>リボン。グループ、スタイルとタグのギャラリー、まだ実装されていない機能はその旨が表示されます。</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="「旅行」という名前のページ。チェック済みのものを含む To Do の 2 行と、重要の星、疑問符、アイデアの電球、電話、地球儀のマークが付いた 5 行" width="100%"><p align="center"><sub><b>タグ。</b>To Do、重要、質問、アイデアなど。ページには普通のテキストとして書き込まれ、おなじみのマークで表示されます。</sub></p></td>
 </tr>
 <tr>
@@ -92,14 +92,14 @@
 
 - **ノートはファイルです。** ノートブックはフォルダーです。ページは `index.html` か `index.md` で、画像はその横に置かれます。
   どのエディターでも開けますし、検索もでき、git に入れることもでき、アプリを削除しても残ります。
-- **中身を確認できます。** OneNote のセクションは 1 つのバイナリファイルで、テキストエディターでは意味のない文字列の羅列に見えます。
+- **中身を確認できます。** どのページも、開いて確かめられる普通のファイルの集まりです。
   NoteCraft のページソース表示は、ページが所有する各ファイルを一覧にし、それぞれの中身を表示します。ヘッダーを含むページのテキスト、
   図、画像などです。ですから、誰かの言葉を信じることなく、ノートに何が入っているかを確かめられます。
   [ページの中身を確認する](docs/how-to/look-inside-a-page.md) を参照してください。
-- **同期は自分で決められます。** OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、Syncthing、iCloud がすでに監視しているフォルダーにノートブックを入れてください。Windows、macOS、Linux では、ファイル > 新規 と ファイル > 開く が OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud のフォルダーを自動で見つけます。見つからないフォルダー（Syncthing のものや、Android で同期アプリが管理するものなど）は「参照」で開きます。NoteCraft のサーバーもアカウントも不要です。
+- **同期は自分で決められます。** OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、Syncthing、iCloud がすでに監視しているフォルダーにノートブックを入れてください。Windows、macOS、Linux では、ファイル > 新規 と ファイル > 開く が OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud のフォルダーを自動で見つけます。見つからないフォルダー（Syncthing のものや、Android で同期アプリが管理するものなど）は「参照」で開きます。NoteCraft のサーバーもアカウントも不要です。
 - **階層の深さに制限はありません。** ノートアプリは、ファイル形式がそう定めているため、サブページを 1 階層か 3 階層までに制限することが多いです。
   ここではページはフォルダーなので、好きなだけ深くネストできます。
-- **なじみやすい。** Office 風のリボン、ファイル画面、色付きのノートブックとセクション、タグ、To Do ボックス、そして直接書き込めるページ。覚えることは新しくありません。
+- **なじみやすい。** リボン、ファイル画面、色付きのノートブックとセクション、タグ、To Do ボックス、そして直接書き込めるページ。覚えることは新しくありません。
 - **速くて小さい。** [egui](https://github.com/emilk/egui) を通じて GPU で描画する、1 つの Rust バイナリです。
   Electron も、ブラウザーエンジンも、データベースもありません。
 - **スクリプトで操作できます。** すべての操作は ID を持つコマンドで、ウィンドウ、コマンドライン、ループバックの制御チャネル、MCP サーバーのすべてが同じコマンドを共有します。
@@ -341,9 +341,9 @@ NoteCraft は AlienTech Software が資金を提供しています。
 
 ## 紹介
 
-NoteCraft は、オープンソースの OneNote 代替として [I Did My Own](https://idmo.app/p/notecraft) に掲載されています。
+NoteCraft は [I Did My Own](https://idmo.app/p/notecraft) に掲載されています。
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## クレジットとライセンス
 

@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	Se ha bloqueado {n} sección.|Se han bloqueado {n} secciones.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} grabación no tiene transcripción con marcas de tiempo, así que no se buscan sus palabras.|{n} grabaciones no tienen transcripción con marcas de tiempo, así que no se buscan sus palabras.
 @id	language.name	Español
-@id	product.about	NoteCraft es un proyecto escrito íntegramente en Rust y desarrollado de forma abierta a partir de código propio, escrito de manera independiente, y documentación pública. Su objetivo es combinar la organización familiar de OneNote con archivos locales y portátiles que puedes inspeccionar, respaldar y sincronizar con los servicios y herramientas que elijas.
-@id	product.long_description	NoteCraft es una recreación independiente y de código abierto de la experiencia de cuadernos de OneNote, desarrollada mediante un proceso de sala limpia. Guarda cuadernos, secciones, páginas, imágenes y archivos adjuntos como carpetas y archivos normales en tu dispositivo. Elige cómo sincronizarlos y hacer copias de seguridad con herramientas en las que ya confías, sin necesitar un servidor ni una cuenta de NoteCraft.
-@id	product.short_description	NoteCraft es una recreación independiente y de código abierto de la experiencia de cuadernos de OneNote, desarrollada mediante un método de ingeniería de sala limpia y centrada en archivos locales. Mantén tus notas en tu dispositivo y sincronízalas o haz copias de seguridad con las herramientas que elijas.
-@id	product.tagline	Una recreación independiente de OneNote: archivos locales y sincronización a tu manera.
+@id	product.about	NoteCraft es un proyecto escrito íntegramente en Rust y desarrollado de forma abierta a partir de código propio, escrito de manera independiente, y documentación pública. Su objetivo es combinar una organización familiar en cuadernos con archivos locales y portátiles que puedes inspeccionar, respaldar y sincronizar con los servicios y herramientas que elijas.
+@id	product.long_description	NoteCraft es una aplicación de código abierto para tomar notas y organizarlas, pensada para ser fácil de usar y multiplataforma. Los cuadernos, las secciones y las páginas dan a cada idea, reunión y proyecto un lugar claro, para que puedas escribir, dibujar y adjuntar archivos y volver a encontrarlos rápido. Tus notas se guardan como archivos y carpetas normales que siguen siendo tuyos, sin necesidad de cuenta, y tú eliges cómo sincronizarlas y hacer copias de seguridad. Como es de código abierto, cualquiera puede ver cómo funciona, proponer mejoras o ayudar a construirla.
+@id	product.short_description	NoteCraft es una aplicación de código abierto para tomar notas y organizarlas que mantiene tus cuadernos, secciones y páginas ordenados y fáciles de encontrar, pensada para ser fácil de usar y funcionar igual en todas las plataformas.
+@id	product.tagline	Una aplicación de código abierto para tomar notas y organizarlas, fácil de usar y multiplataforma.
 @id	ui.a_bullet_list	Una lista con viñetas
 @id	ui.a_column_left_of_the_caret_s	Una columna a la izquierda del cursor
 @id	ui.a_column_right_of_the_caret_s	Una columna a la derecha del cursor
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Guarda tus bolígrafos en la carpeta de cuadernos, para que una carpeta sincronizada los lleve a tus otros dispositivos
 @id	ui.load_saved_pens_tip	Sustituye tus bolígrafos por los guardados en la carpeta de cuadernos
 @id	ui.cloud_storage	Almacenamiento en la nube
-@id	ui.cloud_storage_explainer	Un cuaderno guardado en una carpeta en la nube lo sincroniza la aplicación de ese proveedor, y cualquier dispositivo con la misma carpeta puede abrirlo. NoteCraft busca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.cloud_storage_explainer	Un cuaderno guardado en una carpeta en la nube lo sincroniza la aplicación de ese proveedor, y cualquier dispositivo con la misma carpeta puede abrirlo. NoteCraft busca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud Drive.
 @id	ui.no_cloud_folder_found	No se ha encontrado ninguna carpeta en la nube en este equipo. Instala la aplicación de escritorio del proveedor o busca cualquier carpeta que vigile tu herramienta de sincronización.
 @id	ui.new_notebook_in_name	Nuevo cuaderno en {name}
 @id	ui.open_from_name	Abrir desde {name}
 @id	ui.stored_in_name	Guardado en {name}
-@id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
+@id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
 @id	ui.new_notebook_goes_in_folder	El cuaderno se crea en {folder}.
 @id	ui.send_to_notecraft	Enviar a NoteCraft
 @id	ui.print_to_notecraft	Imprimir en NoteCraft

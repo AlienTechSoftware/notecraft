@@ -3,13 +3,9 @@
 
 use egui::{Align2, Color32, FontId, Rect, Sense, Ui, vec2};
 
-/// The short code a locale is shown with: its ISO initials, with the pseudo-locales as AX and BX.
+/// The short code a locale is shown with: its ISO initials.
 pub fn code_label(code: &str) -> String {
-    match code.to_ascii_lowercase().as_str() {
-        "en-xa" => "AX".to_owned(),
-        "ar-xb" => "BX".to_owned(),
-        other => other.chars().take(2).collect::<String>().to_ascii_uppercase(),
-    }
+    code.chars().take(2).collect::<String>().to_ascii_uppercase()
 }
 
 /// A failed optional font download must leave an identifiable language.
@@ -77,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn every_locale_shows_its_iso_code_and_the_pseudo_locales_show_ax_and_bx() {
+    fn every_locale_shows_its_iso_code() {
         for (code, expected) in [
             ("ar", "AR"),
             ("de", "DE"),
@@ -96,8 +92,6 @@ mod tests {
             ("tr", "TR"),
             ("ur", "UR"),
             ("zh", "ZH"),
-            ("en-XA", "AX"),
-            ("ar-XB", "BX"),
         ] {
             assert_eq!(code_label(code), expected, "{code}");
         }
@@ -105,7 +99,7 @@ mod tests {
 
     #[test]
     fn a_locale_badge_paints_its_code_text() {
-        for (code, expected) in [("ja", "JA"), ("en-XA", "AX")] {
+        for (code, expected) in [("ja", "JA"), ("pt-BR", "PT")] {
             let ctx = egui::Context::default();
             let mut output = ctx.run_ui(egui::RawInput::default(), |ctx| {
                 crate::fonts::install_once(ctx);

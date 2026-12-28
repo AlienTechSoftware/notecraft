@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	تم قفل {n} قسم.|تم قفل {n} قسم.|تم قفل {n} قسمين.|تم قفل {n} أقسام.|تم قفل {n} قسمًا.|تم قفل {n} قسم.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	لا يحتوي {n} تسجيل على نص مفرَّغ موقّت، لذا لا يُبحث في كلماته.|لا يحتوي {n} تسجيل على نص مفرَّغ موقّت، لذا لا يُبحث في كلماته.|لا يحتوي {n} تسجيلان على نص مفرَّغ موقّت، لذا لا يُبحث في كلماتهما.|لا تحتوي {n} تسجيلات على نص مفرَّغ موقّت، لذا لا يُبحث في كلماتها.|لا يحتوي {n} تسجيلًا على نص مفرَّغ موقّت، لذا لا يُبحث في كلماتها.|لا يحتوي {n} تسجيل على نص مفرَّغ موقّت، لذا لا يُبحث في كلماتها.
 @id	language.name	العربية
-@id	product.about	NoteCraft هو مشروع مكتوب بالكامل بلغة Rust، مطوَّر في العلن من كود أصلي وتوثيق عام. هدفه الجمع بين التنظيم المألوف لـ OneNote وملفات محلية قابلة للنقل يمكنك تفحصها وإنشاء نسخ احتياطية منها ومزامنتها مع الخدمات والأدوات التي تختارها.
-@id	product.long_description	NoteCraft هو إعادة بناء مستقلة ومفتوحة المصدر لتجربة دفاتر OneNote. يحفظ الدفاتر والأقسام والصفحات والصور والمرفقات كمجلدات وملفات عادية على جهازك. يمكنك اختيار كيفية مزامنتها وإنشاء نسخ احتياطية منها باستخدام الأدوات التي تثق بها، دون خادم NoteCraft أو حساب.
-@id	product.short_description	NoteCraft هو إعادة بناء مستقلة ومفتوحة المصدر لتجربة دفاتر OneNote، مبنية حول الملفات المحلية. احتفظ بملاحظاتك على جهازك، واختر الأدوات التي تريد استخدامها لمزامنتها أو إنشاء نسخ احتياطية منها.
-@id	product.tagline	إعادة بناء مستقلة لتجربة OneNote، بملفات محلية ومزامنة وفق اختيارك.
+@id	product.about	NoteCraft هو مشروع مكتوب بالكامل بلغة Rust، مطوَّر في العلن من كود أصلي وتوثيق عام. هدفه الجمع بين تنظيم الدفاتر المألوف وملفات محلية قابلة للنقل يمكنك تفحصها وإنشاء نسخ احتياطية منها ومزامنتها مع الخدمات والأدوات التي تختارها.
+@id	product.long_description	NoteCraft تطبيق مفتوح المصدر لتدوين الملاحظات وتنظيمها، صُمّم ليكون سهل الاستخدام ويعمل على مختلف المنصات. تمنح الدفاتر والأقسام والصفحات كل فكرة واجتماع ومشروع مكانًا واضحًا، فتستطيع أن تكتب وترسم وترفق الملفات ثم تجدها مجددًا بسرعة. تبقى ملاحظاتك ملفات ومجلدات عادية تظل ملكك، دون الحاجة إلى حساب، وأنت من يختار طريقة مزامنتها ونسخها احتياطيًا. ولأنه مفتوح المصدر، يمكن لأي شخص أن يطّلع على طريقة عمله أو يقترح تحسينات أو يساعد في بنائه.
+@id	product.short_description	NoteCraft تطبيق مفتوح المصدر لتدوين الملاحظات وتنظيمها، يُبقي دفاترك وأقسامك وصفحاتك مرتبة وسهلة الوصول، وصُمّم ليكون سهل الاستخدام ويعمل بالطريقة نفسها على مختلف المنصات.
+@id	product.tagline	تطبيق مفتوح المصدر لتدوين الملاحظات وتنظيمها، صُمّم ليكون سهل الاستخدام ويعمل على مختلف المنصات.
 @id	ui.a_bullet_list	قائمة نقطية
 @id	ui.a_column_left_of_the_caret_s	عمود يسار المؤشر
 @id	ui.a_column_right_of_the_caret_s	عمود يمين المؤشر
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	يحفظ أقلامك في مجلد الدفاتر، لينقلها المجلد المتزامن إلى أجهزتك الأخرى
 @id	ui.load_saved_pens_tip	يستبدل أقلامك بالأقلام المحفوظة في مجلد الدفاتر
 @id	ui.cloud_storage	التخزين السحابي
-@id	ui.cloud_storage_explainer	يُزامن الدفتر المحفوظ في مجلد سحابي بواسطة تطبيق مزوّد الخدمة نفسه، ويمكن لكل جهاز لديه المجلد نفسه فتحه. يبحث NoteCraft عن OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive.
+@id	ui.cloud_storage_explainer	يُزامن الدفتر المحفوظ في مجلد سحابي بواسطة تطبيق مزوّد الخدمة نفسه، ويمكن لكل جهاز لديه المجلد نفسه فتحه. يبحث NoteCraft عن OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وpCloud وiCloud Drive.
 @id	ui.no_cloud_folder_found	لم يُعثر على مجلد سحابي على هذا الكمبيوتر. ثبّت تطبيق سطح المكتب الخاص بمزوّد الخدمة، أو استعرض أي مجلد تراقبه أداة المزامنة لديك.
 @id	ui.new_notebook_in_name	دفتر جديد في {name}
 @id	ui.open_from_name	فتح من {name}
 @id	ui.stored_in_name	مخزّن في {name}
-@id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
+@id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وpCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
 @id	ui.send_to_notecraft	إرسال إلى NoteCraft
 @id	ui.print_to_notecraft	الطباعة إلى NoteCraft

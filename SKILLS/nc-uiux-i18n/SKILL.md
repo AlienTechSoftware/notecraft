@@ -143,8 +143,7 @@ machine-readable result. Keep the source unchanged where users or integrations d
    available.
    - **Ownership of every change.** A change that adds or edits a UI string owns its rows in all
      16 catalogs: `en.tsv` (source), the 13 real locales (`ar`, `de`, `es`, `fa`, `fr`, `he`, `hi`,
-     `ja`, `ko`, `ru`, `tr`, `ur`, `zh`), and the pseudo-locales `en-XA` and `ar-XB`. It is not
-     done while a row is missing from any of them. A missing row is reported as a known gap with
+     `ja`, `ko`, `ru`, `tr`, `ur`, `zh`, and the others in `i18n/`). It is not done while a row is missing from any of them. A missing row is reported as a known gap with
      its ID and the catalogs it is missing from.
    - **Say where each translation lives.** The PR description lists each new or changed ID, the
      catalog file that holds its row, and the code site that looks it up (file and line). A
@@ -163,69 +162,24 @@ machine-readable result. Keep the source unchanged where users or integrations d
     same PR. That means the authored demo source under `docs/demo/scripts/content/<locale>/` for
     every locale that has that page, the regenerated HTML and CMGFM outputs, and the feature's
     entry in `SKILLS/nc-ua/product-coverage.json`. `nc-ua` owns those rules and the demo parity
-    checks; this skill only requires that the change is not merged without them. Pseudo-locales
-    never go into demo content.
+    checks; this skill only requires that the change is not merged without them.
 
-## Pseudo-localization
+## Pseudo-localization (removed)
 
-Use deliberately artificial pseudo-locales as selectable UI locales and coverage tools alongside
-real translations such as French. The app treats their tags and catalogs through the ordinary
-locale flow, while their text remains an audit aid rather than a natural-language translation.
+The pseudo-locales `en-XA` (LTR) and `ar-XB` (RTL) were removed. Do not add them back: their
+catalogs, picker entries, lookup markers, and audit checks are gone.
 
-Use these canonical BCP 47 tags for NoteCraft pseudo-locale modes:
-
-- `en-XA`: left-to-right pseudo-localization. Keep the English source unchanged and wrap it in
-  unmistakable markers, for example `Options` becomes `$$$Options@@@`.
-- `ar-XB`: right-to-left pseudo-localization. Keep the same English source and markers, isolate
-  the marked run with Unicode RTL controls, and exercise bidi ordering, punctuation, mixed-script
-  runs, clipping, and layout direction. This tests bidi handling, not Arabic translation or shaping.
-
-These tags are pseudo-locales, not two-letter language codes. Offer them in the same interface
-language picker and persist them through the same preference flow as other UI locales. Their only
-locale-set exception is the demo notebook: do not add either pseudo-locale to demo content. Keep
-real Arabic (`ar`) separate from `ar-XB`. Passing an `ar-XB` pseudo audit does not establish RTL
-readiness; use the real RTL acceptance criteria in `work/rtl-and-caret-bar.md` and `nc-uiux-bidi`
-as well.
-
-- Treat `en-XA` and `ar-XB` as catalog-backed locales in `i18n/en-XA.tsv` and
-  `i18n/ar-XB.tsv`, loaded through the same `craft-i18n` path as real languages. Do not generate
-  markers automatically at lookup time: that masks missing pseudo catalog rows and makes the
-  coverage check deceptive.
-- Copy each extracted stable UI ID and its English wording from `en.tsv` into both pseudo
-  catalogs. The `en-XA` translation wraps each displayed line in `$$$` and `@@@`; the `ar-XB`
-  translation also isolates each marked line with RLI (`U+2067`) and PDI (`U+2069`). Keep
-  placeholders and immutable values unchanged inside the markers.
-- Add new and changed extracted stable UI IDs to both pseudo catalogs alongside real locale rows.
-  A missing pseudo row must fall back to plain English, just as a missing real translation does.
-  This is intentional: it exposes both extraction omissions and stale/incomplete pseudo resources.
-- Expose the pseudo-locales as ordinary app language choices and persist the chosen tag. Do not add
-  build flags for these modes unless a later owner-approved release policy requires one.
-- Audit rendered UI in pseudo mode. Marked text proves both that the UI used the lookup and that
-  the pseudo translation resource contains the source key. Plain English requires investigation;
-  it may be an unextracted UI string or a missing pseudo catalog row. Classify notebook content,
-  product names, and stable format identifiers separately.
-- Exercise dialogs, menus, tooltips, errors, accessibility names, and longer dynamic messages,
-  not just the default screen. Whitelist notebook/document content and stable non-UI values with a
-  stated reason so they do not create false positives.
-- Keep pseudo catalogs as first-class locale resources. The runtime must not synthesize a marker
-  when a row is missing, because that would hide extraction or catalog gaps. Record uncovered
-  strings and dynamic UI values in the audit report.
-
-**Implementation status:** `en-XA` and `ar-XB` are catalog-backed locale codes. Their checked-in
-TSV rows preserve English inside the markers; absent rows fall back unmarked. Treat this as an
-extraction/catalog coverage check and bidi/layout probe only; it does not verify real translations
-or full real-language RTL acceptance.
-
-Example: `Options` renders as `$$$Options@@@` in `en-XA`, and as `U+2067 $$$Options@@@ U+2069`
-in `ar-XB` (the two code points are invisible direction controls).
+- Long-text layout checks use a real long language, currently German (`de`). The ribbon overlap
+  test covers German at 1100 px on Home.
+- RTL and bidi checks use the real acceptance criteria in `work/rtl-and-caret-bar.md` and
+  `nc-uiux-bidi`. Real Arabic (`ar`) is the RTL locale.
 
 ## Code rules
 
 - Keep interface-language choices readable: show each locale's full name in the menu with a
   small flag marker. The compact header control may use a flag and locale code. Draw flag markers
   with UI primitives or bundled vector assets; do not rely on emoji glyphs being installed.
-  English uses a representative English-speaking country flag, while `en-XA`/`ar-XB` retain their
-  explicit pseudo-locale names and codes.
+  English uses a representative English-speaking country flag.
 - Prefer a whole translatable sentence over concatenated fragments.
 - Use named placeholders such as `{name}` or `{count}` and preserve each one in catalog rows.
 - Give context only when the same English source has different meanings or a layout requires a

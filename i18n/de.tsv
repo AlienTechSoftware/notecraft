@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} Abschnitt gesperrt.|{n} Abschnitte gesperrt.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} Aufnahme hat kein Transkript mit Zeitangaben, daher werden ihre Wörter nicht durchsucht.|{n} Aufnahmen haben kein Transkript mit Zeitangaben, daher werden ihre Wörter nicht durchsucht.
 @id	language.name	Deutsch
-@id	product.about	NoteCraft ist ein reines Rust-Projekt, das offen auf Basis von Originalcode und öffentlicher Dokumentation entwickelt wurde. Ziel ist es, die vertraute Struktur von OneNote mit lokalen, portablen Dateien zu verbinden, die Sie einsehen, sichern und mit den Diensten und Tools Ihrer Wahl synchronisieren können.
-@id	product.long_description	NoteCraft ist ein Open-Source-Clean-Room-Nachbau der OneNote-Notizbuch-Erfahrung. Notizbücher, Abschnitte, Seiten, Bilder und Anhänge werden als gewöhnliche Ordner und Dateien auf Ihrem Gerät gespeichert. Sie entscheiden, wie Sie sie synchronisieren und sichern – mit Tools, denen Sie bereits vertrauen, ohne NoteCraft-Server oder Konto.
-@id	product.short_description	NoteCraft ist ein Open-Source-Clean-Room-Nachbau der OneNote-Notizbuch-Erfahrung, entwickelt rund um lokale Dateien. Ihre Notizen bleiben auf Ihrem Gerät – Sie entscheiden, wie Sie sie synchronisieren oder sichern.
-@id	product.tagline	Eine unabhängige Clean-Room-Neuimplementierung von OneNote: lokale Dateien, Synchronisierung nach Ihrer Wahl.
+@id	product.about	NoteCraft ist ein reines Rust-Projekt, das offen auf Basis von Originalcode und öffentlicher Dokumentation entwickelt wurde. Ziel ist es, eine vertraute Notizbuch-Struktur mit lokalen, portablen Dateien zu verbinden, die Sie einsehen, sichern und mit den Diensten und Tools Ihrer Wahl synchronisieren können.
+@id	product.long_description	NoteCraft ist eine Open-Source-App zum Notieren und Organisieren, benutzerfreundlich und plattformübergreifend. Notizbücher, Abschnitte und Seiten geben jeder Idee, jeder Besprechung und jedem Projekt einen klaren Platz, sodass Sie schreiben, zeichnen und Dateien anhängen und trotzdem alles schnell wiederfinden. Ihre Notizen liegen als gewöhnliche Dateien und Ordner vor, die Ihnen gehören, ganz ohne Konto, und Sie entscheiden, wie Sie sie synchronisieren und sichern. Weil NoteCraft Open Source ist, kann jeder nachsehen, wie es funktioniert, Verbesserungen vorschlagen oder mitentwickeln.
+@id	product.short_description	NoteCraft ist eine Open-Source-App zum Notieren und Organisieren, die Ihre Notizbücher, Abschnitte und Seiten ordentlich und leicht auffindbar hält, benutzerfreundlich gestaltet ist und auf allen Plattformen gleich funktioniert.
+@id	product.tagline	Eine Open-Source-App zum Notieren und Organisieren, benutzerfreundlich und plattformübergreifend.
 @id	ui.a_bullet_list	Eine Aufzählungsliste
 @id	ui.a_column_left_of_the_caret_s	Eine Spalte links vom Einfügemarke
 @id	ui.a_column_right_of_the_caret_s	Eine Spalte rechts vom Einfügemarke
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Speichert Ihre Stifte im Notizbuch-Ordner, sodass ein synchronisierter Ordner sie auf Ihre anderen Geräte überträgt
 @id	ui.load_saved_pens_tip	Ersetzt Ihre Stifte durch die im Notizbuch-Ordner gespeicherten
 @id	ui.cloud_storage	Cloudspeicher
-@id	ui.cloud_storage_explainer	Ein Notizbuch in einem Cloud-Ordner wird von der App des jeweiligen Anbieters synchronisiert, und jedes Gerät mit demselben Ordner kann es öffnen. NoteCraft sucht nach OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud und iCloud Drive.
+@id	ui.cloud_storage_explainer	Ein Notizbuch in einem Cloud-Ordner wird von der App des jeweiligen Anbieters synchronisiert, und jedes Gerät mit demselben Ordner kann es öffnen. NoteCraft sucht nach OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud und iCloud Drive.
 @id	ui.no_cloud_folder_found	Auf diesem Computer wurde kein Cloud-Ordner gefunden. Installieren Sie die Desktop-App des Anbieters oder suchen Sie einen beliebigen Ordner, den Ihr Synchronisierungswerkzeug überwacht.
 @id	ui.new_notebook_in_name	Neues Notizbuch in {name}
 @id	ui.open_from_name	Aus {name} öffnen
 @id	ui.stored_in_name	Gespeichert in {name}
-@id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
+@id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
 @id	ui.new_notebook_goes_in_folder	Das Notizbuch wird in {folder} erstellt.
 @id	ui.send_to_notecraft	An NoteCraft senden
 @id	ui.print_to_notecraft	In NoteCraft drucken

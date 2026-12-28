@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} bölüm kilitlendi.|{n} bölüm kilitlendi.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} kaydın zamanlı dökümü yok, bu nedenle sözcükleri aranmaz.|{n} kaydın zamanlı dökümü yok, bu nedenle sözcükleri aranmaz.
 @id	language.name	Türkçe
-@id	product.about	NoteCraft; özgün, bağımsız olarak yazılmış kodlardan ve herkese açık belgelerden yararlanılarak açık şekilde geliştirilen, tamamen Rust tabanlı bir projedir. Amacı, OneNote'un tanıdık düzenini; inceleyebileceğiniz, yedekleyebileceğiniz ve seçtiğiniz hizmetler ile araçlarla eşitleyebileceğiniz yerel, taşınabilir dosyalarla birleştirmektir.
-@id	product.long_description	NoteCraft, OneNote not defteri deneyiminin açık kaynaklı ve sıfırdan bağımsız olarak yeniden geliştirilmiş bir sürümüdür. Not defterlerini, bölümleri, sayfaları, resimleri ve ekleri cihazınızda sıradan klasörler ve dosyalar olarak saklar. Herhangi bir NoteCraft sunucusu veya hesabı olmadan, zaten güvendiğiniz araçları kullanarak bunları nasıl eşitleyeceğinizi ve yedekleyeceğinizi seçebilirsiniz.
-@id	product.short_description	NoteCraft, yerel dosyalar etrafında şekillenen, OneNote not defteri deneyiminin açık kaynaklı ve sıfırdan bağımsız olarak yeniden geliştirilmiş bir sürümüdür. Notlarınızı cihazınızda tutun ve seçtiğiniz araçlarla eşitleyin veya yedekleyin.
-@id	product.tagline	Yerel dosyalar ve kendi koşullarınıza göre eşitleme için sıfırdan yeniden geliştirilmiş bir OneNote deneyimi.
+@id	product.about	NoteCraft; özgün, bağımsız olarak yazılmış kodlardan ve herkese açık belgelerden yararlanılarak açık şekilde geliştirilen, tamamen Rust tabanlı bir projedir. Amacı, tanıdık defter düzenini; inceleyebileceğiniz, yedekleyebileceğiniz ve seçtiğiniz hizmetler ile araçlarla eşitleyebileceğiniz yerel, taşınabilir dosyalarla birleştirmektir.
+@id	product.long_description	NoteCraft, kullanımı kolay ve platformlar arası çalışacak şekilde tasarlanmış, açık kaynaklı bir not alma ve düzenleme uygulamasıdır. Defterler, bölümler ve sayfalar her fikre, toplantıya ve projeye net bir yer verir; böylece yazabilir, çizebilir, dosya ekleyebilir ve hepsini yine hızla bulabilirsiniz. Notlarınız size ait kalan sıradan dosyalar ve klasörler olarak saklanır, hesap gerekmez ve onları nasıl eşitleyip yedekleyeceğinizi siz seçersiniz. Açık kaynaklı olduğu için herkes nasıl çalıştığını inceleyebilir, iyileştirme önerebilir ya da geliştirilmesine katkıda bulunabilir.
+@id	product.short_description	NoteCraft, defterlerinizi, bölümlerinizi ve sayfalarınızı düzenli ve kolay bulunur tutan, kullanımı kolay ve her platformda aynı şekilde çalışacak biçimde tasarlanmış açık kaynaklı bir not alma ve düzenleme uygulamasıdır.
+@id	product.tagline	Kullanımı kolay ve platformlar arası çalışan, açık kaynaklı bir not alma ve düzenleme uygulaması.
 @id	ui.a_bullet_list	Madde işaretli liste
 @id	ui.a_column_left_of_the_caret_s	İmlecin bulunduğu sütunun soluna bir sütun
 @id	ui.a_column_right_of_the_caret_s	İmlecin bulunduğu sütunun sağına bir sütun
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Kalemlerinizi not defterleri klasöründe saklar; böylece eşitlenen bir klasör onları diğer cihazlarınıza taşır
 @id	ui.load_saved_pens_tip	Kalemlerinizi not defterleri klasöründe kayıtlı olanlarla değiştirir
 @id	ui.cloud_storage	Bulut depolama
-@id	ui.cloud_storage_explainer	Bir bulut klasöründe tutulan not defteri, o sağlayıcının kendi uygulamasıyla eşitlenir ve aynı klasöre sahip her cihaz onu açabilir. NoteCraft; OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ve iCloud Drive klasörlerini arar.
+@id	ui.cloud_storage_explainer	Bir bulut klasöründe tutulan not defteri, o sağlayıcının kendi uygulamasıyla eşitlenir ve aynı klasöre sahip her cihaz onu açabilir. NoteCraft; OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud ve iCloud Drive klasörlerini arar.
 @id	ui.no_cloud_folder_found	Bu bilgisayarda bulut klasörü bulunamadı. Sağlayıcının masaüstü uygulamasını yükleyin veya eşitleme aracınızın izlediği herhangi bir klasöre göz atın.
 @id	ui.new_notebook_in_name	{name} içinde yeni not defteri
 @id	ui.open_from_name	Şuradan aç: {name}
 @id	ui.stored_in_name	Konum: {name}
-@id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
+@id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
 @id	ui.send_to_notecraft	NoteCraft'a Gönder
 @id	ui.print_to_notecraft	NoteCraft'a Yazdır

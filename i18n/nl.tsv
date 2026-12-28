@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} sectie vergrendeld.|{n} secties vergrendeld.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} opname heeft geen transcript met tijdstempels. De woorden ervan worden niet doorzocht.|{n} opnamen hebben geen transcript met tijdstempels. De woorden ervan worden niet doorzocht.
 @id	language.name	Nederlands
-@id	product.about	NoteCraft is een project dat volledig in Rust is geschreven. Het wordt open ontwikkeld op basis van originele, onafhankelijk geschreven code en openbare documentatie. Het doel is de vertrouwde indeling van OneNote te combineren met lokale, overdraagbare bestanden die je kunt bekijken, back-uppen en synchroniseren met de diensten en hulpmiddelen van jouw keuze.
-@id	product.long_description	NoteCraft is een opensource-reconstructie van de OneNote-notitieblokervaring, onafhankelijk ontwikkeld op basis van openbare informatie. Notitieblokken, secties, pagina’s, afbeeldingen en bijlagen worden gewoon bewaard als mappen en bestanden op je apparaat. Je kiest zelf hoe je ze synchroniseert en er back-ups van maakt, met hulpmiddelen die je al vertrouwt. Daarvoor heb je geen NoteCraft-server of -account nodig.
-@id	product.short_description	NoteCraft is een opensource-reconstructie van de OneNote-notitieblokervaring, gebouwd rond lokale bestanden. Bewaar je notities op je apparaat en synchroniseer ze of maak er back-ups van met de hulpmiddelen van jouw keuze.
-@id	product.tagline	Een onafhankelijke reconstructie van OneNote, met lokale bestanden en synchronisatie zoals jij dat wilt.
+@id	product.about	NoteCraft is een project dat volledig in Rust is geschreven. Het wordt open ontwikkeld op basis van originele, onafhankelijk geschreven code en openbare documentatie. Het doel is een vertrouwde indeling in notitieblokken te combineren met lokale, overdraagbare bestanden die je kunt bekijken, back-uppen en synchroniseren met de diensten en hulpmiddelen van jouw keuze.
+@id	product.long_description	NoteCraft is een opensource-app voor notities en organisatie, gemaakt om gebruiksvriendelijk en platformonafhankelijk te zijn. Notitieblokken, secties en pagina's geven elk idee, elke vergadering en elk project een duidelijke plek, zodat je kunt schrijven, tekenen en bestanden toevoegen en alles toch snel terugvindt. Je notities zijn gewone bestanden en mappen die van jou blijven, zonder account, en jij kiest hoe je ze synchroniseert en back-upt. Omdat het opensource is, kan iedereen zien hoe het werkt, verbeteringen voorstellen of meebouwen.
+@id	product.short_description	NoteCraft is een opensource-app voor notities en organisatie die je notitieblokken, secties en pagina's netjes en makkelijk vindbaar houdt, gebruiksvriendelijk is en op verschillende platforms hetzelfde werkt.
+@id	product.tagline	Een opensource-app voor notities en organisatie, gebruiksvriendelijk en platformonafhankelijk.
 @id	ui.a_bullet_list	Een lijst met opsommingstekens
 @id	ui.a_column_left_of_the_caret_s	Een kolom links van de cursor
 @id	ui.a_column_right_of_the_caret_s	Een kolom rechts van de cursor
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Bewaart je pennen in de map met notitieblokken, zodat een gesynchroniseerde map ze naar je andere apparaten meeneemt
 @id	ui.load_saved_pens_tip	Vervangt je pennen door de pennen die in de map met notitieblokken zijn opgeslagen
 @id	ui.cloud_storage	Cloudopslag
-@id	ui.cloud_storage_explainer	Een notitieblok in een cloudmap wordt gesynchroniseerd door de eigen app van die aanbieder, en elk apparaat met dezelfde map kan het openen. NoteCraft zoekt naar OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud en iCloud Drive.
+@id	ui.cloud_storage_explainer	Een notitieblok in een cloudmap wordt gesynchroniseerd door de eigen app van die aanbieder, en elk apparaat met dezelfde map kan het openen. NoteCraft zoekt naar OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud en iCloud Drive.
 @id	ui.no_cloud_folder_found	Er is geen cloudmap gevonden op deze computer. Installeer de desktop-app van de aanbieder of blader naar een map die je synchronisatieprogramma bijhoudt.
 @id	ui.new_notebook_in_name	Nieuw notitieblok in {name}
 @id	ui.open_from_name	Openen vanuit {name}
 @id	ui.stored_in_name	Opgeslagen in {name}
-@id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
+@id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
 @id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.
 @id	ui.send_to_notecraft	Naar NoteCraft verzenden
 @id	ui.print_to_notecraft	Afdrukken naar NoteCraft

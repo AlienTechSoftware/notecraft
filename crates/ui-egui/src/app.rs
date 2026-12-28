@@ -10259,7 +10259,7 @@ impl NoteCraftApp {
                 modal_title(ui, &self.tokens, title);
                 ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_continue_working_while_the_import_runs")).color(self.tokens.muted));
                 ui.add_space(12.0);
-                ui.label(egui::RichText::new(crate::i18n::pseudo_dynamic(&job.current)).strong());
+                ui.label(egui::RichText::new(job.current.to_string()).strong());
                 let fraction = if job.total == 0 { 0.0 } else { job.index as f32 / job.total as f32 };
                 ui.add(egui::ProgressBar::new(fraction).fill(self.tokens.accent).show_percentage());
                 if job.total > 0 {
@@ -15616,7 +15616,7 @@ impl NoteCraftApp {
             ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
         }
         // A monochrome Fluent globe in the title bar's text colour, then the language's two-letter
-        // code (the part before any dash, so "en-XA" shows "EN").
+        // code (the part before any dash, so "pt-BR" shows "PT").
         let globe = egui::Rect::from_min_size(rect.left_top() + vec2(6.0, 4.0), vec2(16.0, 16.0));
         crate::icons::coloured_svg("globe", include_bytes!("../assets/fluent/globe.svg"), tokens.band_text)
             .fit_to_exact_size(globe.size())
@@ -19044,7 +19044,7 @@ impl NoteCraftApp {
                     ui.separator();
                 }
                 // Issue #371: an error gets its own mark and a heavier weight, not only a colour.
-                let shown = crate::i18n::pseudo_dynamic(&self.status);
+                let shown = self.status.clone();
                 let line = if self.status_is_error {
                     egui::RichText::new(format!("! {shown}")).strong().color(self.tokens.warn)
                 } else {
@@ -19627,7 +19627,7 @@ impl NoteCraftApp {
                         let width = message_width(ctx);
                         ui.set_min_width(width);
                         ui.set_max_width(width);
-                        ui.add(egui::Label::new(crate::i18n::pseudo_dynamic(message)).wrap());
+                        ui.add(egui::Label::new(message.to_string()).wrap());
                         ui.add_space(8.0);
                         ui.checkbox(suppress, crate::tl_id!("ui.don_t_show_this_again_in_this_session"));
                         ui.checkbox(suppress_forever, crate::tl_id!("ui.don_t_show_this_ever"));
@@ -19663,7 +19663,7 @@ impl NoteCraftApp {
                         // Wrapped to the window, and selectable, so a long error can be read
                         // whole and copied on a phone.
                         egui::ScrollArea::vertical().max_height((ctx.content_rect().height() * 0.6).max(120.0)).show(ui, |ui| {
-                            ui.add(egui::Label::new(crate::i18n::pseudo_dynamic(message)).wrap().selectable(true));
+                            ui.add(egui::Label::new(message.to_string()).wrap().selectable(true));
                         });
                         ui.add_space(12.0);
                         if modal_button(ui, &self.tokens, crate::tl_id!("ui.ok"), true).clicked() {
@@ -23635,7 +23635,7 @@ mod alert_tests {
             let notebook = demo.join(format);
             let english = drawing_help_page(std::slice::from_ref(&notebook), "en").expect("english page");
             assert!(english.ends_with(Path::new("10-en/how-to/handwriting-and-drawing")), "{english:?}");
-            let arabic = drawing_help_page(std::slice::from_ref(&notebook), "ar-XB").expect("arabic page");
+            let arabic = drawing_help_page(std::slice::from_ref(&notebook), "ar").expect("arabic page");
             assert!(arabic.ends_with(Path::new("20-ar/how-to/handwriting-and-drawing")), "{arabic:?}");
             let unknown = drawing_help_page(std::slice::from_ref(&notebook), "xx").expect("falls back");
             assert_eq!(unknown, english, "a language with no section falls back to English");

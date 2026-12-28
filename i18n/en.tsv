@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	Locked {n} section.|Locked {n} sections.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.
 @id	language.name	English
-@id	product.about	NoteCraft is a pure-Rust project developed in the open from original, independently written code and public documentation. Its goal is to pair the familiar organization of OneNote with local, portable files that you can inspect, back up, and sync with the services and tools you choose.
-@id	product.long_description	NoteCraft is an open-source, clean-room recreation of the OneNote notebook experience. It keeps notebooks, sections, pages, pictures and attachments as ordinary folders and files on your device. You can choose how to sync and back them up, using tools you already trust, without a NoteCraft server or account.
-@id	product.short_description	NoteCraft is an open-source, clean-room recreation of the OneNote notebook experience, built around local files. Keep your notes on your device and sync or back them up with the tools you choose.
-@id	product.tagline	A clean-room OneNote recreation for local files and sync on your terms.
+@id	product.about	NoteCraft is a pure-Rust project developed in the open from original, independently written code and public documentation. Its goal is to pair a familiar notebook organization with local, portable files that you can inspect, back up, and sync with the services and tools you choose.
+@id	product.long_description	NoteCraft is an open-source note-taking and organization app built to be user-friendly and cross-platform. Notebooks, sections and pages give every idea, meeting and project a clear place, so you can write, sketch and attach files and still find them again quickly. Your notes live as ordinary files and folders that stay yours, with no account needed, and you choose how to sync and back them up. Because it's open source, anyone can check how it works, suggest improvements or help build it.
+@id	product.short_description	NoteCraft is an open-source note-taking and organization app that keeps your notebooks, sections and pages tidy and easy to find, built to be user-friendly and to work the same across platforms.
+@id	product.tagline	An open-source note-taking and organization app, built to be user-friendly and cross-platform.
 @id	ui.a_bullet_list	A bullet list
 @id	ui.a_column_left_of_the_caret_s	A column left of the caret's
 @id	ui.a_column_right_of_the_caret_s	A column right of the caret's
@@ -2397,12 +2397,12 @@
 @id	ui.save_pens_tip	Keeps your pens in the notebooks folder, so a synced folder carries them to your other devices
 @id	ui.load_saved_pens_tip	Replaces your pens with the ones saved in the notebooks folder
 @id	ui.cloud_storage	Cloud storage
-@id	ui.cloud_storage_explainer	A notebook kept in a cloud folder is synced by that provider's own app, and every device with the same folder can open it. NoteCraft looks for OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud and iCloud Drive.
+@id	ui.cloud_storage_explainer	A notebook kept in a cloud folder is synced by that provider's own app, and every device with the same folder can open it. NoteCraft looks for OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud and iCloud Drive.
 @id	ui.no_cloud_folder_found	No cloud folder was found on this computer. Install the provider's desktop app, or browse for any folder your sync tool watches.
 @id	ui.new_notebook_in_name	New notebook in {name}
 @id	ui.open_from_name	Open from {name}
 @id	ui.stored_in_name	Stored in {name}
-@id	ui.cloud_notebooks_info	A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.
+@id	ui.cloud_notebooks_info	A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.
 @id	ui.new_notebook_goes_in_folder	The notebook is made in {folder}.
 @id	ui.send_to_notecraft	Send to NoteCraft
 @id	ui.print_to_notecraft	Print to NoteCraft
@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	Edit Styles
 @id	ui.style_preset_label	Preset
 @id	ui.style_preset_default	Default
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Classic
 @id	ui.style_preset_custom	Custom
 @id	ui.save_preset	Save Preset...
 @id	ui.delete_preset	Delete Preset

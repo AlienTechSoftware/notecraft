@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} osio lukittu.|{n} osiota lukittu.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} tallenteella ei ole ajastettua litterointia, joten sen sanoja ei haeta.|{n} tallenteella ei ole ajastettua litterointia, joten niiden sanoja ei haeta.
 @id	language.name	Suomi
-@id	product.about	NoteCraft on puhtaasti Rustilla toteutettu projekti, jota kehitetään avoimesti alkuperäisestä, itsenäisesti kirjoitetusta koodista ja julkisesta dokumentaatiosta. Sen tavoitteena on yhdistää OneNoten tuttu järjestys paikallisiin, siirrettäviin tiedostoihin, joita voit tarkastella, varmuuskopioida ja synkronoida valitsemillasi palveluilla ja työkaluilla.
-@id	product.long_description	NoteCraft on avoimen lähdekoodin, puhtaalta pöydältä (clean room) toteutettu uusi versio OneNoten muistikirjakokemuksesta. Se säilyttää muistikirjat, osiot, sivut, kuvat ja liitteet tavallisina kansioina ja tiedostoina laitteellasi. Voit itse valita, miten synkronoit ja varmuuskopioit ne jo luotettavilla työkaluilla, ilman NoteCraft-palvelinta tai -tiliä.
-@id	product.short_description	NoteCraft on avoimen lähdekoodin, puhtaalta pöydältä (clean room) toteutettu uusi versio OneNoten muistikirjakokemuksesta, joka perustuu paikallisiin tiedostoihin. Pidä muistiinpanosi laitteellasi ja synkronoi tai varmuuskopioi ne valitsemillasi työkaluilla.
-@id	product.tagline	Puhtaalta pöydältä toteutettu OneNote-vastine paikallisille tiedostoille ja synkronoinnille omilla ehdoillasi.
+@id	product.about	NoteCraft on puhtaasti Rustilla toteutettu projekti, jota kehitetään avoimesti alkuperäisestä, itsenäisesti kirjoitetusta koodista ja julkisesta dokumentaatiosta. Sen tavoitteena on yhdistää tuttu muistikirjajärjestys paikallisiin, siirrettäviin tiedostoihin, joita voit tarkastella, varmuuskopioida ja synkronoida valitsemillasi palveluilla ja työkaluilla.
+@id	product.long_description	NoteCraft on avoimen lähdekoodin sovellus muistiinpanoihin ja järjestämiseen, ja se on tehty helppokäyttöiseksi ja monialustaiseksi. Muistikirjat, osiot ja sivut antavat jokaiselle idealle, kokoukselle ja projektille selkeän paikan, joten voit kirjoittaa, piirtää ja liittää tiedostoja ja silti löytää kaiken nopeasti uudelleen. Muistiinpanosi ovat tavallisia tiedostoja ja kansioita, jotka pysyvät sinun, eikä tiliä tarvita, ja sinä päätät, miten ne synkronoidaan ja varmuuskopioidaan. Koska se on avointa lähdekoodia, kuka tahansa voi tarkistaa, miten se toimii, ehdottaa parannuksia tai osallistua sen tekemiseen.
+@id	product.short_description	NoteCraft on avoimen lähdekoodin sovellus muistiinpanoihin ja järjestämiseen, joka pitää muistikirjasi, osiosi ja sivusi siisteinä ja helposti löydettävinä ja on tehty helppokäyttöiseksi ja toimimaan samalla tavalla kaikilla alustoilla.
+@id	product.tagline	Avoimen lähdekoodin sovellus muistiinpanoihin ja järjestämiseen, helppokäyttöinen ja monialustainen.
 @id	ui.a_bullet_list	Luettelomerkitty luettelo
 @id	ui.a_column_left_of_the_caret_s	Sarake kohdistimen sarakkeen vasemmalle puolelle
 @id	ui.a_column_right_of_the_caret_s	Sarake kohdistimen sarakkeen oikealle puolelle
@@ -2384,12 +2384,12 @@
 @id	ui.save_pens_tip	Säilyttää kynäsi muistikirjakansiossa, jolloin synkronoitu kansio vie ne muille laitteillesi
 @id	ui.load_saved_pens_tip	Korvaa kynäsi muistikirjakansioon tallennetuilla
 @id	ui.cloud_storage	Pilvitallennus
-@id	ui.cloud_storage_explainer	Pilvikansiossa olevan muistikirjan synkronoi palveluntarjoajan oma sovellus, ja jokainen laite, jolla on sama kansio, voi avata sen. NoteCraft etsii OneDrivea, Google Drivea, Dropboxia, kDrivea, Nextcloudia, ownCloudia ja iCloud Drivea.
+@id	ui.cloud_storage_explainer	Pilvikansiossa olevan muistikirjan synkronoi palveluntarjoajan oma sovellus, ja jokainen laite, jolla on sama kansio, voi avata sen. NoteCraft etsii OneDrivea, Google Drivea, Dropboxia, kDrivea, Nextcloudia, ownCloudia, pCloudia ja iCloud Drivea.
 @id	ui.no_cloud_folder_found	Tästä tietokoneesta ei löytynyt pilvikansiota. Asenna palveluntarjoajan työpöytäsovellus tai selaa mihin tahansa kansioon, jota synkronointityökalusi seuraa.
 @id	ui.new_notebook_in_name	Uusi muistikirja: {name}
 @id	ui.open_from_name	Avaa sijainnista {name}
 @id	ui.stored_in_name	Tallennettu: {name}
-@id	ui.cloud_notebooks_info	Pilvikansiossa (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) olevan muistikirjan synkronoi palveluntarjoajan sovellus. NoteCraft itse ei koskaan lataa mitään verkkoon.
+@id	ui.cloud_notebooks_info	Pilvikansiossa (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) olevan muistikirjan synkronoi palveluntarjoajan sovellus. NoteCraft itse ei koskaan lataa mitään verkkoon.
 @id	ui.new_notebook_goes_in_folder	Muistikirja luodaan kansioon {folder}.
 @id	ui.send_to_notecraft	Lähetä NoteCraftiin
 @id	ui.print_to_notecraft	Tulosta NoteCraftiin
@@ -2518,7 +2518,7 @@
 @id	ui.edit_styles_title	Muokkaa tyylejä
 @id	ui.style_preset_label	Esiasetus
 @id	ui.style_preset_default	Oletus
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klassinen
 @id	ui.style_preset_custom	Mukautettu
 @id	ui.save_preset	Tallenna esiasetus...
 @id	ui.delete_preset	Poista esiasetus

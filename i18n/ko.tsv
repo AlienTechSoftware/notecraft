@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	섹션 {n}개를 잠갔습니다.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	녹음 {n}개에 시간 정보가 있는 녹취록이 없어 해당 단어를 검색하지 않습니다.
 @id	language.name	한국어
-@id	product.about	NoteCraft는 원본 코드와 공개 문서를 바탕으로 공개적으로 개발한 순수 Rust 프로젝트입니다. OneNote의 익숙한 조직 구조를 로컬에서 휴대 가능한 파일과 결합하여, 사용자가 직접 확인하고, 백업하고, 원하는 서비스와 도구로 동기화할 수 있도록 하는 것이 목표입니다.
-@id	product.long_description	NoteCraft는 OneNote 노트 경험을 클린룸 방식으로 재구현한 오픈소스 프로젝트입니다. 노트, 섹션, 페이지, 이미지, 첨부 파일을 모두 기기에 일반적인 폴더와 파일로 보관합니다. 이미 신뢰하는 도구를 사용해 원하는 방식으로 동기화하고 백업할 수 있으며, NoteCraft 서버나 계정은 필요하지 않습니다.
-@id	product.short_description	NoteCraft는 로컬 파일 중심으로 OneNote 노트 경험을 클린룸 방식으로 재구현한 오픈소스 프로젝트입니다. 노트를 기기에 보관하고, 원하는 도구로 동기화하거나 백업하세요.
-@id	product.tagline	로컬 파일 기반, 원하는 대로 동기화하는 클린룸 OneNote 재구현
+@id	product.about	NoteCraft는 원본 코드와 공개 문서를 바탕으로 공개적으로 개발한 순수 Rust 프로젝트입니다. 익숙한 노트북 구조를 로컬에서 휴대 가능한 파일과 결합하여, 사용자가 직접 확인하고, 백업하고, 원하는 서비스와 도구로 동기화할 수 있도록 하는 것이 목표입니다.
+@id	product.long_description	NoteCraft는 쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱입니다. 노트북, 섹션, 페이지가 아이디어, 회의, 프로젝트마다 분명한 자리를 마련해 주므로, 글을 쓰고 스케치하고 파일을 첨부해도 금방 다시 찾을 수 있습니다. 노트는 언제나 내 것으로 남는 평범한 파일과 폴더로 저장되고, 계정이 필요 없으며, 동기화와 백업 방법은 직접 고릅니다. 오픈소스이므로 누구나 작동 방식을 확인하고, 개선을 제안하거나, 개발에 함께할 수 있습니다.
+@id	product.short_description	NoteCraft는 노트북, 섹션, 페이지를 깔끔하게 정리해 찾기 쉽게 유지해 주는 오픈소스 노트 작성·정리 앱으로, 쓰기 쉽고 어떤 플랫폼에서도 똑같이 동작하도록 만들었습니다.
+@id	product.tagline	쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱.
 @id	ui.a_bullet_list	글머리 기호 목록
 @id	ui.a_column_left_of_the_caret_s	캐럿의 왼쪽 열
 @id	ui.a_column_right_of_the_caret_s	캐럿의 오른쪽 열
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	펜을 노트북 폴더에 보관하여, 동기화 폴더를 통해 다른 기기에서도 사용할 수 있게 합니다
 @id	ui.load_saved_pens_tip	현재 펜을 노트북 폴더에 저장된 펜으로 바꿉니다
 @id	ui.cloud_storage	클라우드 저장소
-@id	ui.cloud_storage_explainer	클라우드 폴더에 보관된 노트북은 해당 서비스 제공업체의 앱으로 동기화되며, 같은 폴더가 있는 모든 기기에서 열 수 있습니다. NoteCraft는 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive를 찾습니다.
+@id	ui.cloud_storage_explainer	클라우드 폴더에 보관된 노트북은 해당 서비스 제공업체의 앱으로 동기화되며, 같은 폴더가 있는 모든 기기에서 열 수 있습니다. NoteCraft는 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive를 찾습니다.
 @id	ui.no_cloud_folder_found	이 컴퓨터에서 클라우드 폴더를 찾을 수 없습니다. 서비스 제공업체의 데스크톱 앱을 설치하거나, 동기화 도구가 감시하는 폴더를 찾아보세요.
 @id	ui.new_notebook_in_name	{name}에 새 노트북
 @id	ui.open_from_name	{name}에서 열기
 @id	ui.stored_in_name	{name}에 저장됨
-@id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
+@id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
 @id	ui.new_notebook_goes_in_folder	노트북이 {folder}에 만들어집니다.
 @id	ui.send_to_notecraft	NoteCraft로 보내기
 @id	ui.print_to_notecraft	NoteCraft로 인쇄

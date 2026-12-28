@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} avsnitt låstes.|{n} avsnitt låstes.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} inspelning saknar tidsatt transkription, så dess ord genomsöks inte.|{n} inspelningar saknar tidsatt transkription, så deras ord genomsöks inte.
 @id	language.name	Svenska
-@id	product.about	NoteCraft är ett projekt skrivet helt i Rust som utvecklas öppet från originell, självständigt skriven kod och offentlig dokumentation. Målet är att förena OneNotes välbekanta organisation med lokala, portabla filer som du kan granska, säkerhetskopiera och synkronisera med de tjänster och verktyg du väljer.
-@id	product.long_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote. Anteckningsböcker, avsnitt, sidor, bilder och bifogade filer sparas som vanliga mappar och filer på din enhet. Du väljer själv hur de synkroniseras och säkerhetskopieras, med verktyg du redan litar på, utan någon NoteCraft-server eller något konto.
-@id	product.short_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote, byggd kring lokala filer. Behåll dina anteckningar på din enhet och synkronisera eller säkerhetskopiera dem med de verktyg du väljer.
-@id	product.tagline	En clean room-återskapning av OneNote för lokala filer och synkronisering på dina villkor.
+@id	product.about	NoteCraft är ett projekt skrivet helt i Rust som utvecklas öppet från originell, självständigt skriven kod och offentlig dokumentation. Målet är att förena en välbekant organisation i anteckningsböcker med lokala, portabla filer som du kan granska, säkerhetskopiera och synkronisera med de tjänster och verktyg du väljer.
+@id	product.long_description	NoteCraft är en app med öppen källkod för anteckningar och organisering, byggd för att vara lättanvänd och plattformsoberoende. Anteckningsböcker, avsnitt och sidor ger varje idé, möte och projekt en tydlig plats, så att du kan skriva, skissa och bifoga filer och ändå snabbt hitta dem igen. Dina anteckningar sparas som vanliga filer och mappar som förblir dina, utan att du behöver något konto, och du väljer själv hur de ska synkroniseras och säkerhetskopieras. Eftersom appen har öppen källkod kan vem som helst se hur den fungerar, föreslå förbättringar eller hjälpa till att bygga den.
+@id	product.short_description	NoteCraft är en app med öppen källkod för anteckningar och organisering som håller dina anteckningsböcker, avsnitt och sidor ordnade och lätta att hitta, byggd för att vara lättanvänd och fungera likadant på alla plattformar.
+@id	product.tagline	En app med öppen källkod för anteckningar och organisering, lättanvänd och plattformsoberoende.
 @id	ui.a_bullet_list	En punktlista
 @id	ui.a_column_left_of_the_caret_s	En kolumn till vänster om markörens
 @id	ui.a_column_right_of_the_caret_s	En kolumn till höger om markörens
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	Sparar dina pennor i mappen för anteckningsböcker, så att en synkroniserad mapp för dem till dina andra enheter
 @id	ui.load_saved_pens_tip	Ersätter dina pennor med dem som sparats i mappen för anteckningsböcker
 @id	ui.cloud_storage	Molnlagring
-@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud och iCloud Drive.
+@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud och iCloud Drive.
 @id	ui.no_cloud_folder_found	Ingen molnmapp hittades på den här datorn. Installera leverantörens skrivbordsapp, eller bläddra efter en mapp som ditt synkroniseringsverktyg bevakar.
 @id	ui.new_notebook_in_name	Ny anteckningsbok i {name}
 @id	ui.open_from_name	Öppna från {name}
 @id	ui.stored_in_name	Lagrad i {name}
-@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
+@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
 @id	ui.send_to_notecraft	Skicka till NoteCraft
 @id	ui.print_to_notecraft	Skriv ut till NoteCraft

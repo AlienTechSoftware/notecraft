@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} 個のセクションをロックしました。
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} 件の録音にはタイムスタンプ付きの文字起こしがないため、その言葉は検索されません。
 @id	language.name	日本語
-@id	product.about	NoteCraftは、Rustのみで構築されたプロジェクトであり、独自コードと公開ドキュメントに基づいてオープンに開発されています。OneNoteの馴染みのある整理構造と、確認・バックアップ・ご自身で選んだサービスやツールでの同期が可能なローカルでポータブルなファイルを組み合わせることを目指しています。
-@id	product.long_description	NoteCraftは、OneNoteのノートブック体験のオープンソース・クリーンルーム再実装です。ノートブック、セクション、ページ、画像、添付ファイルを、デバイス上の通常のフォルダとファイルとして管理します。ご自身が信頼しているツールを使って、同期やバックアップのやり方を自由に選べます。NoteCraftのサーバーやアカウントは不要です。
-@id	product.short_description	NoteCraftは、ローカルファイルを軸に構築された、OneNoteのノートブック体験のオープンソース・クリーンルーム再実装です。ノートをデバイスに保持し、ご自身で選んだツールで同期やバックアップを行えます。
-@id	product.tagline	ローカルファイルと、ご自身の条件で同期を実現する、OneNoteのクリーンルーム再実装。
+@id	product.about	NoteCraftは、Rustのみで構築されたプロジェクトであり、独自コードと公開ドキュメントに基づいてオープンに開発されています。馴染みのあるノートブック形式の整理構造と、確認・バックアップ・ご自身で選んだサービスやツールでの同期が可能なローカルでポータブルなファイルを組み合わせることを目指しています。
+@id	product.long_description	NoteCraftは、使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリです。ノートブック、セクション、ページが、アイデアや会議、プロジェクトのひとつひとつに分かりやすい居場所を与えるので、書いたり、スケッチしたり、ファイルを添付したりしても、すぐにまた見つけられます。ノートは普通のファイルとフォルダーとして保存され、ずっとあなたのものです。アカウントは不要で、同期やバックアップの方法も自分で選べます。オープンソースなので、誰でも仕組みを確かめたり、改善を提案したり、開発に参加したりできます。
+@id	product.short_description	NoteCraftは、ノートブック、セクション、ページをすっきり整理して見つけやすく保つ、オープンソースのノート作成・整理アプリです。使いやすく、どのプラットフォームでも同じように動くよう作られています。
+@id	product.tagline	使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリ。
 @id	ui.a_bullet_list	箇条書きリスト
 @id	ui.a_column_left_of_the_caret_s	カーソルの左の列
 @id	ui.a_column_right_of_the_caret_s	カーソルの右の列
@@ -2386,12 +2386,12 @@
 @id	ui.save_pens_tip	ペンをノートブック フォルダに保存します。同期フォルダであれば、他のデバイスにも反映されます
 @id	ui.load_saved_pens_tip	現在のペンを、ノートブック フォルダに保存されたペンに置き換えます
 @id	ui.cloud_storage	クラウド ストレージ
-@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive を検索します。
+@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive を検索します。
 @id	ui.no_cloud_folder_found	このコンピューターにはクラウド フォルダが見つかりませんでした。プロバイダーのデスクトップ アプリをインストールするか、同期ツールが監視している任意のフォルダを参照してください。
 @id	ui.new_notebook_in_name	{name} に新しいノートブック
 @id	ui.open_from_name	{name} から開く
 @id	ui.stored_in_name	保存場所: {name}
-@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
+@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
 @id	ui.send_to_notecraft	NoteCraft に送る
 @id	ui.print_to_notecraft	NoteCraft に印刷

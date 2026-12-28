@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. Une recréation propre d'OneNote pour les fichiers locaux et une synchronisation à votre façon." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. Une application open source de prise de notes et d'organisation, conçue pour être simple à utiliser et multiplateforme." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>Une recréation propre d'OneNote pour les fichiers locaux et une synchronisation à votre façon.</b>
+  <b>Une application open source de prise de notes et d'organisation, conçue pour être simple à utiliser et multiplateforme.</b>
 </p>
 
 <p align="center">
-  NoteCraft est une recréation open source, écrite de zéro, de l'expérience des carnets OneNote. Il conserve carnets, sections, pages, images et pièces jointes sous forme de dossiers et de fichiers ordinaires sur votre appareil. Vous choisissez comment les synchroniser et les sauvegarder, avec les outils de votre choix, sans serveur ni compte NoteCraft.
+  NoteCraft est une application open source de prise de notes et d'organisation, conçue pour être simple à utiliser et multiplateforme. Les carnets, sections et pages donnent à chaque idée, réunion et projet une place claire : vous pouvez écrire, dessiner et joindre des fichiers, puis tout retrouver rapidement. Vos notes sont de simples fichiers et dossiers qui restent à vous, sans compte nécessaire, et vous choisissez comment les synchroniser et les sauvegarder. Comme NoteCraft est open source, chacun peut voir comment il fonctionne, proposer des améliorations ou participer à son développement.
 </p>
 
 <p align="center">
@@ -71,7 +71,7 @@ et non une maquette.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="L'onglet Accueil du ruban avec les groupes Presse-papiers, Texte de base, Styles, Balises, Courriel et Réunions ; la zone Styles présente Titre 1 et Titre 2, et la zone Balises affiche À faire et Important" width="100%"><p align="center"><sub><b>Accueil.</b> Un ruban à la manière d'Office : des groupes, des galeries de styles et de balises, et les commandes pas encore créées le disent.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="L'onglet Accueil du ruban avec les groupes Presse-papiers, Texte de base, Styles, Balises, Courriel et Réunions ; la zone Styles présente Titre 1 et Titre 2, et la zone Balises affiche À faire et Important" width="100%"><p align="center"><sub><b>Accueil.</b> Un ruban : des groupes, des galeries de styles et de balises, et les commandes pas encore créées le disent.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="Une page nommée Voyage avec deux cases à cocher dont une cochée, et cinq lignes balisées : une étoile pour Important, un point d'interrogation, une ampoule pour Idée, un téléphone et un globe" width="100%"><p align="center"><sub><b>Balises.</b> À faire, Important, Question, Idée et les autres, écrites dans la page sous forme de texte et représentées par les marques que vous connaissez.</sub></p></td>
 </tr>
 <tr>
@@ -94,14 +94,14 @@ et non une maquette.
 
 - **Vos notes sont des fichiers.** Un carnet est un dossier. Une page est un `index.html` ou un `index.md`, avec ses images à côté.
   Ouvrez-les dans n'importe quel éditeur, recherchez-y du texte, placez-les dans git, ou supprimez l'application.
-- **Vous pouvez regarder à l'intérieur.** Une section OneNote est un seul fichier binaire, et un éditeur de texte n'y voit que du bruit.
+- **Vous pouvez regarder à l'intérieur.** Chaque page est un ensemble de fichiers ordinaires que vous pouvez ouvrir.
   La vue source d'une page de NoteCraft liste chaque fichier qu'une page possède et montre ce qu'il contient : le texte de la page
   avec son en-tête, le dessin, les images. Vous pouvez donc vérifier ce que contiennent vos notes sans avoir à faire confiance à personne.
   Voir [Regarder à l'intérieur d'une page](docs/how-to/look-inside-a-page.md).
-- **La synchronisation est la vôtre.** Placez un carnet dans le dossier que surveillent déjà OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing ou iCloud. Sous Windows, macOS et Linux, Fichier > Nouveau et Fichier > Ouvrir trouvent pour vous les dossiers OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud et iCloud. Un dossier introuvable, comme celui de Syncthing ou celui qu'une application de synchronisation garde sur Android, s'ouvre avec Parcourir. Il n'y a ni serveur NoteCraft ni compte.
+- **La synchronisation est la vôtre.** Placez un carnet dans le dossier que surveillent déjà OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, Syncthing ou iCloud. Sous Windows, macOS et Linux, Fichier > Nouveau et Fichier > Ouvrir trouvent pour vous les dossiers OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud et iCloud. Un dossier introuvable, comme celui de Syncthing ou celui qu'une application de synchronisation garde sur Android, s'ouvre avec Parcourir. Il n'y a ni serveur NoteCraft ni compte.
 - **Aucune limite de profondeur.** Les applications de notes limitent souvent les sous-pages à un ou trois niveaux, parce que leur format de fichier l'impose.
   Ici, une page est un dossier : les pages peuvent s'imbriquer aussi profondément que vous le souhaitez.
-- **Familier.** Le ruban à la manière d'Office, l'écran Fichier, les carnets et sections colorés, les balises, les cases à cocher et une page sur laquelle on écrit directement.
+- **Familier.** Le ruban, l'écran Fichier, les carnets et sections colorés, les balises, les cases à cocher et une page sur laquelle on écrit directement.
   Rien de nouveau à apprendre.
 - **Rapide et léger.** Un seul binaire Rust qui s'appuie sur le GPU via [egui](https://github.com/emilk/egui).
   Ni Electron, ni moteur de navigateur, ni base de données.
@@ -347,9 +347,9 @@ NoteCraft est financé par AlienTech Software.
 
 ## Mentions
 
-NoteCraft est référencé sur [I Did My Own](https://idmo.app/p/notecraft) comme alternative open source à OneNote.
+NoteCraft est référencé sur [I Did My Own](https://idmo.app/p/notecraft).
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## Crédits et licence
 
