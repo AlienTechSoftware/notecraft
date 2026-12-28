@@ -282,7 +282,7 @@ impl StylePreset {
     pub fn builtins() -> Vec<StylePreset> {
         vec![
             StylePreset { id: Self::DEFAULT_ID.into(), name: "Default".into(), builtin: true, styles: StyleSet::default() },
-            StylePreset { id: Self::ONENOTE_ID.into(), name: "OneNote".into(), builtin: true, styles: StyleSet::onenote() },
+            StylePreset { id: Self::ONENOTE_ID.into(), name: "Classic".into(), builtin: true, styles: StyleSet::onenote() },
         ]
     }
 

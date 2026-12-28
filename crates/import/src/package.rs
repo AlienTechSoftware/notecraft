@@ -104,13 +104,28 @@ impl Scratch {
         loop {
             let n = SCRATCH_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let path = base.join(format!("notecraft-onepkg-{}-{stamp}-{n}", std::process::id()));
-            match fs::create_dir(&path) {
+            match create_scratch_dir(&path) {
                 Ok(()) => return Ok(Scratch { path }),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(e) => return Err(format!("cannot make a folder to unpack into: {e}")),
             }
         }
     }
+}
+
+/// Makes the scratch folder. On Unix it is private to this user (mode 0700): a package
+/// unpacks a whole notebook into it, and the system temporary folder is shared, so the
+/// default mode would let other local accounts read those sections until the import ends.
+/// Everything unpacked inside is then unreachable to them, whatever mode the files get.
+#[cfg_attr(not(unix), allow(unused_mut))]
+fn create_scratch_dir(path: &Path) -> std::io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(path)
 }
 
 impl Drop for Scratch {
@@ -213,6 +228,17 @@ mod tests {
         paths.sort();
         paths.dedup();
         assert_eq!(paths.len(), 200, "every scratch folder has its own name");
+    }
+
+    /// The scratch folder holds a whole unpacked notebook in a shared temporary folder,
+    /// so on Unix no other local account may read it.
+    #[cfg(unix)]
+    #[test]
+    fn the_scratch_folder_is_private_to_this_user() {
+        use std::os::unix::fs::PermissionsExt;
+        let scratch = Scratch::new().expect("scratch");
+        let mode = fs::metadata(&scratch.path).expect("metadata").permissions().mode();
+        assert_eq!(mode & 0o777, 0o700, "mode {mode:o}");
     }
 
     #[test]

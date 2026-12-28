@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft。一个面向本地文件、按你的方式同步的干净重写版 OneNote。" src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft。一款开源的笔记与整理应用，简单易用，跨平台运行。" src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>一个面向本地文件、按你的方式同步的干净重写版 OneNote。</b>
+  <b>一款开源的笔记与整理应用，简单易用，跨平台运行。</b>
 </p>
 
 <p align="center">
-  NoteCraft 是一个开源的、干净重写的 OneNote 笔记本体验。它把笔记本、分区、页面、图片和附件保存为你设备上普通的文件夹和文件。你可以用自己信任的工具选择同步和备份方式，无需 NoteCraft 服务器或账户。
+  NoteCraft 是一款开源的笔记与整理应用，简单易用，跨平台运行。笔记本、分区和页面为每个想法、会议和项目都安排了清晰的位置，你可以书写、绘图、附加文件，之后仍能很快找到它们。你的笔记以普通文件和文件夹的形式保存，始终属于你，无需注册账户，同步和备份方式由你决定。因为它是开源的，任何人都可以查看它的工作原理、提出改进建议或参与开发。
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="功能区的开始标签，包含剪贴板、基本文本、样式、标签、电子邮件和会议等组；样式框预览标题 1 和标题 2，标签框显示待办和重要" width="100%"><p align="center"><sub><b>开始。</b>Office 风格的功能区：分组、样式和标签库，以及尚未实现的控件会明确说明。</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="功能区的开始标签，包含剪贴板、基本文本、样式、标签、电子邮件和会议等组；样式框预览标题 1 和标题 2，标签框显示待办和重要" width="100%"><p align="center"><sub><b>开始。</b>功能区：分组、样式和标签库，以及尚未实现的控件会明确说明。</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="名为「旅行」的页面，有两个待办框（一个已勾选），以及五行带标签的文字：重要用星标，问题用问号，想法用灯泡，还有电话和地球图标" width="100%"><p align="center"><sub><b>标签。</b>待办、重要、问题、想法等，以纯文本形式写入页面，并以你熟悉的标记显示。</sub></p></td>
 </tr>
 <tr>
@@ -92,13 +92,13 @@
 
 - **你的笔记就是文件。** 笔记本是一个文件夹。页面是 `index.html` 或 `index.md`，其图片放在旁边。
   你可以用任何编辑器打开、用 grep 搜索、放入 git，或者删除这个应用。
-- **你可以看到内部。** OneNote 的分区是一个二进制文件，文本编辑器只会显示乱码。NoteCraft 的页面源代码视图
+- **你可以看到内部。** 每个页面都由可以直接打开的普通文件组成。NoteCraft 的页面源代码视图
   列出页面拥有的每个文件，并显示每个文件的内容：页面文本及其头部、绘图、图片，让你无需依赖他人的说法就能检查笔记里有什么。
   参见[查看页面内部](docs/how-to/look-inside-a-page.md)。
-- **同步由你掌控。** 把笔记本放进 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、Syncthing 或 iCloud 已经在监视的文件夹里。在 Windows、macOS 和 Linux 上，文件 > 新建 和 文件 > 打开 会为你找到 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud 和 iCloud 文件夹。找不到的文件夹（例如 Syncthing 的，或 Android 上同步应用保存的文件夹）可用「浏览」打开。没有 NoteCraft 服务器，也不需要账户。
+- **同步由你掌控。** 把笔记本放进 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、Syncthing 或 iCloud 已经在监视的文件夹里。在 Windows、macOS 和 Linux 上，文件 > 新建 和 文件 > 打开 会为你找到 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud 和 iCloud 文件夹。找不到的文件夹（例如 Syncthing 的，或 Android 上同步应用保存的文件夹）可用「浏览」打开。没有 NoteCraft 服务器，也不需要账户。
 - **没有层级限制。** 笔记应用通常把子页面限制在一级或三级，因为它们的文件格式就是这样规定的。这里页面就是文件夹，
   因此页面可以按需无限嵌套。
-- **熟悉。** Office 风格的功能区、文件界面、彩色的笔记本和分区、标签、待办框，以及可以直接书写的页面。无需学习新东西。
+- **熟悉。** 功能区、文件界面、彩色的笔记本和分区、标签、待办框，以及可以直接书写的页面。无需学习新东西。
 - **快速且小巧。** 一个 Rust 二进制文件，通过 [egui](https://github.com/emilk/egui) 使用 GPU 渲染。
   没有 Electron，没有浏览器内核，没有数据库。
 - **可脚本化。** 每个操作都是带 id 的命令，窗口、命令行、本地回环控制通道和 MCP 服务器共用同一套命令，
@@ -337,9 +337,9 @@ NoteCraft 由 AlienTech Software 资助。
 
 ## 提及
 
-NoteCraft 被 [I Did My Own](https://idmo.app/p/notecraft) 列为开源的 OneNote 替代品。
+NoteCraft 已被 [I Did My Own](https://idmo.app/p/notecraft) 收录。
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## 致谢与许可
 

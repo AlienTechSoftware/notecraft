@@ -42,8 +42,20 @@ Three changes are in the Android backend:
   so with a hardware keyboard Ctrl+C, Ctrl+V, Ctrl+A and the other shortcuts
   typed their letter instead (NoteCraft #671).
 
-`src/event.rs` and `src/changelog/unreleased.md` document the events on Wayland.
-Windows, macOS, X11 and the web build behave as the released crate does.
+Two changes are in the Windows backend:
+
+- `src/platform_impl/windows/event_loop.rs` gives a touch a force only when
+  Windows says the pointer is a pen. The released crate also passed on a
+  finger's `POINTER_TOUCH_INFO::pressure`, which is 512 by default, so NoteCraft
+  took every finger for a pen: two fingers scrolling drew strokes between them
+  (NoteCraft #901). `util.rs` no longer loads `GetPointerTouchInfo`. Read from
+  the code, not yet checked on a device.
+- The same file gives a touching pen that measures pressure a force of 0 when it
+  reads 0, as a light landing can. The released crate gave none, so the pen was
+  taken for a finger.
+
+`src/event.rs` and `src/changelog/unreleased.md` document the events on Wayland
+and Windows. macOS, X11 and the web build behave as the released crate does.
 
 The copy is kept out of the workspace, so its tests run from its own folder, on Linux:
 
@@ -54,5 +66,5 @@ cd vendor/winit && cargo test --lib --features wayland,x11 --target-dir target -
 `cargo xtask pre-push` builds the copy as part of the app but does not run these tests.
 
 When egui moves to a winit release that reports these events on Wayland and
-gives an Android finger no force, remove this copy and its line in the
+gives an Android or Windows finger no force, remove this copy and its line in the
 workspace `[patch.crates-io]`.

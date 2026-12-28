@@ -86,11 +86,11 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
             Block::Rule(_) => out.push_str("---\n"),
             Block::Drawing { alt, svg, data, raw, .. } => {
                 out.push_str(&format!(
-                    "![{alt}]({})
+                    "{}
 
 [ink data]({data}) · [original ink]({raw})
 ",
-                    destination(svg)
+                    markdown_image(alt, svg)
                 ));
             }
             Block::Image { alt, src, width, height, .. } => {
@@ -106,7 +106,7 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                     img_tag.push_str(">\n");
                     out.push_str(&img_tag);
                 } else {
-                    out.push_str(&format!("![{alt}]({})\n", destination(src)));
+                    out.push_str(&format!("{}\n", markdown_image(alt, src)));
                 }
             }
         }
@@ -182,6 +182,7 @@ fn readable_link(label: &str, target: &str) -> String {
 fn row_to_markdown(cells: &[Vec<Span>]) -> String {
     let mut s = String::from("|");
     for c in cells {
+        let c = &break_code_at_lines(c);
         s.push(' ');
         let mut literal = Literal::for_spans(c);
         let words: String = c.iter().filter(|span| plain_text(span)).map(|span| span.text.as_str()).collect();
@@ -207,6 +208,27 @@ pub(crate) fn escape_table_cell(text: &str) -> String {
 /// Explicit breaks keep each table row on one source line. HTML folds bare carriage
 /// returns, so the optional attribute preserves the original CSV line-ending bytes.
 pub(crate) const TABLE_BREAKS: [(&str, &str); 3] = [("\r\n", "<br data-nc-break=\"crlf\">"), ("\r", "<br data-nc-break=\"cr\">"), ("\n", "<br>")];
+
+/// A cell's words with its inline code and maths ended before each line break and started again
+/// after it: a break tag written inside either would be read back as part of its words.
+fn break_code_at_lines(spans: &[Span]) -> Vec<Span> {
+    let mut out = Vec::with_capacity(spans.len());
+    for span in spans {
+        if span.image.is_some() || !(span.code || span.math) || !span.text.contains('\n') {
+            out.push(span.clone());
+            continue;
+        }
+        for (i, line) in span.text.split('\n').enumerate() {
+            if i > 0 {
+                out.push(Span { text: "\n".into(), ..Span::default() });
+            }
+            if !line.is_empty() {
+                out.push(Span { text: line.into(), ..span.clone() });
+            }
+        }
+    }
+    out
+}
 
 pub(crate) fn table_line_breaks(text: &str) -> String {
     TABLE_BREAKS.iter().fold(text.to_string(), |text, (newline, tag)| text.replace(newline, tag))
@@ -304,7 +326,7 @@ pub(crate) fn code_span(text: &str) -> String {
 fn leaf(s: &Span, literal: &Literal) -> String {
     let styled = |text: String| inline_style(s, inline_marks(s, text));
     if let Some(src) = &s.image {
-        let image = format!("![{}]({})", s.text, destination(src));
+        let image = markdown_image(&s.text, src);
         let image = match &s.link {
             Some(target) => format!("[{image}]({})", destination(target)),
             None => image,
@@ -423,6 +445,54 @@ impl Literal {
         }
         out
     }
+}
+
+/// A balanced, reserved suffix in the image label marks a quoted terminal run.
+/// Older clients retain it as literal alt text and can still read and rewrite the
+/// image. New writers quote literal brackets, so their ordinary labels cannot
+/// accidentally emit this unquoted suffix.
+pub const ALT_ESCAPE_MARKER: &str = " [[nc-alt-v2:terminal-backslash-run]]";
+/// Read the previous proposed marker, but do not write it: older clients reject a
+/// destination containing a title separated by whitespace.
+pub(crate) const LEGACY_ALT_ESCAPE_DEST_MARKER: &str = " \"nc-alt-v1\"";
+
+/// Write a picture with a version marker only when its final backslash run needs quoting.
+pub fn markdown_image(alt: &str, src: &str) -> String {
+    let marker = if alt.ends_with('\\') { ALT_ESCAPE_MARKER } else { "" };
+    format!("![{}{marker}]({})", escape_alt(alt), destination(src))
+}
+
+/// Picture alt text as it is written between the brackets of `![alt](src)`: `[` and `]` are
+/// quoted, so an alt with unbalanced brackets still reads back as the same picture instead of
+/// ending the label early, and a `\` that would quote one of them (or the closing bracket) is
+/// quoted too. The reader takes the quoting off again.
+pub fn escape_alt(alt: &str) -> String {
+    if !alt.contains(['[', ']', '\\']) {
+        return alt.to_string();
+    }
+    let mut out = String::with_capacity(alt.len());
+    let mut chars = alt.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            let mut count = 1;
+            while chars.peek() == Some(&'\\') {
+                chars.next();
+                count += 1;
+            }
+            // Runs before ordinary text never needed quoting, including old UNC labels.
+            // Only a run before a bracket or the closing label delimiter has to be doubled.
+            if matches!(chars.peek(), None | Some('[' | ']')) {
+                count *= 2;
+            }
+            out.extend(std::iter::repeat_n('\\', count));
+            continue;
+        }
+        if matches!(c, '[' | ']') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// Quote literal inline text whose neighbours are not known, so none of it reads as markup.
@@ -559,14 +629,14 @@ pub(crate) fn html_with_stamp(blocks: &[Block], stamp: Option<usize>) -> String 
                 if !head.is_empty() {
                     out.push_str("<tr>");
                     for c in head {
-                        out.push_str(&format!("<th>{}</th>", spans_to_html_with_breaks(c, true)));
+                        out.push_str(&format!("<th>{}</th>", spans_to_html_with_breaks(&break_code_at_lines(c), true)));
                     }
                     out.push_str("</tr>\n");
                 }
                 for r in rows {
                     out.push_str("<tr>");
                     for c in r {
-                        out.push_str(&format!("<td>{}</td>", spans_to_html_with_breaks(c, true)));
+                        out.push_str(&format!("<td>{}</td>", spans_to_html_with_breaks(&break_code_at_lines(c), true)));
                     }
                     out.push_str("</tr>\n");
                 }

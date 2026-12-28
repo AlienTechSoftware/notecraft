@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	Zablokowano {n} sekcję.|Zablokowano {n} sekcje.|Zablokowano {n} sekcji.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} nagranie nie ma transkrypcji ze znacznikami czasu, więc jego słowa nie są przeszukiwane.|{n} nagrania nie mają transkrypcji ze znacznikami czasu, więc ich słowa nie są przeszukiwane.|{n} nagrań nie ma transkrypcji ze znacznikami czasu, więc ich słowa nie są przeszukiwane.
 @id	language.name	Polski
-@id	product.about	NoteCraft to otwarty projekt napisany w całości w języku Rust na podstawie oryginalnego, niezależnie napisanego kodu i publicznej dokumentacji. Jego celem jest połączenie znajomej struktury OneNote z lokalnymi, przenośnymi plikami, które można przeglądać, zapisywać w kopiach zapasowych i synchronizować za pomocą wybranych usług i narzędzi.
-@id	product.long_description	NoteCraft to otwartoźródłowe, niezależnie napisane od podstaw odwzorowanie środowiska notatników OneNote. Przechowuje notatniki, sekcje, strony, obrazy i załączniki jako zwykłe foldery i pliki na Twoim urządzeniu. Możesz samodzielnie wybrać sposób ich synchronizacji i tworzenia kopii zapasowych za pomocą zaufanych narzędzi, bez serwera ani konta NoteCraft.
-@id	product.short_description	NoteCraft to otwartoźródłowe, niezależnie napisane od podstaw odwzorowanie środowiska notatników OneNote, oparte na plikach lokalnych. Przechowuj notatki na swoim urządzeniu i synchronizuj je lub twórz ich kopie zapasowe za pomocą wybranych narzędzi.
-@id	product.tagline	Niezależne odwzorowanie OneNote oparte na plikach lokalnych i synchronizacji na własnych zasadach.
+@id	product.about	NoteCraft to otwarty projekt napisany w całości w języku Rust na podstawie oryginalnego, niezależnie napisanego kodu i publicznej dokumentacji. Jego celem jest połączenie znajomej struktury notatników z lokalnymi, przenośnymi plikami, które można przeglądać, zapisywać w kopiach zapasowych i synchronizować za pomocą wybranych usług i narzędzi.
+@id	product.long_description	NoteCraft to otwartoźródłowa aplikacja do notatek i ich porządkowania, zaprojektowana tak, by była prosta w obsłudze i wieloplatformowa. Notatniki, sekcje i strony dają każdemu pomysłowi, spotkaniu i projektowi wyraźne miejsce, więc możesz pisać, szkicować i dołączać pliki, a potem szybko je odnaleźć. Twoje notatki to zwykłe pliki i foldery, które pozostają Twoje, bez zakładania konta, a Ty decydujesz, jak je synchronizować i tworzyć ich kopie zapasowe. Ponieważ kod jest otwarty, każdy może sprawdzić, jak działa aplikacja, zaproponować ulepszenia lub pomóc ją rozwijać.
+@id	product.short_description	NoteCraft to otwartoźródłowa aplikacja do notatek i ich porządkowania, która utrzymuje Twoje notatniki, sekcje i strony w porządku, tak aby łatwo było je znaleźć, a przy tym jest prosta w obsłudze i działa tak samo na każdej platformie.
+@id	product.tagline	Otwartoźródłowa aplikacja do notatek i ich porządkowania, prosta w obsłudze i wieloplatformowa.
 @id	ui.a_bullet_list	Lista punktowana
 @id	ui.a_column_left_of_the_caret_s	Kolumna na lewo od kursora
 @id	ui.a_column_right_of_the_caret_s	Kolumna na prawo od kursora
@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Odzyskiwanie załączników
 @id	ui.authors	Autorzy
 @id	ui.auto	Automatycznie
-@id	ui.automatic_system_language	Automatycznie (język systemu)
 @id	ui.back	Wstecz
 @id	ui.back_to_the_notebook	Powrót do notatnika
 @id	ui.back_to_the_page_before_alt_left	Powrót do poprzedniej strony (Alt+Left)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	Ta strona została zmieniona w innym miejscu
 @id	ui.window_conflict_detail	Twoje niezapisane zmiany nadal tu są. Zachowaj je jako nową stronę albo odrzuć je i wczytaj ponownie nowszą wersję strony. Rozwiąż ten konflikt przed zamknięciem okna.
 @id	ui.window_export_ink_recovery	Zapisz rysunek odręczny jako obraz do odzyskania
+@id	ui.ink_too_large_title	Ten rysunek jest zbyt duży, aby go zapisać
+@id	ui.ink_too_large_closing	NoteCraft pozostaje otwarty, ponieważ na tej stronie jest niezapisane pismo odręczne.
+@id	ui.ink_too_large_about	Nowe pismo odręczne na tej stronie nie jest zapisywane razem ze stroną. Wymaż jego część lub rysuj dalej na nowej stronie.
+@id	ui.ink_too_large_copy_in_path	Kopia wszystkiego, co tu narysowano, jest przechowywana w {path}
+@id	ui.ink_too_large_protected	Ta sekcja jest chroniona hasłem, więc poza nią nie jest przechowywana żadna kopia. Nowe pismo odręczne zostanie utracone po zamknięciu NoteCraft.
+@id	ui.ink_too_large_back	Wróć
+@id	ui.ink_too_large_discard	Odrzuć nowe pismo odręczne
+@id	ui.ink_too_large_discard_close	Odrzuć nowe pismo odręczne i zamknij
+@id	ui.ink_copies_not_protected_in_path	Kopie odzyskiwania rysunków są przechowywane w {path} i nie mają hasła. Usuń te, które pochodzą z tej sekcji.
 @id	ui.window_keep_copy	Zachowaj moje zmiany jako nową stronę
 @id	ui.window_reload	Odrzuć moje zmiany i wczytaj ponownie
 @id	ui.window_quick_title	Szybkie notatki - NoteCraft
@@ -2389,12 +2397,12 @@
 @id	ui.save_pens_tip	Przechowuje Twoje pióra w folderze notatników, dzięki czemu synchronizowany folder przenosi je na inne urządzenia
 @id	ui.load_saved_pens_tip	Zastępuje Twoje pióra piórami zapisanymi w folderze notatników
 @id	ui.cloud_storage	Pamięć w chmurze
-@id	ui.cloud_storage_explainer	Notatnik przechowywany w folderze chmury jest synchronizowany przez aplikację danego dostawcy, a każde urządzenie z tym samym folderem może go otworzyć. NoteCraft wykrywa usługi OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud oraz iCloud Drive.
+@id	ui.cloud_storage_explainer	Notatnik przechowywany w folderze chmury jest synchronizowany przez aplikację danego dostawcy, a każde urządzenie z tym samym folderem może go otworzyć. NoteCraft wykrywa usługi OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud oraz iCloud Drive.
 @id	ui.no_cloud_folder_found	Nie znaleziono folderu chmury na tym komputerze. Zainstaluj aplikację desktopową dostawcy lub wskaż dowolny folder obserwowany przez Twoje narzędzie synchronizacji.
 @id	ui.new_notebook_in_name	Nowy notatnik w {name}
 @id	ui.open_from_name	Otwórz z {name}
 @id	ui.stored_in_name	Przechowywane w {name}
-@id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
+@id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
 @id	ui.send_to_notecraft	Wyślij do NoteCraft
 @id	ui.print_to_notecraft	Drukuj do NoteCraft
@@ -2523,7 +2531,7 @@
 @id	ui.edit_styles_title	Edytuj style
 @id	ui.style_preset_label	Zestaw ustawień
 @id	ui.style_preset_default	Domyślny
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klasyczny
 @id	ui.style_preset_custom	Niestandardowy
 @id	ui.save_preset	Zapisz zestaw ustawień...
 @id	ui.delete_preset	Usuń zestaw ustawień
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	Odwołanie do źródła
 @id	ui.style_normal	Normalny
 @id	ui.style_numbered_code	Kod z numerami wierszy
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened

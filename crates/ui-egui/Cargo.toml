@@ -97,6 +97,8 @@ egui-wgpu = "0.37"
 craft-voice-core = { workspace = true }
 # The Welcome notebook tests install the real bundled edition instead of stubbing the installer.
 notecraft-setup = { path = "../../apps/notecraft-setup" }
+# The reconnect tests connect the real MCP client to the real window.
+notecraft-mcp = { workspace = true }
 
 
 

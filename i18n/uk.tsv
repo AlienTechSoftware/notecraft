@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	Заблоковано {n} розділ.|Заблоковано {n} розділи.|Заблоковано {n} розділів.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} запис не має транскрипту з часовими мітками, тому його слова не шукаються.|{n} записи не мають транскрипту з часовими мітками, тому їхні слова не шукаються.|{n} записів не мають транскрипту з часовими мітками, тому їхні слова не шукаються.
 @id	language.name	Українська
-@id	product.about	NoteCraft — це проєкт на чистому Rust, який розробляється відкрито на основі оригінального, незалежно написаного коду та публічної документації. Його мета — поєднати звичну організацію OneNote з локальними переносними файлами, які можна переглядати, резервувати й синхронізувати за допомогою обраних вами сервісів та інструментів.
-@id	product.long_description	NoteCraft — це відкрита, незалежно створена реалізація досвіду роботи з блокнотами OneNote. Він зберігає блокноти, розділи, сторінки, зображення та вкладення як звичайні папки й файли на вашому пристрої. Ви самі обираєте, як їх синхронізувати та резервувати, використовуючи інструменти, яким уже довіряєте, без сервера чи облікового запису NoteCraft.
-@id	product.short_description	NoteCraft — це відкрита, незалежно створена реалізація досвіду OneNote, побудована навколо локальних файлів. Зберігайте нотатки на своєму пристрої та синхронізуйте чи резервуйте їх за допомогою обраних інструментів.
-@id	product.tagline	Незалежна реалізація OneNote для локальних файлів і синхронізації на ваших умовах.
+@id	product.about	NoteCraft — це проєкт на чистому Rust, який розробляється відкрито на основі оригінального, незалежно написаного коду та публічної документації. Його мета — поєднати звичну організацію блокнотів з локальними переносними файлами, які можна переглядати, резервувати й синхронізувати за допомогою обраних вами сервісів та інструментів.
+@id	product.long_description	NoteCraft — це застосунок з відкритим кодом для нотаток і їх упорядкування, створений зручним і кросплатформним. Блокноти, розділи й сторінки дають кожній ідеї, зустрічі та проєкту зрозуміле місце, тож ви можете писати, малювати й додавати файли та все одно швидко їх знаходити. Ваші нотатки зберігаються у звичайних файлах і папках, які залишаються вашими, без облікового запису, а спосіб синхронізації та резервного копіювання обираєте ви. Оскільки код відкритий, будь-хто може подивитися, як усе працює, запропонувати покращення чи допомогти з розробкою.
+@id	product.short_description	NoteCraft — це застосунок з відкритим кодом для нотаток і їх упорядкування, який тримає ваші блокноти, розділи й сторінки в порядку та допомагає швидко їх знаходити; він зручний і однаково працює на всіх платформах.
+@id	product.tagline	Застосунок з відкритим кодом для нотаток і їх упорядкування, зручний і кросплатформний.
 @id	ui.a_bullet_list	Маркований список
 @id	ui.a_column_left_of_the_caret_s	Стовпець ліворуч від курсора
 @id	ui.a_column_right_of_the_caret_s	Стовпець праворуч від курсора
@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Відновлення вкладень
 @id	ui.authors	Автори
 @id	ui.auto	Авто
-@id	ui.automatic_system_language	Автоматично (мова системи)
 @id	ui.back	Назад
 @id	ui.back_to_the_notebook	Назад до блокнота
 @id	ui.back_to_the_page_before_alt_left	Назад до попередньої сторінки (Alt+Left)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	Цю сторінку змінено в іншому місці
 @id	ui.window_conflict_detail	Ваші незбережені зміни все ще тут. Збережіть їх як нову сторінку або відкиньте й перезавантажте новішу сторінку. Розв'яжіть це, перш ніж закривати вікно.
 @id	ui.window_export_ink_recovery	Зберегти рукописний рисунок як зображення для відновлення
+@id	ui.ink_too_large_title	Цей малюнок завеликий для збереження
+@id	ui.ink_too_large_closing	NoteCraft залишається відкритим, бо на цій сторінці є незбережене чорнило.
+@id	ui.ink_too_large_about	Нове чорнило на цій сторінці не зберігається разом зі сторінкою. Зітріть його частину або продовжуйте малювати на новій сторінці.
+@id	ui.ink_too_large_copy_in_path	Копія всього намальованого тут зберігається в {path}
+@id	ui.ink_too_large_protected	Цей розділ захищено паролем, тому його копія поза ним не зберігається. Нове чорнило буде втрачено після закриття NoteCraft.
+@id	ui.ink_too_large_back	Повернутися
+@id	ui.ink_too_large_discard	Відкинути нове чорнило
+@id	ui.ink_too_large_discard_close	Відкинути нове чорнило і закрити
+@id	ui.ink_copies_not_protected_in_path	Копії малюнків для відновлення зберігаються в {path} без пароля. Видаліть ті, що походять із цього розділу.
 @id	ui.window_keep_copy	Зберегти мої зміни як нову сторінку
 @id	ui.window_reload	Відкинути мої зміни й перезавантажити
 @id	ui.window_quick_title	Швидкі нотатки — NoteCraft
@@ -2389,12 +2397,12 @@
 @id	ui.save_pens_tip	Зберігає ваші ручки в папці блокнотів, тож синхронізована папка переносить їх на інші пристрої
 @id	ui.load_saved_pens_tip	Замінює ваші ручки тими, що збережені в папці блокнотів
 @id	ui.cloud_storage	Хмарне сховище
-@id	ui.cloud_storage_explainer	Блокнот, що зберігається в хмарній папці, синхронізується власною програмою цього постачальника, і кожен пристрій із тією самою папкою може його відкрити. NoteCraft шукає OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud та iCloud Drive.
+@id	ui.cloud_storage_explainer	Блокнот, що зберігається в хмарній папці, синхронізується власною програмою цього постачальника, і кожен пристрій із тією самою папкою може його відкрити. NoteCraft шукає OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud та iCloud Drive.
 @id	ui.no_cloud_folder_found	На цьому комп'ютері хмарної папки не знайдено. Установіть настільну програму постачальника або виберіть будь-яку папку, яку відстежує ваш інструмент синхронізації.
 @id	ui.new_notebook_in_name	Новий блокнот у {name}
 @id	ui.open_from_name	Відкрити з {name}
 @id	ui.stored_in_name	Збережено в {name}
-@id	ui.cloud_notebooks_info	Блокнот у хмарній папці (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронізується програмою цього постачальника. Сам NoteCraft ніколи нічого не завантажує.
+@id	ui.cloud_notebooks_info	Блокнот у хмарній папці (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) синхронізується програмою цього постачальника. Сам NoteCraft ніколи нічого не завантажує.
 @id	ui.new_notebook_goes_in_folder	Блокнот створюється в {folder}.
 @id	ui.send_to_notecraft	Надіслати до NoteCraft
 @id	ui.print_to_notecraft	Друкувати в NoteCraft
@@ -2523,7 +2531,7 @@
 @id	ui.edit_styles_title	Редагування стилів
 @id	ui.style_preset_label	Набір налаштувань
 @id	ui.style_preset_default	Типово
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Класичний
 @id	ui.style_preset_custom	Власний
 @id	ui.save_preset	Зберегти набір налаштувань...
 @id	ui.delete_preset	Видалити набір налаштувань
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	Посилання на джерело
 @id	ui.style_normal	Звичайний
 @id	ui.style_numbered_code	Код із номерами рядків
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened

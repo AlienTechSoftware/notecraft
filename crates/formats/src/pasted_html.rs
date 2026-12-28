@@ -137,6 +137,13 @@ pub fn clean(html: &str) -> String {
             rest = rest.find('>').and_then(|end| rest.get(end + 1..)).unwrap_or_default();
             continue;
         }
+        if !rest.get(1..).is_some_and(|after| after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/')) {
+            // A bare `<` is text, as in the HTML reader. Keep it and read on, so
+            // the words and tags after it are still read as themselves.
+            c.text("<");
+            rest = rest.get(1..).unwrap_or_default();
+            continue;
+        }
         let Some(end) = tag_end(rest) else {
             c.text(rest);
             break;
@@ -281,7 +288,16 @@ impl Cleaner {
             written = true;
         } else if structural {
             if let Some(start) = self.dropped_block_start(name) {
-                if self.out.get(start..).is_some_and(|s| !s.is_empty() && !s.ends_with(is_html_space)) {
+                let before = self.out.get(start..).unwrap_or_default();
+                if self.stack.iter().rev().find(|o| o.written).is_some_and(|o| o.name != "li") {
+                    // A table's cell can hold lines, so its paragraphs stay lines (issue #1206).
+                    let words = before.trim_end_matches(is_html_space);
+                    if !words.is_empty() && !words.ends_with("<br>") {
+                        let end = start + words.len();
+                        self.out.truncate(end);
+                        self.out.push_str("<br>");
+                    }
+                } else if !before.is_empty() && !before.ends_with(is_html_space) {
                     self.out.push(' ');
                 }
             } else if self.in_code == 0 && self.in_math == 0 {
@@ -348,7 +364,8 @@ impl Cleaner {
         self.stack.iter().any(|o| o.written && names.contains(&o.name.as_str()))
     }
 
-    /// A paragraph inside a list item or a table cell would split it: its words join the item.
+    /// A paragraph inside a list item or a table cell would split it: its words join the item,
+    /// or become a line of the cell.
     fn dropped_block_start(&self, name: &str) -> Option<usize> {
         if !matches!(name, "p" | "div") || self.in_code > 0 || self.in_math > 0 {
             return None;
@@ -402,8 +419,12 @@ fn is_html_space(c: char) -> bool {
     c.is_ascii_whitespace()
 }
 
-/// Where the tag starting at `<` ends, past quoted attribute values.
+/// Where the tag starting at `<` ends, past quoted attribute values. A `<` that
+/// does not start a tag (not before a letter or `/`) has no tag end.
 fn tag_end(s: &str) -> Option<usize> {
+    if !s.get(1..).is_some_and(|after| after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/')) {
+        return None;
+    }
     let mut quote: Option<char> = None;
     for (at, c) in s.char_indices().skip(1) {
         match (quote, c) {
@@ -820,6 +841,16 @@ mod tests {
     }
 
     #[test]
+    fn a_bare_less_than_in_pasted_text_is_kept_as_text() {
+        let cleaned = clean("<p>x < y and <b>z</b></p>");
+        assert!(cleaned.contains("x < y and"), "{cleaned}");
+        assert!(cleaned.contains("<b>z</b>"), "the real tag after it still counts: {cleaned}");
+        let cleaned = clean("<p>if a < b then c</p>");
+        assert!(cleaned.contains("if a < b then c"), "{cleaned}");
+        assert!(!cleaned.contains("<b>"), "no bold tag is invented: {cleaned}");
+    }
+
+    #[test]
     fn scripts_styles_and_hidden_text_are_not_pasted() {
         let spans = spans("<style>p{color:red}</style><p>seen<span style='display:none'>hidden</span><script>x()</script></p>");
         assert_eq!(spans.iter().map(|s| s.text.as_str()).collect::<String>(), "seen");
@@ -847,6 +878,15 @@ mod tests {
         assert_eq!(clean(html), "<ul><li>First second</li><li>Solo</li></ul>");
         let blocks = blocks(html);
         assert!(matches!(&blocks[0], Block::Item { spans, .. } if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "First second"));
+    }
+
+    #[test]
+    fn paragraphs_in_a_pasted_table_cell_stay_lines_of_the_cell() {
+        let html = "<table><tr><td>\n<p>First</p>\n<div><p>second</p></div>\n</td><td>a<br><p>b</p></td></tr></table>";
+        let blocks = blocks(html);
+        let Block::Table { head, .. } = &blocks[0] else { panic!("a table: {blocks:?}") };
+        let words: Vec<String> = head.iter().map(|cell| cell.iter().map(|s| s.text.as_str()).collect()).collect();
+        assert_eq!(words, ["First\nsecond", "a\nb"]);
     }
 
     #[test]

@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. 로컬 파일과 사용자가 정한 방식의 동기화를 위한 깔끔한 OneNote 재구현." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. 쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>로컬 파일과 사용자가 정한 방식의 동기화를 위한 깔끔한 OneNote 재구현.</b>
+  <b>쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱.</b>
 </p>
 
 <p align="center">
-  NoteCraft는 OneNote 노트북 경험을 처음부터 다시 만든 오픈소스 프로젝트입니다. 노트북, 섹션, 페이지, 사진, 첨부 파일을 기기의 일반 폴더와 파일로 보관합니다. NoteCraft 서버나 계정 없이, 익숙한 도구로 동기화와 백업 방식을 직접 고를 수 있습니다.
+  NoteCraft는 쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱입니다. 노트북, 섹션, 페이지가 아이디어, 회의, 프로젝트마다 분명한 자리를 마련해 주므로, 글을 쓰고 스케치하고 파일을 첨부해도 금방 다시 찾을 수 있습니다. 노트는 언제나 내 것으로 남는 평범한 파일과 폴더로 저장되고, 계정이 필요 없으며, 동기화와 백업 방법은 직접 고릅니다. 오픈소스이므로 누구나 작동 방식을 확인하고, 개선을 제안하거나, 개발에 함께할 수 있습니다.
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="리본의 홈 탭으로, 클립보드, 기본 텍스트, 스타일, 태그, 메일, 회의 그룹이 있으며, 스타일 상자에는 제목 1과 제목 2 미리보기가, 태그 상자에는 할 일과 중요가 보입니다" width="100%"><p align="center"><sub><b>홈.</b> Office 스타일의 리본: 그룹, 스타일과 태그 갤러리, 아직 만들지 않은 컨트롤은 그렇다고 알려 줍니다.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="리본의 홈 탭으로, 클립보드, 기본 텍스트, 스타일, 태그, 메일, 회의 그룹이 있으며, 스타일 상자에는 제목 1과 제목 2 미리보기가, 태그 상자에는 할 일과 중요가 보입니다" width="100%"><p align="center"><sub><b>홈.</b> 리본: 그룹, 스타일과 태그 갤러리, 아직 만들지 않은 컨트롤은 그렇다고 알려 줍니다.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="'여행'이라는 페이지에 할 일 상자 두 개(하나는 체크됨)와 태그가 붙은 다섯 줄: 중요를 뜻하는 별, 물음표, 아이디어를 뜻하는 전구, 전화, 지구본" width="100%"><p align="center"><sub><b>태그.</b> 할 일, 중요, 질문, 아이디어 등은 페이지에 일반 텍스트로 적히고, 익숙한 표시로 그려집니다.</sub></p></td>
 </tr>
 <tr>
@@ -92,13 +92,13 @@
 
 - **노트는 파일입니다.** 노트북은 폴더이고, 페이지는 옆에 사진을 둔 `index.html` 또는 `index.md`입니다.
   아무 편집기에서나 열고, 검색하고, git에 넣거나, 앱을 지워도 됩니다.
-- **안을 들여다볼 수 있습니다.** OneNote 섹션은 하나의 바이너리 파일이라 텍스트 편집기에서는 잡음처럼 보입니다.
+- **안을 들여다볼 수 있습니다.** 모든 페이지는 직접 열어 볼 수 있는 평범한 파일들로 이루어져 있습니다.
   NoteCraft의 페이지 소스 보기는 페이지가 가진 파일을 모두 나열하고 각 파일의 내용을 보여 줍니다. 머리말이 포함된 페이지 텍스트, 그림, 사진을 보면서 노트에 무엇이 들었는지 남의 말을 믿지 않고 확인할 수 있습니다.
   [페이지 안 들여다보기](docs/how-to/look-inside-a-page.md)를 참고하세요.
-- **동기화는 사용자의 것입니다.** OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing 또는 iCloud가 이미 감시하는 폴더에 노트북을 넣으세요. Windows, macOS, Linux에서는 파일 > 새로 만들기와 파일 > 열기가 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud 폴더를 자동으로 찾아 줍니다. 찾지 못한 폴더(예: Syncthing 폴더, 또는 Android에서 동기화 앱이 관리하는 폴더)는 찾아보기로 열 수 있습니다. NoteCraft 서버도 계정도 없습니다.
+- **동기화는 사용자의 것입니다.** OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, Syncthing 또는 iCloud가 이미 감시하는 폴더에 노트북을 넣으세요. Windows, macOS, Linux에서는 파일 > 새로 만들기와 파일 > 열기가 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud 폴더를 자동으로 찾아 줍니다. 찾지 못한 폴더(예: Syncthing 폴더, 또는 Android에서 동기화 앱이 관리하는 폴더)는 찾아보기로 열 수 있습니다. NoteCraft 서버도 계정도 없습니다.
 - **깊이 제한이 없습니다.** 노트 앱은 보통 하위 페이지를 한두 단계로 제한합니다. 파일 형식이 그렇게 정했기 때문입니다.
   여기서 페이지는 폴더이므로 원하는 만큼 깊이 중첩할 수 있습니다.
-- **익숙합니다.** Office 스타일의 리본, 파일 화면, 색깔 있는 노트북과 섹션, 태그, 할 일 상자, 그리고 바로 쓸 수 있는 페이지. 새로 배울 것이 없습니다.
+- **익숙합니다.** 리본, 파일 화면, 색깔 있는 노트북과 섹션, 태그, 할 일 상자, 그리고 바로 쓸 수 있는 페이지. 새로 배울 것이 없습니다.
 - **빠르고 작습니다.** [egui](https://github.com/emilk/egui)를 통해 GPU에서 돌아가는 Rust 바이너리 하나입니다.
   Electron도, 브라우저 엔진도, 데이터베이스도 없습니다.
 - **스크립트로 다룰 수 있습니다.** 모든 동작은 ID를 가진 명령이며, 창, 명령줄, 루프백 제어 채널, MCP 서버가 같은 명령을 공유합니다.
@@ -304,9 +304,9 @@ NoteCraft는 AlienTech Software가 지원합니다.
 
 ## 언급
 
-NoteCraft는 OneNote의 오픈소스 대안으로 [I Did My Own](https://idmo.app/p/notecraft)에 등재되어 있습니다.
+NoteCraft는 [I Did My Own](https://idmo.app/p/notecraft)에 등재되어 있습니다.
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## 크레딧과 라이선스
 
