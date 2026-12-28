@@ -30937,10 +30937,10 @@ fn edit_styles_opens_from_more_styles_and_applies_presets() {
     edit_btn.click();
     h.run_steps(2);
 
-    // Switch preset to OneNote and apply globally.
+    // Switch preset to Classic and apply globally.
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset").click();
     h.run_steps(2);
-    h.get_by_label("OneNote").click();
+    h.get_by_label("Classic").click();
     h.run_steps(2);
     h.get_by_label("Apply Globally").click();
     settle(&mut h);
@@ -30995,7 +30995,7 @@ fn edit_styles_can_retry_a_global_write_without_losing_the_draft() {
     h.run_steps(2);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset").click();
     h.run_steps(2);
-    h.get_by_label("OneNote").click();
+    h.get_by_label("Classic").click();
     h.run_steps(2);
 
     let settings = t.path().join("settings.toml");
