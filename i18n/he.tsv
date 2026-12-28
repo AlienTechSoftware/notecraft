@@ -2538,3 +2538,13 @@
 @id	ui.style_citation	מראה מקום
 @id	ui.style_normal	רגיל
 @id	ui.style_numbered_code	קוד ממוספר
+@id	ui.justify_low	יישור לשני הצדדים ברמה נמוכה
+@id	ui.justify_medium	יישור לשני הצדדים ברמה בינונית
+@id	ui.justify_high	יישור לשני הצדדים ברמה גבוהה
+@id	ui.new_tag	תגית חדשה...
+@id	ui.modify_tag	עריכת תגית...
+@id	ui.new_tag_title	תגית חדשה
+@id	ui.modify_tag_title	עריכת תגית
+@id	ui.display_name	שם תצוגה:
+@id	ui.remove_tag	הסר תגית
+@id	ui.undefined	לא מוגדר
