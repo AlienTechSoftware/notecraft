@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Відновлення вкладень
 @id	ui.authors	Автори
 @id	ui.auto	Авто
-@id	ui.automatic_system_language	Автоматично (мова системи)
 @id	ui.back	Назад
 @id	ui.back_to_the_notebook	Назад до блокнота
 @id	ui.back_to_the_page_before_alt_left	Назад до попередньої сторінки (Alt+Left)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	Цю сторінку змінено в іншому місці
 @id	ui.window_conflict_detail	Ваші незбережені зміни все ще тут. Збережіть їх як нову сторінку або відкиньте й перезавантажте новішу сторінку. Розв'яжіть це, перш ніж закривати вікно.
 @id	ui.window_export_ink_recovery	Зберегти рукописний рисунок як зображення для відновлення
+@id	ui.ink_too_large_title	Цей малюнок завеликий для збереження
+@id	ui.ink_too_large_closing	NoteCraft залишається відкритим, бо на цій сторінці є незбережене чорнило.
+@id	ui.ink_too_large_about	Нове чорнило на цій сторінці не зберігається разом зі сторінкою. Зітріть його частину або продовжуйте малювати на новій сторінці.
+@id	ui.ink_too_large_copy_in_path	Копія всього намальованого тут зберігається в {path}
+@id	ui.ink_too_large_protected	Цей розділ захищено паролем, тому його копія поза ним не зберігається. Нове чорнило буде втрачено після закриття NoteCraft.
+@id	ui.ink_too_large_back	Повернутися
+@id	ui.ink_too_large_discard	Відкинути нове чорнило
+@id	ui.ink_too_large_discard_close	Відкинути нове чорнило і закрити
+@id	ui.ink_copies_not_protected_in_path	Копії малюнків для відновлення зберігаються в {path} без пароля. Видаліть ті, що походять із цього розділу.
 @id	ui.window_keep_copy	Зберегти мої зміни як нову сторінку
 @id	ui.window_reload	Відкинути мої зміни й перезавантажити
 @id	ui.window_quick_title	Швидкі нотатки — NoteCraft
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	Посилання на джерело
 @id	ui.style_normal	Звичайний
 @id	ui.style_numbered_code	Код із номерами рядків
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened

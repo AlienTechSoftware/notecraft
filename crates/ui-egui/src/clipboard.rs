@@ -27,6 +27,16 @@ pub trait Board {
     fn html(&mut self) -> Option<String>;
     /// The picture on the clipboard, encoded as PNG.
     fn picture(&mut self) -> Option<Picture>;
+    /// The picture on the clipboard as it is, unencoded, for a caller that would rather
+    /// encode a large one off the window's thread with [`encode_picture`]. The default
+    /// decodes [`Board::picture`], which is what a clipboard holding PNG bytes has to do;
+    /// the system's clipboard hands its bitmap over directly.
+    fn picture_raw(&mut self) -> Option<RawPicture> {
+        let picture = self.picture()?;
+        let image = image::load_from_memory(&picture.png).ok()?.to_rgba8();
+        let (width, height) = image.dimensions();
+        Some(RawPicture { rgba: image.into_raw(), width, height })
+    }
     /// A change counter when the platform exposes one.
     fn generation(&self) -> Option<u64> {
         None
@@ -52,6 +62,9 @@ impl Board for System {
     }
     fn picture(&mut self) -> Option<Picture> {
         picture()
+    }
+    fn picture_raw(&mut self) -> Option<RawPicture> {
+        picture_raw()
     }
     #[cfg(windows)]
     fn generation(&self) -> Option<u64> {
@@ -108,24 +121,71 @@ pub struct Picture {
     pub height: u32,
 }
 
+/// A picture from the clipboard before it is encoded: unmultiplied RGBA, four bytes a pixel.
+pub struct RawPicture {
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl RawPicture {
+    /// How many pixels it holds.
+    pub fn pixels(&self) -> u64 {
+        u64::from(self.width) * u64::from(self.height)
+    }
+}
+
 /// How large a pasted picture may be, in pixels each way. A screen clipping of a very
 /// large display is still a screenshot; anything past this is a mistake or an attack, and
 /// encoding it would stall the window.
 const MAX_SIDE: u32 = 20_000;
 
-/// The picture on the clipboard, encoded as PNG. `None` when there is no picture on it,
-/// when the clipboard cannot be read, or when what is there is not a sane size.
-pub fn picture() -> Option<Picture> {
+/// How many pixels a pasted picture may hold in all. The side limit alone let a square
+/// picture through at 20,000 by 20,000, which is about 1.6 GB of RGBA to copy and encode;
+/// this bounds the copy and the encode together. 8,000 by 8,000 is inside it.
+const MAX_PIXELS: u64 = 64_000_000;
+
+/// Past this many pixels, encoding a pasted picture as PNG is slow enough to do on a
+/// worker thread rather than the window's.
+pub const ENCODE_ON_WORKER_PIXELS: u64 = 4_000_000;
+
+/// Whether a picture of this size may be pasted. The clipboard's size is only known once
+/// its bitmap has been copied - `arboard` cannot say how large it is first - so this is
+/// checked on the copy, before anything is encoded, and the copy is dropped when it fails.
+pub fn within_picture_limits(width: u32, height: u32) -> bool {
+    width > 0 && height > 0 && width <= MAX_SIDE && height <= MAX_SIDE && u64::from(width) * u64::from(height) <= MAX_PIXELS
+}
+
+/// The picture on the clipboard, unencoded. `None` when there is no picture on it, when
+/// the clipboard cannot be read, or when what is there is past [`within_picture_limits`].
+pub fn picture_raw() -> Option<RawPicture> {
     let image = image_on_board()?;
-    let (w, h) = (u32::try_from(image.width).ok()?, u32::try_from(image.height).ok()?);
-    if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
+    let (width, height) = (u32::try_from(image.width).ok()?, u32::try_from(image.height).ok()?);
+    if !within_picture_limits(width, height) {
+        log::warn!("clipboard picture not pasted: {width} by {height} is past the size a paste may be");
         return None;
     }
     // `arboard` gives unmultiplied RGBA, which is what `image` expects.
-    let buffer = image::RgbaImage::from_raw(w, h, image.bytes.into_owned())?;
+    Some(RawPicture { rgba: image.bytes.into_owned(), width, height })
+}
+
+/// Encodes a raw picture as PNG. Slow in proportion to its size, so a caller pasting a
+/// large one runs this on a worker thread and takes the answer when it is ready.
+pub fn encode_picture(raw: RawPicture) -> Option<Picture> {
+    let (width, height) = (raw.width, raw.height);
+    if !within_picture_limits(width, height) {
+        return None;
+    }
+    let buffer = image::RgbaImage::from_raw(width, height, raw.rgba)?;
     let mut png = Vec::new();
     image::DynamicImage::ImageRgba8(buffer).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
-    Some(Picture { png, width: w, height: h })
+    Some(Picture { png, width, height })
+}
+
+/// The picture on the clipboard, encoded as PNG. `None` when there is no picture on it,
+/// when the clipboard cannot be read, or when what is there is not a sane size.
+pub fn picture() -> Option<Picture> {
+    encode_picture(picture_raw()?)
 }
 
 /// Whether a picture is on the clipboard now. Used to decide whether to offer a menu item,
@@ -290,6 +350,28 @@ mod tests {
     #[test]
     fn a_copied_page_link_has_an_html_anchor() {
         assert_eq!(html_link("A <page>", "notecraft:/book/page?a&b"), "<p><a href=\"notecraft:/book/page?a&amp;b\">A &lt;page&gt;</a></p>");
+    }
+
+    #[test]
+    fn a_pasted_picture_is_bounded_by_its_pixel_count_not_only_its_sides() {
+        assert!(within_picture_limits(8000, 8000), "a very large screenshot still pastes");
+        assert!(!within_picture_limits(20_000, 20_000), "the old side limit alone let this through");
+        assert!(!within_picture_limits(20_001, 10));
+        assert!(!within_picture_limits(10, 20_001));
+        assert!(!within_picture_limits(0, 10));
+        assert!(!within_picture_limits(10, 0));
+    }
+
+    #[test]
+    fn encoding_a_raw_picture_gives_a_png_and_refuses_an_oversized_one() {
+        let raw = RawPicture { rgba: vec![255, 0, 0, 255, 0, 255, 0, 255], width: 2, height: 1 };
+        assert_eq!(raw.pixels(), 2);
+        let picture = encode_picture(raw).expect("encoded");
+        assert_eq!((picture.width, picture.height), (2, 1));
+        assert_eq!(&picture.png[..8], b"\x89PNG\r\n\x1a\n");
+        // Refused on its size alone, before the bytes are looked at.
+        let huge = RawPicture { rgba: Vec::new(), width: 20_000, height: 20_000 };
+        assert!(encode_picture(huge).is_none());
     }
 }
 

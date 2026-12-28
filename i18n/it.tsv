@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Recupero allegato
 @id	ui.authors	Autori
 @id	ui.auto	Automatico
-@id	ui.automatic_system_language	Automatico (lingua di sistema)
 @id	ui.back	Indietro
 @id	ui.back_to_the_notebook	Torna al taccuino
 @id	ui.back_to_the_page_before_alt_left	Torna alla pagina precedente (Alt+Sinistra)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	Questa pagina è cambiata altrove
 @id	ui.window_conflict_detail	Le modifiche non salvate sono ancora qui. Conservali come una nuova pagina oppure scartali e ricarica la pagina più recente. Risolvi questo problema prima di chiudere la finestra.
 @id	ui.window_export_ink_recovery	Salva il disegno a inchiostro come immagine di recupero
+@id	ui.ink_too_large_title	Questo disegno è troppo grande per essere salvato
+@id	ui.ink_too_large_closing	NoteCraft resta aperto perché questa pagina contiene inchiostro non salvato.
+@id	ui.ink_too_large_about	Il nuovo inchiostro di questa pagina non viene salvato con la pagina. Cancella un po' di inchiostro o continua a disegnare in una nuova pagina.
+@id	ui.ink_too_large_copy_in_path	Una copia di tutto ciò che è disegnato qui è conservata in {path}
+@id	ui.ink_too_large_protected	Questa sezione è protetta da password, quindi non ne viene conservata alcuna copia all'esterno. Il nuovo inchiostro andrà perso alla chiusura di NoteCraft.
+@id	ui.ink_too_large_back	Torna indietro
+@id	ui.ink_too_large_discard	Elimina il nuovo inchiostro
+@id	ui.ink_too_large_discard_close	Elimina il nuovo inchiostro e chiudi
+@id	ui.ink_copies_not_protected_in_path	Le copie di recupero dei disegni sono conservate in {path} e non hanno password. Elimina quelle che provengono da questa sezione.
 @id	ui.window_keep_copy	Mantieni le mie modifiche come una nuova pagina
 @id	ui.window_reload	Elimina le mie modifiche e ricarica
 @id	ui.window_quick_title	Note rapide - NoteCraft
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	Citazione bibliografica
 @id	ui.style_normal	Normale
 @id	ui.style_numbered_code	Codice con numeri di riga
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened

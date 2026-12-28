@@ -2,7 +2,7 @@
 // resolved by the generated catalog map and locale parsing/matching stays in craft-i18n.
 
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{LazyLock, Mutex};
 
 use craft_i18n::{I18n, Lang};
@@ -82,6 +82,12 @@ pub fn available_languages() -> Vec<LanguageChoice> {
 /// Code for the locale currently drawing this UI, resolving `auto` to its selected system locale.
 pub fn current_code() -> String {
     canonical_code(I18N.code(CURRENT.get()))
+}
+
+/// The language Automatic stands for, whatever is chosen now. The system is asked only once.
+pub fn system_language() -> LanguageChoice {
+    let language = I18N.system_lang();
+    LanguageChoice { code: canonical_code(I18N.code(language)), name: I18N.name(language).to_string() }
 }
 
 fn canonical_code(code: &str) -> String {
@@ -266,6 +272,25 @@ pub fn translate_for(language: &str, source: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The lookups go through maps made of the catalog: every row of the English catalog has to be found in them.
+    #[test]
+    fn every_english_row_is_found_by_its_id_and_its_words() {
+        let mut rows = 0;
+        for line in include_str!("../../../i18n/en.tsv").lines() {
+            let mut columns = line.splitn(3, '\t');
+            let (Some("@id"), Some(id), Some(words)) = (columns.next(), columns.next(), columns.next()) else { continue };
+            if id == "language.name" || words.contains('\\') {
+                continue;
+            }
+            rows += 1;
+            assert_eq!(english_text(id), Some(words), "{id}");
+            assert!(source_id(words).is_some_and(|id| english_text(id) == Some(words)), "{words}");
+        }
+        assert!(rows > 1000, "{rows} rows");
+        assert_eq!(english_text("no.such.id"), None);
+        assert_eq!(source_id("No such words in the catalog"), None);
+    }
 
     #[test]
     fn embedded_languages_and_ltr_pseudo_locale_are_offered() {
@@ -709,5 +734,42 @@ mod tests {
         assert_eq!(resolve_preference(AUTO, &["de-DE"]), "de");
         assert_eq!(resolve_preference(AUTO, &["xx-YY"]), "en");
         assert_eq!(resolve_preference("en", &["fr-FR"]), "en");
+    }
+
+    #[test]
+    fn quick_access_placement_and_window_copy_keys_resolve() {
+        // Every key the Quick Access placement row and the conflict-copy status
+        // lines use has an English catalog row, so none falls back to the
+        // missing-translation marker.
+        for id in [
+            "ui.show_above_the_ribbon",
+            "ui.show_below_the_ribbon",
+            "ui.window_control_no_settings_folder",
+            "ui.window_copy_original_unavailable",
+            "ui.window_copy_page_has_no_section",
+            "ui.window_copy_not_created",
+            "ui.window_copy_no_page_open",
+            "ui.window_copy_unfinished",
+            "ui.window_copy_step_text_layout",
+            "ui.window_copy_step_title",
+            "ui.window_copy_step_checking",
+            "ui.window_copy_step_drawing",
+            "ui.window_copy_step_drawing_references",
+            "ui.window_copy_title_unverified",
+            "ui.window_copy_text_changed",
+            "ui.window_copy_kept_not_opened",
+        ] {
+            assert!(english_text(id).is_some(), "en.tsv lacks {id}");
+            assert_ne!(lookup_id(Lang::EN, id), "[missing UI translation]", "{id} does not resolve");
+        }
+        set_current("en");
+        assert_eq!(
+            format_message_id(
+                "ui.window_copy_unfinished",
+                &[("path", "copy"), ("step", t_id("ui.window_copy_step_text_layout")), ("error", "locked")]
+            ),
+            "Could not finish the copy at copy (saving page text and layout): locked. Your unsaved edits are still open."
+        );
+        assert_eq!(format_message_id("ui.window_copy_kept_not_opened", &[("path", "copy")]), "the copy was kept at copy, but it could not be opened");
     }
 }

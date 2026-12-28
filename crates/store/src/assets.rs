@@ -236,14 +236,29 @@ pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String>
 /// `..` in it is refused, so this can never reach out of the page's own folder. The page
 /// is not touched; a line that linked to the file is left as the writer wrote it, and
 /// shows as a link to something that is no longer there.
+/// The file a picture reference names in a page's `assets` folder, or `None` when it
+/// names anything else. A reference is `assets/<name>` or a bare `<name>`: one plain
+/// file name, never a path. UNC and drive spellings (`\\server\\share\\x.png`,
+/// `C:\\x.png`), separators, `:` and `..` are refused, so joining the answer can
+/// never reach a host file outside the page, and a network share is never touched.
+pub fn picture_path(page_dir: &Path, src: &str) -> Option<std::path::PathBuf> {
+    let name = src.strip_prefix("assets/").unwrap_or(src);
+    if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || name.trim() != name {
+        return None;
+    }
+    Some(page_dir.join("assets").join(name))
+}
+
 /// Sets the alt text of a picture in its page, where the page shows it: the `alt` of the `<img>` in
 /// an HTML page, or the `![...]` of an image in a CommonMark page. An empty text leaves an empty
 /// alt. The page's other text is kept as it is. Alt text is written here, by a person.
 pub fn set_alt_text(page_dir: &Path, picture: &str, text: &str) -> Result<()> {
-    if picture.is_empty() || picture.starts_with('.') || picture.contains(['/', '\\']) {
+    let Some(file) = picture_path(page_dir, picture) else {
         return Err(StoreError::invalid("a picture is named by its file name in the page's assets"));
-    }
-    if !page_dir.join("assets").join(picture).is_file() {
+    };
+    let picture = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let picture = picture.as_str();
+    if !file.is_file() {
         return Err(StoreError::NotFound(format!("no picture {picture} in this page")));
     }
     let page = crate::page::load_page(page_dir)?;
@@ -431,98 +446,26 @@ fn with_html_alt(tag: &str, text: &str) -> String {
     format!("{head} alt=\"{value}\"{tail}")
 }
 
-/// One CommonMark image: where its alt text sits in the body, and its target.
-struct MarkdownImage {
-    alt_start: usize,
-    alt_end: usize,
-    target: String,
-}
-
-/// Every `![alt](target)` in the body, in order. The alt text ends at the first `](` that is not
-/// escaped, so a link like `[name](assets/a.png)` is never mistaken for an image. An image with no
-/// closing `)` on its line is skipped.
-fn markdown_images_at(body: &str) -> Vec<MarkdownImage> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    while let Some(rel) = body[i..].find("![") {
-        // An image inside a link's label (an attachment card's icon) is not the picture's own alt text.
-        if body[..i + rel].ends_with('[') {
-            i += rel + 2;
-            continue;
-        }
-        let start = i + rel + 2;
-        let mut j = start;
-        let mut alt_end = None;
-        while j < body.len() {
-            let rest = &body[j..];
-            if rest.starts_with('\\') {
-                j += rest.chars().nth(1).map_or(1, char::len_utf8) + 1;
-                continue;
-            }
-            if rest.starts_with("](") {
-                alt_end = Some(j);
-                break;
-            }
-            j += rest.chars().next().map_or(1, char::len_utf8);
-        }
-        let Some(alt_end) = alt_end else {
-            i = start;
-            continue;
-        };
-        let target_start = alt_end + 2;
-        match body[target_start..].find(')') {
-            Some(close) if !body[target_start..target_start + close].contains('\n') => {
-                let target = body[target_start..target_start + close].to_string();
-                out.push(MarkdownImage { alt_start: start, alt_end, target });
-                i = target_start + close + 1;
-            }
-            _ => i = start,
-        }
-    }
-    out
-}
-
-/// Undoes the escapes the writer adds: a backslash before punctuation stands for that character.
-fn unescape_alt(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut chars = raw.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\\' && chars.peek().is_some_and(|n| n.is_ascii_punctuation()) {
-            out.push(chars.next().unwrap_or(c));
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// The alt text as it is written in Markdown: escaped so it reads back unchanged, on one line.
-fn escape_alt(text: &str) -> String {
-    text.trim()
-        .chars()
-        .map(|c| match c {
-            '\\' | '[' | ']' => format!("\\{c}"),
-            '\n' | '\r' => " ".to_string(),
-            other => other.to_string(),
-        })
-        .collect()
-}
-
-/// The `(alt, target)` of every CommonMark image in the body.
+/// The `(alt, target)` of each rendered CommonMark image, excluding attachment icons.
 fn markdown_images(body: &str) -> Vec<(String, String)> {
-    markdown_images_at(body).into_iter().map(|img| (unescape_alt(&body[img.alt_start..img.alt_end]), img.target)).collect()
+    notecraft_formats::markdown::image_sources(body).into_iter().map(|img| (img.alt, img.target)).collect()
 }
 
-/// Replaces the alt of every image whose target is `target`. Edits by exact span, from the end of the
-/// body backwards, so a link or another image in the same line is left as it is. Returns the body
-/// and whether an image was found.
+/// Edit the actual rendered image's source span, never a raw bracket lookalike.
+/// Source offsets come from the same inline and block parser that renders the page.
 fn set_markdown_alt(body: &str, target: &str, text: &str) -> (String, bool) {
-    let escaped = escape_alt(text);
+    let normalized = text.trim().replace(['\n', '\r'], " ");
+    let image = notecraft_formats::render::markdown_image(&normalized, target);
     let mut out = body.to_string();
     let mut found = false;
-    for img in markdown_images_at(body).into_iter().rev() {
+    for img in notecraft_formats::markdown::image_sources(body).into_iter().rev() {
         if img.target == target {
-            out.replace_range(img.alt_start..img.alt_end, &escaped);
+            if img.table_cell {
+                // A table quotes backslashes and pipes around the entire inline source.
+                out.replace_range(img.range, &image.replace('\\', "\\\\").replace('|', "\\|"));
+            } else {
+                out.replace_range(img.range, &image);
+            }
             found = true;
         }
     }
@@ -618,7 +561,11 @@ fn copy_download_mark(source: &Path, target: &Path) -> io::Result<()> {
 
 /// The attachments of a page: file name and size, sorted by name.
 pub fn list(page_dir: &Path) -> Vec<(String, u64)> {
-    let owners = IconOwners::of(page_dir);
+    list_with_text(page_dir, None)
+}
+
+pub(crate) fn list_with_text(page_dir: &Path, text: Option<&str>) -> Vec<(String, u64)> {
+    let mut owners = IconOwners { recorded: recorded_icons(page_dir), page: text.map(Into::into) };
     let mut out: Vec<(String, u64)> = match fs::read_dir(page_dir.join("assets")) {
         Ok(rd) => rd
             .filter_map(|e| e.ok())
@@ -637,39 +584,39 @@ pub fn list(page_dir: &Path) -> Vec<(String, u64)> {
 /// recorded, drawn on the page as an attachment card's icon. A user's picture is never written
 /// that way: it has its own name as its alt text.
 fn is_generated_icon(page_dir: &Path, name: &str) -> bool {
-    IconOwners::of(page_dir).owns(page_dir, name)
+    IconOwners { recorded: recorded_icons(page_dir), page: None }.owns(page_dir, name)
+}
+
+fn page_text(page_dir: &Path) -> String {
+    page_file(page_dir).and_then(|(_, file)| fs::read_to_string(file).ok()).unwrap_or_default()
 }
 
 /// What says which files are generated icons, read once for a whole folder.
-struct IconOwners {
+struct IconOwners<'a> {
     recorded: HashSet<String>,
-    page: String,
+    page: Option<std::borrow::Cow<'a, str>>,
 }
 
-impl IconOwners {
-    fn of(page_dir: &Path) -> Self {
-        let page = page_file(page_dir).and_then(|(_, file)| fs::read_to_string(file).ok()).unwrap_or_default();
-        IconOwners { recorded: recorded_icons(page_dir), page }
-    }
-
-    fn owns(&self, page_dir: &Path, name: &str) -> bool {
+impl IconOwners<'_> {
+    fn owns(&mut self, page_dir: &Path, name: &str) -> bool {
         let Some((source, extension)) = name.rsplit_once('.') else { return false };
         if !matches!(extension.to_ascii_lowercase().as_str(), "png" | "svg") || !page_dir.join("assets").join(source).is_file() {
             return false;
         }
-        self.recorded.contains(name) || self.drawn_as_card_icon(name)
+        // Only an unrecorded icon candidate needs the page's markup.
+        self.recorded.contains(name) || Self::drawn_as_card_icon(self.page.get_or_insert_with(|| page_text(page_dir).into()), name)
     }
 
     /// Whether the page draws `name` as the icon of an attachment card: in HTML an `<img>` with
     /// an empty alt text, in CMGFM a picture that is the start of a link's label,
     /// `[![label](assets/name) label](assets/file)`. A picture the user attached is neither.
-    fn drawn_as_card_icon(&self, name: &str) -> bool {
-        if self.page.contains(&format!("<img src=\"assets/{name}\" alt=\"\"")) {
+    fn drawn_as_card_icon(page: &str, name: &str) -> bool {
+        if page.contains(&format!("<img src=\"assets/{name}\" alt=\"\"")) {
             return true;
         }
         let address = format!("](assets/{name})");
-        self.page.match_indices(&address).any(|(at, _)| {
-            let before = &self.page[..at];
+        page.match_indices(&address).any(|(at, _)| {
+            let before = &page[..at];
             before.rfind("![").is_some_and(|open| before[..open].ends_with('[') && !before[open..].contains(['\n', ']']))
         })
     }
@@ -683,10 +630,42 @@ mod tests {
     use crate::testing::TempDir;
     use notecraft_model::NodeKind;
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ordinary_attachments_do_not_require_the_page_text() {
+        let t = TempDir::new("asset-list");
+        fs::create_dir(t.path().join("assets")).unwrap();
+        fs::write(t.path().join("assets/book.pdf"), b"pdf").unwrap();
+        fs::write(t.path().join("index.md"), "words".repeat(16384)).unwrap();
+        let before = crate::coordination::tests::bytes_read();
+        assert_eq!(list(t.path()), vec![("book.pdf".into(), 3)]);
+        assert!(crate::coordination::tests::bytes_read() - before < 1024);
+    }
+
     fn page(t: &TempDir) -> std::path::PathBuf {
         let s = Settings::at(t.path().join("s.toml"));
         let nb = ops::create_notebook(&t.path().join("nb"), "NB", None, &s).expect("nb");
         ops::create_node(&nb, "P", NodeKind::Page, None, &s).expect("page")
+    }
+
+    #[test]
+    fn a_picture_reference_never_names_a_host_file() {
+        let page = std::path::Path::new("page");
+        assert_eq!(picture_path(page, "assets/pic.png"), Some(page.join("assets/pic.png")));
+        assert_eq!(picture_path(page, "pic.png"), Some(page.join("assets/pic.png")));
+        for bad in [
+            r"\\server\share\pic.png",
+            r"C:\pic.png",
+            "/etc/pic.png",
+            "../pic.png",
+            "assets/../pic.png",
+            "assets/sub/pic.png",
+            r"assets\pic.png",
+            "assets/",
+            "",
+        ] {
+            assert_eq!(picture_path(page, bad), None, "{bad}");
+        }
     }
 
     #[test]
@@ -747,6 +726,85 @@ mod tests {
         set_alt_text(&page, "a.png", "again").expect("a second edit still finds the image");
         let body = crate::page::load_page(&page).expect("load").body;
         assert!(body.contains("![again](assets/a.png)"), "{body}");
+    }
+
+    #[test]
+    fn terminal_backslashes_use_a_marker_and_legacy_runs_are_preserved() {
+        let t = TempDir::new("assets-md-terminal-backslash");
+        let page = markdown_page(&t, r"![a\\](assets/a.png)");
+        let format = notecraft_model::PageFormat::Cmgfm;
+        let original = crate::page::load_page(&page).expect("load").body;
+        assert_eq!(alt_texts(&original, format), vec![("a.png".into(), r"a\\".into())]);
+        for text in ["a\\", "a\\\\", r"\\server\share", r"a\\b", "again"] {
+            set_alt_text(&page, "a.png", text).expect("writes");
+            let body = crate::page::load_page(&page).expect("load").body;
+            assert_eq!(alt_texts(&body, format), vec![("a.png".into(), text.into())], "{body}");
+            assert_eq!(body.contains(notecraft_formats::render::ALT_ESCAPE_MARKER), text.ends_with('\\'));
+            let blocks = notecraft_formats::markdown::parse(&body);
+            assert!(
+                matches!(blocks.first(), Some(notecraft_formats::markdown::Block::Image { alt, src, .. }) if alt == text && src == "assets/a.png"),
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn marked_destination_with_padding_matches_the_editor() {
+        let t = TempDir::new("assets-md-marked-padding");
+        let page = markdown_page(&t, r#"![a\\]( assets/a.png "nc-alt-v1" )"#);
+        let format = notecraft_model::PageFormat::Cmgfm;
+        let original = crate::page::load_page(&page).expect("load").body;
+        assert_eq!(alt_texts(&original, format), vec![("a.png".into(), "a\\".into())]);
+        set_alt_text(&page, "a.png", "changed").expect("writes");
+        let body = crate::page::load_page(&page).expect("load").body;
+        assert_eq!(alt_texts(&body, format), vec![("a.png".into(), "changed".into())]);
+        assert!(!body.contains(notecraft_formats::render::ALT_ESCAPE_MARKER));
+        let (added, found) = set_markdown_alt("![plain](assets/a.png )", "assets/a.png", "a\\");
+        assert!(found);
+        assert_eq!(markdown_images(&added), vec![("a\\".into(), "assets/a.png".into())]);
+        assert!(notecraft_formats::markdown::parse_inline(&added).iter().any(|s| s.image.as_deref() == Some("assets/a.png") && s.text == "a\\"));
+        let residual = r#"![a\\](assets/a.png  "nc-alt-v1")"#;
+        assert_eq!(set_markdown_alt(residual, "assets/a.png", "wrong"), (residual.to_string(), false));
+        let alias = r#"![plain](assets/a.png "nc-alt-v1")"#;
+        assert!(!set_markdown_alt(alias, "assets/a.png", "wrong file").1);
+    }
+
+    #[test]
+    fn code_examples_are_not_images_to_edit() {
+        let code = "`![inline](assets/a.png)`\n\n```md\n![fenced](assets/a.png)\n```\n\n``literal ``` ![long](assets/a.png)``\n\n`cross-line\n![cross](assets/a.png)`\n";
+        let (unchanged, found) = set_markdown_alt(code, "assets/a.png", "new");
+        assert!(!found);
+        assert_eq!(unchanged, code);
+        let body = format!("{code}\n![real](assets/a.png)\n");
+        let (edited, found) = set_markdown_alt(&body, "assets/a.png", "new");
+        assert!(found);
+        assert_eq!(edited, format!("{code}\n![new](assets/a.png)\n"));
+        assert_eq!(markdown_images(&body), vec![("real".into(), "assets/a.png".into())]);
+    }
+
+    #[test]
+    fn edits_only_actual_image_spans_and_preserves_the_rest_of_the_page() {
+        let body = "---\r\n\r\n`![` then text ![real](assets/a.png) `code`\r\n\r\n---\r\n";
+        let (edited, found) = set_markdown_alt(body, "assets/a.png", "a`b");
+        assert!(found);
+        assert_eq!(edited, body.replace("![real]", "![a`b]"));
+        assert_eq!(markdown_images(&edited), vec![("a`b".into(), "assets/a.png".into())]);
+        let (again, found) = set_markdown_alt(&edited, "assets/a.png", "again");
+        assert!(found);
+        assert_eq!(again, body.replace("![real]", "![again]"));
+        let unicode = "# 🐇 ![猫](assets/a.png)\r\n\r\n> ![pic](assets/a.png)\r\n\r\n- **![bold](assets/a.png)**\r\n";
+        let (updated, found) = set_markdown_alt(unicode, "assets/a.png", "雪");
+        assert!(found);
+        assert_eq!(updated, unicode.replace("![猫]", "![雪]").replace("![pic]", "![雪]").replace("![bold]", "![雪]"));
+        let table = "| ![old](assets/a.png) |\n| --- |\n| `![example](assets/a.png)` |\n";
+        let description = "pipe | a\\";
+        let (updated, found) = set_markdown_alt(table, "assets/a.png", description);
+        assert!(found);
+        assert_eq!(markdown_images(&updated), vec![(description.into(), "assets/a.png".into())]);
+        assert!(updated.contains("`![example](assets/a.png)`"));
+        let (again, found) = set_markdown_alt(&updated, "assets/a.png", "again");
+        assert!(found);
+        assert_eq!(again, table.replace("![old]", "![again]"));
     }
 
     #[test]

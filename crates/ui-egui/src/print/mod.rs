@@ -286,6 +286,10 @@ pub struct Outcome {
 }
 
 impl Dialog {
+    pub fn page(&self) -> &Path {
+        &self.page
+    }
+
     /// The dialog for the page in `page`: on the page's own paper when it has one, else on the
     /// paper printed on last (`remembered`), else on A4; to the printer printed on last
     /// (`printer`) while it is there, else to the default printer.

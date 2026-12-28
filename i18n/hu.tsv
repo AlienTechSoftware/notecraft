@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Melléklet-helyreállítás
 @id	ui.authors	Szerzők
 @id	ui.auto	Automatikus
-@id	ui.automatic_system_language	Automatikus (a rendszer nyelve)
 @id	ui.back	Vissza
 @id	ui.back_to_the_notebook	Vissza a jegyzetfüzethez
 @id	ui.back_to_the_page_before_alt_left	Vissza az előző oldalra (Alt+Balra)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	Ez az oldal máshol megváltozott
 @id	ui.window_conflict_detail	A nem mentett módosításaid még itt vannak. Tartsd meg őket új oldalként, vagy dobd el őket, és töltsd be újra az újabb oldalt. Az ablak bezárása előtt oldd fel ezt az ütközést.
 @id	ui.window_export_ink_recovery	A tintarajz mentése helyreállítási képként
+@id	ui.ink_too_large_title	Ez a rajz túl nagy a mentéshez
+@id	ui.ink_too_large_closing	A NoteCraft nyitva marad, mert ezen az oldalon nem mentett tinta van.
+@id	ui.ink_too_large_about	Az oldal új tintavonásai nem mentődnek az oldallal. Töröljön a tintából, vagy folytassa a rajzolást egy új oldalon.
+@id	ui.ink_too_large_copy_in_path	Minden, ami ide került, másolatként megmarad itt: {path}
+@id	ui.ink_too_large_protected	Ez a szakasz jelszóval védett, ezért nem készül róla másolat a szakaszon kívül. Az új tinta elvész, amikor a NoteCraft bezárul.
+@id	ui.ink_too_large_back	Vissza
+@id	ui.ink_too_large_discard	Új tinta elvetése
+@id	ui.ink_too_large_discard_close	Új tinta elvetése és bezárás
+@id	ui.ink_copies_not_protected_in_path	A rajzok helyreállítási másolatai itt vannak, jelszó nélkül: {path}. Törölje azokat, amelyek ebből a szakaszból származnak.
 @id	ui.window_keep_copy	A módosításaim megtartása új oldalként
 @id	ui.window_reload	A módosításaim elvetése és újratöltés
 @id	ui.window_quick_title	Gyorsjegyzetek - NoteCraft
@@ -2541,3 +2549,19 @@
 @id	ui.style_citation	Hivatkozás
 @id	ui.style_normal	Normál
 @id	ui.style_numbered_code	Kód sorszámokkal
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened

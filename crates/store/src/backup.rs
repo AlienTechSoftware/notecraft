@@ -291,7 +291,7 @@ fn copy_once(notebook: &Path, info: &tree::NodeInfo, bucket: &Path) -> Result<st
         let file = partial.join(MANIFEST);
         fs::write(&file, manifest).map_err(|e| StoreError::io("write", &file, e))?;
         let done = bucket.join(snapshot_name(&created));
-        fs::rename(&partial, &done).map_err(|e| StoreError::io("finish", &done, e))?;
+        crate::ops::rename_folder(&partial, &done).map_err(|e| StoreError::io("finish", &done, e))?;
         Ok(Ok(done))
     })();
     match written {

@@ -11,7 +11,7 @@
 //! Nothing is sent anywhere, and a page copied to someone else carries the names with it, which
 //! File > Account says.
 
-use crate::tree::{Node, page_file};
+use crate::tree::Node;
 use notecraft_formats::{frontmatter, html};
 use notecraft_model::{NodeKind, PageFormat};
 use std::path::{Path, PathBuf};
@@ -76,8 +76,7 @@ pub fn read(format: PageFormat, text: &str) -> Authors {
 
 /// Who changed the page in `dir`. A page that cannot be read has no names.
 pub fn of(dir: &Path) -> Authors {
-    let Some((format, file)) = page_file(dir) else { return Authors::default() };
-    std::fs::read_to_string(&file).map(|text| read(format, &text)).unwrap_or_default()
+    crate::search::page_authors(std::iter::once(dir)).pop().unwrap_or_default()
 }
 
 /// The page file text `text` with `author` noted as having changed it: added to its names when
@@ -131,7 +130,7 @@ pub fn pages(notebooks: &[Node]) -> Vec<Page> {
                     title: child.info.title.clone(),
                     notebook: notebook.to_string(),
                     section: trail.clone(),
-                    authors: of(&child.path),
+                    authors: Authors::default(),
                 });
                 walk(child, notebook, trail, out);
             } else {
@@ -145,25 +144,27 @@ pub fn pages(notebooks: &[Node]) -> Vec<Page> {
     for notebook in notebooks {
         walk(notebook, &notebook.info.title, &mut Vec::new(), &mut out);
     }
+    let authors = crate::search::page_authors(out.iter().map(|p| p.page.as_path()));
+    for (page, authors) in out.iter_mut().zip(authors) {
+        page.authors = authors;
+    }
     out
 }
 
 /// Everyone named in `pages`, with how many pages they changed, by name; then how many pages
 /// keep no name.
 pub fn names(pages: &[Page]) -> (Vec<(String, usize)>, usize) {
-    let mut out: Vec<(String, usize)> = Vec::new();
+    let mut counts = std::collections::HashMap::new();
     let mut unknown = 0;
     for p in pages {
         if p.authors.unknown() {
             unknown += 1;
         }
         for name in &p.authors.names {
-            match out.iter_mut().find(|(n, _)| n == name) {
-                Some((_, count)) => *count += 1,
-                None => out.push((name.clone(), 1)),
-            }
+            *counts.entry(name).or_insert(0) += 1;
         }
     }
+    let mut out: Vec<_> = counts.into_iter().map(|(name, count)| (name.clone(), count)).collect();
     out.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()).then_with(|| a.0.cmp(&b.0)));
     (out, unknown)
 }

@@ -139,7 +139,7 @@ pub enum Act {
     OpenTelemetryFolder(std::path::PathBuf),
     ClearTelemetry(std::path::PathBuf),
     ExportTelemetry(std::path::PathBuf),
-    /// Look for a newer release and install it (issue #253).
+    /// Look for a newer release and install it, through the shared update prompt (issue #253).
     CheckForUpdates,
     /// Open the releases page in the browser, when an update cannot be installed from here.
     OpenReleases,
@@ -230,7 +230,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LATEST_RELEASE: &str = "https://github.com/AlienTechSoftware/notecraft/releases/latest";
 
 /// The running version, and the button that updates NoteCraft (issue #253), as a card. Nothing
-/// is sent until it is pressed; see `crate::update` for what it does.
+/// is sent until it is pressed; pressing it opens the shared update prompt (`crate::update_prompt`).
 fn version_and_updates(ui: &mut Ui, update: &crate::update::Status, t: &Tokens, acts: &mut Vec<Act>) {
     use crate::update::Status;
     settings_ui::card(ui, crate::tl_id!("ui.version_and_updates"), t, |rows| {
@@ -1394,9 +1394,9 @@ fn general_options(
     settings_ui::card(ui, crate::tl_id!("ui.language_and_region"), t, |rows| {
         let label = crate::tl_id!("ui.interface_language");
         rows.named_row(label, None, |ui| {
-            let automatic = crate::tl_id!("ui.automatic_system_language");
+            let automatic = crate::language_flag::automatic_language_row(ui);
             let selected = if ui_language == crate::i18n::AUTO {
-                automatic.to_string()
+                automatic.clone()
             } else {
                 languages.iter().find(|language| language.code == ui_language).map_or_else(
                     || crate::tl_id!("ui.english").to_string(),
@@ -1409,7 +1409,7 @@ fn general_options(
                 .selected_text(selected)
                 .popup_style(crate::theme::picker_popup_style(*t))
                 .show_ui(ui, |ui| {
-                    if ui.selectable_label(ui_language == crate::i18n::AUTO, automatic).clicked() {
+                    if ui.selectable_label(ui_language == crate::i18n::AUTO, automatic.as_str()).clicked() {
                         acts.push(Act::SetUiLanguage(crate::i18n::AUTO.into()));
                         ui.close();
                     }
