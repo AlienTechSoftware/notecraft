@@ -1565,7 +1565,7 @@ fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, low_latency: b
         }
     });
     if let Some(error) = ui.data(|data| data.get_temp::<String>(low_latency_save_error_id(ui.ctx()))) {
-        ui.label(egui::RichText::new(crate::i18n::pseudo_dynamic(&error)).color(t.warn));
+        ui.label(egui::RichText::new(error.to_string()).color(t.warn));
     }
     #[cfg(feature = "voice")]
     settings_ui::card(ui, crate::tl_id!("voice.dictation_2a7fe421"), t, |rows| {
