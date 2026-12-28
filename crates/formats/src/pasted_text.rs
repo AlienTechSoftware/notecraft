@@ -12,8 +12,11 @@
 //! unless a blank line follows it, as one does in written Markdown. Once other marks show the
 //! text is Markdown, it is read as Markdown, so `## Summary` over a list is a heading. A Python
 //! prompt keeps its `>>>`. Paste > Keep text only still pastes the text as it is.
+//!
+//! To-do lines written as `[ ] words` are not Markdown. Among plain lines they are read by
+//! [`to_do_lines`], which leaves every other line as it is.
 
-use crate::markdown::{backtick_run, is_table_separator, list_marker};
+use crate::markdown::{Block, backtick_run, is_table_separator, list_marker, parse_inline};
 
 /// The text, ready for [`crate::markdown::parse`], when `text` is written in Markdown. `None`
 /// for any other text.
@@ -71,6 +74,57 @@ pub fn markdown(text: &str) -> Option<String> {
         }
     }
     found.then(|| prepare(&lines))
+}
+
+/// A to-do line with no list marker: whether it is done, and its words. NoteCraft's plain-text
+/// copy writes `[ ] words`, and other programs write the ballot box characters.
+fn task_line(t: &str) -> Option<(bool, &str)> {
+    const BOXES: [(&str, bool); 6] = [("[ ]", false), ("[x]", true), ("[X]", true), ("\u{2610}", false), ("\u{2611}", true), ("\u{2612}", true)];
+    BOXES.iter().find_map(|&(mark, done)| {
+        let rest = t.strip_prefix(mark)?;
+        if rest.is_empty() { Some((done, rest)) } else { rest.strip_prefix(' ').map(|words| (done, words)) }
+    })
+}
+
+/// Plain text whose only mark is the to-do box: one block a line, as it was written. Read as
+/// Markdown, neighbouring lines would join and a `#` comment would become a heading. `None`
+/// when no line starts with a box, or a line has a tab between its words.
+pub fn to_do_lines(text: &str) -> Option<Vec<Block>> {
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let mut levels: Vec<usize> = Vec::new();
+    let mut found = false;
+    let mut out: Vec<Block> = Vec::new();
+    for line in text.trim_end_matches('\n').split('\n') {
+        if line.trim_start().contains('\t') {
+            return None;
+        }
+        out.push(match task_line(line.trim()) {
+            Some((done, words)) => {
+                found = true;
+                let depth = list_level(&mut levels, indent_width(line));
+                let spans = parse_inline(words);
+                Block::Item { ordered: false, number: 0, task: Some(done), depth, spans, emoji: Vec::new(), style: None }
+            }
+            None => {
+                if !line.trim().is_empty() && indent_width(line) == 0 {
+                    levels.clear();
+                }
+                Block::Paragraph(parse_inline(line.trim_matches('\t')), Vec::new())
+            }
+        });
+    }
+    found.then_some(out)
+}
+
+/// The level of a list line indented `indent` columns, given the indents of the open levels.
+fn list_level(levels: &mut Vec<usize>, indent: usize) -> usize {
+    while levels.last().is_some_and(|&top| indent < top) {
+        levels.pop();
+    }
+    if levels.last().is_none_or(|&top| indent > top) {
+        levels.push(indent);
+    }
+    levels.len().saturating_sub(1)
 }
 
 /// True for an ATX heading: one to six `#`, a space, then words.
@@ -164,16 +218,13 @@ fn prepare(lines: &[&str]) -> String {
             out.push((*line).to_string());
             continue;
         }
-        if list_marker(line).is_some() {
-            let indent = indent_width(line);
-            while levels.last().is_some_and(|&top| indent < top) {
-                levels.pop();
-            }
-            if levels.last().is_none_or(|&top| indent > top) {
-                levels.push(indent);
-            }
-            let depth = levels.len().saturating_sub(1);
-            out.push(format!("{}{}", "  ".repeat(depth), line.trim_start()));
+        let task = task_line(t);
+        if task.is_some() || list_marker(line).is_some() {
+            let pad = "  ".repeat(list_level(&mut levels, indent_width(line)));
+            out.push(match task {
+                Some((done, words)) => format!("{pad}- [{}] {words}", if done { 'x' } else { ' ' }),
+                None => format!("{pad}{}", line.trim_start()),
+            });
             continue;
         }
         // Words at the margin end the list; the next list starts again at the top.
@@ -193,7 +244,7 @@ fn prepare(lines: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::markdown::{Block, parse};
+    use crate::markdown::parse;
 
     fn blocks(text: &str) -> Vec<Block> {
         parse(&markdown(text).unwrap_or_default())
@@ -290,6 +341,22 @@ cargo run --release -p notecraft
         assert!(matches!(got.as_slice(), [Block::Quote(..)]), "{got:?}");
         let got = blocks("- [ ] write it\n- [x] test it\n");
         assert!(matches!(got.as_slice(), [Block::Item { task: Some(false), .. }, Block::Item { task: Some(true), .. }]), "{got:?}");
+    }
+
+    /// Issue #1107: what NoteCraft's own plain-text copy writes, and the boxes of other programs.
+    #[test]
+    fn to_do_lines_without_a_list_marker_are_to_dos() {
+        let text = "Shopping list\nfor Saturday\n# not a heading\n[ ] pear\n  [x] apple\n\u{2611} plum\n[ ]\nask Anna\nbefore noon";
+        // Boxes alone do not make the text Markdown, so plain lines neither join nor change.
+        assert_eq!(markdown(text), None);
+        let got = to_do_lines(text).unwrap_or_default();
+        assert_eq!(
+            crate::render::blocks_to_text(&got),
+            "Shopping list\nfor Saturday\n# not a heading\n[ ] pear\n  [x] apple\n[x] plum\n[ ] \nask Anna\nbefore noon"
+        );
+        assert_eq!(got.iter().filter(|b| matches!(b, Block::Item { task: Some(_), .. })).count(), 4, "{got:?}");
+        // In text that is Markdown, a box line is a to-do too.
+        assert!(matches!(blocks("- a\n[x] b").as_slice(), [Block::Item { task: None, .. }, Block::Item { task: Some(true), .. }]));
     }
 
     #[test]
