@@ -155,7 +155,9 @@ impl Caret {
         self.inline.clone().unwrap_or_else(|| InlineEdit::new(block, true)).parse(text)
     }
 
-    /// A clipboard fragment from the semantic line, including literal/image identity.
+    /// A clipboard fragment from the semantic line, including literal/image identity. The lines of
+    /// a table's cell are paragraphs of their own, because a line break inside a paragraph is only
+    /// a space in the clipboard's HTML (issue #1206).
     pub fn copied_blocks(&self, block: &Block) -> Option<Vec<Block>> {
         let a = self.selection.0.min(self.selection.1);
         let b = self.selection.0.max(self.selection.1);
@@ -170,7 +172,27 @@ impl Caret {
             _ => {
                 let mut caret = self.clone();
                 let spans = caret.ensure_inline(block).selected(&self.text, a..b)?;
-                Some(vec![Block::Paragraph(spans, Vec::new())])
+                if self.cell.is_none() {
+                    return Some(vec![Block::Paragraph(spans, Vec::new())]);
+                }
+                let (mut lines, mut line) = (Vec::new(), Vec::new());
+                for span in spans {
+                    if span.image.is_some() {
+                        line.push(span);
+                        continue;
+                    }
+                    for (i, words) in span.text.split('\n').enumerate() {
+                        if i > 0 {
+                            lines.push(Block::Paragraph(std::mem::take(&mut line), Vec::new()));
+                        }
+                        let words = words.strip_suffix('\r').unwrap_or(words);
+                        if !words.is_empty() {
+                            line.push(Span { text: words.into(), ..span.clone() });
+                        }
+                    }
+                }
+                lines.push(Block::Paragraph(line, Vec::new()));
+                Some(lines)
             }
         }
     }
@@ -1005,7 +1027,7 @@ pub fn link_caret_range(blocks: &mut [Block], caret: &mut Caret, (start, end, hr
 /// the caret keep their own formatting. The first line replaces the selection; with more than
 /// one line, each further line is a new paragraph after the caret's block and the last one
 /// takes the words that followed the caret, where the caret is left. In a table's cell the
-/// lines are joined with spaces. Returns how many blocks went in after the caret's block.
+/// lines stay lines of that cell. Returns how many blocks went in after the caret's block.
 pub fn insert_plain_lines(blocks: &mut Vec<Block>, caret: &mut Caret, lines: &[&str]) -> usize {
     let at = caret.block;
     let Some(block) = blocks.get_mut(at) else { return 0 };
@@ -1020,7 +1042,7 @@ pub fn insert_plain_lines(blocks: &mut Vec<Block>, caret: &mut Caret, lines: &[&
     };
     let joined;
     let lines = if caret.cell.is_some() && lines.len() > 1 {
-        joined = lines.join(" ");
+        joined = lines.join("\n");
         vec![joined.as_str()]
     } else {
         lines.to_vec()
@@ -1867,16 +1889,20 @@ fn table(
                                 // the blink went on from the old cell, sometimes dark for half a blink.
                                 note_caret_widget(ui.ctx(), id);
                                 let out = steady_blink(ui, (at.0, (r, c), &at.1, at.2), |ui| {
-                                    egui::TextEdit::singleline(&mut GraphemeBuffer(&mut caret.text))
+                                    // Enter and Alt+Enter start a new line in the cell, and the row
+                                    // grows with it (issue #1206).
+                                    egui::TextEdit::multiline(&mut GraphemeBuffer(&mut caret.text))
                                         .id(id)
                                         .frame(egui::Frame::NONE)
+                                        .desired_rows(1)
                                         .horizontal_align(halign)
                                         .desired_width(inner)
                                         .font(egui::FontId::proportional(14.5 * zoom))
                                         .layouter(&mut layouter)
                                         .show(ui)
                                 });
-                                let restore_range = caret.focus && caret.selection.0 != caret.selection.1;
+                                // Words put in by a command, a paste say, leave the caret after them.
+                                let restore_range = caret.focus && (caret.place.take().is_some() || caret.selection.0 != caret.selection.1);
                                 if caret.focus {
                                     out.response.request_focus();
                                     caret.focus = false;
@@ -4577,6 +4603,36 @@ pub fn merge_formatting(mut blocks: Vec<Block>) -> Vec<Block> {
     blocks
 }
 
+/// What stands for an empty line in the clipboard's HTML: a character that shows nothing. The page
+/// reader drops a paragraph with no words in it.
+const EMPTY_LINE: &str = "\u{2063}";
+
+/// The clipboard's HTML for the words copied from one block or cell. Among several lines of a cell,
+/// one that is empty or only spaces is kept for [`pasted_blocks`] to read back (issue #1206).
+pub fn copied_html(copied: &[Block]) -> String {
+    let mut blocks = copied.to_vec();
+    if blocks.len() > 1 {
+        for block in &mut blocks {
+            if let Block::Paragraph(spans, _) = block
+                && spans.iter().all(|span| span.image.is_none() && span.text.trim().is_empty())
+            {
+                *spans = vec![Span { text: EMPTY_LINE.into(), ..Default::default() }];
+            }
+        }
+    }
+    notecraft_formats::render::blocks_to_html(&blocks)
+}
+
+/// The clipboard's `text` for a table's cell, without the one line break many programs end a copy
+/// with. A copy whose `html` marks an empty line is NoteCraft's own, and its line breaks all stay.
+pub fn without_final_break<'a>(text: &'a str, html: Option<&str>) -> &'a str {
+    if html.is_some_and(|html| html.contains(EMPTY_LINE)) {
+        return text;
+    }
+    let line = text.strip_suffix('\n').unwrap_or(text);
+    line.strip_suffix('\r').unwrap_or(line)
+}
+
 pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
     match p {
         Pasted::Inline => Vec::new(),
@@ -4585,7 +4641,15 @@ pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
         // cleaned first: browsers, Word and OneNote write emphasis, sizes, colours and lists
         // as inline styles that the page reader does not take as they are.
         Pasted::Markup(html) => {
-            notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)))
+            let mut blocks = notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)));
+            for block in &mut blocks {
+                if let Block::Paragraph(spans, _) = block
+                    && matches!(spans.as_slice(), [only] if only.text == EMPTY_LINE)
+                {
+                    spans.clear();
+                }
+            }
+            blocks
         }
         Pasted::Markdown(markdown) => notecraft_formats::markdown::parse(&markdown),
         Pasted::Paragraphs(lines) => lines.into_iter().map(|l| Block::Paragraph(parse_inline(&l), Vec::new())).collect(),
@@ -4988,14 +5052,39 @@ fn commit(blocks: &mut [Block], caret: &mut Option<Caret>) {
     }
 }
 
-fn inline_paste_spans<'a>(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &'a [Block]) -> Option<&'a [Span]> {
+/// Whether `block` is a line with no words, whose place a paste takes. A table, a picture, a drawing
+/// and a rule have no words of their own either, but they are not empty lines and stay (issue #1206).
+fn is_empty_line(block: &Block) -> bool {
+    !matches!(block, Block::Table { .. } | Block::Image { .. } | Block::Drawing { .. } | Block::Rule(_)) && block_text(block).trim().is_empty()
+}
+
+/// The words a paste puts in at the caret, with how many of the pasted blocks they are, or `None`
+/// when it all goes in as blocks of its own. A table's cell takes the paragraphs up to the first
+/// block it cannot hold, such as a list or a picture, as lines of the cell (issue #1206). That block
+/// and what follows it go under the table, so everything stays in the order it was copied in.
+fn inline_paste_spans(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &[Block]) -> Option<(Vec<Span>, usize)> {
+    if caret.is_some_and(|c| c.block == at && c.cell.is_some() && c.span.is_none()) {
+        let (mut spans, mut taken) = (Vec::new(), 0);
+        for block in pasted {
+            let Block::Paragraph(line, emoji) = block else { break };
+            if !emoji.is_empty() || line.iter().any(|span| span.image.is_some()) {
+                break;
+            }
+            if taken > 0 {
+                spans.push(Span { text: "\n".into(), ..Default::default() });
+            }
+            spans.extend_from_slice(line);
+            taken += 1;
+        }
+        return (!spans.is_empty()).then_some((spans, taken));
+    }
     let [Block::Paragraph(spans, emoji)] = pasted else { return None };
     (emoji.is_empty()
         && !spans.is_empty()
         && !spans.iter().any(|span| span.text.contains(['\r', '\n']))
         && caret.is_some_and(|c| c.block == at && c.cell.is_none())
         && blocks.get(at).and_then(spans_of).is_some())
-    .then_some(spans.as_slice())
+    .then(|| (spans.clone(), 1))
 }
 
 /// [`apply`], and the table widths the page keeps move with their tables when the action puts
@@ -5020,12 +5109,14 @@ fn apply_keeping_widths(
         Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
         Action::JoinBack(at) => Some((Some((*at, true)), *at)),
         Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
-        Action::Paste(at, pasted) if inline_paste_spans(blocks, caret.as_ref(), *at, pasted).is_some() => None,
-        Action::Paste(at, _) => {
-            // An empty line is replaced by what is pasted; otherwise it goes in after the line.
-            let empty = blocks.get(*at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
-            Some(if empty { (Some((*at, false)), *at) } else { (None, *at + 1) })
-        }
+        Action::Paste(at, pasted) => match inline_paste_spans(blocks, caret.as_ref(), *at, pasted) {
+            Some((_, taken)) => (taken < pasted.len()).then_some((None, *at + 1)),
+            None => {
+                // An empty line is replaced by what is pasted; otherwise it goes in after the line.
+                let empty = blocks.get(*at).is_some_and(is_empty_line);
+                Some(if empty { (Some((*at, false)), *at) } else { (None, *at + 1) })
+            }
+        },
         _ => None,
     };
     apply_committed(action, blocks, caret, changed);
@@ -5182,25 +5273,31 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
         // Enter splits the line at the caret, the way it does in Word and OneNote: what is
         // before the caret stays, what is after it moves down with the caret. At the very
         // start of a line that means an empty line above and the words drop.
-        Action::Paste(at, pasted) => {
+        Action::Paste(at, mut pasted) => {
             // A copied inline selection arrives from the HTML clipboard as one
             // paragraph. Splice its semantic spans, not a new block or plain text.
-            if let Some(spans) = inline_paste_spans(blocks, caret.as_ref(), at, &pasted)
+            if let Some((spans, taken)) = inline_paste_spans(blocks, caret.as_ref(), at, &pasted)
                 && let Some(c) = caret.as_mut()
                 && let Some(block) = blocks.get_mut(at)
             {
-                let mut current = c.inline.take().unwrap_or_else(|| InlineEdit::new(block, true));
+                let mut current = c.ensure_inline(block).clone();
                 let _ = current.parse(&c.text);
                 let len = current.text().chars().count();
                 let from = c.selection.0.min(c.selection.1).min(len);
                 let to = c.selection.0.max(c.selection.1).min(len);
-                let inserted = InlineEdit::from_spans(spans);
+                let inserted = InlineEdit::from_spans(&spans);
                 let end = from + inserted.text().chars().count();
                 let mut result = current.slice(0..from);
                 result.join(inserted);
                 result.join(current.slice(to..len));
                 let text = result.text().to_owned();
-                result.write(block, &text);
+                if let Some(cell) = c.cell {
+                    if let Some(value) = cell_spans_mut(block, cell) {
+                        *value = result.spans().to_vec();
+                    }
+                } else {
+                    result.write(block, &text);
+                }
                 c.text = text;
                 c.selection = (end, end);
                 c.place = Some(end);
@@ -5208,11 +5305,14 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                 c.inline = Some(result);
                 changed.blocks = true;
                 changed.caret = true;
-                return;
+                pasted.drain(..taken);
+                if pasted.is_empty() {
+                    return;
+                }
             }
             // What was pasted goes in after the line the caret is in, unless that line is
             // empty, in which case it takes its place. The caret lands after the last of it.
-            let empty = blocks.get(at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
+            let empty = blocks.get(at).is_some_and(is_empty_line);
             let start = if empty { at } else { at + 1 };
             if empty {
                 blocks.remove(at);
