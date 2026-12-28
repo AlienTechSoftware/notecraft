@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	已锁定 {n} 个章节。
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} 个录音没有带时间的转录稿，因此不会搜索其中的文字。
 @id	language.name	中文（简体）
-@id	product.about	NoteCraft 是一个纯 Rust 开源项目，依据公开文档和独立编写的代码公开开发。它旨在将 OneNote 熟悉的组织方式与本地、可移植的文件结合，让你可以查看和备份笔记，并通过自己选择的服务和工具同步。
-@id	product.long_description	NoteCraft 是开源项目，以洁净室方式独立重建 OneNote 的笔记本体验。笔记本、分区、页面、图片和附件都以普通文件夹和文件的形式保存在你的设备上。你可以使用信任的工具，自主选择同步和备份方式，无需 NoteCraft 服务器或账户。
-@id	product.short_description	NoteCraft 是开源项目，以洁净室方式独立重建 OneNote 笔记本体验，并以本地文件为核心。笔记保存在你的设备上，同步和备份方式由你选择。
-@id	product.tagline	独立重建 OneNote 的笔记体验：文件保存在本地，同步方式由你选择。
+@id	product.about	NoteCraft 是一个纯 Rust 开源项目，依据公开文档和独立编写的代码公开开发。它旨在将熟悉的笔记本组织方式与本地、可移植的文件结合，让你可以查看和备份笔记，并通过自己选择的服务和工具同步。
+@id	product.long_description	NoteCraft 是一款开源的笔记与整理应用，简单易用，跨平台运行。笔记本、分区和页面为每个想法、会议和项目都安排了清晰的位置，你可以书写、绘图、附加文件，之后仍能很快找到它们。你的笔记以普通文件和文件夹的形式保存，始终属于你，无需注册账户，同步和备份方式由你决定。因为它是开源的，任何人都可以查看它的工作原理、提出改进建议或参与开发。
+@id	product.short_description	NoteCraft 是一款开源的笔记与整理应用，让你的笔记本、分区和页面井井有条、易于查找，并且简单易用，在各个平台上的体验都一致。
+@id	product.tagline	一款开源的笔记与整理应用，简单易用，跨平台运行。
 @id	ui.a_bullet_list	项目符号列表
 @id	ui.a_column_left_of_the_caret_s	光标左侧的一列
 @id	ui.a_column_right_of_the_caret_s	光标右侧的一列
@@ -2531,7 +2531,7 @@
 @id	ui.edit_styles_title	编辑样式
 @id	ui.style_preset_label	预设
 @id	ui.style_preset_default	默认
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	经典
 @id	ui.style_preset_custom	自定义
 @id	ui.save_preset	保存预设...
 @id	ui.delete_preset	删除预设
