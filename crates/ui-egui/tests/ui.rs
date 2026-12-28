@@ -1577,7 +1577,7 @@ fn pump(h: &mut Harness<'_, NoteCraftApp>) {
 }
 
 /// Steps the window until it asks for no more repaints (the work it waits on finishes on its own).
-fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
+fn wait_until_quiet<S>(h: &mut Harness<'_, S>) {
     // A clock deadline, as settle uses: the window keeps stepping while it asks for repaints, and only a
     // deadline that passes is a failure.
     const LIMIT: Duration = Duration::from_secs(60);
@@ -28406,7 +28406,8 @@ fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() 
         listed: Some(folder.clone()),
         ..Choice::default()
     };
-    let mut h = Harness::builder().with_size(egui::vec2(1100.0, 900.0)).build_ui_state(
+    // Same step budget as sized_harness: the default four is less than a busy machine takes.
+    let mut h = Harness::builder().with_size(egui::vec2(1100.0, 900.0)).with_max_steps(30).build_ui_state(
         |ui, choice: &mut Choice| {
             let t = Theme::DEFAULT.tokens();
             egui::ScrollArea::vertical().show(ui, |ui| backups::show(ui, choice, &|p: &std::path::Path| p.to_string_lossy().into_owned(), &t));
@@ -28416,7 +28417,10 @@ fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() 
     let look = format!("Look inside {title}");
     for width in [1100.0, 1600.0] {
         h.set_size(egui::vec2(width, 900.0));
-        h.run();
+        // backups::show draws a spinner while any backup runs, including one started by a
+        // parallel test; that spinner keeps requesting repaints, so wait for quiet instead
+        // of Harness::run, whose step limit a foreign backup can exhaust.
+        wait_until_quiet(&mut h);
         let name = h.get_by_role_and_label(Role::Label, &title).rect();
         for action in [look.as_str(), "Restore as a new notebook"] {
             let at = h.get_by_role_and_label(Role::Button, action).rect();
