@@ -1193,6 +1193,19 @@ mod tests {
     }
 
     #[test]
+    fn git_runs_every_hook_on_linux_and_macos() {
+        // Git skips a hook without the executable bit there, and only prints a hint. The mode is
+        // read from the index, so this also holds on Windows, where files have no such bit.
+        let staged = git_output(&root(), &["ls-files", "--stage", ".githooks"]).expect("the hooks' modes");
+        for name in ["pre-commit", "commit-msg", "pre-push"] {
+            assert!(staged.lines().any(|hook| hook.ends_with(&format!("\t.githooks/{name}"))), "{name} is missing: {staged}");
+        }
+        for hook in staged.lines() {
+            assert!(hook.starts_with("100755 "), "run `git update-index --chmod=+x` on this hook: {hook}");
+        }
+    }
+
+    #[test]
     fn the_ci_only_checks_are_documented() {
         // `cargo xtask ci` is the local gate, not the whole of CI. Every
         // CI-only check stays named in CONTRIBUTING.md so a green local run
