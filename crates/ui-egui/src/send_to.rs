@@ -310,17 +310,30 @@ fn take(inbox: &Path, file: &Path) -> Option<PathBuf> {
     Some(to)
 }
 
+/// Owns the inbox until the watcher stops scanning.
+struct InboxClaim(std::fs::File);
+
+impl Drop for InboxClaim {
+    fn drop(&mut self) {
+        // Closing alone can leave a Unix lock held by a duplicated or inherited descriptor.
+        if let Err(e) = self.0.unlock() {
+            log::warn!("could not release print folder ownership: {e}");
+        }
+    }
+}
+
 /// A single watcher owns this profile's claims and can recover unfinished prints after it exits.
-fn claim_inbox(inbox: &Path) -> std::io::Result<Option<std::fs::File>> {
-    // Keep the lock file in place so every process locks the same file. The OS releases the
-    // lock when its owner exits, including an unexpected exit.
+fn claim_inbox(inbox: &Path) -> std::io::Result<Option<InboxClaim>> {
+    // Keep the file in place so every process locks the same file. If the watcher exits
+    // unexpectedly, the OS releases its lock when the last descriptor closes.
     let state = inbox.join(".watcher");
     std::fs::create_dir_all(&state)?;
     let lock = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(state.join("owner.lock"))?;
     match lock.try_lock() {
         Ok(()) => {
+            let claim = InboxClaim(lock);
             put_back(inbox);
-            Ok(Some(lock))
+            Ok(Some(claim))
         }
         Err(std::fs::TryLockError::WouldBlock) => Ok(None),
         Err(std::fs::TryLockError::Error(e)) => Err(e),
@@ -555,6 +568,10 @@ mod tests {
             "internal watcher state must not appear as a top-level print"
         );
 
+        // On Unix, a duplicated descriptor models another process briefly inheriting the
+        // file during a concurrent spawn. It must not delay an orderly ownership handoff.
+        #[cfg(unix)]
+        let duplicate = owner.0.try_clone().expect("duplicate owner descriptor");
         drop(owner);
         // Watchers poll for the next exclusive claim. In a parallel test process,
         // a child starting up can briefly retain the lock handle until exec.
@@ -567,6 +584,8 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         };
         assert!(original.is_file() && !claimed.exists(), "an abandoned claim is returned for delivery");
+        #[cfg(unix)]
+        drop(duplicate);
     }
 
     #[test]

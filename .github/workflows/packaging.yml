@@ -54,9 +54,13 @@ jobs:
           - arch: x86_64
             runner: ubuntu-22.04
             nfpm: Linux_x86_64
+            nfpm-sha256: 0660ca602b2d2d2ae4781a06c692b3eeb9d437ffea05b831d76e41f4a3188783
+            appimagetool-sha256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
           - arch: aarch64
             runner: ubuntu-22.04-arm
             nfpm: Linux_arm64
+            nfpm-sha256: 1c0f5f2999b9a974bfb04fdb0cc3306096de530ac5dbb25d739cc5f5219c919c
+            appimagetool-sha256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
@@ -78,10 +82,14 @@ jobs:
           fi
       - name: Install nfpm and appimagetool
         run: |
-          set -eu
-          curl -sSfL "https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_${{ matrix.nfpm }}.tar.gz" | sudo tar -xz -C /usr/local/bin nfpm
-          sudo curl -sSfL -o /usr/local/bin/appimagetool "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${{ matrix.arch }}.AppImage"
-          sudo chmod +x /usr/local/bin/appimagetool
+          set -euo pipefail
+          # Pinned versions + SHA-256 from the official release checksums/digests.
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nfpm.tar.gz" "https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_${{ matrix.nfpm }}.tar.gz"
+          echo "${{ matrix.nfpm-sha256 }}  $RUNNER_TEMP/nfpm.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/nfpm.tar.gz" -C /usr/local/bin nfpm
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${{ matrix.arch }}.AppImage"
+          echo "${{ matrix.appimagetool-sha256 }}  $RUNNER_TEMP/appimagetool" | sha256sum -c -
+          sudo install -m755 "$RUNNER_TEMP/appimagetool" /usr/local/bin/appimagetool
           nfpm --version
           appimagetool --version
       - name: Install Rust
@@ -133,10 +141,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: x86_64, runner: ubuntu-24.04, nfpm: Linux_x86_64, format: arch }
-          - { arch: x86_64, runner: ubuntu-24.04, nfpm: Linux_x86_64, format: flatpak }
-          - { arch: aarch64, runner: ubuntu-24.04-arm, nfpm: Linux_arm64, format: arch }
-          - { arch: aarch64, runner: ubuntu-24.04-arm, nfpm: Linux_arm64, format: flatpak }
+          - { arch: x86_64, runner: ubuntu-24.04, nfpm: Linux_x86_64, nfpm-sha256: 0660ca602b2d2d2ae4781a06c692b3eeb9d437ffea05b831d76e41f4a3188783, format: arch }
+          - { arch: x86_64, runner: ubuntu-24.04, nfpm: Linux_x86_64, nfpm-sha256: 0660ca602b2d2d2ae4781a06c692b3eeb9d437ffea05b831d76e41f4a3188783, format: flatpak }
+          - { arch: aarch64, runner: ubuntu-24.04-arm, nfpm: Linux_arm64, nfpm-sha256: 1c0f5f2999b9a974bfb04fdb0cc3306096de530ac5dbb25d739cc5f5219c919c, format: arch }
+          - { arch: aarch64, runner: ubuntu-24.04-arm, nfpm: Linux_arm64, nfpm-sha256: 1c0f5f2999b9a974bfb04fdb0cc3306096de530ac5dbb25d739cc5f5219c919c, format: flatpak }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -149,8 +157,10 @@ jobs:
       - name: Install nfpm
         if: matrix.format == 'arch'
         run: |
-          set -eu
-          curl -sSfL "https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_${{ matrix.nfpm }}.tar.gz" | sudo tar -xz -C /usr/local/bin nfpm
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nfpm.tar.gz" "https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_${{ matrix.nfpm }}.tar.gz"
+          echo "${{ matrix.nfpm-sha256 }}  $RUNNER_TEMP/nfpm.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/nfpm.tar.gz" -C /usr/local/bin nfpm
           nfpm --version
       - name: Install Rust
         run: rustup install
@@ -216,9 +226,40 @@ jobs:
       - name: Install WiX
         shell: pwsh
         run: |
-          dotnet tool install --global wix --version 5.0.2
-          wix extension add -g WixToolset.UI.wixext/5.0.2
-          wix extension add -g WixToolset.Util.wixext/5.0.2
+          # Pinned WiX 5.0.2 packages, SHA-256 verified before install (NuGet).
+          $ErrorActionPreference = 'Stop'
+          $src = Join-Path $env:RUNNER_TEMP 'wix-packages'
+          New-Item -ItemType Directory -Force -Path $src | Out-Null
+          $packages = @{
+            'wix' = 'f30ef0c74e2a986126539c5780be93ac24e8136eaf723b1937b26272703ae173'
+            'WixToolset.UI.wixext' = '5ef2c707614b9f70b6bbadd2d4abcb4124efee215e9b16bfbc80113079a604c7'
+            'WixToolset.Util.wixext' = 'dda1cc1b4d3b2305b1246f167c6af6fcded5000be84b3bbff3dda4f442bf4740'
+          }
+          foreach ($name in $packages.Keys) {
+            $file = Join-Path $src "$name.5.0.2.nupkg"
+            Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/$name/5.0.2" -OutFile $file
+            $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
+            if ($hash -ne $packages[$name]) { throw "SHA-256 mismatch for $name 5.0.2" }
+          }
+          dotnet tool install --global wix --version 5.0.2 --add-source $src
+          # Extension add takes name/version (a .nupkg path exits 1 silently)
+          # and has no source flag, so point NuGet at a local-only config:
+          # the SHA-256 verified packages above are the only source.
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="verified" value="$src" />
+            </packageSources>
+          </configuration>
+          "@ | Set-Content (Join-Path $src 'nuget.config')
+          Push-Location $src
+          try {
+            wix extension add -g WixToolset.UI.wixext/5.0.2
+            wix extension add -g WixToolset.Util.wixext/5.0.2
+          } finally { Pop-Location }
+          wix extension list -g
       - name: Build the installer and portable zip
         shell: pwsh
         env:

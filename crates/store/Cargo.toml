@@ -19,6 +19,8 @@ notecraft-search = { workspace = true }
 # Only to tell an ink file from an ordinary picture by its namespace.
 notecraft-ink = { workspace = true }
 log = { workspace = true }
+# Reads many small page files at once; on the web it runs them one after another.
+rayon = "1"
 # Clears what a password-protected section held from memory once it is done with (issue #523).
 zeroize = "1"
 

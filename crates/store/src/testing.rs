@@ -21,6 +21,12 @@ impl TempDir {
     }
 }
 
+/// Moves a folder as another program would, again and again while Windows refuses because one of the
+/// app's own readers still has a file in it open.
+pub fn move_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+    crate::ops::rename_folder(from, to)
+}
+
 impl Drop for TempDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);

@@ -1,9 +1,12 @@
 //! The global settings file. It lives in the user's config folder, outside any
 //! notebook, so notebooks carry no personal settings.
 
+use crate::coordination::{FileStamp, SharedFiles};
 use crate::error::{Result, StoreError};
 use notecraft_model::{PageFormat, kv};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 #[cfg(any(target_os = "linux", test))]
 #[path = "settings.lnx.rs"]
@@ -86,15 +89,52 @@ pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
     (local.is_file() || cwd.join("Cargo.toml").is_file()).then_some(local)
 }
 
-#[derive(Clone, Debug)]
+#[cfg(not(target_arch = "wasm32"))]
+fn stable_stamp(path: &Path) -> Option<FileStamp> {
+    let stamp = FileStamp::of(&std::fs::metadata(path).ok()?);
+    // Two writes can share a two-second tick. A sync can also restore the old mtime.
+    (stamp.modified?.elapsed().ok()? >= crate::search::SETTLE).then_some(stamp)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn stable_stamp(_: &Path) -> Option<FileStamp> {
+    None
+}
+
+#[derive(Default)]
+struct Preferences {
+    stamp: Option<FileStamp>,
+    text: String,
+    values: HashMap<String, String>,
+}
+
+#[derive(Clone)]
 pub struct Settings {
     path: PathBuf,
+}
+
+// Keep the values out of diagnostic output.
+impl std::fmt::Debug for Settings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Settings").field("path", &self.path).finish()
+    }
 }
 
 impl Settings {
     /// Settings stored in `path` (used by tests and by `NOTECRAFT_SETTINGS`).
     pub fn at(path: impl Into<PathBuf>) -> Settings {
         Settings { path: path.into() }
+    }
+
+    // Resolve on use. A link may have been made or redirected since
+    // the window opened. Atomic replacement changes a single file's inode.
+    fn preferences(&self) -> Arc<Mutex<Preferences>> {
+        static FILES: SharedFiles<Preferences> = SharedFiles::new();
+        let path = self.path.canonicalize().or_else(|_| {
+            let parent = self.path.parent().unwrap_or(Path::new("."));
+            Ok::<_, std::io::Error>(parent.canonicalize()?.join(self.path.file_name().unwrap_or_default()))
+        });
+        FILES.get(path.as_deref().unwrap_or(&self.path))
     }
 
     /// The usual place: `NOTECRAFT_SETTINGS`, else `%APPDATA%\NoteCraft\settings.toml`,
@@ -126,21 +166,34 @@ impl Settings {
 
     /// The global default format, if one was saved and is valid.
     pub fn default_format(&self) -> Option<PageFormat> {
-        let text = std::fs::read_to_string(&self.path).ok()?;
-        kv::parse(&text).get("default_format").and_then(|v| PageFormat::parse(v).ok())
+        self.get("default_format").and_then(|v| PageFormat::parse(&v).ok())
     }
 
     /// Saves the global default format. Like every settings write, this goes through
     /// [`Settings::update_settings_atomically`], so an unreadable, read-only or hard-linked
     /// settings file is an error and is left unchanged, never replaced with one key.
     pub fn set_default_format(&self, format: PageFormat) -> Result<()> {
-        self.update_settings_atomically([("default_format", format.id().to_string())])
+        self.set("default_format", format.id())
     }
 
     /// Any saved setting by key (for example `theme_mode`). Unknown keys are kept by every write.
     pub fn get(&self, key: &str) -> Option<String> {
-        let text = std::fs::read_to_string(&self.path).ok()?;
-        kv::parse(&text).get(key).cloned()
+        let preferences = self.preferences();
+        let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
+        let stamp = stable_stamp(&self.path);
+        if stamp.is_none() || stamp != cached.stamp {
+            cached.stamp = None;
+            let text = std::fs::read_to_string(&self.path).ok()?;
+            if text != cached.text {
+                cached.values = kv::parse(&text);
+                cached.text = text;
+            }
+            // A replacement during the read must not bless old bytes with the new stamp.
+            if stamp.is_some() && stable_stamp(&self.path) == stamp {
+                cached.stamp = stamp;
+            }
+        }
+        cached.values.get(key).cloned()
     }
 
     /// Saves one setting. This goes through [`Settings::update_settings_atomically`], so an
@@ -179,6 +232,9 @@ impl Settings {
 
     /// Removes all saved application preferences. Missing settings are already at defaults.
     pub fn reset(&self) -> Result<()> {
+        let preferences = self.preferences();
+        let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
+        *cached = Preferences::default();
         match std::fs::remove_file(&self.path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -243,6 +299,9 @@ impl Settings {
     /// file that cannot be read, a read-only file, or a file with more than one hard link is
     /// an error and is left unchanged. A symlinked settings file is written through its link.
     pub fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+        let preferences = self.preferences();
+        let mut cached = preferences.lock().unwrap_or_else(|e| e.into_inner());
+        cached.stamp = None;
         // Atomic replacement must target the settings file, not replace a configured link.
         let resolved;
         let path = match std::fs::symlink_metadata(&self.path) {
@@ -281,11 +340,15 @@ impl Settings {
                 let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
                 let mut text = String::new();
                 std::io::Read::read_to_string(&mut file, &mut text).map_err(|e| StoreError::io("read", path, e))?;
+                let saved = kv::parse(&text);
+                if entries.iter().all(|(key, value)| saved.get(*key) == Some(value)) {
+                    return Ok(());
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 let permissions = Some(metadata.permissions());
                 #[cfg(target_arch = "wasm32")]
                 let permissions: Option<()> = None;
-                (kv::parse(&text), permissions)
+                (saved, permissions)
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Default::default(), None),
             Err(e) => return Err(StoreError::io("inspect", path, e)),
@@ -374,6 +437,121 @@ impl Drop for SettingsLock {
 mod tests {
     use super::*;
     use crate::testing::TempDir;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reopening_stable_settings_reuses_the_file() {
+        let t = TempDir::new("settings-reopen");
+        let path = t.path().join("settings.toml");
+        let text = format!("theme = \"dark\"\n#{}\n", "x".repeat(8192));
+        std::fs::write(&path, &text).unwrap();
+        std::fs::File::open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+        let before = crate::coordination::tests::bytes_read();
+        for _ in 0..40 {
+            assert_eq!(Settings::at(&path).get("theme").as_deref(), Some("dark"));
+        }
+        assert!(crate::coordination::tests::bytes_read() - before < 2 * text.len() as u64);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_setting_saved_as_it_was_leaves_the_file_alone() {
+        use std::os::unix::fs::MetadataExt as _;
+        let t = TempDir::new("settings-same");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let file = || std::fs::metadata(t.path().join("settings.toml")).unwrap().ino();
+        settings.set("theme", "dark").unwrap();
+        let before = file();
+        settings.set("theme", "dark").unwrap();
+        assert_eq!(file(), before);
+        settings.set("theme", "blue").unwrap();
+        assert_ne!(file(), before, "a new value is a new file");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn concurrent_settings_through_a_link_keep_both_keys() {
+        let t = TempDir::new("settings-alias");
+        let file = t.path().join("settings.toml");
+        let link = t.path().join("alias");
+        let first = Settings::at(&file);
+        first.set("initial", "saved").unwrap();
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        let second = Settings::at(&link);
+        let start = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            for (writer, key) in [(&first, "one"), (&second, "two")] {
+                let start = &start;
+                scope.spawn(move || {
+                    for n in 0..8 {
+                        start.wait();
+                        writer.set(&format!("{key}{n}"), "saved").unwrap();
+                    }
+                });
+            }
+        });
+        for n in 0..8 {
+            for key in ["one", "two"] {
+                assert_eq!(first.get(&format!("{key}{n}")).as_deref(), Some("saved"));
+            }
+        }
+    }
+
+    // Windows keeps no time of the last change that a program cannot set.
+    #[cfg(unix)]
+    #[test]
+    fn restored_times_do_not_hide_updated_preferences() {
+        let t = TempDir::new("settings-same-time");
+        let path = t.path().join("settings.toml");
+        let settings = Settings::at(&path);
+        for theme in ["dark", "blue"] {
+            std::fs::write(&path, format!("theme = \"{theme}\"\n")).unwrap();
+            std::fs::File::options().write(true).open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+            assert_eq!(settings.get("theme").as_deref(), Some(theme));
+        }
+    }
+
+    #[test]
+    fn ordinary_writes_replace_the_file_and_refresh_all_handles() {
+        use std::io::Read as _;
+        let t = TempDir::new("settings-replace");
+        let path = t.path().join("settings.toml");
+        let s = Settings::at(&path);
+        let other = Settings::at(&path);
+        s.set("theme", "dark").unwrap();
+        assert_eq!(other.get("theme").as_deref(), Some("dark"));
+        let mut old = std::fs::File::open(&path).unwrap();
+        s.clone().set("theme", "blue").unwrap();
+        let mut text = String::new();
+        old.read_to_string(&mut text).unwrap();
+        assert!(text.contains("dark"), "the open file was overwritten in place");
+        assert_eq!(other.get("theme").as_deref(), Some("blue"));
+        let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::fs::write(&path, text).unwrap();
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(modified).unwrap();
+        assert_eq!(s.get("theme").as_deref(), Some("dark"));
+        other.set_default_format(PageFormat::Cmgfm).unwrap();
+        assert_eq!(s.default_format(), Some(PageFormat::Cmgfm));
+        other.reset().unwrap();
+        assert_eq!(s.get("theme"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn repeated_lookups_share_one_read_of_stable_settings() {
+        let t = TempDir::new("stable-settings");
+        let path = t.path().join("settings.toml");
+        let text = format!("theme = \"dark\"\ndefault_format = \"html\"\n#{}\n", "x".repeat(8192));
+        std::fs::write(&path, &text).unwrap();
+        std::fs::File::open(&path).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+        let s = Settings::at(&path);
+        let before = crate::coordination::tests::bytes_read();
+        for _ in 0..20 {
+            assert_eq!(s.clone().get("theme").as_deref(), Some("dark"));
+            assert_eq!(Settings::at(&path).default_format(), Some(PageFormat::Html));
+        }
+        assert!(crate::coordination::tests::bytes_read() - before < 2 * text.len() as u64);
+    }
 
     #[test]
     fn the_date_time_separator_is_kept_and_older_settings_still_read() {
@@ -640,6 +818,25 @@ mod tests {
         assert!(s.set("theme_mode", "light").is_err(), "replacing one name would leave the other stale");
         assert_eq!(std::fs::read(&path).expect("read unchanged settings"), original);
         assert_eq!(std::fs::read(&linked).expect("read unchanged link"), original);
+    }
+
+    /// Two writers in one process already take turns without the lock on the file.
+    #[test]
+    fn a_write_waits_for_another_process_that_holds_the_lock() {
+        let t = TempDir::new("settings-held");
+        let path = t.path().join("settings.toml");
+        let held = std::fs::File::create(t.path().join("settings.toml.lock")).expect("lock file");
+        held.lock().expect("hold the lock");
+        let (settings, (done, saved)) = (Settings::at(&path), std::sync::mpsc::channel());
+        let writer = std::thread::spawn(move || {
+            settings.set("theme", "dark").expect("save setting");
+            done.send(()).expect("say so");
+        });
+        assert!(saved.recv_timeout(std::time::Duration::from_millis(200)).is_err(), "written while another process was writing");
+        held.unlock().expect("let go");
+        saved.recv_timeout(std::time::Duration::from_secs(30)).expect("written once the lock is free");
+        writer.join().expect("writer thread");
+        assert_eq!(Settings::at(&path).get("theme").as_deref(), Some("dark"));
     }
 
     #[test]

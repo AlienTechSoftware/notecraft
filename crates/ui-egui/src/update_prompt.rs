@@ -1,6 +1,6 @@
 //! The update prompt, from the shared `craft-update` crate, in NoteCraft's own look: our icon,
-//! our accent colour and our words. Only the prompt is shared; installing still follows our own
-//! update code.
+//! our accent colour and our words. Checking, downloading and installing are all the shared
+//! crate's: this is NoteCraft's only updater, at start and from File > Check for updates.
 
 use std::sync::Arc;
 
@@ -12,7 +12,7 @@ use craft_update::release::Release;
 pub static NOTECRAFT: App = App {
     id: "notecraft",
     name: "NoteCraft",
-    tagline: "A clean-room OneNote recreation for local files.",
+    tagline: "An open-source note-taking and organization app, built to be user-friendly and cross-platform.",
     repo: "AlienTechSoftware/notecraft",
     former_ids: &[],
     former_names: &[],
