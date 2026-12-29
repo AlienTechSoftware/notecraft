@@ -336,6 +336,9 @@ pub struct Moved {
     /// How far right of the page's left edge, in page points, the containers reach: the page's
     /// sideways scroll bar (issue #188) reaches that far.
     pub right: f32,
+    /// How far left of the page's left edge, in page points, the containers reach: nothing on a
+    /// left-to-right page, and on a right-to-left one as far as its boxes lie past that edge.
+    pub left: f32,
     /// How wide each box was drawn, in page points: its own width, or more when what it holds
     /// (a table) is wider than that. Drawn only; the page's arrangement is not changed by it.
     pub shown_widths: Vec<f32>,
@@ -399,6 +402,7 @@ pub fn show(
     let room = room(ui, zoom);
     mirror(boxes, room);
     let mut out = show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    out.left = boxes.iter().map(|b| b.x).fold(0.0, f32::min);
     mirror(boxes, room);
     mirror_report(&mut out, room);
     out
