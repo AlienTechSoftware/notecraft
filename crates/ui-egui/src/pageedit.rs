@@ -6149,6 +6149,17 @@ mod tests {
         }
     }
 
+    /// Issue #1268: a file's name keeps every mark as words, including ones a file system may
+    /// not allow (`*`, `\`), which the dialog tests cannot create on every platform.
+    #[test]
+    fn a_file_link_keeps_the_name_as_words() {
+        let spans = parse_inline(&file_link_markup("$5$ *take* `two` _mix_ \\ a [b].mp3", "assets/x.mp3"));
+        assert_eq!(spans.len(), 1, "one run of words: {spans:?}");
+        assert_eq!(spans[0].text, "$5$ *take* `two` _mix_ \\ a b.mp3", "every mark kept, the brackets left out");
+        assert!(!spans[0].math && !spans[0].italic && !spans[0].code, "plain words: {spans:?}");
+        assert_eq!(spans[0].link.as_deref(), Some("assets/x.mp3"));
+    }
+
     /// Issue #540: a web address typed then followed by a space becomes a link, its display
     /// text kept, with trailing punctuation left out of the link and literal in code.
     #[test]

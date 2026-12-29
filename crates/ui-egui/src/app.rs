@@ -29110,10 +29110,11 @@ mod cell_attachment_tests {
     }
 
     /// Characters that mean something in Markdown stay part of the file's name in the cell:
-    /// `$5$` must not become an equation, nor `*take*` slanted words or `` `two` `` code.
+    /// `$5$` must not become an equation, nor `` `two` `` code or `_mix_` slanted words. The
+    /// name is one every platform allows; `*` and `\` are covered in `pageedit`'s tests.
     #[test]
     fn a_file_whose_name_looks_like_markup_keeps_its_name_in_the_cell() {
-        let name = "$5$ *take* `two` _mix_.mp3";
+        let name = "$5$ `two` _mix_.mp3";
         for html in [false, true] {
             for choice in ["Insert the recording", "Link to the file where it is"] {
                 let (t, page, mut h) = table_page(html, "cell-attach-markup-name", Some((1, 0)));
