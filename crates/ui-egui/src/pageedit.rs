@@ -1937,16 +1937,37 @@ fn table(
                                 // The whole cell's width, so the words can sit at either end of it
                                 // or in its middle.
                                 let sense = if live { Sense::click() } else { Sense::hover() };
-                                let resp = ui
+                                // Laid out here, as the label would lay it out, so the letter
+                                // under the pointer can be found: a link in a cell is followed
+                                // with a click, as one in a line of text is (issue #1268).
+                                let (resp, link) = ui
                                     .with_layout(egui::Layout::top_down(halign), |ui| {
-                                        ui.add(egui::Label::new(job).halign(halign).sense(sense).selectable(false).wrap())
+                                        let mut job = job;
+                                        job.wrap.max_width = ui.available_width();
+                                        job.halign = halign;
+                                        job.justify = ui.layout().horizontal_justify();
+                                        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+                                        let resp = ui.add(egui::Label::new(galley.clone()).sense(sense).selectable(false));
+                                        let origin = match galley.job.halign {
+                                            egui::Align::LEFT => resp.rect.left_top(),
+                                            egui::Align::Center => resp.rect.center_top(),
+                                            egui::Align::RIGHT => resp.rect.right_top(),
+                                        };
+                                        let link = resp
+                                            .hover_pos()
+                                            .or(resp.interact_pointer_pos())
+                                            .and_then(|p| preview::link_at_letter(&galley, spans, p - origin));
+                                        (resp, link)
                                     })
                                     .inner;
                                 if live && resp.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+                                    ui.ctx().set_cursor_icon(if link.is_some() { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
                                 }
                                 if live && resp.clicked() {
-                                    action = Some(Action::EnterCell(i, cell));
+                                    match link {
+                                        Some(href) => changed.link = Some(href),
+                                        None => action = Some(Action::EnterCell(i, cell)),
+                                    }
                                 }
                             }
                         });

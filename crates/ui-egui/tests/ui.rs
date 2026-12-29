@@ -4623,6 +4623,46 @@ fn clicking_a_link_in_a_right_to_left_line_opens_the_page_it_names() {
     assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")), "the linked page is open, not {:?}", h.state().body());
 }
 
+/// Issue #1268: a link in a table cell is followed with a plain click, as a link in a line of
+/// text is, and the pointer turns to a hand over it. A click on the cell's other words still
+/// puts the caret in the cell.
+#[test]
+fn clicking_a_link_in_a_table_cell_opens_the_page_it_names() {
+    let (_t, app, s) = sample_app("ui-cell-link");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let ideas = s.md_page.parent().expect("section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": ideas, "kind": "page", "title": "Cell links", "format": "cmgfm"}}),
+    )
+    .expect("page");
+    let page = made.as_str().expect("a path").to_string();
+    let body = "| Song | Where |\n| --- | --- |\n| Kyrie | [Open the format page](../format-ideas/) |\n";
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page, "body": body}})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+    settle(&mut h);
+
+    // The cell's plain words: the caret goes into that cell, as before.
+    let words = h.get_by_label("Kyrie").rect();
+    ask(&mut h, "ui.click", json!({"x": words.center().x, "y": words.center().y})).expect("click the words");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret/cell").cloned(), Some(json!([1, 0])), "a click on words goes into the cell");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open again");
+    settle(&mut h);
+
+    let link = h.get_by_label("Open the format page").rect();
+    h.input_mut().events.push(egui::Event::PointerMoved(link.center()));
+    h.run();
+    assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::PointingHand, "the pointer is a hand over the link");
+    ask(&mut h, "ui.click", json!({"x": link.center().x, "y": link.center().y})).expect("click the link");
+    for _ in 0..6 {
+        pump(&mut h);
+    }
+    assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")), "the linked page is open, not {:?}", h.state().body());
+}
+
 /// A click lands on the word under the pointer even when a link sits earlier in the line.
 /// The words on the page are shorter than the text the caret writes in by every mark and
 /// every link target, so measuring the pointer against the written text would put the caret

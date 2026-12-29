@@ -1016,6 +1016,43 @@ fn selection_bands(galley: &egui::Galley, a: usize, b: usize) -> Vec<egui::Rect>
     out
 }
 
+/// The link of the letter under `at`, a point in the galley's own frame, when `galley` was laid
+/// out from `spans` by [`job`]. Only a letter itself counts: the room beside the words and
+/// between the rows is not a link (issue #1268).
+pub fn link_at_letter(galley: &egui::Galley, spans: &[Span], at: egui::Vec2) -> Option<String> {
+    let mut before = 0usize;
+    let mut letter = None;
+    for placed in &galley.rows {
+        let (top, bottom) = (placed.pos.y, placed.pos.y + placed.row.size.y);
+        if at.y >= top && at.y < bottom {
+            letter = placed.row.glyphs.iter().position(|g| {
+                let left = placed.pos.x + g.pos.x;
+                at.x >= left && at.x < left + g.advance_width
+            });
+            if let Some(n) = letter {
+                letter = Some(before + n);
+                break;
+            }
+        }
+        before += placed.char_count_including_newline().0;
+    }
+    let letter = letter?;
+    // The characters [`job`] wrote for each span, in order: maths between its dollars, and
+    // nothing for a picture.
+    let mut start = 0usize;
+    for s in spans {
+        if s.image.is_some() {
+            continue;
+        }
+        let count = s.text.chars().count() + if s.math { 2 } else { 0 };
+        if letter < start + count {
+            return s.link.clone();
+        }
+        start += count;
+    }
+    None
+}
+
 /// Which way a block's words read, given the direction of the page they are on.
 pub fn dir_of(spans: &[Span], page: Option<Dir>) -> Dir {
     notecraft_model::direction_in(&text_of(spans), page)
@@ -2199,6 +2236,39 @@ mod tests {
         let big = super::Span { font_size: Some(22), ..plain.clone() };
         assert!((super::math_size(&plain, 14.5) - 14.5 * 1.05).abs() < f32::EPSILON);
         assert!((super::math_size(&big, 14.5) - 14.5 * 2.0 * 1.05).abs() < f32::EPSILON);
+    }
+
+    /// Issue #1268: each letter of a laid-out run answers with its own span's link, past a
+    /// maths span's dollars and a picture the run leaves out, and the room after the words
+    /// answers with none.
+    #[test]
+    fn each_letter_answers_with_the_link_of_its_own_span() {
+        let span = |text: &str, link: Option<&str>| super::Span { text: text.into(), link: link.map(Into::into), ..Default::default() };
+        let spans = vec![
+            span("Kyrie ", None),
+            super::Span { text: "x".into(), math: true, ..Default::default() },
+            super::Span { image: Some("assets/a.png".into()), link: Some("assets/a.png".into()), ..Default::default() },
+            span(" here", Some("../format-ideas/")),
+            span(" end", None),
+        ];
+        // What each written character belongs to: "Kyrie ", "$x$", " here", " end".
+        let expected: Vec<Option<&str>> =
+            std::iter::repeat_n(None, 6 + 3).chain(std::iter::repeat_n(Some("../format-ideas/"), 5)).chain(std::iter::repeat_n(None, 4)).collect();
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let job = super::job(ui, &spans, 14.5, egui::Color32::BLACK, &tokens, None);
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let row = &galley.rows[0];
+            assert_eq!(row.row.glyphs.len(), expected.len(), "one letter for each written character");
+            for (glyph, want) in row.row.glyphs.iter().zip(&expected) {
+                let at = egui::vec2(row.pos.x + glyph.pos.x + glyph.advance_width / 2.0, row.pos.y + row.row.size.y / 2.0);
+                assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), *want, "{:?}", glyph.chr);
+            }
+            let past = egui::vec2(row.pos.x + row.row.size.x + 20.0, row.pos.y + row.row.size.y / 2.0);
+            assert_eq!(super::link_at_letter(&galley, &spans, past), None, "the room after the words is no link");
+        });
+        frame.textures_delta.clear();
     }
 
     #[test]
