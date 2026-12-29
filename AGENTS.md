@@ -70,7 +70,7 @@ Rules for AI agents working in this folder. The project-wide contract is one lev
 
 ## What this is
 
-NoteCraft is an open-source, clean-room recreation of the OneNote notebook experience, built around local files. Keep your notes on your device and sync or back them up with the tools you choose. Notebooks, section groups, sections and pages are plain folders. See [`docs/architecture.md`](docs/architecture.md).
+NoteCraft is an open-source note-taking and organization app, built to be user-friendly and cross-platform. Your notes are local files: keep them on your device and sync or back them up with the tools you choose. Notebooks, section groups, sections and pages are plain folders. See [`docs/architecture.md`](docs/architecture.md).
 
 ## Harmony, reuse and platforms
 
@@ -219,8 +219,8 @@ Each level includes the ones before it. The detail, with every check, is in
 | Level | When | What runs |
 |---|---|---|
 | **L0** | After each task | `cargo fmt`, clippy and tests for the crates changed |
-| **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), `cargo xtask fmt-staged` (formatting of the staged files only); subject `type(scope): what`. PII, layers, assets, docs, text run in CI |
-| **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: branch current with `origin/main`, PII against `origin/main`, formatting of the files the branch changes (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first. Merge commits are allowed. |
+| **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), `cargo xtask fmt-staged` (formatting of the staged files only, without `vendor/`); subject `type(scope): what`. PII, layers, assets, docs, text run in CI |
+| **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: branch current with `origin/main`, PII against `origin/main`, formatting of the files the branch changes, without `vendor/` (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first. Merge commits are allowed. |
 | **L3** | Pull request (CI) | The full gate on Linux, Windows, and macOS, branch name check, coverage compared per platform (warns, never blocks), the pull request template's checklist |
 | **L4** | Release | `nc-release-signoff`; by hand today, automation planned, starting with the installer smoke test |
 
@@ -275,6 +275,17 @@ active settings file.
 - **Themes.** The UI uses theme tokens only. Contrast tests must pass for all 12 themes.
 - **Assets.** Every file in `assets/` or `docs/images/` needs a row in `ATTRIBUTION.md`.
 - **Text style.** Plain ASCII, no em dashes, short sentences. `cargo xtask text` checks it.
+- **Product language.** Describe NoteCraft in its own terms. The approved tagline is "An
+  open-source note-taking and organization app, built to be user-friendly and cross-platform."
+  The approved short description is "NoteCraft is an open-source note-taking and organization
+  app that keeps your notebooks, sections and pages tidy and easy to find, built to be
+  user-friendly and to work the same across platforms." Both live in `i18n/` as `product.tagline`
+  and `product.short_description`. Do not name competing products or their
+  companies in user-facing text: the UI, docs, READMEs, the website, release notes, store
+  listings, and issue and pull request text. Do not call NoteCraft a recreation, clone or
+  alternative of another product, and do not compare it to one. A name may appear only where it
+  describes a real function, such as importing `.one` files, a file format, a platform API or a
+  published specification, or in a licence, attribution, copyright or trademark notice.
 - **Honesty.** Mark what is verified and what is assumed. Do not claim coverage, platform
   support or licences that were not checked. Keep `docs/gaps.md` true.
 - **Personal data.** No owner name, email or real notebook names in tracked files. Never copy

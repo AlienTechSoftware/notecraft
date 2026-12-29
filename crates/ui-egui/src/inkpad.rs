@@ -164,6 +164,8 @@ pub struct Pad {
     pub drawing: Drawing,
     /// Changed since it was last written.
     pub dirty: bool,
+    /// How many changes were made to the drawing, so a copy of it can be told from a newer one.
+    pub(crate) edits: u64,
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     recovery_offered: bool,
     saved_bytes: Option<Vec<u8>>,
@@ -208,6 +210,8 @@ pub struct Pad {
     /// undo can go back to, newest last, with when that change was made. Whatever the change (a
     /// stroke drawn, rubbed out, deleted, moved or stretched), undo puts back what was there.
     kept: Vec<Stroke>,
+    /// The strokes as they were before the eraser press under way, for [`Pad::drop_stroke`].
+    before_rub: Option<Vec<Stroke>>,
     undo_steps: Vec<(Vec<Stroke>, std::time::Instant)>,
     /// The strokes as they were before each undo, newest last, for redo to put back. A new
     /// change starts a new branch and empties it (issue #155).
@@ -271,6 +275,7 @@ impl Pad {
             file,
             drawing,
             dirty: false,
+            edits: 0,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             recovery_offered: false,
             saved_bytes,
@@ -292,6 +297,7 @@ impl Pad {
             minimum_box_shift: None,
             box_move_press: None,
             kept: Vec::new(),
+            before_rub: None,
             undo_steps: Vec::new(),
             redo_steps: Vec::new(),
             touched: false,
@@ -432,27 +438,7 @@ impl Pad {
     /// Never publish the recovery picture as editable page ink or clear the live edits.
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub fn export_recovery(&self, folder: &Path, title: &str, body: &str) -> std::io::Result<PathBuf> {
-        use std::io::Write as _;
-        std::fs::create_dir_all(folder)?;
-        let mut pending = tempfile::NamedTempFile::new_in(folder)?;
-        let mut archive = zip::ZipWriter::new(pending.as_file_mut());
-        let options = zip::write::SimpleFileOptions::default().large_file(true);
-        archive.start_file("title.txt", options).map_err(std::io::Error::other)?;
-        archive.write_all(title.as_bytes())?;
-        archive.start_file("page-source.txt", options).map_err(std::io::Error::other)?;
-        archive.write_all(body.as_bytes())?;
-        archive.start_file("drawing.svg", options).map_err(std::io::Error::other)?;
-        svg::write_recovery(&self.drawing, &mut archive)?;
-        archive.finish().map_err(std::io::Error::other)?.sync_all()?;
-        for n in 1..=10_000 {
-            let name = folder.join(format!("page-recovery-{n}.zip"));
-            match pending.persist_noclobber(&name) {
-                Ok(_) => return Ok(name),
-                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
-                Err(e) => return Err(e.error),
-            }
-        }
-        Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink recovery name is taken"))
+        write_recovery_archive(&self.drawing, folder, title, body, None, || Ok(()))
     }
 
     /// Writes it again as a plain picture, beside the ink, for sending somewhere else.
@@ -526,6 +512,7 @@ impl Pad {
         }
         self.drawing.migrated_sheets.push((name_digest, content_digest));
         self.dirty = true;
+        self.edits += 1;
         Some(count)
     }
 
@@ -539,6 +526,7 @@ impl Pad {
         self.redo_steps.push(std::mem::replace(&mut self.drawing.strokes, before));
         self.kept = self.drawing.strokes.clone();
         self.dirty = true;
+        self.edits += 1;
         true
     }
 
@@ -551,6 +539,7 @@ impl Pad {
         self.undo_steps.push((before, std::time::Instant::now()));
         self.kept = self.drawing.strokes.clone();
         self.dirty = true;
+        self.edits += 1;
         true
     }
 
@@ -565,6 +554,23 @@ impl Pad {
         mark.dabs.extend([Dab::new(10.0, 10.0, 1.0), Dab::new(20.0, 20.0, 1.0)]);
         self.drawing.strokes = vec![mark; notecraft_ink::MAX_STROKES + 1];
         self.dirty = true;
+        self.edits += 1;
+    }
+
+    /// One more stroke on a drawing that is over the limit already.
+    #[cfg(test)]
+    pub(super) fn fixture_add_stroke_over_limit(&mut self) {
+        let last = self.drawing.strokes.last().cloned().expect("a drawing over the limit");
+        self.drawing.strokes.push(last);
+        self.dirty = true;
+        self.edits += 1;
+    }
+
+    #[cfg(test)]
+    pub(super) fn fixture_draw(&mut self, stroke: Stroke) {
+        assert!(self.drawing.add(stroke));
+        self.dirty = true;
+        self.edits += 1;
     }
 
     pub fn strokes(&self) -> usize {
@@ -616,6 +622,27 @@ impl Pad {
         self.grabbed.is_some()
     }
 
+    /// Throws away what the press under way has done: a second finger made it a scroll
+    /// (`touch.rs`). A line, a shape or a lasso loop being drawn goes, and what the eraser has
+    /// rubbed out comes back. Held ink that was moved stays where it got to. True when ink came
+    /// back, which the window has to name and save again.
+    pub(crate) fn drop_stroke(&mut self) -> bool {
+        self.drawing_now = None;
+        self.shape_rest.clear();
+        self.shape_from = None;
+        self.shape_spread = 0.0;
+        self.loop_now.clear();
+        match self.before_rub.take() {
+            Some(before) if before != self.drawing.strokes => {
+                self.drawing.strokes = before;
+                self.dirty = true;
+                self.edits += 1;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Lets go of whatever is held, which is what happens when the tool changes or the
     /// page does.
     pub fn let_go(&mut self) {
@@ -654,13 +681,13 @@ impl Pad {
     fn lay_down(&mut self, first: Stroke) -> bool {
         let rest = std::mem::take(&mut self.shape_rest);
         if rest.is_empty() {
-            return self.drawing.add(first);
+            return keep_drawn(&mut self.drawing, first);
         }
         let group = notecraft_model::group::fresh(&self.box_groups, &self.stroke_groups());
         let mut changed = false;
         for mut stroke in std::iter::once(first).chain(rest) {
             stroke.group = group;
-            changed |= self.drawing.add(stroke);
+            changed |= keep_drawn(&mut self.drawing, stroke);
         }
         changed
     }
@@ -668,7 +695,7 @@ impl Pad {
     /// Keeps a stroke the hand drew and then the shape it was read as, as two steps (issue
     /// #294): undo puts back what the hand drew, and redo the shape again.
     fn add_recognised(&mut self, hand: Stroke, shape: Stroke, kind: &'static str) -> bool {
-        if !self.drawing.add(hand) {
+        if !keep_drawn(&mut self.drawing, hand) {
             return false;
         }
         let before = std::mem::replace(&mut self.kept, self.drawing.strokes.clone());
@@ -712,6 +739,7 @@ impl Pad {
         }
         pick::move_by(&mut self.drawing, &self.held, dx, dy);
         self.dirty = true;
+        self.edits += 1;
         self.touched = true;
     }
 
@@ -737,6 +765,7 @@ impl Pad {
             }
         }
         self.dirty |= moved;
+        self.edits += u64::from(moved);
         self.touched |= moved;
         moved
     }
@@ -753,6 +782,7 @@ impl Pad {
         }
         pick::move_by(&mut self.drawing, &below, 0.0, dy);
         self.dirty = true;
+        self.edits += 1;
         self.touched = true;
         true
     }
@@ -780,6 +810,7 @@ impl Pad {
         let Some((x0, y0, x1, y1)) = pick::bounds(&self.drawing, &self.held) else { return false };
         pick::turn_about(&mut self.drawing, &self.held, (x0 + x1) / 2.0, (y0 + y1) / 2.0, turn);
         self.dirty = true;
+        self.edits += 1;
         self.touched = true;
         self.settle();
         true
@@ -808,6 +839,7 @@ impl Pad {
         }
         if made > 0 {
             self.dirty = true;
+            self.edits += 1;
             self.touched = true;
             self.settle();
         }
@@ -844,6 +876,7 @@ impl Pad {
             }
         }
         self.dirty |= changed;
+        self.edits += u64::from(changed);
         self.touched |= changed;
         if changed {
             self.settle();
@@ -868,6 +901,7 @@ impl Pad {
             }
         }
         self.dirty |= changed;
+        self.edits += u64::from(changed);
         self.touched |= changed;
         if changed {
             self.settle();
@@ -909,6 +943,7 @@ impl Pad {
             }
         }
         self.dirty |= changed;
+        self.edits += u64::from(changed);
         self.touched |= changed;
         if changed {
             self.settle();
@@ -943,6 +978,7 @@ impl Pad {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
         self.let_go();
         self.dirty |= went;
+        self.edits += u64::from(went);
         self.touched |= went;
         went
     }
@@ -1305,6 +1341,10 @@ pub fn show(
     modal_owns_keys: bool,
 ) -> bool {
     use crate::ribbon::Pointer;
+    // The eraser's way back is good for the press it was taken in, and no longer.
+    if ui.input(|i| i.pointer.primary_pressed() || !i.pointer.primary_down()) {
+        pad.before_rub = None;
+    }
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
     // Painting on the layer, not through the ui, so ink outside text remains visible. Cut off
     // where the view ends as well as the page: a scrolled page reaches above the view, and this
@@ -1438,6 +1478,7 @@ pub fn show(
             changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
         }
         pad.dirty |= changed;
+        pad.edits += u64::from(changed);
         pad.touched |= changed;
         return changed;
     }
@@ -1499,6 +1540,9 @@ pub fn show(
     match pen.pointer {
         Pointer::Erase => {
             if let Some((x, y)) = at.filter(|_| down) {
+                if pad.before_rub.is_none() {
+                    pad.before_rub = Some(pad.drawing.strokes.clone());
+                }
                 let radius = pen.eraser.radius(pen.width);
                 changed = match pen.eraser {
                     Eraser::Stroke => pad.drawing.erase_at(x, y, radius) > 0,
@@ -1569,7 +1613,7 @@ pub fn show(
                             let clean = notecraft_ink::recognise::redraw(&hand, shape);
                             pad.add_recognised(hand, clean, shape.id())
                         }
-                        None => pad.drawing.add(hand),
+                        None => keep_drawn(&mut pad.drawing, hand),
                     };
                 }
             }
@@ -1650,6 +1694,7 @@ pub fn show(
         changed |= pad.delete_held();
     }
     pad.dirty |= changed;
+    pad.edits += u64::from(changed);
     pad.touched |= changed;
     changed
 }
@@ -2431,20 +2476,34 @@ fn paint_on_card(painter: &egui::Painter, pad: &mut Pad, zoom: f32, feather: f32
     painter.add(egui_wgpu::Callback::new_paint_callback(painter.clip_rect(), Draw { page: outlines.page, runs: draw, offset: at }));
 }
 
+/// The widest stretch, in screen points, that [`fewer_readings`] may open between two readings.
+/// The curve drawn through the readings bows out beside a short stretch by up to about 2/27 of a
+/// long one next to it, so this keeps the bow within a third of a screen point (issue #1232).
+#[cfg(not(target_arch = "wasm32"))]
+const SCREEN_GAP: f32 = 4.0;
+
 /// A stroke with the readings dropped that cannot show at `zoom`: those within a third of a
-/// screen point of the line through the rest, pressure counted as width. At full size and
-/// larger the stroke is kept as it is.
+/// screen point of the line through the rest, pressure counted as width, as long as dropping one
+/// opens no stretch wider than [`SCREEN_GAP`]. At full size and larger the stroke is kept as it is.
 #[cfg(not(target_arch = "wasm32"))]
 fn fewer_readings(stroke: &Stroke, zoom: f32) -> std::borrow::Cow<'_, Stroke> {
     if zoom >= 1.0 || stroke.dabs.len() < 3 || stroke.tool == notecraft_ink::Tool::BrushPen {
         return std::borrow::Cow::Borrowed(stroke);
     }
     let tolerance = 0.33 / zoom.max(0.01);
+    let gap = SCREEN_GAP / zoom.max(0.01);
     let half = stroke.width / 2.0;
     let points: Vec<[f32; 3]> = stroke.dabs.iter().map(|d| [d.x, d.y, d.pressure * half]).collect();
     let keep = notecraft_ink::thin::keep(&points, tolerance);
     let mut lean = stroke.clone();
-    lean.dabs = stroke.dabs.iter().zip(keep).filter_map(|(d, k)| k.then_some(*d)).collect();
+    lean.dabs.clear();
+    let mut following = stroke.dabs.iter().skip(1);
+    for (dab, kept) in stroke.dabs.iter().zip(keep) {
+        let next = following.next();
+        if kept || lean.dabs.last().zip(next).is_some_and(|(last, next)| (next.x - last.x).hypot(next.y - last.y) > gap) {
+            lean.dabs.push(*dab);
+        }
+    }
     std::borrow::Cow::Owned(lean)
 }
 
@@ -2622,6 +2681,60 @@ fn frame_moves(ui: &Ui, body: egui::Rect, origin: egui::Pos2, zoom: f32, pressur
         }
         moves
     })
+}
+
+/// Keeps a stroke drawn by hand. One past the stroke limit is kept where a copy and a warning follow
+/// (`app/ink_recovery.rs`); elsewhere it is refused, or the page could be neither saved nor left.
+fn keep_drawn(drawing: &mut Drawing, stroke: Stroke) -> bool {
+    if cfg!(any(target_arch = "wasm32", target_os = "android")) { drawing.add(stroke) } else { drawing.add_past_limit(stroke) }
+}
+
+/// Writes a page's title, source and ink to a private archive in `folder` and returns where it is.
+/// `replace` is an earlier archive of the same drawing this one takes the place of, once it is
+/// whole. Without one, or when that one is gone or held by another program, it gets a name of its own.
+/// `allowed` is asked last, before anything is replaced or appears under its name.
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub(crate) fn write_recovery_archive(
+    drawing: &Drawing,
+    folder: &Path,
+    title: &str,
+    body: &str,
+    replace: Option<&Path>,
+    allowed: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<PathBuf> {
+    use std::io::Write as _;
+    std::fs::create_dir_all(folder)?;
+    let mut pending = tempfile::NamedTempFile::new_in(folder)?;
+    let mut archive = zip::ZipWriter::new(std::io::BufWriter::new(pending.as_file_mut()));
+    let options = zip::write::SimpleFileOptions::default().large_file(true);
+    archive.start_file("title.txt", options).map_err(std::io::Error::other)?;
+    archive.write_all(title.as_bytes())?;
+    archive.start_file("page-source.txt", options).map_err(std::io::Error::other)?;
+    archive.write_all(body.as_bytes())?;
+    archive.start_file("drawing.svg", options).map_err(std::io::Error::other)?;
+    svg::write_recovery(drawing, &mut archive)?;
+    archive.finish().map_err(std::io::Error::other)?.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+    allowed()?;
+    if let Some(earlier) = replace.filter(|earlier| earlier.is_file()) {
+        match pending.persist(earlier) {
+            Ok(_) => return Ok(earlier.to_path_buf()),
+            Err(e) => pending = e.file,
+        }
+    }
+    // The time, process and count keep a name from being taken again after its archive is deleted.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let stamp: String = notecraft_model::time::iso_now().chars().filter(char::is_ascii_alphanumeric).collect();
+    let stem = format!("page-recovery-{stamp}-{}", std::process::id());
+    for _ in 0..10_000 {
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let name = folder.join(format!("{stem}-{n}.zip"));
+        match pending.persist_noclobber(&name) {
+            Ok(_) => return Ok(name),
+            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => pending = e.file,
+            Err(e) => return Err(e.error),
+        }
+    }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "every ink recovery name is taken"))
 }
 
 /// One write of the ink, prepared on the window's thread and made anywhere ([`Pad::prepare_save`]).
@@ -3249,6 +3362,29 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    /// Issue #1232: zoomed out, a box had lines sticking out past its corners and bulging sides.
+    /// The straight runs were thinned away, and the curve bowed between the readings left.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_box_zoomed_out_keeps_straight_sides() {
+        use notecraft_ink::shapes::{self, Shape};
+        // A square, and a rounded box as wide as the one in the report.
+        for (kind, width) in [(Shape::Square, 200.0), (Shape::RoundedRectangle, 1000.0)] {
+            // Fed to the stroke as the shape tool does it.
+            let mut drawn = Stroke::new(Tool::Pen, Rgb::BLACK, 2.0);
+            for dab in shapes::trace(kind, (0.0, 0.0), (width, 200.0), 0.6) {
+                drawn.add(dab);
+            }
+            for d in shape::centre_every(&fewer_readings(&drawn, 0.5), 1.0) {
+                assert!(d.x > -1.0 && d.x < width + 1.0 && d.y > -1.0 && d.y < 201.0, "{kind:?} sticks out at {},{}", d.x, d.y);
+                // The sides are straight: away from the corners every point is on one of them.
+                let corner = d.x.min(width - d.x) < 45.0 && d.y.min(200.0 - d.y) < 45.0;
+                let off = d.x.abs().min((width - d.x).abs()).min(d.y.abs()).min((200.0 - d.y).abs());
+                assert!(corner || off < 1.0, "{kind:?} bows at {},{}", d.x, d.y);
+            }
+        }
     }
 
     #[test]
@@ -4028,9 +4164,13 @@ mod tests {
     /// Runs the ink layer for one frame of `events`, over a 800 x 600 page at the window's corner,
     /// with a pen in hand and `pressure` as the frame's pressure.
     fn frame(ctx: &egui::Context, pad: &mut Pad, events: Vec<egui::Event>, pressure: f32) {
+        frame_with(crate::ribbon::Pointer::Draw, ctx, pad, events, pressure);
+    }
+
+    fn frame_with(pointer: crate::ribbon::Pointer, ctx: &egui::Context, pad: &mut Pad, events: Vec<egui::Event>, pressure: f32) {
         let input =
             egui::RawInput { events, screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
-        let pen = Pen { pointer: crate::ribbon::Pointer::Draw, ..Pen::default() };
+        let pen = Pen { pointer, ..Pen::default() };
         let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
         let mut out = ctx.run_ui(input, |ui| {
             let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0));
@@ -4042,6 +4182,28 @@ mod tests {
 
     fn button(x: f32, y: f32, pressed: bool) -> egui::Event {
         egui::Event::PointerButton { pos: egui::pos2(x, y), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE }
+    }
+
+    /// Issue #901: what the eraser rubbed out before a second finger made the press a scroll
+    /// comes back, and is no change for undo.
+    #[test]
+    fn a_dropped_eraser_press_puts_the_ink_back() {
+        let t = TempDir::new("ink-drop-rub");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(100.0)));
+        let mut pad = pad.with_kept();
+        let before = pad.drawing.strokes.clone();
+        let ctx = egui::Context::default();
+        let rub = |pad: &mut Pad, event: egui::Event| frame_with(crate::ribbon::Pointer::Erase, &ctx, pad, vec![event], 1.0);
+        rub(&mut pad, egui::Event::PointerMoved(egui::pos2(100.0, 40.0)));
+        rub(&mut pad, button(100.0, 40.0, true));
+        assert!(pad.drawing.strokes.is_empty(), "rubbed out");
+        pad.dirty = false;
+        assert!(pad.drop_stroke(), "ink came back");
+        assert!(pad.dirty, "and is saved again, whatever a save wrote in between");
+        rub(&mut pad, button(100.0, 40.0, false));
+        assert_eq!(pad.drawing.strokes, before);
+        assert!(!pad.settle(), "nothing to undo");
     }
 
     /// A pen reports its movement far more often than the window draws. Every movement in a frame

@@ -774,13 +774,17 @@ pub fn show(
                 continue;
             };
             // The detected-text overlay is painted for every picture that has it shown, selected or not.
-            if crate::image_text::showing(ui.ctx(), page_dir, block) {
-                let boxes = crate::image_text::read_boxes(&page_dir.join(src));
-                if let Ok((w, h)) = image::image_dimensions(page_dir.join(src)) {
+            if crate::image_text::showing(ui.ctx(), page_dir, block)
+                && let Some(picture) = notecraft_store::assets::picture_path(page_dir, src)
+            {
+                let boxes = crate::image_text::read_boxes(&picture);
+                if let Ok((w, h)) = image::image_dimensions(&picture) {
                     crate::image_text::paint(ui.painter(), rect, [w, h], &boxes, t.accent);
                 }
             }
-            crate::image_text::menu(ui, rect, page_dir, block, &page_dir.join(src), src, &mut out.acts, t);
+            if let Some(picture) = notecraft_store::assets::picture_path(page_dir, src) {
+                crate::image_text::menu(ui, rect, page_dir, block, &picture, src, &mut out.acts, t);
+            }
         }
         // A picture among other blocks in one box (a page that was never arranged is one box
         // holding everything). It is moved by its body like any picture, which takes it out of

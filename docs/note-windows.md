@@ -51,7 +51,7 @@ With `--control`, each child window gets its own loopback control port and key f
 the settings file. The channel remains off by default. Use each window's port for inspection,
 navigation, text input, screenshots and closing. The desktop host uses deferred viewports
 with editors owned by the native event-loop thread. `ui.inspect.window` reports `secondary`
-and `conflict`. Recovery is available through `ui.window.keep-copy` and `ui.window.reload`.
+and `conflict` next to the window's size. Recovery is available through `ui.window.keep-copy` and `ui.window.reload`.
 New window and Quick Note requests are also available through the normal engine commands.
 
 The new recovery messages use stable catalog IDs. Locales without a translation use the

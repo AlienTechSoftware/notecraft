@@ -7,8 +7,9 @@
     wix build notecraft.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext
       -d Version=1.2.3 -d BinDir=... -d IconPath=... -d LicenseRtf=... -o out.msi
 
-  Per-machine install into Program Files with a Start Menu shortcut. The installer shows the
-  standard WiX dialogs: welcome and licence, progress, and a finish page.
+  Per-machine install into Program Files with a Start Menu shortcut, and a desktop shortcut unless
+  it is turned off (issue #1267). The installer shows the standard WiX dialogs: welcome and
+  licence, a desktop shortcut choice, progress, and a finish page.
 
   The app carries both generated Welcome notebook formats for the first-use wizard.
   Per-user settings record whether the wizard has been completed across upgrades.
@@ -42,6 +43,20 @@
     <Property Id="ARPURLUPDATEINFO" Value="https://github.com/AlienTechSoftware/notecraft/releases" />
     <Property Id="ARPHELPLINK" Value="https://github.com/AlienTechSoftware/notecraft/issues" />
 
+    <!-- The desktop shortcut (issue #1267). DESKTOPSHORTCUT=1 adds it; anything else leaves it out,
+         so a silent install can pass DESKTOPSHORTCUT=0. When the command line does not set it, a
+         new install adds the shortcut, and an update keeps what the desktop has now: if the
+         shortcut was turned off or deleted, the update does not put it back. The search runs
+         before the old version is removed, so it sees the old shortcut. -->
+    <Property Id="DESKTOPSHORTCUT" Secure="yes" />
+    <Property Id="NOTECRAFTDESKTOPLINK">
+      <DirectorySearch Id="DesktopFolderSearch" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Id="DesktopLinkSearch" Name="NoteCraft.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="DESKTOPSHORTCUT" Value="1" After="AppSearch" Sequence="first"
+        Condition="NOT DESKTOPSHORTCUT AND (NOT WIX_UPGRADE_DETECTED OR NOTECRAFTDESKTOPLINK)" />
+
     <!-- WixUI_Minimal: welcome and licence, progress, then a finish page. The finish page offers
          to launch NoteCraft (ticked by default); silent installs (/qn) never show it. -->
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
@@ -54,12 +69,41 @@
       <ui:WixUI Id="WixUI_Minimal" />
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchNotecraft"
           Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1" />
+
+      <!-- After welcome and licence, one page with the desktop shortcut box, ticked unless the
+           update found the shortcut gone. Its Install button carries on to the progress page. -->
+      <Dialog Id="DesktopShortcutDlg" Width="370" Height="270" Title="!(loc.WelcomeEulaDlg_Title)">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no"
+            Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes"
+            Text="{\WixUI_Font_Title}Desktop shortcut" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+            Text="Choose whether [ProductName] puts a shortcut on the desktop." />
+        <Control Id="DesktopShortcutCheckBox" Type="CheckBox" X="20" Y="60" Width="330" Height="18"
+            Property="DESKTOPSHORTCUT" CheckBoxValue="1" Text="Add a shortcut to the &amp;desktop" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes"
+            Text="!(loc.WixUIBack)" />
+        <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
+            Text="!(loc.WelcomeEulaDlgInstall)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes"
+            Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="DesktopShortcutDlg" After="WelcomeEulaDlg" Condition="NOT Installed" />
+      </InstallUISequence>
     </UI>
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="INSTALLFOLDER" Name="NoteCraft" />
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Main" Title="NoteCraft" Level="1">
       <ComponentGroupRef Id="NotecraftFiles" />
@@ -76,11 +120,18 @@
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="NoteCraft"
               Description="NoteCraft note taking" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
               Icon="NotecraftIcon.ico" IconIndex="0" />
-          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="NoteCraft"
-              Description="NoteCraft note taking" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
-              Icon="NotecraftIcon.ico" IconIndex="0" />
         </File>
         <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\notecraft.exe" Value="[#NotecraftExe]" Type="string" />
+      </Component>
+
+      <!-- The desktop shortcut has a component of its own so DESKTOPSHORTCUT can leave it out. An
+           advertised shortcut must sit in its target's component, so this one points at the exe. -->
+      <Component Id="DesktopIcon" Directory="DesktopFolder" Guid="EA9EA18A-5E23-4321-BAC2-E525E5687C1A"
+          Condition="DESKTOPSHORTCUT = 1">
+        <Shortcut Id="DesktopShortcut" Name="NoteCraft" Description="NoteCraft note taking"
+            Target="[#NotecraftExe]" WorkingDirectory="INSTALLFOLDER" Icon="NotecraftIcon.ico" IconIndex="0" />
+        <RegistryValue Root="HKLM" Key="Software\AlienTech Software\NoteCraft" Name="DesktopShortcut"
+            Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
       <Component Id="NotecraftCli" Guid="E3061CAE-99C3-48E0-8250-8C192AABBFFA">

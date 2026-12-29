@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. Yerel dosyalar ve kendi koşullarınızda senkronizasyon için temiz bir OneNote yeniden uygulaması." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. Kullanımı kolay ve platformlar arası çalışan, açık kaynaklı bir not alma ve düzenleme uygulaması." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>Yerel dosyalar ve kendi koşullarınızda senkronizasyon için temiz bir OneNote yeniden uygulaması.</b>
+  <b>Kullanımı kolay ve platformlar arası çalışan, açık kaynaklı bir not alma ve düzenleme uygulaması.</b>
 </p>
 
 <p align="center">
-  NoteCraft, OneNote defter deneyiminin açık kaynaklı, sıfırdan yazılmış bir yeniden uygulamasıdır. Defterleri, bölümleri, sayfaları, resimleri ve ekleri cihazınızda sıradan klasörler ve dosyalar olarak tutar. Sunucu veya hesap gerektirmeden, güvendiğiniz araçlarla senkronizasyon ve yedekleme yöntemini siz seçersiniz.
+  NoteCraft, kullanımı kolay ve platformlar arası çalışacak şekilde tasarlanmış, açık kaynaklı bir not alma ve düzenleme uygulamasıdır. Defterler, bölümler ve sayfalar her fikre, toplantıya ve projeye net bir yer verir; böylece yazabilir, çizebilir, dosya ekleyebilir ve hepsini yine hızla bulabilirsiniz. Notlarınız size ait kalan sıradan dosyalar ve klasörler olarak saklanır, hesap gerekmez ve onları nasıl eşitleyip yedekleyeceğinizi siz seçersiniz. Açık kaynaklı olduğu için herkes nasıl çalıştığını inceleyebilir, iyileştirme önerebilir ya da geliştirilmesine katkıda bulunabilir.
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Aşağıdaki her resim NoteCraft'ın kendisidir; kendi test altyapısı tarafın
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="Şeridin Giriş sekmesi; Pano, Temel Metin, Stiller, Etiketler, E-posta ve Toplantılar grupları var; stiller kutusunda Başlık 1 ve Başlık 2 önizlemesi, etiketler kutusunda Yapılacak ve Önemli görünüyor" width="100%"><p align="center"><sub><b>Giriş.</b> Office tarzı bir şerit: gruplar, stil ve etiket galerileri; henüz yapılmamış denetimler bunu söyler.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="Şeridin Giriş sekmesi; Pano, Temel Metin, Stiller, Etiketler, E-posta ve Toplantılar grupları var; stiller kutusunda Başlık 1 ve Başlık 2 önizlemesi, etiketler kutusunda Yapılacak ve Önemli görünüyor" width="100%"><p align="center"><sub><b>Giriş.</b> Bir şerit: gruplar, stil ve etiket galerileri; henüz yapılmamış denetimler bunu söyler.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="Seyahat adlı bir sayfa; biri işaretli iki yapılacak kutusu ve beş etiketli satır: Önemli için yıldız, soru işareti, Fikir için ampul, telefon ve dünya küre" width="100%"><p align="center"><sub><b>Etiketler.</b> Yapılacak, Önemli, Soru, Fikir ve diğerleri; sayfaya düz metin olarak yazılır ve zaten tanıdığınız işaretlerle çizilir.</sub></p></td>
 </tr>
 <tr>
@@ -92,14 +92,14 @@ Aşağıdaki her resim NoteCraft'ın kendisidir; kendi test altyapısı tarafın
 
 - **Notlarınız dosyadır.** Bir defter bir klasördür. Bir sayfa, yanında resimleri olan bir `index.html` veya `index.md` dosyasıdır.
   Herhangi bir düzenleyicide açın, içinde arayın, git'e koyun veya uygulamayı silin.
-- **İçine bakabilirsiniz.** Bir OneNote bölümü tek bir ikili dosyadır ve bir metin düzenleyicide yalnızca gürültü görünür.
+- **İçine bakabilirsiniz.** Her sayfa, açabileceğiniz sıradan dosyalardan oluşur.
   NoteCraft'ın sayfa kaynak görünümü, bir sayfanın sahip olduğu her dosyayı listeler ve her birinde ne olduğunu gösterir: başlığıyla birlikte sayfa metni, çizim, resimler.
   Böylece kimseye güvenmeden notlarınızda ne olduğunu kontrol edebilirsiniz.
   [Bir sayfanın içine bakmak](docs/how-to/look-inside-a-page.md) bölümüne bakın.
-- **Senkronizasyon sizin senkronizasyonunuzdur.** Bir defteri OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing veya iCloud'un zaten izlediği klasöre koyun. Windows, macOS ve Linux'ta Dosya > Yeni ve Dosya > Aç, OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ve iCloud klasörlerini sizin için bulur. Bulunamayan klasör, örneğin Syncthing'inki ya da Android'de bir senkronizasyon uygulamasının tuttuğu klasör, Gözat ile açılır. NoteCraft sunucusu ve hesabı yoktur.
+- **Senkronizasyon sizin senkronizasyonunuzdur.** Bir defteri OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, Syncthing veya iCloud'un zaten izlediği klasöre koyun. Windows, macOS ve Linux'ta Dosya > Yeni ve Dosya > Aç, OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud ve iCloud klasörlerini sizin için bulur. Bulunamayan klasör, örneğin Syncthing'inki ya da Android'de bir senkronizasyon uygulamasının tuttuğu klasör, Gözat ile açılır. NoteCraft sunucusu ve hesabı yoktur.
 - **Derinlik sınırı yoktur.** Not uygulamaları alt sayfaları genellikle bir veya üç seviyeyle sınırlar, çünkü dosya biçimleri bunu söyler.
   Burada bir sayfa bir klasördür, dolayısıyla sayfalar istediğiniz kadar derine iç içe geçebilir.
-- **Tanıdık.** Office tarzı şerit, Dosya ekranı, renkli defterler ve bölümler, etiketler, yapılacak kutuları ve doğrudan üzerine yazdığınız bir sayfa. Öğrenilecek yeni bir şey yok.
+- **Tanıdık.** Şerit, Dosya ekranı, renkli defterler ve bölümler, etiketler, yapılacak kutuları ve doğrudan üzerine yazdığınız bir sayfa. Öğrenilecek yeni bir şey yok.
 - **Hızlı ve küçük.** [egui](https://github.com/emilk/egui) üzerinden GPU'da çalışan tek bir Rust programı.
   Electron yok, tarayıcı motoru yok, veritabanı yok.
 - **Betiklenebilir.** Her eylem, pencere, komut satırı, döngü geri dönüşü üzerindeki bir kontrol kanalı ve bir MCP sunucusunun paylaştığı kimlikli bir komuttur.
@@ -309,9 +309,9 @@ NoteCraft, AlienTech Software tarafından finanse edilmektedir.
 
 ## Anılma
 
-NoteCraft, OneNote için açık kaynaklı bir alternatif olarak [I Did My Own](https://idmo.app/p/notecraft) üzerinde listelenmektedir.
+NoteCraft, [I Did My Own](https://idmo.app/p/notecraft) üzerinde listelenmektedir.
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## Teşekkür ve lisans
 
