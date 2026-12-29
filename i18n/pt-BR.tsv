@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Seguir a configuração clara ou escura do sistema
 @id	ui.format	Formatar
 @id	ui.format_background_2	Formatar\nFundo
+@id	ui.apply_to_current_block_only	Aplicar somente ao bloco atual
+@id	ui.put_the_caret_in_a_block_first	Coloque o cursor em um bloco primeiro
+@id	ui.clear_block_background	Limpar fundo do bloco
+@id	ui.block_background_changed	Fundo do bloco alterado
 @id	ui.format_for_this_page	Formato desta página
 @id	ui.format_painter	Pincel de formatação
 @id	ui.click_in_the_words_whose_formatting_to_copy	Clique nas palavras cuja formatação deseja copiar

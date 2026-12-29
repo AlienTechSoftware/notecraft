@@ -264,6 +264,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	跟随系统浅色或深色设置
 @id	ui.format	格式
 @id	ui.format_background_2	格式\n背景
+@id	ui.apply_to_current_block_only	仅应用于当前块
+@id	ui.put_the_caret_in_a_block_first	请先将光标放在一个块中
+@id	ui.clear_block_background	清除块背景
+@id	ui.block_background_changed	块背景已更改
 @id	ui.format_for_this_page	此页面的格式
 @id	ui.format_painter	格式刷
 @id	ui.forward	前进

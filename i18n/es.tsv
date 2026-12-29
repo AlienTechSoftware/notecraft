@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Seguir el ajuste claro u oscuro del sistema
 @id	ui.format	Format
 @id	ui.format_background_2	Formato \ndel fondo
+@id	ui.apply_to_current_block_only	Aplicar solo al bloque actual
+@id	ui.put_the_caret_in_a_block_first	Coloque primero el cursor en un bloque
+@id	ui.clear_block_background	Borrar fondo del bloque
+@id	ui.block_background_changed	Fondo del bloque cambiado
 @id	ui.format_for_this_page	Formato para esta página
 @id	ui.format_painter	Copiar formato
 @id	ui.click_in_the_words_whose_formatting_to_copy	Haz clic en las palabras cuyo formato quieres copiar

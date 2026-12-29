@@ -1224,6 +1224,30 @@ fn page_paper_size(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     Ok(Output::Text(page::paper_size(&path)?.map_or_else(|| "auto".to_string(), notecraft_model::paper::Paper::write)))
 }
 
+/// One box's own paper and colour, over the page's (owner, 2026-12-28). Only what is given
+/// changes; `none` clears it.
+fn page_box_background(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let path = s.resolve(req(p, "path")?)?;
+    let which = req(p, "box")?;
+    let index: usize = which.trim().parse().map_err(|_| EngineError::BadParam(format!("'{which}' is not a box number")))?;
+    let given = |key: &str| p.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
+    let paper = match given("paper") {
+        None => None,
+        Some("none") => Some(None),
+        Some(v) => Some(Some(notecraft_model::container::paper_id(v).ok_or_else(|| EngineError::BadParam(format!("'{v}' is not a paper")))?)),
+    };
+    let colour = match given("color") {
+        None => None,
+        Some("none") => Some(None),
+        Some(v) => Some(Some(notecraft_model::container::parse_colour(v).ok_or_else(|| EngineError::BadParam(format!("'{v}' is not a colour")))?)),
+    };
+    if paper.is_none() && colour.is_none() {
+        return Err(EngineError::BadParam("give paper, color or both".to_string()));
+    }
+    page::set_box_backdrop(&path, index, paper, colour)?;
+    Ok(Output::Path(path))
+}
+
 fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = s.resolve(req(p, "path")?)?;
     let (paper, colour, rules) = (p.get("paper"), p.get("color"), p.get("rules"));
@@ -1648,6 +1672,16 @@ dir (optional): rtl, ltr, or auto to let every line decide; without it the curre
 boxes (optional): x,y,width,blocks per container, separated by semicolons. The counts must add up to the page's blocks. They are written into the page's text as elements around the blocks; empty puts the page back in one column. Without it, the current arrangement is reported",
         changes_tree: false,
         run: page_containers,
+    },
+    CommandSpec {
+        id: "page.box_background",
+        label: "One box's own paper and colour, drawn behind its words over the page's",
+        params: "path (required): the page
+box (required): the box, counted from 0 in reading order
+paper (optional): narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, dots-small, dots-medium, dots-large, dots-triangle, lines, grid, or none to show the page's paper
+color (optional): purple, blue, teal, green, yellow, orange, red, magenta, gray, #RRGGBB, or none to show the page's colour. At least one of paper and color is given",
+        changes_tree: false,
+        run: page_box_background,
     },
     CommandSpec {
         id: "page.paper",

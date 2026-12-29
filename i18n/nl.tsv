@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Systeeminstelling voor lichte of donkere modus volgen
 @id	ui.format	Opmaak
 @id	ui.format_background_2	Achtergrond\nopmaken
+@id	ui.apply_to_current_block_only	Alleen op huidig blok toepassen
+@id	ui.put_the_caret_in_a_block_first	Plaats eerst de cursor in een blok
+@id	ui.clear_block_background	Blokachtergrond wissen
+@id	ui.block_background_changed	Blokachtergrond gewijzigd
 @id	ui.format_for_this_page	Opmaak voor deze pagina
 @id	ui.format_painter	Opmaak kopiëren
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klik in de tekst waarvan je de opmaak wilt kopiëren

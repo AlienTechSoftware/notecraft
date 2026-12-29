@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	پیروی از تنظیمات روشن یا تاریک سیستم
 @id	ui.format	قالب
 @id	ui.format_background_2	پس‌زمینه قالب\n
+@id	ui.apply_to_current_block_only	فقط روی بلوک فعلی اعمال شود
+@id	ui.put_the_caret_in_a_block_first	ابتدا مکان‌نما را در یک بلوک بگذارید
+@id	ui.clear_block_background	پاک کردن پس‌زمینهٔ بلوک
+@id	ui.block_background_changed	پس‌زمینهٔ بلوک تغییر کرد
 @id	ui.format_for_this_page	قالب این صفحه
 @id	ui.format_painter	قلم‌گیر قالب
 @id	ui.click_in_the_words_whose_formatting_to_copy	روی کلماتی که می‌خواهید قالب‌بندی‌شان کپی شود کلیک کنید

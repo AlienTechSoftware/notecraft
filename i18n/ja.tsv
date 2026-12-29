@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	システムのライトモードまたはダークモードの設定に従う
 @id	ui.format	書式
 @id	ui.format_background_2	\nの背景
+@id	ui.apply_to_current_block_only	現在のブロックにのみ適用
+@id	ui.put_the_caret_in_a_block_first	先にカーソルをブロック内に置いてください
+@id	ui.clear_block_background	ブロックの背景をクリア
+@id	ui.block_background_changed	ブロックの背景を変更しました
 @id	ui.format_for_this_page	このページの書式設定
 @id	ui.format_painter	書式のコピー
 @id	ui.click_in_the_words_whose_formatting_to_copy	書式をコピーする文字列内をクリックしてください

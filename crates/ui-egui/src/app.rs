@@ -10542,6 +10542,7 @@ impl NoteCraftApp {
             full_page: self.full_page,
             // The paper the page is drawn on: its own, or the window's (what Rule lines shows).
             rules: self.paper_now(),
+            box_at_caret: self.box_at_caret().or_else(|| self.editor.as_ref().and_then(|e| crate::containers::selected(ui.ctx(), &e.dir))),
             hide_title: self.hide_title,
             snap: self.snap_to_grid,
             zoom_percent: self.zoom_percent,
@@ -11162,6 +11163,12 @@ impl NoteCraftApp {
             ribbon::Act::ToggleSource => self.set_show_source(!self.show_source),
             ribbon::Act::ToggleFullPage => self.toggle_full_page(),
             ribbon::Act::OpenThemes => self.theme_window = !self.theme_window,
+            ribbon::Act::BoxPaper(i, r) => {
+                let paper = if r == ribbon::RuleLines::None { "none" } else { r.id() };
+                self.set_box_background(i, &[("paper", paper)]);
+            }
+            ribbon::Act::BoxColour(i, c) => self.set_box_background(i, &[("color", c.map_or("none", notecraft_model::NodeColor::id))]),
+            ribbon::Act::ClearBoxBackground(i) => self.set_box_background(i, &[("paper", "none"), ("color", "none")]),
             ribbon::Act::RuleLines(r) => {
                 // The paper is the page's own, as OneNote's rule lines are, and only the
                 // page's (issue #1106): picking one no longer becomes every other page's paper.
@@ -12845,6 +12852,42 @@ impl NoteCraftApp {
 
     /// Gives the open page its own paper, its own colour, or both, and writes them into
     /// the page's file. `None` for either leaves that one as it is.
+    /// The box the caret is in, counted in reading order, if the page is arranged in boxes.
+    fn box_at_caret(&self) -> Option<usize> {
+        let ed = self.editor.as_ref()?;
+        let block = ed.caret.as_ref()?.block;
+        let mut start = 0;
+        ed.boxes.iter().position(|b| {
+            let holds = (start..start + b.blocks).contains(&block);
+            start += b.blocks;
+            holds
+        })
+    }
+
+    /// Gives box `i` of the open page its own paper or colour (`page.box_background`), and shows it.
+    fn set_box_background(&mut self, i: usize, what: &[(&str, &str)]) {
+        let Some(ed) = self.editor.as_ref() else {
+            self.say("Open a page first");
+            return;
+        };
+        if ed.locked {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
+        self.save_now();
+        let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone()) else { return };
+        let (path, index) = (path_str(&dir), i.to_string());
+        let mut pairs: Vec<(&str, &str)> = vec![("path", path.as_str()), ("box", index.as_str())];
+        pairs.extend_from_slice(what);
+        if self.run("page.box_background", &params(&pairs)).is_some()
+            && let Ok(boxes) = notecraft_store::page::containers(&dir)
+            && let Some(ed) = self.editor.as_mut()
+        {
+            ed.boxes = boxes;
+            self.say(crate::tl_id!("ui.block_background_changed"));
+        }
+    }
+
     fn set_page_appearance(&mut self, paper: Option<ribbon::RuleLines>, colour: Option<Option<notecraft_model::NodeColor>>) {
         let Some(ed) = self.editor.as_mut() else {
             self.say("Open a page first");

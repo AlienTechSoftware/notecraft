@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	اتبع إعداد النظام الفاتح أو الداكن
 @id	ui.format	التنسيق
 @id	ui.format_background_2	تنسيق\nالخلفية
+@id	ui.apply_to_current_block_only	تطبيق على الكتلة الحالية فقط
+@id	ui.put_the_caret_in_a_block_first	ضع المؤشر في كتلة أولاً
+@id	ui.clear_block_background	مسح خلفية الكتلة
+@id	ui.block_background_changed	تم تغيير خلفية الكتلة
 @id	ui.format_for_this_page	تنسيق لهذه الصفحة
 @id	ui.format_painter	فرشاة التنسيق
 @id	ui.click_in_the_words_whose_formatting_to_copy	انقر في الكلمات التي تريد نسخ تنسيقها

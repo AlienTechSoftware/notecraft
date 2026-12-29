@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Follow the system light or dark setting
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nBackground
+@id	ui.apply_to_current_block_only	Apply to current block only
+@id	ui.put_the_caret_in_a_block_first	Put the caret in a block first
+@id	ui.clear_block_background	Clear block background
+@id	ui.block_background_changed	Block background changed
 @id	ui.format_for_this_page	Format for this page
 @id	ui.format_painter	Format Painter
 @id	ui.click_in_the_words_whose_formatting_to_copy	Click in the words whose formatting to copy

@@ -823,6 +823,26 @@ pub fn containers(dir: &Path) -> Result<Vec<Container>> {
     Ok(Head::of(format, &text).legacy_containers())
 }
 
+/// Gives the box at `index` its own paper and colour, drawn behind its words. `None` leaves one as
+/// it is; `Some(None)` clears it, so the page's own shows through again.
+pub fn set_box_backdrop(
+    dir: &Path,
+    index: usize,
+    paper: Option<Option<&'static str>>,
+    colour: Option<Option<notecraft_model::container::BoxColour>>,
+) -> Result<()> {
+    let mut boxes = containers(dir)?;
+    let count = boxes.len();
+    let b = boxes.get_mut(index).ok_or_else(|| StoreError::invalid(format!("the page has {count} boxes, so there is no box {index}")))?;
+    if let Some(paper) = paper {
+        b.paper = paper;
+    }
+    if let Some(colour) = colour {
+        b.colour = colour;
+    }
+    set_containers(dir, &boxes)
+}
+
 /// Arranges the page's blocks in these boxes, by writing them into the page's own text as
 /// elements around the blocks. An empty list takes the boxes out again: one column. The counts
 /// must add up to the page's blocks, and a page with markup the block model would drop is

@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Systemeinstellung für helles oder dunkles Design übernehmen
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nHintergrund
+@id	ui.apply_to_current_block_only	Nur auf aktuellen Block anwenden
+@id	ui.put_the_caret_in_a_block_first	Setzen Sie den Cursor zuerst in einen Block
+@id	ui.clear_block_background	Blockhintergrund löschen
+@id	ui.block_background_changed	Blockhintergrund geändert
 @id	ui.format_for_this_page	Format für diese Seite
 @id	ui.format_painter	Formatübernahme
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klicken Sie in die Wörter, deren Formatierung kopiert werden soll

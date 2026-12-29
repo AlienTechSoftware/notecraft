@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	سسٹم کے روشن یا گہرے سیٹنگ کے مطابق جائیں
 @id	ui.format	فارمیٹ
 @id	ui.format_background_2	\n پس منظر فارمیٹ
+@id	ui.apply_to_current_block_only	صرف موجودہ بلاک پر لاگو کریں
+@id	ui.put_the_caret_in_a_block_first	پہلے کرسر کو کسی بلاک میں رکھیں
+@id	ui.clear_block_background	بلاک کا پس منظر صاف کریں
+@id	ui.block_background_changed	بلاک کا پس منظر بدل گیا
 @id	ui.format_for_this_page	اس صفحے کے لیے فارمیٹ
 @id	ui.format_painter	فارمیٹ پیٹر
 @id	ui.click_in_the_words_whose_formatting_to_copy	ان الفاظ میں کلک کریں جن کی فارمیٹنگ کاپی کرنی ہے

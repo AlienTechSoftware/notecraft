@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	A rendszer világos vagy sötét beállításának követése
 @id	ui.format	Formátum
 @id	ui.format_background_2	Háttér\nformázása
+@id	ui.apply_to_current_block_only	Csak az aktuális blokkra
+@id	ui.put_the_caret_in_a_block_first	Először tegye a kurzort egy blokkba
+@id	ui.clear_block_background	Blokk hátterének törlése
+@id	ui.block_background_changed	A blokk háttere megváltozott
 @id	ui.format_for_this_page	Az oldal formátuma
 @id	ui.format_painter	Formátummásoló
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kattints azokba a szavakba, amelyek formázását másolnád

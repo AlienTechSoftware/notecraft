@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Дотримуватися системної світлої або темної теми
 @id	ui.format	Формат
 @id	ui.format_background_2	Формат\nфону
+@id	ui.apply_to_current_block_only	Застосувати лише до поточного блоку
+@id	ui.put_the_caret_in_a_block_first	Спершу поставте курсор у блок
+@id	ui.clear_block_background	Очистити тло блоку
+@id	ui.block_background_changed	Тло блоку змінено
 @id	ui.format_for_this_page	Формат для цієї сторінки
 @id	ui.format_painter	Форматування за зразком
 @id	ui.click_in_the_words_whose_formatting_to_copy	Натисніть на слова, форматування яких потрібно скопіювати

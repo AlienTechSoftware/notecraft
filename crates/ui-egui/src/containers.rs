@@ -683,7 +683,7 @@ pub fn show(
         out.shown_widths.push(width);
         // The move handle sits above the content frame, so it can never cover its top border.
         let frame_at = pos2(at.x, at.y + handle);
-        let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, used + pad));
+        let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, (used + pad).max(b.min_height.unwrap_or(0.0) * zoom)));
         if b.paper.is_some() || b.colour.is_some() {
             ui.painter().set(backdrop, egui::Shape::Vec(box_backdrop(t, &b, frame, zoom)));
         }
