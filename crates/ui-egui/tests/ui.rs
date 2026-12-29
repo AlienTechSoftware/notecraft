@@ -4623,6 +4623,112 @@ fn clicking_a_link_in_a_right_to_left_line_opens_the_page_it_names() {
     assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")), "the linked page is open, not {:?}", h.state().body());
 }
 
+/// A page with a two-column table whose second column holds a link to another page and a link
+/// to the web, open in a window. Issue #1268.
+fn cell_links_page(label: &str) -> (TempDir, Harness<'static, NoteCraftApp>, String) {
+    let (t, app, s) = sample_app(label);
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let ideas = s.md_page.parent().expect("section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": ideas, "kind": "page", "title": "Cell links", "format": "cmgfm"}}),
+    )
+    .expect("page");
+    let page = made.as_str().expect("a path").to_string();
+    let body =
+        "| Song | Where |\n| --- | --- |\n| Kyrie | [Open the format page](../format-ideas/) |\n| Gloria | [The web](https://example.test/) |\n";
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page, "body": body}})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+    settle(&mut h);
+    (t, h, page)
+}
+
+/// The pointer's shape at `at`, once the window has drawn with the pointer there.
+fn cursor_at(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) -> egui::CursorIcon {
+    h.input_mut().events.push(egui::Event::PointerMoved(at));
+    h.run();
+    h.output().platform_output.cursor_icon
+}
+
+/// Clicks at `at` and returns the addresses the window asked the system to open in a browser
+/// while it handled the click, frame by frame, so no request is missed.
+fn click_and_collect_opened(h: &mut Harness<'_, NoteCraftApp>, at: egui::Rect) -> Vec<String> {
+    ask(h, "ui.click", json!({"x": at.center().x, "y": at.center().y})).expect("click");
+    let mut opened = Vec::new();
+    for _ in 0..8 {
+        pump(h);
+        for command in &h.output().platform_output.commands {
+            if let egui::OutputCommand::OpenUrl(url) = command {
+                opened.push(url.url.clone());
+            }
+        }
+    }
+    opened
+}
+
+/// The table cell the caret is in, or null when it is in none.
+fn caret_cell(h: &mut Harness<'_, NoteCraftApp>) -> Value {
+    look_at(h).pointer("/page/caret/cell").cloned().unwrap_or(Value::Null)
+}
+
+/// Issue #1268: a link in a table cell is followed with a plain click, as a link in a line of
+/// text is, and the pointer turns to a hand over it.
+#[test]
+fn clicking_a_link_in_a_table_cell_opens_the_page_it_names() {
+    let (_t, mut h, _page) = cell_links_page("ui-cell-link");
+    let link = h.get_by_label("Open the format page").rect();
+    assert_eq!(cursor_at(&mut h, link.center()), egui::CursorIcon::PointingHand, "the pointer is a hand over the link");
+    ask(&mut h, "ui.click", json!({"x": link.center().x, "y": link.center().y})).expect("click the link");
+    for _ in 0..6 {
+        pump(&mut h);
+    }
+    assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")), "the linked page is open, not {:?}", h.state().body());
+}
+
+/// Issue #1268 (CodeRabbit on #1298): a web link leaves the page open, so the click that
+/// follows it must not also put the caret in its cell, or a second click on the link would
+/// land in a text box and no longer follow it. The middle of "The web" falls between two
+/// letters, which are placed on whole pixels, so this click also checks that the room between
+/// two letters of a link is the link.
+#[test]
+fn a_web_link_in_a_cell_is_followed_without_the_caret_going_into_the_cell() {
+    let (_t, mut h, _page) = cell_links_page("ui-cell-web-link");
+    let web = h.get_by_label("The web").rect();
+    assert_eq!(cursor_at(&mut h, web.center()), egui::CursorIcon::PointingHand, "a hand over the web link");
+    assert_eq!(click_and_collect_opened(&mut h, web), ["https://example.test/"], "the click asks the browser once");
+    settle(&mut h);
+    assert_eq!(h.state().status(), "Opened https://example.test/ in the browser");
+    assert_eq!(caret_cell(&mut h), Value::Null, "the click did not go into the cell");
+    // A second click still meets the link, not a text box: it asks the browser again.
+    assert_eq!(click_and_collect_opened(&mut h, web), ["https://example.test/"], "the second click follows it too");
+    settle(&mut h);
+    assert_eq!(caret_cell(&mut h), Value::Null, "and the caret is still not in the cell");
+}
+
+/// Issue #1268: only a link's letters follow it. A cell's plain words, and the room in a cell
+/// beside a link, still take a text pointer and put the caret in the cell (issue #147).
+#[test]
+fn plain_words_and_the_room_beside_a_link_still_put_the_caret_in_the_cell() {
+    let (_t, mut h, page) = cell_links_page("ui-cell-link-room");
+    let words = h.get_by_label("Kyrie").rect();
+    assert_eq!(cursor_at(&mut h, words.center()), egui::CursorIcon::Text, "a text pointer over plain words");
+    ask(&mut h, "ui.click", json!({"x": words.center().x, "y": words.center().y})).expect("click the words");
+    settle(&mut h);
+    assert_eq!(caret_cell(&mut h), json!([1, 0]), "a click on words goes into the cell");
+
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open again");
+    settle(&mut h);
+    let web = h.get_by_label("The web").rect();
+    let beside = egui::pos2(web.max.x + 24.0, web.center().y);
+    assert_ne!(cursor_at(&mut h, beside), egui::CursorIcon::PointingHand, "no hand beside the link");
+    ask(&mut h, "ui.click", json!({"x": beside.x, "y": beside.y})).expect("click beside the link");
+    settle(&mut h);
+    assert_eq!(caret_cell(&mut h), json!([2, 1]), "a click beside the link goes into its cell");
+    assert!(!h.state().status().contains("browser"), "and follows nothing: {}", h.state().status());
+}
+
 /// A click lands on the word under the pointer even when a link sits earlier in the line.
 /// The words on the page are shorter than the text the caret writes in by every mark and
 /// every link target, so measuring the pointer against the written text would put the caret
