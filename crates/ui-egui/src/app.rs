@@ -18743,7 +18743,9 @@ impl NoteCraftApp {
                             // has to reach.
                             {
                                 let left = moved.origin.x;
-                                let mut span = (left, (left + moved.right * zoom_scale).max(left + ui.min_rect().width()));
+                                // A right-to-left page's boxes can lie past its left edge.
+                                let mut span =
+                                    (left + moved.left.min(0.0) * zoom_scale, (left + moved.right * zoom_scale).max(left + ui.min_rect().width()));
                                 if let Some([x0, _, x1, _]) = pad.as_ref().and_then(|p| p.bounds()) {
                                     span = (span.0.min(top.x + x0 * zoom_scale), span.1.max(top.x + x1 * zoom_scale));
                                 }

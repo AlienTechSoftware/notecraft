@@ -19704,6 +19704,34 @@ fn content_wider_than_the_view_gets_a_horizontal_scroll_bar() {
     }
 }
 
+/// On a right-to-left page boxes lie leftwards of its right edge (owner, 2026-12-29), so a box
+/// placed far from that edge is past the view's left: the sideways bar shows with its thumb at the
+/// right, and dragging it left brings the box into view, sideways, the page's scroll down it unmoved.
+#[test]
+fn a_right_to_left_page_wider_than_the_view_scrolls_sideways_towards_its_left() {
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-hscroll-rtl");
+    notecraft_store::page::save_body(&s.md_page, "# صفحة\n\nقريب\n\nبعيد\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(1500.0, 40.0, 320.0, 1)])
+        .expect("boxes");
+    notecraft_store::page::set_direction(&s.md_page, Some(notecraft_model::Dir::Rtl)).expect("right to left");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let (track, thumb) = horizontal_bar(&mut h).expect("a page reaching past the view's left has a sideways bar");
+    assert!((thumb.max.x - track.max.x).abs() < 1.0, "the view starts at the page's right edge: {thumb:?} in {track:?}");
+    let scrolled = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0)
+    };
+    let (before, down) = (view_offset_x(&mut h), scrolled(&mut h));
+    drag_by(&mut h, thumb.center(), egui::vec2(-track.width(), 0.0));
+    let after = view_offset_x(&mut h);
+    assert!(after > before + 100.0, "dragging the bar left moves the canvas right, bringing the far box in: {before} -> {after}");
+    assert!((scrolled(&mut h) - down).abs() < 0.5, "and does not scroll the page up or down");
+    review(&mut h, "hscroll_rtl");
+}
+
 /// Issue #9, OneNote's automatic switching: a pen that comes down on the page while the caret
 /// is the pointer picks up the pen last in hand and draws with it; typing puts it down again and
 /// the words go to the page. A mouse or a finger with no force changes nothing.
