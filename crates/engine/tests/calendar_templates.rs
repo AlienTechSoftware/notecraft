@@ -46,7 +46,10 @@ fn a_calendar_takes_its_month_colours_and_layout_from_the_command() {
     assert_eq!(page::containers(&made).expect("boxes").len(), 2, "side by side");
     let cols = page::table_columns(&made).expect("layout");
     assert!(!cols.is_empty(), "coloured and sized");
-    assert!((0..20).filter_map(|b| cols.of(b)).any(|w| (w[0] - 112.5).abs() <= 1.0), "a large month: 90 points a day made 25% wider");
+    assert!(
+        (0..20).filter_map(|b| cols.of(b)).all(|w| (w[0] - 60.0).abs() <= 1.0),
+        "compact months beside the notes: 48 points a day made 25% wider"
+    );
 }
 
 #[test]
