@@ -20,8 +20,8 @@ pub enum Mark {
     Number,
     /// A to-do item: a box, filled when checked.
     Check { checked: bool },
-    /// A table, as the number of rows it has.
-    Table { rows: usize },
+    /// A table, as its rows (the header one of them) and its columns, drawn as a small grid.
+    Table { rows: usize, columns: usize },
     /// A blank line: a gap.
     Gap,
 }
@@ -32,9 +32,12 @@ pub fn marks(body: &str) -> Vec<Mark> {
     for raw in body.lines() {
         let line = raw.trim();
         if line.starts_with('|') {
+            // The line under the header (`| --- |`) only says where the header ends.
+            let rule = line.contains('-') && line.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '));
             match out.last_mut() {
-                Some(Mark::Table { rows }) => *rows += 1,
-                _ => out.push(Mark::Table { rows: 1 }),
+                Some(Mark::Table { rows, .. }) if !rule => *rows += 1,
+                Some(Mark::Table { .. }) => {}
+                _ => out.push(Mark::Table { rows: 1, columns: line.trim_matches('|').split('|').count() }),
             }
             continue;
         }
@@ -195,9 +198,29 @@ pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: C
                 painter.line_segment(span(y, 5.0, inner.width() - 5.0), Stroke::new(1.2, colours.words));
                 y += 4.5;
             }
-            Mark::Table { rows } => {
-                let h = (rows as f32) * 3.0;
-                let table = Rect::from_min_max(pos2(inner.left(), y), pos2(inner.right(), (y + h).min(inner.bottom())));
+            Mark::Table { rows, columns } => {
+                // A small grid: the header row tinted like a heading, a line under each row and
+                // between columns, as many as fit.
+                let row_h = 4.0;
+                let h = (rows as f32 * row_h).min(inner.bottom() - y);
+                let table = Rect::from_min_max(pos2(inner.left(), y), pos2(inner.right(), y + h));
+                let thin = Stroke::new(0.5, colours.words);
+                painter.rect_filled(
+                    Rect::from_min_max(table.min, pos2(table.right(), (y + row_h).min(table.bottom()))),
+                    0.0,
+                    colours.heading.gamma_multiply(0.35),
+                );
+                for r in 1..rows {
+                    let at = y + r as f32 * row_h;
+                    if at < table.bottom() {
+                        painter.line_segment([pos2(table.left(), at), pos2(table.right(), at)], thin);
+                    }
+                }
+                let columns = columns.clamp(1, 8);
+                for c in 1..columns {
+                    let at = table.left() + table.width() * c as f32 / columns as f32;
+                    painter.line_segment([pos2(at, table.top()), pos2(at, table.bottom())], thin);
+                }
                 painter.rect_stroke(table, 0.0, Stroke::new(0.6, colours.words), egui::StrokeKind::Inside);
                 y += h + 2.0;
             }
@@ -255,9 +278,13 @@ mod tests {
     }
 
     #[test]
-    fn a_table_is_one_mark_with_its_rows_counted() {
+    fn a_table_is_one_mark_with_its_rows_and_columns_counted() {
         let got = marks("| Term | Meaning |\n| --- | --- |\n|  |  |\n");
-        assert_eq!(got, vec![Mark::Table { rows: 3 }]);
+        assert_eq!(got, vec![Mark::Table { rows: 2, columns: 2 }], "the line under the header is not a row");
+        let month = marks(
+            "| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| 8 | 9 | 10 | 11 | 12 | 13 | 14 |\n",
+        );
+        assert_eq!(month, vec![Mark::Table { rows: 3, columns: 7 }]);
     }
 
     #[test]

@@ -806,17 +806,36 @@ pub fn paint_paper_canvas(
     line: egui::Color32,
     strong: egui::Color32,
 ) {
-    if !rules.on() {
-        return;
-    }
     // Allow strokes on the clip edge to keep their antialiased fringe.
     let area = area.intersect(painter.clip_rect().expand(1.0));
-    if !area.is_positive() {
-        return;
+    painter.extend(paper_shapes(area, rules, scale, anchor, line, strong));
+}
+
+/// A paper's lines, squares or dots inside `area`, one through `anchor`, as shapes: the page and a
+/// box with a paper of its own draw the same paper the same way.
+pub fn paper_shapes(
+    area: egui::Rect,
+    rules: RuleLines,
+    scale: f32,
+    anchor: egui::Pos2,
+    line: egui::Color32,
+    strong: egui::Color32,
+) -> Vec<egui::Shape> {
+    let mut out = Vec::new();
+    if !rules.on() || !area.is_positive() {
+        return out;
     }
     if rules.dots() {
-        paint_dots(painter, &paper_dots(area, rules, scale, anchor), scale, strong);
-        return;
+        let dots = paper_dots(area, rules, scale, anchor);
+        let radius = (0.8 + 0.35 * scale).clamp(0.8, 2.2);
+        for d in &dots {
+            if dots.len() > 20_000 {
+                out.push(egui::Shape::rect_filled(egui::Rect::from_center_size(*d, egui::vec2(radius * 2.0, radius * 2.0)), 0.0, strong));
+            } else {
+                out.push(egui::Shape::circle_filled(*d, radius, strong));
+            }
+        }
+        return out;
     }
     let step = (rules.step() * scale).max(4.0);
     let index = |screen: f32, anchor: f32| {
@@ -827,19 +846,25 @@ pub fn paint_paper_canvas(
         }
     };
     let colour = |n: i64| if rules.fives() && n.rem_euclid(5) == 0 { strong } else { line };
-
     let mut y = first_grid_line(area.min.y, anchor.y, step);
     while y < area.max.y {
-        painter.line_segment([egui::pos2(area.min.x, y), egui::pos2(area.max.x, y)], egui::Stroke::new(1.0, colour(index(y, anchor.y))));
+        out.push(egui::Shape::line_segment(
+            [egui::pos2(area.min.x, y), egui::pos2(area.max.x, y)],
+            egui::Stroke::new(1.0, colour(index(y, anchor.y))),
+        ));
         y += step;
     }
     if rules.squares() {
         let mut x = first_grid_line(area.min.x, anchor.x, step);
         while x < area.max.x {
-            painter.line_segment([egui::pos2(x, area.min.y), egui::pos2(x, area.max.y)], egui::Stroke::new(1.0, colour(index(x, anchor.x))));
+            out.push(egui::Shape::line_segment(
+                [egui::pos2(x, area.min.y), egui::pos2(x, area.max.y)],
+                egui::Stroke::new(1.0, colour(index(x, anchor.x))),
+            ));
             x += step;
         }
     }
+    out
 }
 
 /// Where the dots of a dotted paper fall inside `area`: on the crossings of a square grid, or
@@ -4372,7 +4397,7 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false));
     let resp = big_inner(
         ui,
-        Icon::Ruler,
+        Icon::PageBackground,
         crate::tl_id!("ui.format_background_2"),
         crate::tl_id!("ui.lines_or_squares_behind_the_page_as_on_paper"),
         true,

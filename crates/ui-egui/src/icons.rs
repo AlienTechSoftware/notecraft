@@ -150,6 +150,8 @@ pub enum Icon {
     Clip,
     /// A round face: stickers.
     Sticker,
+    /// Format Background: a ruled page and a paint bucket.
+    PageBackground,
     /// An omega: a symbol from outside the keyboard.
     Symbol,
     /// A table with one row picked out.
@@ -453,6 +455,14 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             path(&[(19.0, 14.5), (19.0, 19.0), (14.5, 19.0)]),
             path(&[(9.5, 19.0), (5.0, 19.0), (5.0, 14.5)]),
         ],
+        // A ruled page with a drop of paint by it.
+        Icon::PageBackground => vec![
+            closed(&[(3.0, 3.0), (16.0, 3.0), (16.0, 20.0), (3.0, 20.0)]),
+            line((5.5, 8.0), (13.5, 8.0)),
+            line((5.5, 11.0), (13.5, 11.0)),
+            line((5.5, 14.0), (11.0, 14.0)),
+            Shape::circle_filled(g.p(19.0, 18.0), rect.width() * 2.0 / 24.0, color),
+        ],
         // A round face.
         Icon::Sticker => vec![
             Shape::circle_stroke(g.p(12.0, 12.0), rect.width() * 8.5 / 24.0, stroke),
@@ -740,6 +750,7 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Symbol => ("symbol", include_bytes!("../assets/notecraft-color/symbol.svg")),
         Icon::Diagram => ("diagram", include_bytes!("../assets/notecraft-color/diagram.svg")),
         Icon::Sticker => ("sticker", include_bytes!("../assets/notecraft-color/sticker.svg")),
+        Icon::PageBackground => ("page_background", include_bytes!("../assets/notecraft-color/page_background.svg")),
         Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
         Icon::ClearFormat => ("clear_format", include_bytes!("../assets/notecraft-color/clear_format.svg")),
         Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
@@ -782,7 +793,7 @@ pub fn paint_moon(painter: &Painter, rect: Rect, color: Color32, behind: Color32
 mod tests {
     use super::*;
 
-    pub const ALL: [Icon; 76] = [
+    pub const ALL: [Icon; 77] = [
         Icon::Notebook,
         Icon::SectionGroup,
         Icon::SectionGroupOpen,
@@ -851,6 +862,7 @@ mod tests {
         Icon::Spreadsheet,
         Icon::Clip,
         Icon::Sticker,
+        Icon::PageBackground,
         Icon::Symbol,
         Icon::TableRow,
         Icon::TableColumn,
@@ -860,6 +872,15 @@ mod tests {
         Icon::Thesaurus,
         Icon::Language,
     ];
+
+    #[test]
+    fn the_page_background_icon_is_drawn_in_colour() {
+        let (name, svg) = fluent_color_asset(Icon::PageBackground).expect("a colour version");
+        assert_eq!(name, "page_background");
+        let text = std::str::from_utf8(svg).expect("an SVG");
+        let colours: std::collections::BTreeSet<&str> = text.split('"').filter(|v| v.starts_with('#')).collect();
+        assert!(colours.len() >= 3, "a page, its lines and a paint bucket, in colour: {colours:?}");
+    }
 
     #[test]
     fn the_grid_maps_corners() {

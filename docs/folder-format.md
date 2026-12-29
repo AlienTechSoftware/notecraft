@@ -206,6 +206,8 @@ Agenda
 | `data-x`, `data-y` | Points from the left and top of the page. Whole numbers. |
 | `data-width` | How wide the box is, in points. Never less than 120. |
 | `data-background="1"` | Optional. Pins a box holding one picture or one printout behind the editable content. The box keeps its position and its blocks. |
+| `data-paper="college"` | Optional. The paper drawn behind this box's words, over the page's own: one of the names `page.paper` takes (`narrow`, `college`, `standard`, `wide`, `grid-small`, `grid-medium`, `grid-large`, `grid-huge`, `dots-small`, `dots-medium`, `dots-large`, `dots-triangle`, `lines`, `grid`). Left off, the page's paper shows through. An unknown name is ignored. |
+| `data-colour="yellow"` | Optional. The colour behind this box's words, over the page's own: one of the named colours (`purple`, `blue`, `teal`, `green`, `yellow`, `orange`, `red`, `magenta`, `gray`), washed into the theme as a named page colour is, or an exact `#RRGGBB` from More Colours. Left off, the page's colour shows through. |
 | `style` (HTML only) | For a browser, so the page opens looking like the window. NoteCraft reads the `data-` attributes and ignores `style`. |
 
 Rules:

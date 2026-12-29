@@ -603,6 +603,9 @@ pub fn show(
 
         // A place kept behind the words for the selection's shading, filled in below once the
         // box's size is known. Shading painted after the words washes them out.
+        // A place for the box's own colour and paper, under everything else of it (owner,
+        // 2026-12-28): the words flow over the lines, as they do on the page's own paper.
+        let backdrop = ui.painter().add(egui::Shape::Noop);
         let shading = ui.painter().add(egui::Shape::Noop);
         // The blocks of this container, drawn in a column of its own width.
         let inner = Rect::from_min_size(pos2(at.x + pad, at.y + handle), vec2(b.width * zoom, 0.0));
@@ -681,6 +684,9 @@ pub fn show(
         // The move handle sits above the content frame, so it can never cover its top border.
         let frame_at = pos2(at.x, at.y + handle);
         let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, used + pad));
+        if b.paper.is_some() || b.colour.is_some() {
+            ui.painter().set(backdrop, egui::Shape::Vec(box_backdrop(t, &b, frame, zoom)));
+        }
         frames.push(frame);
         bottom = bottom.max(frame.max.y);
         right = right.max(frame.max.x);
@@ -1977,6 +1983,29 @@ pub fn show_ink_view(
 
 /// The boxes' frames as drawn on screen, back in page points from the page's top left, each
 /// starting at its box's own corner so the move handle above the frame is counted in.
+/// What a box with a colour or paper of its own draws behind its words, inside its frame: the
+/// colour washed into the theme the way a page's named colour is (an exact one as it is), then
+/// the paper's lines in the theme's rule colours.
+fn box_backdrop(t: &Tokens, b: &Container, frame: Rect, zoom: f32) -> Vec<egui::Shape> {
+    let mut shapes = Vec::new();
+    if let Some(colour) = b.colour {
+        let fill = match colour {
+            notecraft_model::container::BoxColour::Named(named) => {
+                let (r, g, bl) = named.rgb(t.editor.r() < 128);
+                crate::theme::mix(t.editor, egui::Color32::from_rgb(r, g, bl), 0.16)
+            }
+            notecraft_model::container::BoxColour::Exact([r, g, bl]) => egui::Color32::from_rgb(r, g, bl),
+        };
+        shapes.push(egui::Shape::rect_filled(frame, 3.0 * zoom, fill));
+    }
+    if let Some(rules) = b.paper.and_then(crate::ribbon::RuleLines::parse) {
+        let (line, strong) = crate::theme::rule_lines_in(t, None);
+        let area = frame.shrink(1.0);
+        shapes.extend(crate::ribbon::paper_shapes(area, rules, zoom, area.min, line, strong));
+    }
+    shapes
+}
+
 fn page_frames(area: Rect, boxes: &[Container], frames: &[Rect], zoom: f32) -> Vec<Rect> {
     let z = zoom.max(0.01);
     boxes
@@ -2533,7 +2562,7 @@ fn start_a_box(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut 
     blocks.push(Block::Paragraph(Vec::new(), Vec::new()));
     let block_idx = blocks.len() - 1;
     let box_idx = boxes.len();
-    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false, group: 0 });
+    boxes.push(Container::new(at.x, at.y, width, 1));
     log::debug!("CREATE_BOX: i={} at_pos=({:.0},{:.0}) width={:.0} holds_block={} (triggered by click)", box_idx, at.x, at.y, width, block_idx);
     *caret = Some(pageedit::Caret {
         block: block_idx,
