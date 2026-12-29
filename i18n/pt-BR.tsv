@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	Bloqueada {n} seção.|Bloqueadas {n} seções.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} gravação não tem transcrição cronometrada, então suas palavras não são pesquisadas.|{n} gravações não têm transcrição cronometrada, então suas palavras não são pesquisadas.
 @id	language.name	Português (Brasil)
-@id	product.about	O NoteCraft é um projeto em Rust puro, desenvolvido aberto a partir de código original, escrito de forma independente, e de documentação pública. Seu objetivo é unir a organização familiar do OneNote a arquivos locais e portáteis que você pode inspecionar, copiar como backup e sincronizar com os serviços e ferramentas que escolher.
-@id	product.long_description	O NoteCraft é uma recriação de código aberto, feita do zero, da experiência de cadernos do OneNote. Ele mantém cadernos, seções, páginas, imagens e anexos como pastas e arquivos comuns no seu dispositivo. Você escolhe como sincronizá-los e fazer backup deles, usando ferramentas em que já confia, sem servidor nem conta do NoteCraft.
-@id	product.short_description	O NoteCraft é uma recriação de código aberto, feita do zero, da experiência de cadernos do OneNote, baseada em arquivos locais. Mantenha suas notas no seu dispositivo e sincronize-as ou faça backup delas com as ferramentas que escolher.
-@id	product.tagline	Uma recriação do OneNote feita do zero, para arquivos locais e sincronização nos seus termos.
+@id	product.about	O NoteCraft é um projeto em Rust puro, desenvolvido aberto a partir de código original, escrito de forma independente, e de documentação pública. Seu objetivo é unir uma organização familiar em cadernos a arquivos locais e portáteis que você pode inspecionar, copiar como backup e sincronizar com os serviços e ferramentas que escolher.
+@id	product.long_description	O NoteCraft é um aplicativo de código aberto para anotações e organização, feito para ser fácil de usar e multiplataforma. Cadernos, seções e páginas dão a cada ideia, reunião e projeto um lugar claro, para que você possa escrever, desenhar e anexar arquivos e encontrar tudo de novo rapidamente. Suas notas ficam em arquivos e pastas comuns que continuam sendo seus, sem precisar de conta, e você escolhe como sincronizá-las e fazer backup. Por ser de código aberto, qualquer pessoa pode ver como ele funciona, sugerir melhorias ou ajudar a construí-lo.
+@id	product.short_description	O NoteCraft é um aplicativo de código aberto para anotações e organização que mantém seus cadernos, seções e páginas em ordem e fáceis de encontrar, feito para ser fácil de usar e funcionar do mesmo jeito em todas as plataformas.
+@id	product.tagline	Um aplicativo de código aberto para anotações e organização, fácil de usar e multiplataforma.
 @id	ui.a_bullet_list	Uma lista com marcadores
 @id	ui.a_column_left_of_the_caret_s	Uma coluna à esquerda da coluna do cursor
 @id	ui.a_column_right_of_the_caret_s	Uma coluna à direita da coluna do cursor
@@ -138,7 +138,6 @@
 @id	ui.attachment_recovery	Recuperação de anexos
 @id	ui.authors	Autores
 @id	ui.auto	Automático
-@id	ui.automatic_system_language	Automático (idioma do sistema)
 @id	ui.back	Voltar
 @id	ui.back_to_the_notebook	Voltar ao caderno
 @id	ui.back_to_the_page_before_alt_left	Voltar para a página anterior (Alt+Esquerda)
@@ -1357,6 +1356,15 @@
 @id	ui.window_conflict_title	Esta página foi alterada em outro lugar
 @id	ui.window_conflict_detail	Suas alterações não salvas ainda estão aqui. Mantenha-as como uma nova página, ou descarte-as e recarregue a página mais recente. Resolva isto antes de fechar a janela.
 @id	ui.window_export_ink_recovery	Salvar o desenho à tinta como imagem de recuperação
+@id	ui.ink_too_large_title	Este desenho é grande demais para ser salvo
+@id	ui.ink_too_large_closing	O NoteCraft continua aberto porque esta página tem tinta que não foi salva.
+@id	ui.ink_too_large_about	A tinta nova desta página não está sendo salva com a página. Apague um pouco de tinta ou continue desenhando em uma nova página.
+@id	ui.ink_too_large_copy_in_path	Uma cópia de tudo o que foi desenhado aqui é mantida em {path}
+@id	ui.ink_too_large_protected	Esta seção é protegida por senha, por isso nenhuma cópia é mantida fora dela. A tinta nova será perdida quando o NoteCraft for fechado.
+@id	ui.ink_too_large_back	Voltar
+@id	ui.ink_too_large_discard	Descartar tinta nova
+@id	ui.ink_too_large_discard_close	Descartar tinta nova e fechar
+@id	ui.ink_copies_not_protected_in_path	As cópias de recuperação dos desenhos ficam em {path} e não têm senha. Exclua as que vieram desta seção.
 @id	ui.window_keep_copy	Manter minhas edições como uma nova página
 @id	ui.window_reload	Descartar minhas edições e recarregar
 @id	ui.window_quick_title	Notas Rápidas - NoteCraft
@@ -2389,12 +2397,12 @@
 @id	ui.save_pens_tip	Mantém suas canetas na pasta de cadernos, para que uma pasta sincronizada as leve aos seus outros dispositivos
 @id	ui.load_saved_pens_tip	Substitui suas canetas pelas salvas na pasta de cadernos
 @id	ui.cloud_storage	Armazenamento em nuvem
-@id	ui.cloud_storage_explainer	Um caderno guardado em uma pasta na nuvem é sincronizado pelo aplicativo do próprio provedor, e todo dispositivo com a mesma pasta pode abri-lo. O NoteCraft procura OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.cloud_storage_explainer	Um caderno guardado em uma pasta na nuvem é sincronizado pelo aplicativo do próprio provedor, e todo dispositivo com a mesma pasta pode abri-lo. O NoteCraft procura OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud Drive.
 @id	ui.no_cloud_folder_found	Nenhuma pasta na nuvem foi encontrada neste computador. Instale o aplicativo para desktop do provedor, ou procure qualquer pasta que sua ferramenta de sincronização observe.
 @id	ui.new_notebook_in_name	Novo caderno em {name}
 @id	ui.open_from_name	Abrir de {name}
 @id	ui.stored_in_name	Armazenado em {name}
-@id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
+@id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
 @id	ui.new_notebook_goes_in_folder	O caderno é criado em {folder}.
 @id	ui.send_to_notecraft	Enviar para o NoteCraft
 @id	ui.print_to_notecraft	Imprimir no NoteCraft
@@ -2523,7 +2531,7 @@
 @id	ui.edit_styles_title	Editar estilos
 @id	ui.style_preset_label	Predefinição
 @id	ui.style_preset_default	Padrão
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Clássico
 @id	ui.style_preset_custom	Personalizado
 @id	ui.save_preset	Salvar predefinição...
 @id	ui.delete_preset	Excluir predefinição
@@ -2541,3 +2549,29 @@
 @id	ui.style_citation	Referência
 @id	ui.style_normal	Normal
 @id	ui.style_numbered_code	Código com números de linha
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened
+@id	ui.justify_low	Justify Low
+@id	ui.justify_medium	Justify Medium
+@id	ui.justify_high	Justify High
+@id	ui.new_tag	New Tag...
+@id	ui.modify_tag	Modify Tag...
+@id	ui.new_tag_title	New Tag
+@id	ui.modify_tag_title	Modify Tag
+@id	ui.display_name	Display name:
+@id	ui.remove_tag	Remove tag
+@id	ui.undefined	Undefined

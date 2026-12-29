@@ -11,6 +11,12 @@ window. Run everything the way the gate does:
 cargo xtask ci
 ```
 
+CI runs more than `cargo xtask ci`. The CI-only checks are the `cargo deny` dependency
+policy, `cargo xtask check-branch`, the PII scan, the script self-tests (CI retry policy,
+nightly version selection, macOS notarization handling, moderation pattern check), clippy
+with the voice feature, the Android clippy job, and the coverage floor. A green local
+gate does not promise a green pull request.
+
 The dependency policy in `deny.toml` is checked by CI's `deny` job, not by `cargo xtask ci`. Run it
 locally with the pinned tool:
 
@@ -40,8 +46,10 @@ or `cargo xtask demo both` to request both explicitly. Each can be run alone:
 | Install provisioning tests | `apps/notecraft-setup` | Creates or replaces only the managed Welcome notebook, keeps sibling user notebooks unchanged, rejects incomplete payloads before replacing an existing copy, and refreshes a deleted copy on the next launch. |
 | Install payload checks | `packaging/*`, `.github/web-build`, `android/test.sh` and `android/src/welcome.rs` tests | Windows, Linux, macOS, Android and browser payloads include both generated formats and every language folder; release page version and archive checks guard the website bundle. Each check states the language count, and `cargo xtask language-count` (part of `cargo xtask ci`) fails when any of them differs from the folders in `docs/demo/DemoNotebook`. |
 | MCP tests | `crates/mcp` | The protocol lifecycle over a pipe, the tool list and its schemas, a notebook made, written, searched and checked through the tools, and the errors a tool reports instead of failing. |
+| MCP reconnect tests | `crates/ui-egui/tests/mcp_reconnect.rs` | The MCP client against the real window in a process of its own: an idle connection the window dropped, a window started again with a new key, a window that stops before it answers, and a window that is gone. |
 | UI behaviour tests | `crates/ui-egui/tests/ui.rs` | The real window, driven headlessly through the control methods: open a page, toolbar buttons, dialogs, default format, theme, restart with the saved theme, a real TCP control connection, accessibility labels. |
-| Pixel tests | same file | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
+| Note window tests | `crates/ui-egui/src/windows.rs` | Closing and updating with several windows open, and control requests answered while no window is drawn. |
+| Pixel tests | `crates/ui-egui/tests/ui.rs` | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
 | Icon tests | `crates/ui-egui/tests/icons_visual.rs` | Each code-drawn icon is rendered twice by the same renderer and compared; the pairs must match exactly, and negative controls prove the comparison can fail. |
 | Repository gates | `xtask` | Layering, asset attribution, links in documents, no byte order marks, plain punctuation. |
 
@@ -134,14 +142,22 @@ via the [coverage backstop](../.github/workflows/coverage-backstop.yml).
 Coverage rebuilds the workspace with instrumentation and runs outside `cargo xtask ci`
 and the pre-push hook.
 
-CI restores the Rust dependency cache for the instrumented build and downloads the platform
-binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
-version. On each platform the build/test jobs' one instrumented run of the workspace tests is also
-the coverage run: it includes the UI suite, doc tests and the voice feature. Each job uploads its
-counters and coverage maps, and the Coverage floor job joins them into one report per platform
-([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads, a job checks that
-the packed data gives the same report as its test programs. `xtask` is left out of the report by
-file name. There is no second test run for coverage.
+CI restores the Rust dependency cache for the instrumented build. The cache also keeps the build of
+`vendor/` ([`vendored-build.sh`](../.github/scripts/vendored-build.sh)), so egui and the crates above
+it do not compile again until `vendor/`, `Cargo.lock` or the toolchain changes. Only `main` saves it,
+and only when everything in it was built.
+
+CI downloads the platform binary for the pinned `cargo-llvm-cov` release. It verifies the archive
+checksum and tool version. On each platform the build/test jobs' one instrumented run of the
+workspace tests is also the coverage run: it includes the UI suite, doc tests and the voice feature.
+Each job uploads its counters and coverage maps, and the Coverage floor job joins them into one
+report per platform ([`coverage-parts.sh`](../.github/scripts/coverage-parts.sh)). Before it uploads,
+a job checks that the packed data gives the same report as its test programs. `xtask` is left out of
+the report by file name. There is no second test run for coverage.
+
+Dependencies are built without debug information in these jobs only
+([`ci-test.toml`](../.github/ci-test.toml)), which keeps the cache small. A backtrace from CI names
+their functions but not their lines. Local builds and the workspace's own crates keep both.
 
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.

@@ -188,4 +188,29 @@ same() {
 same 10118 5 35.664434261543889 || fail "Equal coverage reports count as different"
 if same 10117 5 35.66443426154389; then fail "Another total in a coverage report counts as equal"; fi
 if same 10118 4 35.66443426154389; then fail "Another file in a coverage report counts as equal"; fi
+
+# A kept build of vendor/ must not hide a changed source, because it gives the sources an old date.
+grep -q "shared-key: .*hashFiles('vendor/\*\*'" .github/workflows/ci.yml || fail "The hash of vendor/ is missing from the cache key"
+vendored=$PWD/.github/scripts/vendored-build.sh
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+(
+  cd "$work"
+  commit() { git add vendor && git -c user.name=test -c user.email=test@localhost.invalid -c commit.gpgsign=false commit -qm "$1"; }
+  built=target/llvm-cov-target/debug/build/dep
+  mkdir -p vendor/dep "$built"
+  touch -t 202101010000 old
+  touch vendor/dep/Cargo.toml "$built/lib"
+  git init -q .
+  commit 'before'
+  bash "$vendored" save
+  rm -r "$built"
+  bash "$vendored" restore
+  [[ -f "$built/lib" && vendor/dep/Cargo.toml -ot old ]] || fail "The build of unchanged vendored crates did not come back"
+  rm -r "$built"
+  echo '# new' > vendor/dep/Cargo.toml
+  commit 'after'
+  bash "$vendored" restore
+  [[ ! -e "$built" && vendor/dep/Cargo.toml -nt old ]] || fail "The build of other vendored sources came back"
+)
 echo 'CI test parts run every test of the workspace once.'

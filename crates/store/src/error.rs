@@ -18,6 +18,11 @@ impl StoreError {
         StoreError::Io { action, path: path.to_path_buf(), source }
     }
 
+    /// Whether a folder could not be moved because something has it open: worth trying again.
+    pub fn is_busy(&self) -> bool {
+        matches!(self, StoreError::Io { source, .. } if source.kind() == std::io::ErrorKind::ResourceBusy)
+    }
+
     pub fn invalid(message: impl Into<String>) -> StoreError {
         StoreError::Invalid(message.into())
     }
