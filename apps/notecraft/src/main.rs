@@ -32,6 +32,9 @@ impl eframe::App for Shell {
                 log::debug!("key press: {key:?} shift={} ctrl={} alt={}", modifiers.shift, modifiers.command, modifiers.alt);
             }
         }
+        // Shift+Delete, Ctrl+Insert and Shift+Insert, which egui-winit reads on Windows only (issue #1306).
+        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+        notecraft_ui_egui::clipboard::insert_and_delete_keys(&mut raw_input.events, notecraft_ui_egui::clipboard::text);
         // Ctrl+V, or Ctrl+Shift+V for the text only (issue #535).
         if let Some(plain) = notecraft_ui_egui::clipboard::take_keyboard_paste(&mut raw_input.events) {
             log::debug!("raw keyboard paste captured before egui clipboard handling (text only: {plain})");
