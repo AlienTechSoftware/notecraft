@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://discord.gg/KZfCj8SDr">NoteCraft Discord</a>에서 커뮤니티에 참여하세요. NoteCraft는 독립적인 제3자 오픈소스 프로젝트입니다. ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> 또는 <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a>와 제휴, 승인 또는 후원 관계가 없습니다.</sub>
+  <sub><a href="https://discord.gg/63P7scMPyt">NoteCraft Discord</a>에서 커뮤니티에 참여하세요. NoteCraft는 독립적인 제3자 오픈소스 프로젝트입니다. ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> 또는 <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a>와 제휴, 승인 또는 후원 관계가 없습니다.</sub>
 </p>
 
 <p align="center">
