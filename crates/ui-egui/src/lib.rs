@@ -60,6 +60,13 @@ pub mod diagramview;
 #[cfg(target_os = "android")]
 #[path = "filepicker.android.rs"]
 pub mod filepicker;
+/// On every other platform the system dialog backend is built in, so dialogs are available.
+#[cfg(not(target_os = "android"))]
+pub mod filepicker {
+    pub fn available() -> bool {
+        true
+    }
+}
 pub mod floating;
 pub mod followup;
 pub mod font_install;

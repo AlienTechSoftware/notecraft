@@ -264,6 +264,16 @@ fn is_our_face(key: &str, script: &SystemScript) -> bool {
     key == script.key || key.strip_prefix(script.key).is_some_and(|rest| rest.starts_with('#'))
 }
 
+/// Whether a family should receive Android fallback faces. NoteCraft's KaTeX maths families are
+/// deliberately isolated single-face chains, so a missing maths glyph must not pull in a system
+/// fallback (or it would change which face draws the equation).
+fn is_fallback_family(family: &egui::FontFamily) -> bool {
+    match family {
+        egui::FontFamily::Name(name) => !name.starts_with("katex-"),
+        _ => true,
+    }
+}
+
 /// Bumped each time our faces are re-appended for families that appeared after the last install, so
 /// the same face can be added again under a fresh key (`Context::add_font` skips a key it already
 /// holds, which is exactly what would keep a family born later from ever receiving the fallback).
@@ -273,6 +283,11 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 /// `None` and cached it permanently), so the per-frame fast check does not fall through to the slow
 /// allocation path on every frame.
 static UNAVAILABLE_SCRIPTS: AtomicU32 = AtomicU32::new(0);
+
+/// Bitmask of `SYSTEM_SCRIPTS` indices whose probe glyph the app's own bundled faces already draw.
+/// These need no system fallback at all; NoteCraft bundles most Noto scripts, so skipping them
+/// avoids reading and keeping multi-megabyte system fonts (CJK, emoji) that would never be used.
+static NATIVE_COVERED_SCRIPTS: AtomicU32 = AtomicU32::new(0);
 
 /// Ensures at most one background user-font-folder refresh thread runs at a time.
 static FONT_REFRESH_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
@@ -319,15 +334,17 @@ pub fn install_system_fonts(ctx: &egui::Context) {
     // Zero-allocation steady-state fast path: scan the existing font chains from the tail (where
     // `FontPriority::Lowest` appends our fallbacks) without cloning family lists or building vectors.
     let unavailable = UNAVAILABLE_SCRIPTS.load(Ordering::Relaxed);
+    let handled = unavailable | NATIVE_COVERED_SCRIPTS.load(Ordering::Relaxed);
     let all_covered = ctx.fonts(|view| {
         let definitions = view.definitions();
-        !definitions.families.is_empty()
-            && definitions.families.values().all(|chain| {
-                SYSTEM_SCRIPTS
-                    .iter()
-                    .enumerate()
-                    .all(|(idx, script)| (idx < 32 && (unavailable & (1u32 << idx)) != 0) || chain.iter().rev().any(|key| is_our_face(key, script)))
-            })
+        let mut any = false;
+        definitions.families.iter().filter(|(family, _)| is_fallback_family(family)).all(|(_, chain)| {
+            any = true;
+            SYSTEM_SCRIPTS
+                .iter()
+                .enumerate()
+                .all(|(idx, script)| (idx < 32 && (handled & (1u32 << idx)) != 0) || chain.iter().rev().any(|key| is_our_face(key, script)))
+        }) && any
     });
     if all_covered {
         return;
@@ -336,7 +353,7 @@ pub fn install_system_fonts(ctx: &egui::Context) {
     // Slow path (startup, after `Context::set_fonts`, or when a new named family appears).
     let (families, missing) = ctx.fonts(|view| {
         let definitions = view.definitions();
-        let families: Vec<egui::FontFamily> = view.families();
+        let families: Vec<egui::FontFamily> = view.families().into_iter().filter(is_fallback_family).collect();
         let missing: Vec<Vec<usize>> = SYSTEM_SCRIPTS
             .iter()
             .enumerate()
@@ -360,11 +377,31 @@ pub fn install_system_fonts(ctx: &egui::Context) {
         return;
     }
 
-    let mut added = false;
-    for (idx, (script, missing)) in SYSTEM_SCRIPTS.iter().zip(&missing).enumerate() {
-        if missing.is_empty() {
-            continue;
+    // Leave scripts the app's own bundled faces already draw to those faces: loading a system copy
+    // is only useful when some family cannot render the probe glyph (NoteCraft bundles CJK, emoji,
+    // Arabic, Hebrew and most Indic faces, so this skips the large system fonts on every launch).
+    let mut needed: Vec<(usize, &'static SystemScript, &Vec<usize>)> = Vec::new();
+    ctx.fonts_mut(|view| {
+        for (idx, (script, missing_families)) in SYSTEM_SCRIPTS.iter().zip(&missing).enumerate() {
+            if missing_families.is_empty() || (idx < 32 && (unavailable & (1u32 << idx)) != 0) {
+                continue;
+            }
+            let covered = missing_families.iter().all(|&family_index| {
+                let font_id = egui::FontId::new(14.0, families[family_index].clone());
+                view.has_glyph(&font_id, script.probe)
+            });
+            if covered {
+                if idx < 32 {
+                    NATIVE_COVERED_SCRIPTS.fetch_or(1u32 << idx, Ordering::Relaxed);
+                }
+            } else {
+                needed.push((idx, script, missing_families));
+            }
         }
+    });
+
+    let mut added = false;
+    for (idx, script, missing_families) in needed {
         let Some(data) = script_font(script) else {
             if idx < 32 {
                 UNAVAILABLE_SCRIPTS.fetch_or(1u32 << idx, Ordering::Relaxed);
@@ -373,7 +410,7 @@ pub fn install_system_fonts(ctx: &egui::Context) {
         };
         // Append as the last fallback, so an app's own faces always win and only glyphs they lack
         // come from the system face.
-        let inserts = missing
+        let inserts = missing_families
             .iter()
             .map(|&index| egui::epaint::text::InsertFontFamily {
                 family: families[index].clone(),
@@ -383,7 +420,12 @@ pub fn install_system_fonts(ctx: &egui::Context) {
         let generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
         let key = format!("{}#{generation}", script.key);
         ctx.add_font(egui::epaint::text::FontInsert::new(&key, data, inserts));
-        log::info!("Android: added system fallback font {} (U+{:04X}) to {} families that lacked it", script.key, script.probe as u32, missing.len());
+        log::info!(
+            "Android: added system fallback font {} (U+{:04X}) to {} families that lacked it",
+            script.key,
+            script.probe as u32,
+            missing_families.len()
+        );
         added = true;
     }
     if added {
@@ -529,10 +571,10 @@ fn link_fonts(dir: &Path) -> usize {
             if path.is_dir() {
                 // A subfolder: linked whole, so the scanners walk into it.
                 let _ = std::fs::remove_file(&link);
-                if let Err(error) = std::os::unix::fs::symlink(&path, &link) {
-                    if failed.is_none() {
-                        failed = Some(error.to_string());
-                    }
+                if let Err(error) = std::os::unix::fs::symlink(&path, &link)
+                    && failed.is_none()
+                {
+                    failed = Some(error.to_string());
                 }
                 continue;
             }
@@ -681,11 +723,11 @@ fn refresh_font_links_with_targets(targets: &[PathBuf], now: std::time::Instant)
     let state = user_font_state();
     {
         let mut slot = font_link_state().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(last) = slot.as_mut() {
-            if last.state == state {
-                last.checked = now;
-                return;
-            }
+        if let Some(last) = slot.as_mut()
+            && last.state == state
+        {
+            last.checked = now;
+            return;
         }
     }
     let mut linked = 0;
@@ -705,10 +747,10 @@ fn refresh_font_links_async() {
     let now = std::time::Instant::now();
     {
         let slot = font_link_state().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(last) = slot.as_ref() {
-            if now.duration_since(last.checked) < USER_FONT_REFRESH_INTERVAL {
-                return;
-            }
+        if let Some(last) = slot.as_ref()
+            && now.duration_since(last.checked) < USER_FONT_REFRESH_INTERVAL
+        {
+            return;
         }
     }
     if FONT_REFRESH_IN_FLIGHT.compare_exchange(false, true, Ordering::AcqRel, Ordering::Relaxed).is_err() {
@@ -732,15 +774,16 @@ fn refresh_font_links_async() {
     }
 }
 
+#[allow(dead_code)]
 pub fn refresh_font_links() {
     let Some(targets) = FONT_LINKS.get() else { return };
     let now = std::time::Instant::now();
     {
         let slot = font_link_state().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(last) = slot.as_ref() {
-            if now.duration_since(last.checked) < std::time::Duration::from_secs(2) {
-                return;
-            }
+        if let Some(last) = slot.as_ref()
+            && now.duration_since(last.checked) < std::time::Duration::from_secs(2)
+        {
+            return;
         }
     }
     refresh_font_links_with_targets(targets, now);

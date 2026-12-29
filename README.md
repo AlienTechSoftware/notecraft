@@ -234,7 +234,8 @@ notecraft-cli mcp --connect 54321  # a running window, so it sees what you see
 Tools for the tree, search, reading and writing pages, making notebooks and nodes, checking a
 notebook, and running any command by id, and with a window, inspecting it, closing its dialog and
 taking a screenshot; resources for the tree, the commands and any page.
-Deleting is not a tool of its own. It is stdio only: no network, no account, nothing uploaded.
+Deleting is not a tool of its own. The CLI server is stdio only, and the Android app adds a
+loopback HTTP endpoint while its window is open: no remote service, no account, nothing uploaded.
 See [docs/mcp.md](docs/mcp.md).
 
 ## Architecture

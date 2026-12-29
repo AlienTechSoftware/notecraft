@@ -98,10 +98,11 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, blocks: &[notecraft_form
     let backgrounds = ui.data(|d| d.get_temp::<Vec<usize>>(crate::containers::background_blocks_id())).unwrap_or_default();
     let Some(menu) = floating::point_menu(ui.ctx(), id(), egui::Rect::from_pos(at), |ui| {
         floating::menu_heading(ui, crate::tl_id!("ui.this_picture"), t);
-        if cfg!(target_os = "android") {
+        if !crate::filepicker::available() {
             ui.label(crate::tl_id!("ui.android_no_file_picker"));
         }
-        if floating::menu_row_if(ui, !cfg!(target_os = "android"), Some(Glyph::Icon(Icon::Picture)), crate::tl_id!("ui.save_picture_as"), t).clicked()
+        if floating::menu_row_if(ui, crate::filepicker::available(), Some(Glyph::Icon(Icon::Picture)), crate::tl_id!("ui.save_picture_as"), t)
+            .clicked()
         {
             acts.push(Act::SavePictureAs(src.clone()));
             picked = true;

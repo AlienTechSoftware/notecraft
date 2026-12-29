@@ -508,6 +508,7 @@ public class NoteCraftActivity extends NativeActivity {
      * The roots of shared storage, one per line: the phone's own storage first, then any SD card
      * or USB drive Android has mounted.
      */
+    @SuppressWarnings("deprecation")
     public static String storageRoots() {
         NoteCraftActivity activity = current;
         ArrayList<String> roots = new ArrayList<>();

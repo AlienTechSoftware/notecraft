@@ -14,9 +14,7 @@ use jni::{
     JavaVM, jni_sig, jni_str,
     objects::{JObject, JString, JValue},
 };
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Emitted at startup so a device log (and the packaged `.so` strings) can confirm this shell —
@@ -72,26 +70,6 @@ impl Bridge {
 
     pub fn clone_ref(&self) -> Self {
         Self { app: self.app.clone(), vm: Arc::clone(&self.vm) }
-    }
-
-    /// The live `AndroidApp`, for the shared modules (the soft-keyboard bridge) that need it.
-    pub fn android_app(&self) -> &AndroidApp {
-        &self.app
-    }
-
-    /// Ask the Activity (once, remembered) for broad device file access, so the app's own file
-    /// browsers can read and write files beyond the ones picked through SAF. Fire-and-forget.
-    pub fn request_storage_permission(&self) {
-        let result = self.vm.attach_current_thread(|env| -> jni::errors::Result<()> {
-            let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
-            // SAFETY: AndroidApp retains this global Activity reference.
-            let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
-            env.call_method(&*activity, jni_str!("safRequestStoragePermission"), jni_sig!("()V"), &[])?;
-            Ok(())
-        });
-        if let Err(error) = result {
-            log::error!("Could not request Android file access: {error}");
-        }
     }
 
     pub fn request_open(&self, id: u64, multiple: bool) -> Result<(), String> {
@@ -151,67 +129,6 @@ impl Bridge {
                 let value = JString::cast_local(env, value)?;
                 let value: String = value.try_to_string(env)?;
                 Ok(Some(value))
-            })
-            .map_err(|e| e.to_string())
-    }
-
-    /// Hand back the private path of one file the system asked us to open (an `ACTION_VIEW` /
-    /// `ACTION_SEND`), or `None` when nothing is pending.
-    pub fn intent_poll(&self) -> Result<Option<String>, String> {
-        self.vm
-            .attach_current_thread(|env| -> jni::errors::Result<Option<String>> {
-                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
-                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
-                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
-                let value = match env.call_method(&*activity, jni_str!("intentPoll"), jni_sig!("()Ljava/lang/String;"), &[]) {
-                    Ok(value) => value.l()?,
-                    Err(error) => {
-                        // A missing `intentPoll` leaves a pending NoSuchMethodError on the shared
-                        // JNI thread (which the SAF bridge also uses); clear it before returning.
-                        env.exception_clear();
-                        return Err(error);
-                    }
-                };
-                if value.is_null() {
-                    return Ok(None);
-                }
-                let value = JString::cast_local(env, value)?;
-                let value: String = value.try_to_string(env)?;
-                Ok(Some(value))
-            })
-            .map_err(|e| e.to_string())
-    }
-
-    /// How many files the system (or a drop) handed us that the shell has not opened yet. Asked
-    /// without taking anything off the queue, so the frame that opens the file still finds it there.
-    pub fn intent_pending(&self) -> Result<usize, String> {
-        self.vm
-            .attach_current_thread(|env| -> jni::errors::Result<usize> {
-                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
-                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
-                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
-                let value = match env.call_method(&*activity, jni_str!("intentPending"), jni_sig!("()I"), &[]) {
-                    Ok(value) => value.i()?,
-                    Err(error) => {
-                        env.exception_clear();
-                        return Err(error);
-                    }
-                };
-                Ok(value.max(0) as usize)
-            })
-            .map_err(|e| e.to_string())
-    }
-
-    pub fn files_dir(&self) -> Result<PathBuf, String> {
-        self.vm
-            .attach_current_thread(|env| -> jni::errors::Result<PathBuf> {
-                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
-                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
-                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
-                let value = env.call_method(&*activity, jni_str!("safFilesDir"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
-                let value = JString::cast_local(env, value)?;
-                let value: String = value.try_to_string(env)?;
-                Ok(PathBuf::from(value))
             })
             .map_err(|e| e.to_string())
     }
@@ -323,10 +240,10 @@ pub fn picker_paths(value: &serde_json::Value) -> Vec<String> {
         .flatten()
         .filter_map(|entry| entry.as_str().map(str::to_owned))
         .collect();
-    if paths.is_empty() {
-        if let Some(path) = value.get("path").and_then(serde_json::Value::as_str) {
-            paths.push(path.to_owned());
-        }
+    if paths.is_empty()
+        && let Some(path) = value.get("path").and_then(serde_json::Value::as_str)
+    {
+        paths.push(path.to_owned());
     }
     paths
 }
@@ -447,12 +364,11 @@ fn family(path: &str) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(parent) else { return paths };
     for entry in entries.flatten() {
         let candidate = entry.path();
-        if candidate.file_stem().is_some_and(|other| other == stem) {
-            if let Some(candidate) = candidate.to_str() {
-                if candidate != path {
-                    paths.push(candidate.to_owned());
-                }
-            }
+        if candidate.file_stem().is_some_and(|other| other == stem)
+            && let Some(candidate) = candidate.to_str()
+            && candidate != path
+        {
+            paths.push(candidate.to_owned());
         }
     }
     paths

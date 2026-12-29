@@ -28,10 +28,10 @@ impl StartupGuard {
     /// the shell).
     pub fn record_error(&self) {
         let _ = fs::remove_file(&self.marker);
-        if let Ok(mut guard) = STARTUP_MARKER.lock() {
-            if guard.as_deref() == Some(self.marker.as_path()) {
-                *guard = None;
-            }
+        if let Ok(mut guard) = STARTUP_MARKER.lock()
+            && guard.as_deref() == Some(self.marker.as_path())
+        {
+            *guard = None;
         }
     }
 }
@@ -39,10 +39,10 @@ impl StartupGuard {
 /// Marks the first rendered frame: the graphics stack is known to work and the next launch does
 /// not need to treat the last one as failed.
 pub fn mark_ok() {
-    if let Ok(mut guard) = STARTUP_MARKER.lock() {
-        if let Some(marker) = guard.take() {
-            let _ = fs::remove_file(marker);
-        }
+    if let Ok(mut guard) = STARTUP_MARKER.lock()
+        && let Some(marker) = guard.take()
+    {
+        let _ = fs::remove_file(marker);
     }
 }
 
@@ -58,6 +58,7 @@ pub fn configure_wgpu(options: &mut eframe::NativeOptions, state_dir: &Path) -> 
     let backend_file = state_dir.join("gpu-backend.txt");
     let _ = fs::write(&marker, b"starting\n");
     let _ = fs::write(&backend_file, format!("gl:{}\n", now_secs()));
+    log::info!("Android graphics backend: OpenGL ES (GL)");
 
     let mut setup = WgpuSetupCreateNew::without_display_handle();
     setup.instance_descriptor.backends = eframe::wgpu::Backends::GL;

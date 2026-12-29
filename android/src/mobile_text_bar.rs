@@ -42,7 +42,6 @@ static ACTIVE_TOUCH: std::sync::Mutex<Option<(egui::TouchId, Action)>> = std::sy
 static ACTIVE_POINTER: std::sync::Mutex<Option<Action>> = std::sync::Mutex::new(None);
 
 pub static CLIPBOARD_GETTER: std::sync::RwLock<Option<Box<dyn Fn() -> String + Send + Sync>>> = std::sync::RwLock::new(None);
-pub static CLIPBOARD_SETTER: std::sync::RwLock<Option<Box<dyn Fn(&str) + Send + Sync>>> = std::sync::RwLock::new(None);
 
 pub fn set_clipboard_getter<F: Fn() -> String + Send + Sync + 'static>(getter: F) {
     if let Ok(mut g) = CLIPBOARD_GETTER.write() {
@@ -50,22 +49,9 @@ pub fn set_clipboard_getter<F: Fn() -> String + Send + Sync + 'static>(getter: F
     }
 }
 
-pub fn set_clipboard_setter<F: Fn(&str) + Send + Sync + 'static>(setter: F) {
-    if let Ok(mut s) = CLIPBOARD_SETTER.write() {
-        *s = Some(Box::new(setter));
-    }
-}
-
 fn get_clipboard_text() -> Option<String> {
-    if let Ok(g) = CLIPBOARD_GETTER.read() {
-        if let Some(getter) = g.as_ref() {
-            let text = getter();
-            if !text.is_empty() {
-                return Some(text);
-            }
-        }
-    }
-    None
+    let text = CLIPBOARD_GETTER.read().ok().and_then(|g| g.as_ref().map(|getter| getter()))?;
+    (!text.is_empty()).then_some(text)
 }
 
 /// Intercepts touches and pointer events on the mobile text bar before egui sees them.
@@ -93,32 +79,30 @@ pub fn process_raw_input(ctx: &Context, raw: &mut egui::RawInput) {
 
     raw.events.retain(|event| match event {
         Event::Touch { id, phase, pos, .. } => {
-            if *phase == egui::TouchPhase::Start {
-                if let Some((_, action)) = buttons.iter().find(|(r, _)| r.contains(*pos)) {
-                    if let Ok(mut touch) = ACTIVE_TOUCH.lock() {
-                        *touch = Some((*id, *action));
-                    }
-                    return false;
+            if *phase == egui::TouchPhase::Start
+                && let Some((_, action)) = buttons.iter().find(|(r, _)| r.contains(*pos))
+            {
+                if let Ok(mut touch) = ACTIVE_TOUCH.lock() {
+                    *touch = Some((*id, *action));
                 }
+                return false;
             }
 
             let mut active = ACTIVE_TOUCH.lock();
-            if let Ok(ref mut active_opt) = active {
-                if let Some((t_id, action)) = **active_opt {
-                    if t_id == *id {
-                        if *phase == egui::TouchPhase::End {
-                            if buttons.iter().any(|(r, a)| *a == action && r.contains(*pos)) {
-                                tap_action = Some(action);
-                            }
-                            **active_opt = None;
-                        } else if *phase == egui::TouchPhase::Cancel {
-                            **active_opt = None;
-                        }
-                        return false;
-                    }
-                }
+            let Ok(ref mut active_opt) = active else { return true };
+            let Some((t_id, action)) = **active_opt else { return true };
+            if t_id != *id {
+                return true;
             }
-            true
+            if *phase == egui::TouchPhase::End {
+                if buttons.iter().any(|(r, a)| *a == action && r.contains(*pos)) {
+                    tap_action = Some(action);
+                }
+                **active_opt = None;
+            } else if *phase == egui::TouchPhase::Cancel {
+                **active_opt = None;
+            }
+            false
         }
         Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, .. } => {
             if *pressed {
@@ -128,24 +112,21 @@ pub fn process_raw_input(ctx: &Context, raw: &mut egui::RawInput) {
                     }
                     return false;
                 }
-            } else {
-                let mut ptr = ACTIVE_POINTER.lock();
-                if let Ok(ref mut ptr_opt) = ptr {
-                    if let Some(action) = ptr_opt.take() {
-                        if buttons.iter().any(|(r, a)| *a == action && r.contains(*pos)) {
-                            tap_action = Some(action);
-                        }
-                        return false;
-                    }
-                }
+                return true;
             }
-            true
+            let mut ptr = ACTIVE_POINTER.lock();
+            let Ok(ref mut ptr_opt) = ptr else { return true };
+            let Some(action) = ptr_opt.take() else { return true };
+            if buttons.iter().any(|(r, a)| *a == action && r.contains(*pos)) {
+                tap_action = Some(action);
+            }
+            false
         }
         Event::PointerMoved(_) => {
-            if let Ok(ptr) = ACTIVE_POINTER.lock() {
-                if ptr.is_some() {
-                    return false;
-                }
+            if let Ok(ptr) = ACTIVE_POINTER.lock()
+                && ptr.is_some()
+            {
+                return false;
             }
             true
         }
@@ -205,7 +186,7 @@ pub fn show_text_bar(ctx: &Context) {
     // Determine if text is currently selected
     let has_selection = egui::text_edit::TextEditState::load(ctx, field_id)
         .and_then(|state| state.cursor.char_range())
-        .map_or(false, |range| range.primary.index != range.secondary.index);
+        .is_some_and(|range| range.primary.index != range.secondary.index);
 
     // The context bar only appears when text is selected (Cut, Copy, Paste, Delete)
     if !has_selection {
@@ -238,7 +219,7 @@ pub fn show_text_bar(ctx: &Context) {
     let mut new_buttons = Vec::with_capacity(actions.len());
 
     // Use non-interactable Area with Order::Tooltip to float above everything without stealing focus
-    Area::new(Id::new("artcraft_mobile_text_bar")).order(Order::Tooltip).fixed_pos(pos2(x, y)).interactable(false).show(ctx, |ui| {
+    Area::new(Id::unique("artcraft_mobile_text_bar")).order(Order::Tooltip).fixed_pos(pos2(x, y)).interactable(false).show(ctx, |ui| {
         let visuals = ui.visuals().clone();
         let bg_color = visuals.window_fill();
         let stroke = visuals.window_stroke();

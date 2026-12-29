@@ -458,13 +458,13 @@ fn side_name(name: &str) -> &str {
 
 /// Keep the complete explanation outside the non-wrapping folder and button row.
 pub(crate) fn destination_notice(ui: &mut Ui) {
-    if cfg!(target_os = "android") {
+    if !crate::filepicker::available() {
         ui.add(egui::Label::new(crate::tl_id!("ui.android_no_file_picker")).wrap());
     }
 }
 
 pub(crate) fn destination_button(ui: &mut Ui, label: &str, t: &Tokens) -> egui::Response {
-    if cfg!(target_os = "android") { ui.add_enabled(false, settings_ui::secondary(label, t)) } else { settings_ui::secondary_button(ui, label, t) }
+    if crate::filepicker::available() { settings_ui::secondary_button(ui, label, t) } else { ui.add_enabled(false, settings_ui::secondary(label, t)) }
 }
 
 fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {

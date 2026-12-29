@@ -123,7 +123,7 @@ fn choose_worker_threads(tier: PerfTier, logical: usize, _big: usize) -> usize {
             2..=4 => logical,
             _ => logical.div_ceil(2).clamp(3, 4),
         },
-        PerfTier::Balanced | PerfTier::High => logical.min(6).max(1),
+        PerfTier::Balanced | PerfTier::High => logical.clamp(1, 6),
     }
 }
 
@@ -143,12 +143,11 @@ fn detect_big_cores(logical: usize) -> Option<usize> {
     let mut freqs = Vec::new();
     for cpu in 0..logical.min(64) {
         let path = format!("/sys/devices/system/cpu/cpu{cpu}/cpufreq/cpuinfo_max_freq");
-        if let Ok(value) = std::fs::read_to_string(&path) {
-            if let Ok(freq) = value.trim().parse::<u64>() {
-                if freq > 0 {
-                    freqs.push(freq);
-                }
-            }
+        if let Ok(value) = std::fs::read_to_string(&path)
+            && let Ok(freq) = value.trim().parse::<u64>()
+            && freq > 0
+        {
+            freqs.push(freq);
         }
     }
     let values = if freqs.len() == logical {
@@ -157,12 +156,11 @@ fn detect_big_cores(logical: usize) -> Option<usize> {
         let mut caps = Vec::new();
         for cpu in 0..logical.min(64) {
             let path = format!("/sys/devices/system/cpu/cpu{cpu}/cpu_capacity");
-            if let Ok(value) = std::fs::read_to_string(&path) {
-                if let Ok(cap) = value.trim().parse::<u64>() {
-                    if cap > 0 {
-                        caps.push(cap);
-                    }
-                }
+            if let Ok(value) = std::fs::read_to_string(&path)
+                && let Ok(cap) = value.trim().parse::<u64>()
+                && cap > 0
+            {
+                caps.push(cap);
             }
         }
         if caps.len() != logical {

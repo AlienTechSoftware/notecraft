@@ -40,6 +40,11 @@ type Hook = Box<dyn Fn(PickKind) -> Option<Vec<PathBuf>> + Send + Sync>;
 
 static HOOK: OnceLock<Hook> = OnceLock::new();
 
+/// Whether a picker hook is installed, so dialogs can be shown instead of disabled with a notice.
+pub fn available() -> bool {
+    HOOK.get().is_some()
+}
+
 /// Registers the Android shell's SAF picker. Returns `false` if one is already registered.
 pub fn set_picker_hook(hook: impl Fn(PickKind) -> Option<Vec<PathBuf>> + Send + Sync + 'static) -> bool {
     HOOK.set(Box::new(hook)).is_ok()

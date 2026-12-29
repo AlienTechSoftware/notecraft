@@ -1,6 +1,6 @@
 # MCP server
 
-Last reviewed: 2026-10-17.
+Last reviewed: 2026-12-29.
 
 NoteCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io), so an assistant
 can read and write your notes the same way you can. It is not a second way of doing things:
@@ -38,6 +38,31 @@ it once, in a folder on your `PATH`:
 ```bash
 ln -s /path/to/notecraft.AppImage ~/.local/bin/notecraft-cli
 ```
+
+### Android
+
+The Android APK has no CLI. While its window is open, the ArtCraft Android shell runs the live
+window's MCP server over Streamable HTTP on loopback (`127.0.0.1:27880`, or a free port if that
+one is taken). It writes the URL and a random bearer token to `mcp.json` beside `NoteCraft` in
+`Android/data/com.alientechsoftware.notecraft/files/`, so a client in Termux or on the device can
+connect with:
+
+```json
+{
+  "mcpServers": {
+    "notecraft": {
+      "type": "http",
+      "url": "http://127.0.0.1:27880/mcp",
+      "headers": { "Authorization": "Bearer TOKEN_FROM_MCP_JSON" }
+    }
+  }
+}
+```
+
+Every request must carry that bearer token. `MCP_BIND_HOST` and `MCP_TOKEN` override the bind
+address and token for trusted local-network testing. A tool call waits up to 15 seconds for the
+app to be on screen; Android pauses the window in the background, so a call made off screen gets a
+tool error saying to bring NoteCraft back first.
 
 ### Headless, or the running window
 
@@ -103,10 +128,11 @@ to name the command to throw anything away.
 
 ## What it does not do
 
-- No network: the headless server touches only the notebooks folder; the connected one talks to
-  `127.0.0.1` and nothing else. Nothing is uploaded anywhere.
-- No OAuth, no HTTP transport, no server-sent events. Stdio only, which is what a desktop
-  assistant uses.
+- No outbound network: the headless server touches only the notebooks folder; the connected one
+  talks to `127.0.0.1` and nothing else. The Android HTTP endpoint binds loopback unless
+  `MCP_BIND_HOST` is set. Nothing is uploaded anywhere.
+- No OAuth or server-sent events. The desktop and CLI server is stdio only; the Android shell adds
+  the loopback Streamable HTTP endpoint described above.
 - No prompts or sampling capability.
 - A tool cannot reach outside the notebooks folder: paths are resolved and confined by the
   engine, the same as for the window. The exceptions are the commands that take a full folder

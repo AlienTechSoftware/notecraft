@@ -41,7 +41,7 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
         layout.settings.display(),
         std::env::temp_dir().display()
     );
-    log::info!("ArtCraft Android builder shell starting (SAF + MCP + system fonts + GLES)");
+    log::info!("ArtCraft Android builder shell starting ({} + MCP + system fonts + GLES)", saf::SAF_MARKER);
 
     system_fonts::install_font_env(&app);
     let scraper = saf::Bridge::new(&app);
@@ -78,9 +78,12 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
             Box::new(notecraft_ui_egui::clipboard::Unavailable)
         }
     };
+    mobile_text_bar::set_clipboard_getter(|| notecraft_ui_egui::java::clipboard_text().unwrap_or_default());
 
     let window = app.clone();
-    let alive = Arc::new(AtomicBool::new(true));
+    // Whether the window is on screen and drawing; the MCP endpoint waits for this and answers
+    // quickly when Android has paused the activity off screen.
+    let ready = Arc::new(AtomicBool::new(false));
     let mut options = eframe::NativeOptions {
         android_app: Some(app.clone()),
         // eframe calls App::save only when it has a storage file, so the suspend save needs one.
@@ -90,7 +93,7 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
     let gpu_guard = gpu_fallback::configure_wgpu(&mut options, &layout.app_data);
     let app_bridge = scraper.clone_ref();
     let app_state = Arc::clone(&saf_state);
-    let app_alive = Arc::clone(&alive);
+    let app_ready = Arc::clone(&ready);
     let result = eframe::run_native(
         "NoteCraft",
         options,
@@ -121,18 +124,13 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
             for (key, message) in alerts.drain(..) {
                 app.alert(key, "NoteCraft", &message);
             }
-            let ready_flag = Arc::clone(&app_alive);
+            let ready_flag = Arc::clone(&app_ready);
             let mcp = mcp_http::start_mcp_service(
                 "NoteCraft".to_string(),
                 env!("CARGO_PKG_VERSION").to_string(),
                 Arc::new(move || ready_flag.load(Ordering::Relaxed)),
                 token_dir,
             );
-            if let Ok(mut slot) = EGUI_CTX.lock() {
-                if slot.is_none() {
-                    *slot = Some(cc.egui_ctx.clone());
-                }
-            }
             log::info!("window ready");
             Ok(Box::new(Shell {
                 app,
@@ -142,7 +140,7 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
                 ctx: None,
                 bridge: app_bridge.clone_ref(),
                 saf_state: Arc::clone(&app_state),
-                alive: app_alive,
+                ready: app_ready,
                 _mcp: mcp,
             }))
         }),
@@ -207,15 +205,15 @@ struct Shell {
     bridge: saf::Bridge,
     /// Shared save-mirror state owned by the picker hook.
     saf_state: Arc<SafState>,
-    /// Whether the window is still on screen (the MCP server checks this).
-    alive: Arc<AtomicBool>,
+    /// Whether the window is on screen and drawing (the MCP server checks this).
+    ready: Arc<AtomicBool>,
     /// The builder's localhost MCP endpoint; dropping it stops the server.
     _mcp: Option<mcp_http::Endpoint>,
 }
 
 impl Drop for Shell {
     fn drop(&mut self) {
-        self.alive.store(false, Ordering::Relaxed);
+        self.ready.store(false, Ordering::Relaxed);
         self.saf_state.mirror.flush(&self.bridge);
     }
 }
@@ -321,13 +319,13 @@ impl eframe::App for Shell {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.ready.store(true, Ordering::Relaxed);
         let ctx = ui.ctx().clone();
         if self.ctx.is_none() {
             self.ctx = Some(ctx.clone());
         }
         // The first frame painted means the GPU stack came up: clear the builder's startup marker.
         gpu_fallback::mark_ok();
-        system_fonts::install_system_fonts(&ctx);
         // Android may stop the app at any time once it leaves the screen: losing the focus
         // writes the page now rather than when the autosave would.
         let focused = ctx.input(|i| i.focused);
@@ -357,6 +355,12 @@ impl eframe::App for Shell {
             })
         });
         self.app.show_with_suspend(ui, leaving);
+        // Install system fallbacks once NoteCraft has installed its own bundled faces, so the
+        // coverage check can skip scripts NoteCraft already draws (CJK, Arabic, emoji, ...).
+        let notecraft_fonts = ctx.fonts(|view| view.definitions().font_data.contains_key(notecraft_ui_egui::fonts::INTERFACE_NAME));
+        if notecraft_fonts {
+            system_fonts::install_system_fonts(&ctx);
+        }
         // The page editor reads keys itself rather than through a TextEdit, so it asks for the
         // soft keyboard here while a block has the caret. A TextEdit asks on its own.
         if let Some(cursor) = self.app.keyboard_caret_rect() {
@@ -394,6 +398,7 @@ impl eframe::App for Shell {
     /// Android stops the app once it leaves the screen, and eframe calls this on the way out,
     /// even when no frame draws after the focus is lost. Writes the page then, idempotently.
     fn save(&mut self, _storage: &mut dyn eframe::Storage) {
+        self.ready.store(false, Ordering::Relaxed);
         self.suspend_save();
         log::info!("suspend: page saved");
     }

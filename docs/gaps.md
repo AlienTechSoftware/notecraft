@@ -1,6 +1,6 @@
 # Known gaps and risks
 
-Last reviewed: 2026-12-11. An honest list of what is missing or unproven. Remove an item when
+Last reviewed: 2026-12-29. An honest list of what is missing or unproven. Remove an item when
 it is fixed and tested, not when it is promised.
 
 ## Browser demo storage
@@ -50,18 +50,25 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   issue came from. Ink to Text and `.onepkg` import use the same folder and were not tried.
 - **Android start can hang on the CI emulator.** In 2 of the 5 nightlies from 2026-12-05 to
   2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
-  emulator's software Vulkan device (`-gpu lavapipe`). Not explained yet, and not seen on a phone
-  because none was tried. `android/smoke.sh` now keeps the log and thread stacks of a hung start
-  (`smoke-hang-*.txt` in the `diagnostics-android-smoke` artifact) and tries once more.
-- **Folders are browsed in the window, not with Android's pickers.** Open, Import, Change
-  notebooks folder, Add file or picture and Print out list folders in NoteCraft's own browser
+  emulator's software Vulkan device (`-gpu lavapipe`). The ArtCraft Android builder shell now
+  starts wgpu on OpenGL ES (`android/src/gpu_fallback.rs`) for stable Android driver support
+  instead of probing Vulkan, and `android/smoke.sh` still keeps the log and thread stacks of a
+  hung start (`smoke-hang-*.txt` in the `diagnostics-android-smoke` artifact) and retries once.
+- **Folders and document dialogs on Android.** Open, Import, Change notebooks folder, Add file
+  or picture and Print out list folders in NoteCraft's own browser
   (`crates/ui-egui/src/browse.rs`, issues #636, #657). Folders outside the app's storage (a
   Syncthing or cloud folder) need "All files access" (Android 11 and later) or the storage
-  permission (8 to 10), which the browser asks for. Saving to a chosen place (a picture, a PDF,
-  diagnostics, a backup or copy folder) disables the unavailable picker and shows "Android cannot show this file dialog yet".
-  Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders.
-  Change notebooks folder can create a subfolder before choosing it. Use the default notebooks
-  folder returns to the app-specific location used at startup (issue #725).
+  permission (8 to 10), which the browser asks for. Dialogs that use `rfd` (Save a Picture As,
+  PDF, copy/backup/export/task folder destinations and other file dialogs) use Android's Storage
+  Access Framework picker through the ArtCraft `SafBridge`; picked documents are staged in the
+  app's external `media/` folder and saved files are written back to the chosen `content://` URI.
+  A picked folder destination maps to a path on shared storage, so writing there needs "All files
+  access". Change notebooks folder can create a subfolder before choosing it. Use the default
+  notebooks folder returns to the app-specific location used at startup (issue #725).
+- **Local MCP endpoint.** The builder shell starts NoteCraft's MCP server over HTTP on loopback
+  (`127.0.0.1:27880`, or a free port) while the window is open, with a random bearer token in
+  `Android/data/com.alientechsoftware.notecraft/files/mcp.json`. `MCP_BIND_HOST` can expose it on
+  another interface when explicitly set; no other Android path uses the network.
 - **The system clipboard holds text and HTML** (issue #671), through the Java activity. Pictures
   can be pasted from it, not copied to it. Ctrl shortcuts from a hardware keyboard depend on the
   vendored winit's modifier report, which was not tried on a device.

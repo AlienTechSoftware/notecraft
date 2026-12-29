@@ -119,6 +119,7 @@ final class SafBridge {
         });
     }
 
+    @SuppressWarnings("deprecation")
     private String treeToPath(Uri tree) {
         try {
             String documentId = android.provider.DocumentsContract.getTreeDocumentId(tree);
@@ -221,7 +222,7 @@ final class SafBridge {
                 for (Uri uri : uris) {
                     File stage = newStageFile(displayName(uri), uri);
                     copyUriToFile(uri, stage);
-                    rememberUri(stage, uri);
+                    rememberUri(stage, uri, false);
                     paths.put(stage.getAbsolutePath());
                 }
                 JSONObject result = base(id, "open", "ok");

@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -61,7 +61,6 @@ pub struct Activity {
 pub struct Endpoint {
     port: u16,
     stop: Arc<AtomicBool>,
-    activity: Arc<Mutex<Activity>>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -76,15 +75,11 @@ impl Endpoint {
         let (s, a) = (stop.clone(), activity.clone());
         let shared = Arc::new(Shared { token, make, ready, activity: a, sessions: Mutex::new(HashMap::new()), open: AtomicUsize::new(0) });
         let thread = std::thread::Builder::new().name("mcp-http".into()).spawn(move || serve(listener, &shared, &s))?;
-        Ok(Endpoint { port, stop, activity, thread: Some(thread) })
+        Ok(Endpoint { port, stop, thread: Some(thread) })
     }
 
     pub fn port(&self) -> u16 {
         self.port
-    }
-
-    pub fn activity(&self) -> Activity {
-        self.activity.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// Stop listening. Waits a moment for the thread to let go of the port, so a new endpoint can
@@ -108,12 +103,11 @@ impl Drop for Endpoint {
 
 /// A new cryptographically secure random token (or pseudorandom fallback).
 pub fn new_token() -> Option<String> {
-    use std::io::Read;
     let mut bytes = [0u8; 32];
-    if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
-        if f.read_exact(&mut bytes).is_ok() {
-            return Some(bytes.iter().map(|b| format!("{:02x}", b)).collect());
-        }
+    if let Ok(mut f) = std::fs::File::open("/dev/urandom")
+        && f.read_exact(&mut bytes).is_ok()
+    {
+        return Some(bytes.iter().map(|b| format!("{:02x}", b)).collect());
     }
     use std::time::SystemTime;
     let t = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).ok()?.as_nanos();
@@ -256,13 +250,12 @@ impl notecraft_mcp::Backend for UiControlBackend {
         };
         let (req, rx) = notecraft_ui_egui::control::ControlRequest::new(method, params.clone());
         tx.send(req).map_err(|e| format!("failed to send to UI: {e}"))?;
-        if let Ok(g) = crate::EGUI_CTX.lock() {
-            if let Some(ctx) = g.as_ref() {
-                ctx.request_repaint();
-            }
+        if let Ok(g) = crate::EGUI_CTX.lock()
+            && let Some(ctx) = g.as_ref()
+        {
+            ctx.request_repaint();
         }
-        let res = rx.recv_timeout(std::time::Duration::from_secs(30)).map_err(|e| format!("UI timeout: {e}"))?;
-        res
+        rx.recv_timeout(std::time::Duration::from_secs(30)).map_err(|e| format!("UI timeout: {e}"))?
     }
 
     fn has_window(&self) -> bool {
@@ -345,16 +338,6 @@ pub fn start_mcp_service(app_name: String, app_version: String, ready: Ready, to
             }
         }
     }
-}
-
-/// This device's address on its network (the one the default route leaves by), when it has one.
-/// No packet is sent: connecting a UDP socket only picks the route.
-pub fn lan_address() -> Option<IpAddr> {
-    let socket = UdpSocket::bind(("0.0.0.0", 0)).ok()?;
-    // TEST-NET-1 (RFC 5737): never a real host.
-    socket.connect(("192.0.2.1", 9)).ok()?;
-    let ip = socket.local_addr().ok()?.ip();
-    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
 }
 
 /// A session: its own thread, which owns its MCP server and answers its calls in turn. A long
@@ -638,10 +621,10 @@ fn post(request: &Request, session_id: Option<String>, shared: &Shared) -> Route
         let Some(id) = new_token().map(|t| t.chars().take(32).collect::<String>()) else {
             return Routed::Reply(Reply::error(500, "no random session id"));
         };
-        if sessions.len() >= MAX_SESSIONS {
-            if let Some(oldest) = sessions.iter().min_by_key(|(_, s)| s.used).map(|(k, _)| k.clone()) {
-                sessions.remove(&oldest);
-            }
+        if sessions.len() >= MAX_SESSIONS
+            && let Some(oldest) = sessions.iter().min_by_key(|(_, s)| s.used).map(|(k, _)| k.clone())
+        {
+            sessions.remove(&oldest);
         }
         let Some(session) = start_session(shared) else { return Routed::Reply(Reply::error(500, "no thread for a session")) };
         sessions.insert(id.clone(), session);
