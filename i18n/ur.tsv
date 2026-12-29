@@ -1959,6 +1959,26 @@
 @id	ui.template_yearly_grid	سالانہ گرڈ
 @id	ui.template_quarterly_calendar	سہ ماہیاں
 @id	ui.template_fiscal_year	مالی سال
+@id	ui.calendar_month	مہینہ
+@id	ui.calendar_year	سال
+@id	ui.calendar_week_starts_on	ہفتہ شروع ہوتا ہے
+@id	ui.calendar_colours	رنگ
+@id	ui.calendar_fiscal_start	مالی سال شروع ہوتا ہے
+@id	ui.calendar_style_classic	کلاسک
+@id	ui.calendar_style_meadow	چراگاہ
+@id	ui.calendar_style_sunset	غروب آفتاب
+@id	ui.calendar_style_berry	بیری
+@id	ui.calendar_style_plain	سادہ
+@id	ui.previous_year	پچھلا سال
+@id	ui.next_year	اگلا سال
+@id	ui.resize_the_template_list	ٹیمپلیٹ فہرست کا سائز بدلیں
+@id	ui.weekday_long_0	اتوار
+@id	ui.weekday_long_1	پیر
+@id	ui.weekday_long_2	منگل
+@id	ui.weekday_long_3	بدھ
+@id	ui.weekday_long_4	جمعرات
+@id	ui.weekday_long_5	جمعہ
+@id	ui.weekday_long_6	ہفتہ
 @id	ui.insert_space_tip	جگہ بڑھانے کے لیے صفحے پر نیچے کی طرف، یا کم کرنے کے لیے اوپر کی طرف ڈریگ کریں
 @id	ui.insert_space_how	جہاں مزید جگہ چاہیے وہاں نیچے کی طرف ڈریگ کریں، یا جگہ کم کرنے کے لیے اوپر کی طرف۔ Esc دبانے سے ٹول رکھ دیا جاتا ہے۔
 @id	ui.pen_keys_typing	ٹائپنگ (Alt+0)

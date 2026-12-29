@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Yearly Grid
 @id	ui.template_quarterly_calendar	Quarters
 @id	ui.template_fiscal_year	Fiscal Year
+@id	ui.calendar_month	Month
+@id	ui.calendar_year	Year
+@id	ui.calendar_week_starts_on	Week starts on
+@id	ui.calendar_colours	Colours
+@id	ui.calendar_fiscal_start	Fiscal year starts in
+@id	ui.calendar_style_classic	Classic
+@id	ui.calendar_style_meadow	Meadow
+@id	ui.calendar_style_sunset	Sunset
+@id	ui.calendar_style_berry	Berry
+@id	ui.calendar_style_plain	Plain
+@id	ui.previous_year	Previous year
+@id	ui.next_year	Next year
+@id	ui.resize_the_template_list	Resize the template list
+@id	ui.weekday_long_0	Sunday
+@id	ui.weekday_long_1	Monday
+@id	ui.weekday_long_2	Tuesday
+@id	ui.weekday_long_3	Wednesday
+@id	ui.weekday_long_4	Thursday
+@id	ui.weekday_long_5	Friday
+@id	ui.weekday_long_6	Saturday
 @id	ui.insert_space_tip	Drag down the page to add room, or up to take it away
 @id	ui.insert_space_how	Drag down where you want more room, or up to take room away. Esc puts the tool down.
 @id	ui.pen_keys_typing	Typing (Alt+0)

@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Сітка року
 @id	ui.template_quarterly_calendar	Квартали
 @id	ui.template_fiscal_year	Фінансовий рік
+@id	ui.calendar_month	Місяць
+@id	ui.calendar_year	Рік
+@id	ui.calendar_week_starts_on	Тиждень починається з
+@id	ui.calendar_colours	Кольори
+@id	ui.calendar_fiscal_start	Фінансовий рік починається з
+@id	ui.calendar_style_classic	Класика
+@id	ui.calendar_style_meadow	Луг
+@id	ui.calendar_style_sunset	Захід сонця
+@id	ui.calendar_style_berry	Ягода
+@id	ui.calendar_style_plain	Простий
+@id	ui.previous_year	Попередній рік
+@id	ui.next_year	Наступний рік
+@id	ui.resize_the_template_list	Змінити розмір списку шаблонів
+@id	ui.weekday_long_0	неділя
+@id	ui.weekday_long_1	понеділок
+@id	ui.weekday_long_2	вівторок
+@id	ui.weekday_long_3	середа
+@id	ui.weekday_long_4	четвер
+@id	ui.weekday_long_5	пʼятниця
+@id	ui.weekday_long_6	субота
 @id	ui.insert_space_tip	Перетягніть униз сторінки, щоб додати місце, або вгору, щоб прибрати
 @id	ui.insert_space_how	Перетягніть униз там, де потрібно більше місця, або вгору, щоб прибрати місце. Esc прибирає інструмент.
 @id	ui.pen_keys_typing	Введення (Alt+0)

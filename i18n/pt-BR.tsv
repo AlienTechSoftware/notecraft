@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Grade anual
 @id	ui.template_quarterly_calendar	Trimestres
 @id	ui.template_fiscal_year	Ano fiscal
+@id	ui.calendar_month	Mês
+@id	ui.calendar_year	Ano
+@id	ui.calendar_week_starts_on	A semana começa em
+@id	ui.calendar_colours	Cores
+@id	ui.calendar_fiscal_start	O ano fiscal começa em
+@id	ui.calendar_style_classic	Clássico
+@id	ui.calendar_style_meadow	Campo
+@id	ui.calendar_style_sunset	Pôr do sol
+@id	ui.calendar_style_berry	Frutas vermelhas
+@id	ui.calendar_style_plain	Simples
+@id	ui.previous_year	Ano anterior
+@id	ui.next_year	Próximo ano
+@id	ui.resize_the_template_list	Redimensionar a lista de modelos
+@id	ui.weekday_long_0	domingo
+@id	ui.weekday_long_1	segunda-feira
+@id	ui.weekday_long_2	terça-feira
+@id	ui.weekday_long_3	quarta-feira
+@id	ui.weekday_long_4	quinta-feira
+@id	ui.weekday_long_5	sexta-feira
+@id	ui.weekday_long_6	sábado
 @id	ui.insert_space_tip	Arraste para baixo na página para adicionar espaço, ou para cima para removê-lo
 @id	ui.insert_space_how	Arraste para baixo onde quiser mais espaço, ou para cima para tirar espaço. Esc solta a ferramenta.
 @id	ui.pen_keys_typing	Digitação (Alt+0)

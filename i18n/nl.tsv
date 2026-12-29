@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Jaarraster
 @id	ui.template_quarterly_calendar	Kwartalen
 @id	ui.template_fiscal_year	Boekjaar
+@id	ui.calendar_month	Maand
+@id	ui.calendar_year	Jaar
+@id	ui.calendar_week_starts_on	Week begint op
+@id	ui.calendar_colours	Kleuren
+@id	ui.calendar_fiscal_start	Boekjaar begint in
+@id	ui.calendar_style_classic	Klassiek
+@id	ui.calendar_style_meadow	Weide
+@id	ui.calendar_style_sunset	Zonsondergang
+@id	ui.calendar_style_berry	Bes
+@id	ui.calendar_style_plain	Eenvoudig
+@id	ui.previous_year	Vorig jaar
+@id	ui.next_year	Volgend jaar
+@id	ui.resize_the_template_list	Grootte van de sjabloonlijst wijzigen
+@id	ui.weekday_long_0	zondag
+@id	ui.weekday_long_1	maandag
+@id	ui.weekday_long_2	dinsdag
+@id	ui.weekday_long_3	woensdag
+@id	ui.weekday_long_4	donderdag
+@id	ui.weekday_long_5	vrijdag
+@id	ui.weekday_long_6	zaterdag
 @id	ui.insert_space_tip	Sleep omlaag op de pagina om ruimte toe te voegen, of omhoog om ruimte weg te halen
 @id	ui.insert_space_how	Sleep omlaag op de plek waar je meer ruimte wilt, of omhoog om ruimte weg te halen. Druk op Esc om het hulpmiddel neer te leggen.
 @id	ui.pen_keys_typing	Typen (Alt+0)

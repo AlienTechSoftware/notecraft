@@ -1959,6 +1959,26 @@
 @id	ui.template_yearly_grid	연간 격자
 @id	ui.template_quarterly_calendar	분기
 @id	ui.template_fiscal_year	회계 연도
+@id	ui.calendar_month	월
+@id	ui.calendar_year	연도
+@id	ui.calendar_week_starts_on	주 시작 요일
+@id	ui.calendar_colours	색상
+@id	ui.calendar_fiscal_start	회계 연도 시작 월
+@id	ui.calendar_style_classic	클래식
+@id	ui.calendar_style_meadow	초원
+@id	ui.calendar_style_sunset	노을
+@id	ui.calendar_style_berry	베리
+@id	ui.calendar_style_plain	기본
+@id	ui.previous_year	이전 연도
+@id	ui.next_year	다음 연도
+@id	ui.resize_the_template_list	템플릿 목록 크기 조정
+@id	ui.weekday_long_0	일요일
+@id	ui.weekday_long_1	월요일
+@id	ui.weekday_long_2	화요일
+@id	ui.weekday_long_3	수요일
+@id	ui.weekday_long_4	목요일
+@id	ui.weekday_long_5	금요일
+@id	ui.weekday_long_6	토요일
 @id	ui.insert_space_tip	페이지를 아래로 끌어 공간을 추가하거나 위로 끌어 공간을 줄입니다
 @id	ui.insert_space_how	공간을 늘릴 위치에서 아래로 끌거나, 위로 끌어 공간을 줄이세요. Esc를 누르면 도구가 해제됩니다.
 @id	ui.pen_keys_typing	입력 (Alt+0)

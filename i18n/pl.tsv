@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Siatka roczna
 @id	ui.template_quarterly_calendar	Kwartały
 @id	ui.template_fiscal_year	Rok obrotowy
+@id	ui.calendar_month	Miesiąc
+@id	ui.calendar_year	Rok
+@id	ui.calendar_week_starts_on	Tydzień zaczyna się w
+@id	ui.calendar_colours	Kolory
+@id	ui.calendar_fiscal_start	Rok obrotowy zaczyna się w
+@id	ui.calendar_style_classic	Klasyczny
+@id	ui.calendar_style_meadow	Łąka
+@id	ui.calendar_style_sunset	Zachód słońca
+@id	ui.calendar_style_berry	Jagoda
+@id	ui.calendar_style_plain	Prosty
+@id	ui.previous_year	Poprzedni rok
+@id	ui.next_year	Następny rok
+@id	ui.resize_the_template_list	Zmień rozmiar listy szablonów
+@id	ui.weekday_long_0	niedziela
+@id	ui.weekday_long_1	poniedziałek
+@id	ui.weekday_long_2	wtorek
+@id	ui.weekday_long_3	środa
+@id	ui.weekday_long_4	czwartek
+@id	ui.weekday_long_5	piątek
+@id	ui.weekday_long_6	sobota
 @id	ui.insert_space_tip	Przeciągnij w dół strony, aby dodać miejsce, lub w górę, aby je zmniejszyć
 @id	ui.insert_space_how	Przeciągnij w dół w miejscu, gdzie potrzebujesz więcej miejsca, lub w górę, aby je zmniejszyć. Klawisz Esc wyłącza narzędzie.
 @id	ui.pen_keys_typing	Pisanie (Alt+0)
