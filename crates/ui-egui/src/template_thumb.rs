@@ -95,10 +95,9 @@ pub struct Colours {
 /// Paints the template's page into `rect`: the paper, then its marks from the top down, stopping
 /// The icon a built-in template's card shows in its corner, as `(name, svg)`, if it has one.
 pub fn badge(id: &str) -> Option<(&'static str, &'static [u8])> {
-    match id {
-        "builtin:monthly-calendar" | "builtin:yearly-calendar" => Some(("calendar", include_bytes!("../assets/fluent-color/calendar.svg"))),
-        _ => None,
-    }
+    id.strip_prefix("builtin:")
+        .and_then(notecraft_store::page_templates::calendar_card)
+        .map(|_| -> (&'static str, &'static [u8]) { ("calendar", include_bytes!("../assets/fluent-color/calendar.svg")) })
 }
 
 /// where the page ends. A right-to-left layout draws the marks from the right edge.
@@ -267,7 +266,7 @@ mod tests {
         for template in BUILT_IN {
             let id = format!("builtin:{}", template.id);
             let got = badge(&id).map(|(name, _)| name);
-            let want = if template.id.ends_with("-calendar") { Some("calendar") } else { None };
+            let want = notecraft_store::page_templates::calendar_card(template.id).map(|_| "calendar");
             assert_eq!(got, want, "{id}");
         }
         assert_eq!(badge("saved:monthly-calendar"), None, "a saved template draws its own page");

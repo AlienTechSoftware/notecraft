@@ -19851,17 +19851,19 @@ fn collect_all_gathers_boxes_and_ink_that_drifted_apart() {
 /// to the open section from a template and opens it, and the open page can be kept as a
 /// template of its own, which then makes pages too. No page already there is written over.
 #[test]
-fn planners_make_monthly_and_yearly_calendars_as_tables() {
+fn calendars_make_monthly_and_yearly_calendars_as_tables() {
     let (_t, mut app, s) = sample_app("ui-calendar-templates");
     app.open_path(&s.md_page.to_string_lossy());
-    // Tall enough that the Planners cards are on screen in the pane.
+    // Tall enough that the Calendars cards are on screen in the pane.
     let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 2200.0));
     settle(&mut h);
     h.get_by_label("Insert").click();
     settle(&mut h);
     h.get_by_label("Page Templates").click();
     settle(&mut h);
-    for name in ["To Do List", "Weekly Planner", "Monthly Calendar", "Yearly Calendar"] {
+    for name in
+        ["To Do List", "Weekly Planner", "Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"]
+    {
         assert!(!h.query_all_by_label(name).collect::<Vec<_>>().is_empty(), "{name} is in the gallery");
     }
     review(&mut h, "calendar_templates_pane");

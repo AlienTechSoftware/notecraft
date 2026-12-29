@@ -8,44 +8,130 @@ use notecraft_model::tablecols::{Align, Widths};
 use notecraft_model::{Container, NodeColor, calendar};
 use std::path::Path;
 
-/// What a calendar card draws in the gallery: a month of days and room for notes.
-pub(super) const CALENDAR_CARD: &str = "| Sun | Mon | Tue | Wed | Thu | Fri | Sat |\n| --- | --- | --- | --- | --- | --- | --- |\n|  |  | 1 | 2 | 3 | 4 | 5 |\n| 6 | 7 | 8 | 9 | 10 | 11 | 12 |\n| 13 | 14 | 15 | 16 | 17 | 18 | 19 |\n| 20 | 21 | 22 | 23 | 24 | 25 | 26 |\n| 27 | 28 | 29 | 30 | 31 |  |  |\n\n## Notes\n";
+/// The calendar cards in the gallery. Each is one kind of calendar and the layout it starts
+/// with; the options a page is made with can change the layout.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Card {
+    pub id: &'static str,
+    /// Twelve months, rather than one month and the next.
+    pub yearly: bool,
+    pub layout: Layout,
+    /// The months are grouped in quarters, each under its own heading.
+    pub quarters: bool,
+    /// The month the year starts in: 1 for a calendar year, 7 for a fiscal year from July.
+    pub first_month: u32,
+}
 
-/// The words of a new calendar page: for `monthly-calendar`, `month` of `year` and the month after
-/// it; for `yearly-calendar`, every month of `year`. Weeks start on `week_start` (0 is Sunday).
-/// `None` for a template that is not a calendar.
-pub fn calendar_body(id: &str, year: i64, month: u32, week_start: u32) -> Option<String> {
-    let mut out = String::new();
-    match id {
-        "monthly-calendar" => {
-            let (next_year, next) = calendar::next_month(year, month);
-            out.push_str(&format!("## {} {year}\n\n{}\n", MONTHS[month_index(month)], month_table(year, month, week_start)));
-            out.push_str(&format!("### {} {next_year}\n\n{}\n", MONTHS[month_index(next)], month_table(next_year, next, week_start)));
-        }
-        "yearly-calendar" => {
-            out.push_str(&format!("## {year}\n\n"));
-            for m in 1..=12 {
-                out.push_str(&format!("### {}\n\n{}\n", MONTHS[month_index(m)], month_table(year, m, week_start)));
-            }
-        }
-        _ => return None,
+pub const CARDS: [Card; 6] = [
+    Card { id: "monthly-calendar", yearly: false, layout: Layout::Stacked, quarters: false, first_month: 1 },
+    Card { id: "monthly-notes", yearly: false, layout: Layout::Side, quarters: false, first_month: 1 },
+    Card { id: "yearly-calendar", yearly: true, layout: Layout::Stacked, quarters: false, first_month: 1 },
+    Card { id: "yearly-grid", yearly: true, layout: Layout::Side, quarters: false, first_month: 1 },
+    Card { id: "quarterly-calendar", yearly: true, layout: Layout::Side, quarters: true, first_month: 1 },
+    Card { id: "fiscal-year", yearly: true, layout: Layout::Side, quarters: true, first_month: 7 },
+];
+
+/// The calendar card a built-in template id names, if it is one.
+pub fn card(id: &str) -> Option<Card> {
+    CARDS.into_iter().find(|c| c.id == id)
+}
+
+/// What a calendar card draws in the gallery: a month of days and room for notes.
+pub(super) const MONTH_CARD: &str = "| Sun | Mon | Tue | Wed | Thu | Fri | Sat |\n| --- | --- | --- | --- | --- | --- | --- |\n|  |  | 1 | 2 | 3 | 4 | 5 |\n| 6 | 7 | 8 | 9 | 10 | 11 | 12 |\n| 13 | 14 | 15 | 16 | 17 | 18 | 19 |\n| 20 | 21 | 22 | 23 | 24 | 25 | 26 |\n| 27 | 28 | 29 | 30 | 31 |  |  |\n\n## Notes\n";
+/// What a year card draws: a title and small months.
+pub(super) const YEAR_CARD: &str = "### Year\n\n| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n\n| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n\n| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n\n## Notes\n";
+/// What a quarters card draws: quarter headings over small months.
+pub(super) const QUARTER_CARD: &str = "### Year\n\n### Q1\n\n| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n\n### Q2\n\n| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n\n## Notes\n";
+
+/// One part of a calendar page, in reading order. The words and the boxes are both made from
+/// the same parts, so they always agree.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Part {
+    /// The year's title: one heading.
+    Title(String),
+    /// A quarter's heading.
+    Quarter(String),
+    /// A heading and the month's table under it.
+    Month { year: i64, month: u32, heading: String, large: bool },
+    /// The heading notes are written under.
+    Notes,
+}
+
+impl Part {
+    fn blocks(&self) -> usize {
+        if matches!(self, Part::Month { .. }) { 2 } else { 1 }
     }
-    out.push_str("## Notes\n");
+}
+
+/// The parts of a calendar page made from `card` with `options`.
+fn plan(card: Card, options: &Options) -> Vec<Part> {
+    let month_name = |m: u32| MONTHS[month_index(m)];
+    let mut parts = Vec::new();
+    if !card.yearly {
+        let (next_year, next) = calendar::next_month(options.year, options.month);
+        parts.push(Part::Month {
+            year: options.year,
+            month: options.month,
+            heading: format!("## {} {}", month_name(options.month), options.year),
+            large: true,
+        });
+        parts.push(Part::Month { year: next_year, month: next, heading: format!("### {} {next_year}", month_name(next)), large: false });
+    } else {
+        let first = options.first_month.unwrap_or(card.first_month).clamp(1, 12);
+        // The year the chosen month falls in: a fiscal year from July holds March in its second half.
+        let start = if options.month >= first { options.year } else { options.year - 1 };
+        let fiscal = first != 1;
+        parts.push(Part::Title(if fiscal { format!("## Fiscal year {start}-{:02}", (start + 1).rem_euclid(100)) } else { format!("## {start}") }));
+        let (mut year, mut month) = (start, first);
+        let level = if card.quarters { "####" } else { "###" };
+        for n in 0..12 {
+            if card.quarters && n % 3 == 0 {
+                let (end_year, end) = (0..2).fold((year, month), |(y, m), _| calendar::next_month(y, m));
+                let _ = end_year;
+                parts.push(Part::Quarter(format!("### Q{}: {} to {}", n / 3 + 1, month_name(month), month_name(end))));
+            }
+            let heading = if fiscal { format!("{level} {} {year}", month_name(month)) } else { format!("{level} {}", month_name(month)) };
+            parts.push(Part::Month { year, month, heading, large: false });
+            (year, month) = calendar::next_month(year, month);
+        }
+    }
+    parts.push(Part::Notes);
+    parts
+}
+
+/// The words of a new calendar page made from the card `id` with `options`. `None` for a
+/// template that is not a calendar.
+pub fn calendar_body(id: &str, options: &Options) -> Option<String> {
+    let card = card(id)?;
+    let short = card.yearly && options.layout.unwrap_or(card.layout) == Layout::Side;
+    let mut out = String::new();
+    for part in plan(card, options) {
+        match part {
+            Part::Title(text) | Part::Quarter(text) => out.push_str(&format!("{text}\n\n")),
+            Part::Month { year, month, heading, .. } => {
+                out.push_str(&format!("{heading}\n\n{}\n", month_table(year, month, options.week_start, short)))
+            }
+            Part::Notes => out.push_str("## Notes\n"),
+        }
+    }
     Some(out)
 }
 
 const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/// The same, for months set three across, where a three-letter day does not fit its column.
+const SHORT_WEEKDAYS: [&str; 7] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 fn month_index(month: u32) -> usize {
     (month.clamp(1, 12) - 1) as usize
 }
 
 /// One month as a Markdown table: the weekdays, then a row a week, blank outside the month.
-fn month_table(year: i64, month: u32, week_start: u32) -> String {
+fn month_table(year: i64, month: u32, week_start: u32, short: bool) -> String {
     let row = |cells: Vec<String>| format!("| {} |\n", cells.join(" | "));
     let order = calendar::weekday_order(week_start);
-    let mut out = row(order.iter().map(|d| WEEKDAYS[*d as usize].to_string()).collect());
+    let names = if short { SHORT_WEEKDAYS } else { WEEKDAYS };
+    let mut out = row(order.iter().map(|d| names[*d as usize].to_string()).collect());
     out.push_str(&row(vec!["---".to_string(); 7]));
     for week in calendar::month_weeks(year, month, week_start) {
         out.push_str(&row(week.iter().map(|d| d.map(|d| d.to_string()).unwrap_or_default()).collect()));
@@ -67,17 +153,9 @@ fn page_blocks(page: &Path) -> Vec<notecraft_formats::Block> {
 }
 
 /// Where the page's tables are among its blocks.
+#[cfg(test)]
 fn table_blocks(page: &Path) -> Vec<usize> {
     page_blocks(page).iter().enumerate().filter(|(_, b)| matches!(b, notecraft_formats::Block::Table { .. })).map(|(i, _)| i).collect()
-}
-
-/// The month the `n`th table of a calendar page shows.
-fn shown_month(id: &str, options: &Options, n: usize) -> (i64, u32) {
-    if id == "monthly-calendar" {
-        if n == 0 { (options.year, options.month) } else { calendar::next_month(options.year, options.month) }
-    } else {
-        (options.year, n as u32 + 1)
-    }
 }
 
 /// How a calendar page is coloured. The colours are the named ones a page can carry, so each
@@ -157,78 +235,120 @@ pub struct Options {
     /// 0 is Sunday, 6 is Saturday.
     pub week_start: u32,
     pub style: Style,
-    pub layout: Layout,
+    /// The card's own layout when `None`.
+    pub layout: Option<Layout>,
+    /// The month the year starts in, for a yearly calendar; the card's own when `None`.
+    pub first_month: Option<u32>,
     pub today: Option<(i64, u32, u32)>,
 }
 
 impl Options {
-    /// This month, weeks from Sunday, the default colours and layout, today marked.
+    /// This month, weeks from Sunday, the default colours, the card's layout, today marked.
     pub fn now() -> Options {
         let (year, month, day) = calendar::today();
-        Options { year, month, week_start: 0, style: Style::default(), layout: Layout::default(), today: Some((year, month, day)) }
+        Options { year, month, week_start: 0, style: Style::default(), layout: None, first_month: None, today: Some((year, month, day)) }
     }
 }
 
-/// Lays out a new calendar page: its column widths, colours and boxes.
+/// Lays out a new calendar page: its column widths, colours and boxes. The page holds the
+/// words of [`calendar_body`] after whatever it started with, such as its date.
 pub(super) fn arrange(page: &Path, id: &str, options: &Options) -> Result<()> {
-    let tables = table_blocks(page);
+    let Some(card) = card(id) else { return Ok(()) };
+    let parts = plan(card, options);
+    let layout = options.layout.unwrap_or(card.layout);
+    let total = page_blocks(page).len();
+    let before = total.saturating_sub(parts.iter().map(Part::blocks).sum());
     let order = calendar::weekday_order(options.week_start);
     let mut widths = Widths::default();
-    for (n, &block) in tables.iter().enumerate() {
-        let (year, month) = shown_month(id, options, n);
-        let day = match (id, options.layout) {
-            ("monthly-calendar", _) if n == 0 => LARGE_DAY,
-            ("yearly-calendar", Layout::Side) => GRID_DAY,
-            _ => SMALL_DAY,
-        };
-        widths.set(block, 0, day, &[day; 7]);
-        let weeks = calendar::month_weeks(year, month, options.week_start);
-        let every: Vec<(usize, usize)> = (0..=weeks.len()).flat_map(|r| (0..7).map(move |c| (r, c))).collect();
-        widths.set_align(block, &every, Some(Align::Center));
-        let Some((head, weekend, today)) = options.style.colours() else { continue };
-        widths.set_shade(block, &(0..7).map(|c| (0, c)).collect::<Vec<_>>(), Some(head));
-        let ends: Vec<(usize, usize)> = (1..=weeks.len()).flat_map(|r| (0..7).filter(|&c| matches!(order[c], 0 | 6)).map(move |c| (r, c))).collect();
-        widths.set_shade(block, &ends, Some(weekend));
-        if let Some((y, m, d)) = options.today.filter(|&(y, m, _)| (y, m) == (year, month)) {
-            let _ = (y, m);
-            for (r, week) in weeks.iter().enumerate() {
-                if let Some(c) = week.iter().position(|&cell| cell == Some(d)) {
-                    widths.set_shade(block, &[(r + 1, c)], Some(today));
+    let mut at = before;
+    for part in &parts {
+        if let Part::Month { year, month, large, .. } = *part {
+            let block = at + 1;
+            let day = if large {
+                LARGE_DAY
+            } else if card.yearly && layout == Layout::Side {
+                GRID_DAY
+            } else {
+                SMALL_DAY
+            };
+            widths.set(block, 0, day, &[day; 7]);
+            let weeks = calendar::month_weeks(year, month, options.week_start);
+            let every: Vec<(usize, usize)> = (0..=weeks.len()).flat_map(|r| (0..7).map(move |c| (r, c))).collect();
+            widths.set_align(block, &every, Some(Align::Center));
+            if let Some((head, weekend, today)) = options.style.colours() {
+                widths.set_shade(block, &(0..7).map(|c| (0, c)).collect::<Vec<_>>(), Some(head));
+                let ends: Vec<(usize, usize)> =
+                    (1..=weeks.len()).flat_map(|r| (0..7).filter(|&c| matches!(order[c], 0 | 6)).map(move |c| (r, c))).collect();
+                widths.set_shade(block, &ends, Some(weekend));
+                if let Some((_, _, d)) = options.today.filter(|&(y, m, _)| (y, m) == (year, month)) {
+                    for (r, week) in weeks.iter().enumerate() {
+                        if let Some(c) = week.iter().position(|&cell| cell == Some(d)) {
+                            widths.set_shade(block, &[(r + 1, c)], Some(today));
+                        }
+                    }
                 }
             }
         }
+        at += part.blocks();
     }
     crate::page::set_table_columns(page, &widths)?;
-    if options.layout == Layout::Side && !tables.is_empty() {
-        let total = page_blocks(page).len();
-        crate::page::set_containers(page, &side_boxes(id, &tables, total))?;
+    if layout == Layout::Side {
+        crate::page::set_containers(page, &side_boxes(card, &parts, before))?;
     }
     Ok(())
 }
 
-/// How far apart boxes are set, and how much room a title and a row of months take.
+/// How far apart boxes are set, and how much room a title, a quarter heading and a row of
+/// months take.
 const GAP: f32 = 24.0;
 const TITLE_HEIGHT: f32 = 90.0;
+const QUARTER_HEIGHT: f32 = 44.0;
 const MONTH_HEIGHT: f32 = 240.0;
 
-/// The boxes of a side-by-side calendar page. `tables` are where its tables are among its
-/// `total` blocks; each month is a heading and the table under it.
-fn side_boxes(id: &str, tables: &[usize], total: usize) -> Vec<Container> {
+/// The boxes of a side-by-side calendar page. The first box also holds the `before` blocks the
+/// page started with.
+fn side_boxes(card: Card, parts: &[Part], before: usize) -> Vec<Container> {
     let table_width = |day: f32| 7.0 * day + 16.0;
-    let last = tables[tables.len() - 1];
-    if id == "monthly-calendar" {
+    let notes = parts.iter().filter(|p| matches!(p, Part::Notes)).count();
+    if !card.yearly {
+        let months: usize = parts.iter().filter(|p| !matches!(p, Part::Notes)).map(Part::blocks).sum();
         let width = table_width(LARGE_DAY);
-        return vec![Container::new(0.0, 0.0, width, last + 1), Container::new(width + GAP, 0.0, 320.0, total - last - 1)];
+        return vec![Container::new(0.0, 0.0, width, before + months), Container::new(width + GAP, 0.0, 320.0, notes)];
     }
     let month = table_width(GRID_DAY);
-    let first = tables[0] - 1;
-    let mut boxes = vec![Container::new(0.0, 0.0, 3.0 * month + 2.0 * GAP, first)];
-    for (n, _) in tables.iter().enumerate() {
-        let (row, col) = (n / 3, n % 3);
-        boxes.push(Container::new(col as f32 * (month + GAP), TITLE_HEIGHT + row as f32 * MONTH_HEIGHT, month, 2));
+    let full = 3.0 * month + 2.0 * GAP;
+    let mut boxes = Vec::new();
+    let (mut y, mut col, mut first) = (0.0, 0usize, true);
+    for part in parts {
+        let extra = if first { before } else { 0 };
+        first = false;
+        match part {
+            Part::Title(_) => {
+                boxes.push(Container::new(0.0, 0.0, full, extra + 1));
+                y = TITLE_HEIGHT;
+            }
+            Part::Quarter(_) => {
+                if col != 0 {
+                    (y, col) = (y + MONTH_HEIGHT, 0);
+                }
+                boxes.push(Container::new(0.0, y, full, extra + 1));
+                y += QUARTER_HEIGHT;
+            }
+            Part::Month { .. } => {
+                boxes.push(Container::new(col as f32 * (month + GAP), y, month, extra + 2));
+                col += 1;
+                if col == 3 {
+                    (y, col) = (y + MONTH_HEIGHT, 0);
+                }
+            }
+            Part::Notes => {
+                if col != 0 {
+                    y += MONTH_HEIGHT;
+                }
+                boxes.push(Container::new(0.0, y, full, extra + 1));
+            }
+        }
     }
-    let rows = tables.len().div_ceil(3) as f32;
-    boxes.push(Container::new(0.0, TITLE_HEIGHT + rows * MONTH_HEIGHT, 3.0 * month + 2.0 * GAP, total - last - 1));
     boxes
 }
 
@@ -240,9 +360,13 @@ mod tests {
     use notecraft_formats::markdown;
     use notecraft_model::PageFormat;
 
+    fn at(year: i64, month: u32, week_start: u32) -> Options {
+        Options { year, month, week_start, style: Style::Plain, layout: None, first_month: None, today: None }
+    }
+
     #[test]
     fn a_monthly_calendar_shows_the_month_and_the_next_one() {
-        let body = calendar_body("monthly-calendar", 2026, 12, 0).expect("a calendar");
+        let body = calendar_body("monthly-calendar", &at(2026, 12, 0)).expect("a calendar");
         let december = body.find("## December 2026").expect("the month");
         let january = body.find("January 2027").expect("the next month, across the new year");
         let notes = body.find("## Notes").expect("room to write");
@@ -251,14 +375,14 @@ mod tests {
         // 1 December 2026 is a Tuesday.
         assert!(body.contains("|  |  | 1 | 2 | 3 | 4 | 5 |"), "{body}");
         assert!(body.contains("| 27 | 28 | 29 | 30 | 31 |  |  |"), "{body}");
-        let monday = calendar_body("monthly-calendar", 2026, 12, 1).expect("a calendar");
+        let monday = calendar_body("monthly-calendar", &at(2026, 12, 1)).expect("a calendar");
         assert!(monday.contains("| Mon | Tue | Wed | Thu | Fri | Sat | Sun |"), "{monday}");
         assert!(monday.contains("|  | 1 | 2 | 3 | 4 | 5 | 6 |"), "{monday}");
     }
 
     #[test]
     fn a_yearly_calendar_has_each_month_once() {
-        let body = calendar_body("yearly-calendar", 2024, 7, 0).expect("a calendar");
+        let body = calendar_body("yearly-calendar", &at(2024, 7, 0)).expect("a calendar");
         let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
         let mut last = 0;
         for name in months {
@@ -274,8 +398,8 @@ mod tests {
 
     #[test]
     fn only_the_calendars_are_made_on_the_day() {
-        assert_eq!(calendar_body("weekly-planner", 2026, 1, 0), None);
-        assert_eq!(calendar_body("to-do-list", 2026, 1, 0), None);
+        assert_eq!(calendar_body("weekly-planner", &at(2026, 1, 0)), None);
+        assert_eq!(calendar_body("to-do-list", &at(2026, 1, 0)), None);
     }
 
     #[test]
@@ -305,7 +429,7 @@ mod tests {
     }
 
     fn december(style: Style, layout: Layout, week_start: u32) -> Options {
-        Options { year: 2026, month: 12, week_start, style, layout, today: Some((2026, 12, 29)) }
+        Options { year: 2026, month: 12, week_start, style, layout: Some(layout), first_month: None, today: Some((2026, 12, 29)) }
     }
 
     #[test]
@@ -380,6 +504,73 @@ mod tests {
             assert!(boxes[13].y > months[11].y, "{format:?}: the notes come after the months");
             assert_eq!(table_blocks(&page).len(), 12, "{format:?}");
         }
+    }
+
+    #[test]
+    fn every_card_is_a_calendar_template_in_the_calendars_category() {
+        for card in CARDS {
+            let b = super::super::BUILT_IN.iter().find(|b| b.id == card.id).unwrap_or_else(|| panic!("{} has a template", card.id));
+            assert_eq!(b.category, super::super::Category::Calendars, "{}", card.id);
+            assert!(calendar_body(card.id, &at(2026, 5, 0)).is_some(), "{}", card.id);
+        }
+    }
+
+    #[test]
+    fn a_quarterly_calendar_heads_each_quarter() {
+        let body = calendar_body("quarterly-calendar", &at(2027, 4, 0)).expect("a calendar");
+        let q: Vec<usize> = ["### Q1: January to March", "### Q2: April to June", "### Q3: July to September", "### Q4: October to December"]
+            .iter()
+            .map(|h| body.find(h).unwrap_or_else(|| panic!("{h} in {body}")))
+            .collect();
+        assert!(q.windows(2).all(|w| w[0] < w[1]), "in order");
+        assert!(body.starts_with("## 2027"), "{body}");
+        let april = body.find("#### April").expect("April under its quarter");
+        assert!(q[1] < april && april < q[2], "{body}");
+    }
+
+    #[test]
+    fn a_fiscal_year_runs_from_july_to_june() {
+        // March 2027 is in the fiscal year that began in July 2026.
+        let body = calendar_body("fiscal-year", &at(2027, 3, 0)).expect("a calendar");
+        assert!(body.starts_with("## Fiscal year 2026-27"), "{body}");
+        let july = body.find("#### July 2026").expect("starts in July");
+        let june = body.find("#### June 2027").expect("ends in June");
+        assert!(july < june, "{body}");
+        assert!(body.contains("### Q1: July to September") && body.contains("### Q4: April to June"), "{body}");
+        let mut chosen = at(2027, 3, 0);
+        chosen.first_month = Some(4);
+        let april = calendar_body("fiscal-year", &chosen).expect("from April");
+        assert!(april.starts_with("## Fiscal year 2026-27") && april.contains("#### April 2026") && april.contains("#### March 2027"), "{april}");
+    }
+
+    #[test]
+    fn every_yearly_card_sets_its_boxes_without_losing_a_block() {
+        for card in CARDS.into_iter().filter(|c| c.layout == Layout::Side) {
+            for format in PageFormat::ALL {
+                let (_t, page) = made(format, card.id, Options { layout: None, ..december(Style::Classic, Layout::Side, 0) });
+                let boxes = crate::page::containers(&page).expect("boxes");
+                assert!(!boxes.is_empty(), "{} {format:?}", card.id);
+                assert_eq!(boxes.iter().map(|b| b.blocks).sum::<usize>(), page_blocks(&page).len(), "{} {format:?}", card.id);
+                let tables = table_blocks(&page).len();
+                assert_eq!(tables, if card.yearly { 12 } else { 2 }, "{} {format:?}", card.id);
+                for (a, b) in boxes.iter().zip(boxes.iter().skip(1)) {
+                    let overlap = a.y == b.y && b.x < a.x + a.width && a.x < b.x + b.width;
+                    assert!(!overlap, "{} {format:?}: boxes overlap: {a:?} {b:?}", card.id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_grid_of_months_uses_two_letter_days_so_they_fit() {
+        let grid = calendar_body("yearly-grid", &at(2027, 1, 0)).expect("a calendar");
+        assert_eq!(grid.matches("| Su | Mo | Tu | We | Th | Fr | Sa |").count(), 12, "{grid}");
+        let mut stacked = at(2027, 1, 0);
+        stacked.layout = Some(Layout::Stacked);
+        let list = calendar_body("yearly-grid", &stacked).expect("a calendar");
+        assert_eq!(list.matches("| Sun | Mon |").count(), 12, "a column of months has room for three letters");
+        let month = calendar_body("monthly-notes", &at(2027, 1, 0)).expect("a calendar");
+        assert!(month.contains("| Sun | Mon |"), "{month}");
     }
 
     #[test]

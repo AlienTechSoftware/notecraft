@@ -52,7 +52,7 @@ fn a_calendar_refuses_options_it_does_not_know() {
     let t = TempDir::new("engine-calendar-bad");
     let (mut s, sec) = section(&t);
     let parent = sec.to_string_lossy().into_owned();
-    for (key, value) in [("style", "neon"), ("layout", "spiral"), ("month", "13"), ("week_start", "7"), ("year", "soon")] {
+    for (key, value) in [("style", "neon"), ("layout", "spiral"), ("month", "13"), ("week_start", "7"), ("year", "soon"), ("first_month", "0")] {
         let got = s.run("page.from_template", &params(&[("parent", &parent), ("template", "builtin:yearly-calendar"), (key, value)]));
         assert!(got.is_err(), "{key}={value} is refused");
     }

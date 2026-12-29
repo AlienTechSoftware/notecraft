@@ -137,7 +137,8 @@ Parameters:
 - year, month (optional, calendars): the month the calendar is for; default: this month
 - week_start (optional, calendars): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
 - style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
-- layout (optional, calendars): stacked, or side for boxes side by side; default stacked
+- layout (optional, calendars): stacked, or side for boxes side by side; default: the template's own
+- first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)
 
 ## `page.save_template`
 
