@@ -19957,6 +19957,37 @@ fn collect_all_gathers_boxes_and_ink_that_drifted_apart() {
 /// to the open section from a template and opens it, and the open page can be kept as a
 /// template of its own, which then makes pages too. No page already there is written over.
 #[test]
+fn planners_make_monthly_and_yearly_calendars_as_tables() {
+    let (_t, mut app, s) = sample_app("ui-calendar-templates");
+    app.open_path(&s.md_page.to_string_lossy());
+    // Tall enough that the Planners cards are on screen in the pane.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 2200.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    for name in ["To Do List", "Weekly Planner", "Monthly Calendar", "Yearly Calendar"] {
+        assert!(!h.query_all_by_label(name).collect::<Vec<_>>().is_empty(), "{name} is in the gallery");
+    }
+    review(&mut h, "calendar_templates_pane");
+
+    h.query_all_by_label("Monthly Calendar").last().expect("the card").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Sun") && body.contains("Sat") && body.contains("## Notes") || body.contains("<table"), "a month as a table: {body}");
+    review(&mut h, "calendar_monthly_page");
+
+    h.query_all_by_label("Yearly Calendar").last().expect("the card").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    for month in ["January", "June", "December"] {
+        assert!(body.contains(month), "{month} in the year: {body}");
+    }
+    review(&mut h, "calendar_yearly_page");
+}
+
+#[test]
 fn page_templates_add_pages_and_keep_this_page_as_one() {
     let (_t, mut app, s) = sample_app("ui-page-templates");
     let first = s.md_page.to_string_lossy().to_string();
