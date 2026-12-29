@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	غروب
 @id	ui.calendar_style_berry	توت
 @id	ui.calendar_style_plain	بسيط
+@id	ui.calendar_notes	ملاحظات
+@id	ui.calendar_notes_hint	اكتب ملاحظاتك هنا
+@id	ui.calendar_fiscal_year	السنة المالية {years}
+@id	ui.calendar_quarter	الربع {n}: من {from} إلى {to}
 @id	ui.previous_year	السنة السابقة
 @id	ui.next_year	السنة التالية
 @id	ui.resize_the_template_list	تغيير حجم قائمة القوالب

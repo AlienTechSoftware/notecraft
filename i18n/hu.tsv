@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Naplemente
 @id	ui.calendar_style_berry	Bogyó
 @id	ui.calendar_style_plain	Egyszerű
+@id	ui.calendar_notes	Jegyzetek
+@id	ui.calendar_notes_hint	Ide írja a jegyzeteit
+@id	ui.calendar_fiscal_year	Pénzügyi év {years}
+@id	ui.calendar_quarter	{n}. negyedév: {from}-{to}
 @id	ui.previous_year	Előző év
 @id	ui.next_year	Következő év
 @id	ui.resize_the_template_list	A sablonlista átméretezése

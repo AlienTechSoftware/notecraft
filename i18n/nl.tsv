@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Zonsondergang
 @id	ui.calendar_style_berry	Bes
 @id	ui.calendar_style_plain	Eenvoudig
+@id	ui.calendar_notes	Notities
+@id	ui.calendar_notes_hint	Schrijf hier je notities
+@id	ui.calendar_fiscal_year	Boekjaar {years}
+@id	ui.calendar_quarter	K{n}: {from} tot {to}
 @id	ui.previous_year	Vorig jaar
 @id	ui.next_year	Volgend jaar
 @id	ui.resize_the_template_list	Grootte van de sjabloonlijst wijzigen

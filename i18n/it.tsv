@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Tramonto
 @id	ui.calendar_style_berry	Bacca
 @id	ui.calendar_style_plain	Semplice
+@id	ui.calendar_notes	Note
+@id	ui.calendar_notes_hint	Scrivi qui le tue note
+@id	ui.calendar_fiscal_year	Anno fiscale {years}
+@id	ui.calendar_quarter	T{n}: da {from} a {to}
 @id	ui.previous_year	Anno precedente
 @id	ui.next_year	Anno successivo
 @id	ui.resize_the_template_list	Ridimensiona l'elenco dei modelli

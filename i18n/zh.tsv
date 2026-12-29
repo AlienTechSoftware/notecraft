@@ -895,6 +895,10 @@
 @id	ui.calendar_style_sunset	日落
 @id	ui.calendar_style_berry	浆果
 @id	ui.calendar_style_plain	朴素
+@id	ui.calendar_notes	笔记
+@id	ui.calendar_notes_hint	在此写下笔记
+@id	ui.calendar_fiscal_year	财年 {years}
+@id	ui.calendar_quarter	第{n}季度：{from}至{to}
 @id	ui.previous_year	上一年
 @id	ui.next_year	下一年
 @id	ui.resize_the_template_list	调整模板列表大小

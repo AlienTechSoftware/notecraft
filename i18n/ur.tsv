@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	غروب آفتاب
 @id	ui.calendar_style_berry	بیری
 @id	ui.calendar_style_plain	سادہ
+@id	ui.calendar_notes	نوٹس
+@id	ui.calendar_notes_hint	اپنے نوٹس یہاں لکھیں
+@id	ui.calendar_fiscal_year	مالی سال {years}
+@id	ui.calendar_quarter	سہ ماہی {n}: {from} تا {to}
 @id	ui.previous_year	پچھلا سال
 @id	ui.next_year	اگلا سال
 @id	ui.resize_the_template_list	ٹیمپلیٹ فہرست کا سائز بدلیں

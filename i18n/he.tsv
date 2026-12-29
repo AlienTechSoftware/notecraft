@@ -1559,6 +1559,10 @@
 @id	ui.calendar_style_sunset	שקיעה
 @id	ui.calendar_style_berry	פרי יער
 @id	ui.calendar_style_plain	פשוט
+@id	ui.calendar_notes	הערות
+@id	ui.calendar_notes_hint	כתבו כאן את ההערות
+@id	ui.calendar_fiscal_year	שנת כספים {years}
+@id	ui.calendar_quarter	רבעון {n}: {from} עד {to}
 @id	ui.previous_year	השנה הקודמת
 @id	ui.next_year	השנה הבאה
 @id	ui.resize_the_template_list	שנה את גודל רשימת התבניות

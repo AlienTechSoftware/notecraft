@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Zachód słońca
 @id	ui.calendar_style_berry	Jagoda
 @id	ui.calendar_style_plain	Prosty
+@id	ui.calendar_notes	Notatki
+@id	ui.calendar_notes_hint	Tu wpisz notatki
+@id	ui.calendar_fiscal_year	Rok obrotowy {years}
+@id	ui.calendar_quarter	Kw. {n}: od {from} do {to}
 @id	ui.previous_year	Poprzedni rok
 @id	ui.next_year	Następny rok
 @id	ui.resize_the_template_list	Zmień rozmiar listy szablonów

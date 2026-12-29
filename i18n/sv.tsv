@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Solnedgång
 @id	ui.calendar_style_berry	Bär
 @id	ui.calendar_style_plain	Enkel
+@id	ui.calendar_notes	Anteckningar
+@id	ui.calendar_notes_hint	Skriv dina anteckningar här
+@id	ui.calendar_fiscal_year	Räkenskapsår {years}
+@id	ui.calendar_quarter	K{n}: {from} till {to}
 @id	ui.previous_year	Föregående år
 @id	ui.next_year	Nästa år
 @id	ui.resize_the_template_list	Ändra storlek på mallistan

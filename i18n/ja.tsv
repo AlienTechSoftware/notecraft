@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	夕焼け
 @id	ui.calendar_style_berry	ベリー
 @id	ui.calendar_style_plain	プレーン
+@id	ui.calendar_notes	メモ
+@id	ui.calendar_notes_hint	ここにメモを書く
+@id	ui.calendar_fiscal_year	会計年度 {years}
+@id	ui.calendar_quarter	第{n}四半期: {from}〜{to}
 @id	ui.previous_year	前の年
 @id	ui.next_year	次の年
 @id	ui.resize_the_template_list	テンプレート一覧のサイズを変更

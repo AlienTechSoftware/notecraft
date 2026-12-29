@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	Закат
 @id	ui.calendar_style_berry	Ягода
 @id	ui.calendar_style_plain	Простой
+@id	ui.calendar_notes	Заметки
+@id	ui.calendar_notes_hint	Пишите заметки здесь
+@id	ui.calendar_fiscal_year	Финансовый год {years}
+@id	ui.calendar_quarter	{n} квартал: {from} - {to}
 @id	ui.previous_year	Предыдущий год
 @id	ui.next_year	Следующий год
 @id	ui.resize_the_template_list	Изменить размер списка шаблонов

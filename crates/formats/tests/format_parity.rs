@@ -54,8 +54,9 @@ fn the_full_demo_notebooks_have_matching_pages_and_blocks() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("docs").join("demo").join("DemoNotebook");
     let html = pages(&root.join("html"));
     let cmgfm = pages(&root.join("cmgfm"));
-    // The demo has 361 language pages (20 in each of its 18 languages, and the Arabic group's extra page), plus the start page.
-    assert_eq!(html.len(), 362, "expected every page from the 18-language demo");
+    // The demo has 397 language pages (22 in each of its 18 languages, two of them calendars, and
+    // the Arabic group's extra page), plus the start page.
+    assert_eq!(html.len(), 398, "expected every page from the 18-language demo");
     assert_eq!(html.len(), cmgfm.len(), "both notebooks must have the same number of pages");
     assert_eq!(html.keys().collect::<Vec<_>>(), cmgfm.keys().collect::<Vec<_>>(), "page paths must match");
     for language in [

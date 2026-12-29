@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Auringonlasku
 @id	ui.calendar_style_berry	Marja
 @id	ui.calendar_style_plain	Pelkistetty
+@id	ui.calendar_notes	Muistiinpanot
+@id	ui.calendar_notes_hint	Kirjoita muistiinpanot tähän
+@id	ui.calendar_fiscal_year	Tilikausi {years}
+@id	ui.calendar_quarter	Q{n}: {from}-{to}
 @id	ui.previous_year	Edellinen vuosi
 @id	ui.next_year	Seuraava vuosi
 @id	ui.resize_the_template_list	Muuta mallien luettelon kokoa

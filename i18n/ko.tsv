@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	노을
 @id	ui.calendar_style_berry	베리
 @id	ui.calendar_style_plain	기본
+@id	ui.calendar_notes	메모
+@id	ui.calendar_notes_hint	여기에 메모를 쓰세요
+@id	ui.calendar_fiscal_year	회계 연도 {years}
+@id	ui.calendar_quarter	{n}분기: {from}~{to}
 @id	ui.previous_year	이전 연도
 @id	ui.next_year	다음 연도
 @id	ui.resize_the_template_list	템플릿 목록 크기 조정
