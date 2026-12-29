@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Projektáttekintés
 @id	ui.template_to_do_list	Teendőlista
 @id	ui.template_weekly_planner	Heti tervező
+@id	ui.template_category_calendars	Naptárak
+@id	ui.template_monthly_calendar	Havi naptár
+@id	ui.template_monthly_notes	Havi jegyzetekkel
+@id	ui.template_yearly_calendar	Éves naptár
+@id	ui.template_yearly_grid	Éves rács
+@id	ui.template_quarterly_calendar	Negyedévek
+@id	ui.template_fiscal_year	Pénzügyi év
 @id	ui.insert_space_tip	Húzd lefelé az oldalon, hogy helyet adj hozzá, vagy felfelé, hogy elvegyél
 @id	ui.insert_space_how	Húzd lefelé ott, ahol több helyet szeretnél, vagy felfelé, hogy elvegyél. Az Esc leteszi az eszközt.
 @id	ui.pen_keys_typing	Gépelés (Alt+0)

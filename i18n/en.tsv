@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Project Overview
 @id	ui.template_to_do_list	To Do List
 @id	ui.template_weekly_planner	Weekly Planner
+@id	ui.template_category_calendars	Calendars
+@id	ui.template_monthly_calendar	Monthly Calendar
+@id	ui.template_monthly_notes	Monthly with Notes
+@id	ui.template_yearly_calendar	Yearly Calendar
+@id	ui.template_yearly_grid	Yearly Grid
+@id	ui.template_quarterly_calendar	Quarters
+@id	ui.template_fiscal_year	Fiscal Year
 @id	ui.insert_space_tip	Drag down the page to add room, or up to take it away
 @id	ui.insert_space_how	Drag down where you want more room, or up to take room away. Esc puts the tool down.
 @id	ui.pen_keys_typing	Typing (Alt+0)

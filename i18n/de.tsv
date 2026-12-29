@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	Projektübersicht
 @id	ui.template_college_ruled	Liniert
 @id	ui.template_weekly_planner	Wochenplaner
+@id	ui.template_category_calendars	Kalender
+@id	ui.template_monthly_calendar	Monatskalender
+@id	ui.template_monthly_notes	Monat mit Notizen
+@id	ui.template_yearly_calendar	Jahreskalender
+@id	ui.template_yearly_grid	Jahresraster
+@id	ui.template_quarterly_calendar	Quartale
+@id	ui.template_fiscal_year	Geschäftsjahr
 @id	ui.insert_space_tip	Auf der Seite nach unten ziehen, um Platz hinzuzufügen, oder nach oben, um ihn zu entfernen
 @id	ui.insert_space_how	Ziehen Sie dort nach unten, wo Sie mehr Platz möchten, oder nach oben, um Platz zu entfernen. Esc legt das Werkzeug ab.
 @id	ui.pen_keys_typing	Tippen (Alt+0)

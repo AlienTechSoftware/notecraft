@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Panoramica del progetto
 @id	ui.template_to_do_list	Elenco attività
 @id	ui.template_weekly_planner	Agenda settimanale
+@id	ui.template_category_calendars	Calendari
+@id	ui.template_monthly_calendar	Calendario mensile
+@id	ui.template_monthly_notes	Mensile con note
+@id	ui.template_yearly_calendar	Calendario annuale
+@id	ui.template_yearly_grid	Griglia annuale
+@id	ui.template_quarterly_calendar	Trimestri
+@id	ui.template_fiscal_year	Anno fiscale
 @id	ui.insert_space_tip	Trascina la pagina verso il basso per aggiungere spazio o verso l'alto per toglierla
 @id	ui.insert_space_how	Trascina verso il basso dove desideri più spazio o verso l'alto per togliere spazio. Esc mette giù lo strumento.
 @id	ui.pen_keys_typing	Digitando (Alt+0)

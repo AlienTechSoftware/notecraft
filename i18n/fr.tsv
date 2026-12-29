@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	Vue d'ensemble du projet
 @id	ui.template_college_ruled	Ligné
 @id	ui.template_weekly_planner	Planificateur hebdomadaire
+@id	ui.template_category_calendars	Calendriers
+@id	ui.template_monthly_calendar	Calendrier mensuel
+@id	ui.template_monthly_notes	Mensuel avec notes
+@id	ui.template_yearly_calendar	Calendrier annuel
+@id	ui.template_yearly_grid	Grille annuelle
+@id	ui.template_quarterly_calendar	Trimestres
+@id	ui.template_fiscal_year	Exercice fiscal
 @id	ui.insert_space_tip	Faites glisser vers le bas pour ajouter de l'espace, ou vers le haut pour en retirer
 @id	ui.insert_space_how	Faites glisser vers le bas là où vous voulez plus d'espace, ou vers le haut pour en retirer. Échap repose l'outil.
 @id	ui.pen_keys_typing	Saisie (Alt+0)

@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Proje Genel Bakışı
 @id	ui.template_to_do_list	Yapılacaklar Listesi
 @id	ui.template_weekly_planner	Haftalık Planlayıcı
+@id	ui.template_category_calendars	Takvimler
+@id	ui.template_monthly_calendar	Aylık takvim
+@id	ui.template_monthly_notes	Notlu aylık
+@id	ui.template_yearly_calendar	Yıllık takvim
+@id	ui.template_yearly_grid	Yıllık ızgara
+@id	ui.template_quarterly_calendar	Çeyrekler
+@id	ui.template_fiscal_year	Mali yıl
 @id	ui.insert_space_tip	Alan eklemek için sayfayı aşağı, azaltmak için yukarı sürükleyin
 @id	ui.insert_space_how	Daha fazla alan istediğiniz yerde aşağı, alanı azaltmak için yukarı sürükleyin. Esc aracı bırakır.
 @id	ui.pen_keys_typing	Yazma (Alt+0)

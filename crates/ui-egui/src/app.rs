@@ -1172,7 +1172,7 @@ fn tag_groups(found: &[notecraft_store::tags::Tagged], by: TagGroup, tree: &[Nod
 
 /// A template card in the pane: its thumbnail, with the name under it.
 const CARD_W: f32 = 92.0;
-const CARD_H: f32 = 104.0;
+const CARD_H: f32 = 116.0;
 const THUMB_W: f32 = 56.0;
 const THUMB_H: f32 = 70.0;
 
@@ -1199,6 +1199,8 @@ struct TemplatesPane {
     previews: HashMap<String, (String, Option<String>, Option<egui::Color32>)>,
     /// What the open page will be called as a template.
     name: String,
+    /// The category whose tab is open: the pane shows one category at a time.
+    tab: notecraft_store::page_templates::Category,
 }
 
 /// A template's name as the pane shows it: a built-in one in the interface's language, one of
@@ -11220,7 +11222,12 @@ impl NoteCraftApp {
             ribbon::Act::PageTemplates => {
                 let name = self.templates_pane.as_ref().map(|p| p.name.clone()).unwrap_or_default();
                 self.prefer_navigation = false;
-                self.templates_pane = Some(TemplatesPane { templates: Vec::new(), previews: HashMap::new(), name });
+                self.templates_pane = Some(TemplatesPane {
+                    templates: Vec::new(),
+                    previews: HashMap::new(),
+                    name,
+                    tab: notecraft_store::page_templates::Category::ALL[0],
+                });
                 self.refresh_templates();
             }
             ribbon::Act::InsertSpaceTool => {
@@ -16677,6 +16684,8 @@ impl NoteCraftApp {
             self.say(crate::i18n::format_message_id("ui.saved_as_template", &[("name", name)]));
             if let Some(pane) = self.templates_pane.as_mut() {
                 pane.name.clear();
+                // The tab the new template is on, so it is there to see.
+                pane.tab = notecraft_store::page_templates::Category::Mine;
             }
             self.refresh_templates();
         }
@@ -16725,18 +16734,30 @@ impl NoteCraftApp {
             });
             ui.label(egui::RichText::new(crate::tl_id!("ui.page_templates_hint")).small().color(tokens.muted));
             ui.separator();
+            // One tab a category, so a long gallery is never one long scroll. The tabs wrap onto a
+            // second row in a narrow pane; My Templates is always there, to say it is empty.
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+                for category in notecraft_store::page_templates::Category::ALL {
+                    let mine = category == notecraft_store::page_templates::Category::Mine;
+                    if !mine && !pane.templates.iter().any(|t| t.category == category) {
+                        continue;
+                    }
+                    if ui.selectable_label(pane.tab == category, crate::tl!(category.label())).clicked() {
+                        pane.tab = category;
+                    }
+                }
+            });
+            ui.separator();
             // The sections under the list (the section's default template, and saving a page as a
             // template) need about 230 points, so the list gives them that room.
             let list_height = (ui.available_height() - 230.0).max(120.0);
             egui::ScrollArea::vertical().id_salt("page-templates-list").max_height(list_height).auto_shrink([false, true]).show(ui, |ui| {
-                for category in notecraft_store::page_templates::Category::ALL {
+                {
+                    let category = pane.tab;
                     let mut items = pane.templates.iter().filter(|t| t.category == category).peekable();
                     let mine = category == notecraft_store::page_templates::Category::Mine;
-                    if items.peek().is_none() && !mine {
-                        continue;
-                    }
                     ui.add_space(4.0);
-                    ui.strong(crate::tl!(category.label()));
                     if items.peek().is_none() {
                         ui.weak(crate::tl_id!("ui.no_saved_templates"));
                     }
@@ -16784,7 +16805,23 @@ impl NoteCraftApp {
                             // The name under the thumbnail, wrapped to the card's width.
                             // Drawn by the bidi painter, so a name that mixes directions reads in order.
                             let at = egui::pos2(rect.center().x, thumb.bottom() + 9.0);
-                            crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, &label, 12.0, tokens.text, None);
+                            let wide = text_width(ui, &label, 12.0) > CARD_W - 4.0;
+                            match crate::template_thumb::split_name(&label) {
+                                (first, Some(second)) if wide => {
+                                    crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, first, 12.0, tokens.text, None);
+                                    crate::bidi::line_at(
+                                        ui,
+                                        ui.painter(),
+                                        at + vec2(0.0, 14.0),
+                                        egui::Align2::CENTER_CENTER,
+                                        second,
+                                        12.0,
+                                        tokens.text,
+                                        None,
+                                    );
+                                }
+                                _ => crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, &label, 12.0, tokens.text, None),
+                            }
                             if card.on_hover_text(crate::tl_id!("ui.add_a_page_from_this_template")).clicked() {
                                 chosen = Some((template.id.clone(), label));
                             }
@@ -22294,6 +22331,7 @@ impl NoteCraftApp {
             "pageTemplates": self.templates_pane.as_ref().map(|p| json!({
                 "templates": p.templates.iter().map(|t| json!({"id": t.id, "name": t.name, "category": t.category.id()})).collect::<Vec<_>>(),
                 "name": p.name,
+                "tab": p.tab.id(),
             })),
             // The search's results as listed, with their scope and order (issues #528 and #573).
             "search": {

@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	プロジェクト概要
 @id	ui.template_college_ruled	罫線
 @id	ui.template_weekly_planner	週間プランナー
+@id	ui.template_category_calendars	カレンダー
+@id	ui.template_monthly_calendar	月間カレンダー
+@id	ui.template_monthly_notes	月間とメモ
+@id	ui.template_yearly_calendar	年間カレンダー
+@id	ui.template_yearly_grid	年間グリッド
+@id	ui.template_quarterly_calendar	四半期
+@id	ui.template_fiscal_year	会計年度
 @id	ui.insert_space_tip	ページを下へドラッグするとスペースが追加され、上へドラッグするとスペースが削除されます
 @id	ui.insert_space_how	スペースを広げたい位置で下へドラッグするか、上へドラッグしてスペースを詰めます。Esc でツールを終了します。
 @id	ui.pen_keys_typing	入力（Alt+0）

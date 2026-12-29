@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	პროექტის მიმოხილვა
 @id	ui.template_to_do_list	გასაკეთებელი საქმეების სია
 @id	ui.template_weekly_planner	კვირის გეგმა
+@id	ui.template_category_calendars	კალენდრები
+@id	ui.template_monthly_calendar	თვიური კალენდარი
+@id	ui.template_monthly_notes	თვიური ჩანაწერებით
+@id	ui.template_yearly_calendar	წლიური კალენდარი
+@id	ui.template_yearly_grid	წლიური ბადე
+@id	ui.template_quarterly_calendar	კვარტლები
+@id	ui.template_fiscal_year	ფინანსური წელი
 @id	ui.insert_space_tip	ადგილის დასამატებლად გადაათრიეთ გვერდზე ქვემოთ, მოსაშორებლად კი ზემოთ
 @id	ui.insert_space_how	გადაათრიეთ ქვემოთ იქ, სადაც მეტი ადგილი გჭირდებათ, ან ზემოთ, ადგილის მოსაშორებლად. Esc ხელსაწყოს გამორთავს.
 @id	ui.pen_keys_typing	აკრეფა (Alt+0)

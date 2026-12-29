@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	Resumen del proyecto
 @id	ui.template_college_ruled	Con renglones
 @id	ui.template_weekly_planner	Planificador semanal
+@id	ui.template_category_calendars	Calendarios
+@id	ui.template_monthly_calendar	Calendario mensual
+@id	ui.template_monthly_notes	Mensual con notas
+@id	ui.template_yearly_calendar	Calendario anual
+@id	ui.template_yearly_grid	Cuadrícula anual
+@id	ui.template_quarterly_calendar	Trimestres
+@id	ui.template_fiscal_year	Año fiscal
 @id	ui.insert_space_tip	Arrastra hacia abajo en la página para añadir espacio, o hacia arriba para quitarlo
 @id	ui.insert_space_how	Arrastra hacia abajo donde quieras más espacio, o hacia arriba para quitarlo. Esc desactiva la herramienta.
 @id	ui.pen_keys_typing	Escritura (Alt+0)

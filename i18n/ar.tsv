@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	نظرة عامة على المشروع
 @id	ui.template_college_ruled	ورق بأسطر
 @id	ui.template_weekly_planner	المخطط الأسبوعي
+@id	ui.template_category_calendars	التقويمات
+@id	ui.template_monthly_calendar	التقويم الشهري
+@id	ui.template_monthly_notes	شهري مع ملاحظات
+@id	ui.template_yearly_calendar	التقويم السنوي
+@id	ui.template_yearly_grid	شبكة سنوية
+@id	ui.template_quarterly_calendar	الأرباع
+@id	ui.template_fiscal_year	السنة المالية
 @id	ui.insert_space_tip	اسحب لأسفل الصفحة لإضافة مساحة، أو لأعلى لإزالتها
 @id	ui.insert_space_how	اسحب لأسفل حيث تريد مساحة أكبر، أو لأعلى لإزالة المساحة. يضع Esc الأداة جانبًا.
 @id	ui.pen_keys_typing	الكتابة (Alt+0)

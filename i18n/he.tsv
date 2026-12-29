@@ -1538,6 +1538,13 @@
 @id	ui.template_project_overview	סקירת פרויקט
 @id	ui.template_college_ruled	דף עם שורות בריווח בינוני
 @id	ui.template_weekly_planner	תכנון שבועי
+@id	ui.template_category_calendars	לוחות שנה
+@id	ui.template_monthly_calendar	לוח שנה חודשי
+@id	ui.template_monthly_notes	חודשי עם הערות
+@id	ui.template_yearly_calendar	לוח שנה שנתי
+@id	ui.template_yearly_grid	רשת שנתית
+@id	ui.template_quarterly_calendar	רבעונים
+@id	ui.template_fiscal_year	שנת כספים
 @id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
 @id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
 @id	ui.pen_keys_typing	הקלדה (Alt+0)

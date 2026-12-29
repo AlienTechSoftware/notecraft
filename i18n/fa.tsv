@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	مرور پروژه
 @id	ui.template_college_ruled	خط‌دار
 @id	ui.template_weekly_planner	برنامه هفتگی
+@id	ui.template_category_calendars	تقویم‌ها
+@id	ui.template_monthly_calendar	تقویم ماهانه
+@id	ui.template_monthly_notes	ماهانه با یادداشت
+@id	ui.template_yearly_calendar	تقویم سالانه
+@id	ui.template_yearly_grid	شبکهٔ سالانه
+@id	ui.template_quarterly_calendar	سه‌ماهه‌ها
+@id	ui.template_fiscal_year	سال مالی
 @id	ui.insert_space_tip	برای افزودن فضا صفحه را به پایین بکشید، یا برای برداشتن آن به بالا
 @id	ui.insert_space_how	هر جا فضای بیشتری می‌خواهید به پایین بکشید، یا برای برداشتن فضا به بالا. Esc ابزار را کنار می‌گذارد.
 @id	ui.pen_keys_typing	تایپ (Alt+0)

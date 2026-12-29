@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Przegląd projektu
 @id	ui.template_to_do_list	Lista zadań
 @id	ui.template_weekly_planner	Planer tygodniowy
+@id	ui.template_category_calendars	Kalendarze
+@id	ui.template_monthly_calendar	Kalendarz miesięczny
+@id	ui.template_monthly_notes	Miesiąc z notatkami
+@id	ui.template_yearly_calendar	Kalendarz roczny
+@id	ui.template_yearly_grid	Siatka roczna
+@id	ui.template_quarterly_calendar	Kwartały
+@id	ui.template_fiscal_year	Rok obrotowy
 @id	ui.insert_space_tip	Przeciągnij w dół strony, aby dodać miejsce, lub w górę, aby je zmniejszyć
 @id	ui.insert_space_how	Przeciągnij w dół w miejscu, gdzie potrzebujesz więcej miejsca, lub w górę, aby je zmniejszyć. Klawisz Esc wyłącza narzędzie.
 @id	ui.pen_keys_typing	Pisanie (Alt+0)
