@@ -348,9 +348,63 @@ pub struct Moved {
     pub selected_shift: Option<(f32, f32)>,
 }
 
+/// On a right-to-left page a box's place is counted from the page's right edge (owner,
+/// 2026-12-29), as its lines and tables are: `x` is how far the box's right side is from it.
+/// The boxes are mirrored into left-to-right places for drawing and handling, and back after,
+/// so the page file keeps the same numbers and a left-to-right page is untouched.
+fn mirror(boxes: &mut [Container], room: f32) {
+    for b in boxes.iter_mut() {
+        b.x = room - b.x - b.width;
+    }
+}
+
+/// What [`mirror`] does to the boxes, done to what a frame reports: a sideways shift turns round,
+/// and a box's frame is measured from the other edge.
+fn mirror_report(out: &mut Moved, room: f32) {
+    if let Some((dx, _)) = out.selected_shift.as_mut() {
+        *dx = -*dx;
+    }
+    for f in &mut out.frames {
+        *f = Rect::from_min_max(pos2(room - f.max.x, f.min.y), pos2(room - f.min.x, f.max.y));
+    }
+}
+
+/// How wide the page's own area is, in page points, which a right-to-left page counts from.
+fn room(ui: &Ui, zoom: f32) -> f32 {
+    ui.available_rect_before_wrap().width() / zoom.max(0.01)
+}
+
 /// Draws the page as containers. `boxes` is adjusted in place when one is dragged, resized
 /// or added, and when the blocks inside one are split or joined.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
+    ui: &mut Ui,
+    blocks: &mut Vec<Block>,
+    boxes: &mut Vec<Container>,
+    caret: &mut Option<Caret>,
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    cols: &mut notecraft_model::tablecols::Widths,
+    justified: &mut notecraft_model::justify::Justified,
+    across: &mut Option<pageedit::Across>,
+    shown_title: &str,
+    zoom: f32,
+    snap: Option<f32>,
+    scrollbar: Option<Rect>,
+) -> Moved {
+    if !page.is_some_and(notecraft_model::Dir::is_rtl) {
+        return show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    }
+    let room = room(ui, zoom);
+    mirror(boxes, room);
+    let mut out = show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    mirror(boxes, room);
+    mirror_report(&mut out, room);
+    out
+}
+
+fn show_placed(
     ui: &mut Ui,
     blocks: &mut Vec<Block>,
     boxes: &mut Vec<Container>,
@@ -1859,6 +1913,32 @@ pub fn show_ink_view(
     justified: &notecraft_model::justify::Justified,
     // The page's table layout, so a table keeps its widths, borders, shading and alignment
     // while a pen is in hand (issue #263).
+    columns: &notecraft_model::tablecols::Widths,
+    shown_title: &str,
+    zoom: f32,
+    touch_tap: Option<egui::Pos2>,
+) -> Moved {
+    if !page.is_some_and(notecraft_model::Dir::is_rtl) {
+        return show_ink_placed(ui, blocks, boxes, page_dir, t, page, justified, columns, shown_title, zoom, touch_tap);
+    }
+    // The same places as the page shows while it is written in: see [`mirror`].
+    let room = room(ui, zoom);
+    mirror(boxes, room);
+    let mut out = show_ink_placed(ui, blocks, boxes, page_dir, t, page, justified, columns, shown_title, zoom, touch_tap);
+    mirror(boxes, room);
+    mirror_report(&mut out, room);
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
+fn show_ink_placed(
+    ui: &mut Ui,
+    blocks: &[Block],
+    boxes: &mut Vec<Container>,
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    justified: &notecraft_model::justify::Justified,
     columns: &notecraft_model::tablecols::Widths,
     shown_title: &str,
     zoom: f32,
