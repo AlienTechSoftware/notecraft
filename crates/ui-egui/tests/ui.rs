@@ -11892,6 +11892,47 @@ fn a_right_to_left_table_starts_at_its_top_right() {
     assert!(first.left() - second_left > 40.0, "the words sit at the right of their cell, away from the next column: {first:?}");
 }
 
+/// On a right-to-left page boxes are placed from the page's right edge (owner, 2026-12-29), as
+/// its tables and lines are: the box nearest the start of the page is the rightmost, and dragging
+/// a box to the right brings it nearer that edge. The page file keeps the same numbers, and a
+/// left-to-right page is laid out as before.
+#[test]
+fn boxes_on_a_right_to_left_page_are_placed_from_its_right_edge() {
+    use notecraft_model::Container;
+    for rtl in [false, true] {
+        let (_t, app, s) = sample_app("ui-rtl-boxes");
+        notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nالأول\n\nالثاني\n").expect("words");
+        notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 240.0, 2), Container::new(420.0, 40.0, 240.0, 1)])
+            .expect("two boxes");
+        if rtl {
+            notecraft_store::page::set_direction(&s.md_page, Some(notecraft_model::Dir::Rtl)).expect("right to left");
+        }
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.run();
+        let md = s.md_page.to_string_lossy().to_string();
+        ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+        settle(&mut h);
+        let x =
+            |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_value(words).next().unwrap_or_else(|| panic!("{words}")).rect().center().x;
+        let (first, second) = (x(&h, "الأول"), x(&h, "الثاني"));
+        if rtl {
+            assert!(first > second, "right to left: the first box is the rightmost ({first} then {second})");
+            review(&mut h, "rtl_boxes");
+        } else {
+            assert!(first < second, "left to right as before ({first} then {second})");
+            continue;
+        }
+        // Drag the second box's strip 100 points to the right: on this page that is towards its
+        // starting edge, so its distance from that edge goes down.
+        let strip = egui::pos2(second, h.query_all_by_value("الثاني").next().expect("second").rect().top() - 12.0);
+        drag(&mut h, strip, strip + egui::vec2(100.0, 0.0));
+        ask(&mut h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        let boxes = notecraft_store::page::containers(&s.md_page).expect("boxes");
+        assert!((boxes[1].x - 320.0).abs() < 12.0, "dragged 100 towards the right edge, 420 became about 320: {boxes:?}");
+        assert!((boxes[0].x - 20.0).abs() < 0.5, "the other box kept its place: {boxes:?}");
+    }
+}
+
 #[test]
 fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
