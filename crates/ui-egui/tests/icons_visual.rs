@@ -24,7 +24,7 @@ fn gpu() -> std::sync::MutexGuard<'static, ()> {
 
 const CANVAS: f32 = 40.0;
 const SIZE: f32 = 17.0;
-const ALL: [Icon; 73] = [
+const ALL: [Icon; 74] = [
     Icon::Notebook,
     Icon::SectionGroup,
     Icon::SectionGroupOpen,
@@ -90,6 +90,7 @@ const ALL: [Icon; 73] = [
     Icon::Spreadsheet,
     Icon::Clip,
     Icon::Sticker,
+    Icon::PageBackground,
     Icon::Symbol,
     Icon::TableRow,
     Icon::TableColumn,
@@ -141,6 +142,7 @@ fn name(icon: Icon) -> &'static str {
         Icon::Spreadsheet => "spreadsheet",
         Icon::Clip => "clip",
         Icon::Sticker => "sticker",
+        Icon::PageBackground => "page_background",
         Icon::Symbol => "symbol",
         Icon::TableRow => "table-row",
         Icon::TableColumn => "table-column",
@@ -302,6 +304,13 @@ fn reference(painter: &Painter, origin: Pos2, color: Color32, icon: Icon, nudge:
             open(&[(14.5, 5.0), (19.0, 5.0), (19.0, 9.5)]),
             open(&[(19.0, 14.5), (19.0, 19.0), (14.5, 19.0)]),
             open(&[(9.5, 19.0), (5.0, 19.0), (5.0, 14.5)]),
+        ],
+        Icon::PageBackground => vec![
+            closed(&[(3.0, 3.0), (16.0, 3.0), (16.0, 20.0), (3.0, 20.0)]),
+            seg((5.5, 8.0), (13.5, 8.0)),
+            seg((5.5, 11.0), (13.5, 11.0)),
+            seg((5.5, 14.0), (11.0, 14.0)),
+            Shape::circle_filled(at(19.0, 18.0), SIZE * 2.0 / 24.0, color),
         ],
         Icon::Sticker => vec![
             Shape::circle_stroke(at(12.0, 12.0), SIZE * 8.5 / 24.0, stroke),

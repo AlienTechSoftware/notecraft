@@ -11594,6 +11594,49 @@ fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
 /// given one of the named colours, drawn at once, written into the page's own file beside its
 /// paper (both formats), kept when the page is opened again, and Automatic gives the theme's
 /// own lines back. Another page keeps its own lines.
+/// A box can carry its own paper and colour (owner, 2026-12-28): they are drawn behind its words,
+/// inside its edges only, so words flow over the lines; the box beside it and the page are untouched.
+#[test]
+fn a_box_draws_its_own_paper_and_colour_behind_its_words() {
+    let _pixel_test = support::gui::pixel_test();
+    use notecraft_model::Container;
+    let shot = |backdrop: bool| {
+        let (_t, app, s) = sample_app("ui-box-backdrop");
+        notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+        let right = Container::new(420.0, 40.0, 300.0, 1);
+        let right = if backdrop {
+            Container { paper: Some("college"), colour: Some(notecraft_model::container::BoxColour::Exact([0xFF, 0xF4, 0xB8])), ..right }
+        } else {
+            right
+        };
+        notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), right]).expect("two boxes");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        if backdrop {
+            review(&mut h, "box_backdrop");
+        }
+        support::gui::render(&mut h).expect("render")
+    };
+    let (plain, ruled) = (shot(false), shot(true));
+    let changed: Vec<(u32, u32)> =
+        plain.enumerate_pixels().zip(ruled.pixels()).filter(|((_, _, a), b)| a.0 != b.0).map(|((x, y, _), _)| (x, y)).collect();
+    assert!(changed.len() > 5_000, "the box is filled and ruled ({} pixels changed)", changed.len());
+    let (left, right) = (changed.iter().map(|p| p.0).min().unwrap_or(0), changed.iter().map(|p| p.0).max().unwrap_or(0));
+    let scale = plain.width() as f32 / 1400.0;
+    assert!(((right - left) as f32) < 420.0 * scale, "only the right box changed, not the left box or the page: x {left}..{right}");
+    // Inside the changed area, the paper's colour and its lines are both there.
+    let yellowish = changed
+        .iter()
+        .filter(|(x, y)| {
+            let p = ruled.get_pixel(*x, *y).0;
+            p[0] > 240 && p[1] > 230 && p[2] < 200
+        })
+        .count();
+    assert!(yellowish > 2_000, "the box's colour ({yellowish} pixels)");
+}
+
 #[test]
 fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
