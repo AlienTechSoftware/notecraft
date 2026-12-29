@@ -59,7 +59,11 @@ enum Part {
 
 impl Part {
     fn blocks(&self) -> usize {
-        if matches!(self, Part::Month { .. }) { 2 } else { 1 }
+        match self {
+            Part::Month { .. } => 2,
+            Part::Notes => 2,
+            Part::Title(_) | Part::Quarter(_) => 1,
+        }
     }
 }
 
@@ -111,7 +115,10 @@ pub fn calendar_body(id: &str, options: &Options) -> Option<String> {
             Part::Month { year, month, heading, .. } => {
                 out.push_str(&format!("{heading}\n\n{}\n", month_table(year, month, options.week_start, short)))
             }
-            Part::Notes => out.push_str("## Notes\n"),
+            Part::Notes => {
+                // A hint to write over; a side-by-side page rules their box and gives it room.
+                out.push_str("## Notes\n\n*Write your notes here*\n");
+            }
         }
     }
     Some(out)
@@ -138,6 +145,13 @@ fn month_table(year: i64, month: u32, week_start: u32, short: bool) -> String {
     }
     out
 }
+
+/// How tall a side-by-side page's ruled notes box is drawn at least, beside a month and under a
+/// year, so it has room to write before anything is in it.
+const NOTES_HEIGHT_MONTH: f32 = 420.0;
+const NOTES_HEIGHT_YEAR: f32 = 220.0;
+/// The paper behind a side-by-side page's notes.
+const NOTES_PAPER: &str = "college";
 
 /// How wide a day is drawn in the month a calendar page is for, and in the smaller ones.
 const LARGE_DAY: f32 = 90.0;
@@ -304,16 +318,20 @@ const GAP: f32 = 24.0;
 const TITLE_HEIGHT: f32 = 90.0;
 const QUARTER_HEIGHT: f32 = 44.0;
 const MONTH_HEIGHT: f32 = 240.0;
+/// How wide the notes box beside a month is.
+const NOTES_WIDTH: f32 = 320.0;
 
 /// The boxes of a side-by-side calendar page. The first box also holds the `before` blocks the
 /// page started with.
 fn side_boxes(card: Card, parts: &[Part], before: usize) -> Vec<Container> {
     let table_width = |day: f32| 7.0 * day + 16.0;
-    let notes = parts.iter().filter(|p| matches!(p, Part::Notes)).count();
+    let notes = Part::Notes.blocks();
+    let height = if card.yearly { NOTES_HEIGHT_YEAR } else { NOTES_HEIGHT_MONTH };
+    let ruled = |c: Container| Container { paper: Some(NOTES_PAPER), min_height: Some(height), ..c };
     if !card.yearly {
         let months: usize = parts.iter().filter(|p| !matches!(p, Part::Notes)).map(Part::blocks).sum();
         let width = table_width(LARGE_DAY);
-        return vec![Container::new(0.0, 0.0, width, before + months), Container::new(width + GAP, 0.0, 320.0, notes)];
+        return vec![Container::new(0.0, 0.0, width, before + months), ruled(Container::new(width + GAP, 0.0, NOTES_WIDTH, notes))];
     }
     let month = table_width(GRID_DAY);
     let full = 3.0 * month + 2.0 * GAP;
@@ -345,7 +363,7 @@ fn side_boxes(card: Card, parts: &[Part], before: usize) -> Vec<Container> {
                 if col != 0 {
                     y += MONTH_HEIGHT;
                 }
-                boxes.push(Container::new(0.0, y, full, extra + 1));
+                boxes.push(ruled(Container::new(0.0, y, full, extra + notes)));
             }
         }
     }
@@ -359,6 +377,11 @@ mod tests {
     use crate::testing::TempDir;
     use notecraft_formats::markdown;
     use notecraft_model::PageFormat;
+
+    /// The month tables of a calendar page: its notes are words on ruled paper, not a table.
+    fn month_tables(page: &Path) -> Vec<usize> {
+        table_blocks(page)
+    }
 
     fn at(year: i64, month: u32, week_start: u32) -> Options {
         Options { year, month, week_start, style: Style::Plain, layout: None, first_month: None, today: None }
@@ -486,7 +509,7 @@ mod tests {
             assert_eq!(boxes[0].y, boxes[1].y, "{format:?}: side by side");
             let text = crate::page::load_page(&page).expect("load").body;
             assert!(text.contains("Notes"), "{format:?}: nothing lost");
-            assert_eq!(table_blocks(&page).len(), 2, "{format:?}: both months are still tables");
+            assert_eq!(month_tables(&page).len(), 2, "{format:?}: both months are still tables");
         }
     }
 
@@ -502,7 +525,7 @@ mod tests {
                 assert!(row[0].x < row[1].x && row[1].x < row[2].x, "{format:?}: left to right");
             }
             assert!(boxes[13].y > months[11].y, "{format:?}: the notes come after the months");
-            assert_eq!(table_blocks(&page).len(), 12, "{format:?}");
+            assert_eq!(month_tables(&page).len(), 12, "{format:?}");
         }
     }
 
@@ -551,7 +574,7 @@ mod tests {
                 let boxes = crate::page::containers(&page).expect("boxes");
                 assert!(!boxes.is_empty(), "{} {format:?}", card.id);
                 assert_eq!(boxes.iter().map(|b| b.blocks).sum::<usize>(), page_blocks(&page).len(), "{} {format:?}", card.id);
-                let tables = table_blocks(&page).len();
+                let tables = month_tables(&page).len();
                 assert_eq!(tables, if card.yearly { 12 } else { 2 }, "{} {format:?}", card.id);
                 for (a, b) in boxes.iter().zip(boxes.iter().skip(1)) {
                     let overlap = a.y == b.y && b.x < a.x + a.width && a.x < b.x + b.width;
@@ -580,7 +603,7 @@ mod tests {
         let want = format!(
             "## February 2015\n\n{head}| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| 8 | 9 | 10 | 11 | 12 | 13 | 14 |\n| 15 | 16 | 17 | 18 | 19 | 20 | 21 |\n| 22 | 23 | 24 | 25 | 26 | 27 | 28 |\n\n\
              ### March 2015\n\n{head}| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| 8 | 9 | 10 | 11 | 12 | 13 | 14 |\n| 15 | 16 | 17 | 18 | 19 | 20 | 21 |\n| 22 | 23 | 24 | 25 | 26 | 27 | 28 |\n| 29 | 30 | 31 |  |  |  |  |\n\n\
-             ## Notes\n"
+             ## Notes\n\n*Write your notes here*\n"
         );
         assert_eq!(calendar_body("monthly-calendar", &at(2015, 2, 0)).expect("a calendar"), want);
     }
@@ -635,6 +658,33 @@ mod tests {
     }
 
     #[test]
+    fn side_by_side_notes_are_words_on_a_ruled_box() {
+        for card in CARDS.into_iter().filter(|c| c.layout == Layout::Side) {
+            for format in PageFormat::ALL {
+                let (_t, page) = made(format, card.id, Options { layout: None, ..december(Style::Meadow, Layout::Side, 0) });
+                let boxes = crate::page::containers(&page).expect("boxes");
+                let notes = boxes.last().expect("a notes box");
+                assert_eq!(notes.paper, Some("college"), "{} {format:?}: ruled behind the words", card.id);
+                assert!(boxes[..boxes.len() - 1].iter().all(|b| b.paper.is_none()), "{} {format:?}: only the notes are ruled", card.id);
+                assert_eq!(notes.blocks, 2, "{} {format:?}: the heading and the hint", card.id);
+                assert!(notes.min_height.is_some_and(|h| h >= 200.0), "{} {format:?}: room to write: {notes:?}", card.id);
+                let text = crate::page::load_page(&page).expect("load").body;
+                assert!(text.contains("Write your notes here"), "{} {format:?}", card.id);
+            }
+        }
+    }
+
+    #[test]
+    fn stacked_notes_have_room_to_write_too() {
+        for format in PageFormat::ALL {
+            let (_t, page) = made(format, "monthly-calendar", december(Style::Classic, Layout::Stacked, 0));
+            assert!(crate::page::containers(&page).expect("boxes").is_empty(), "{format:?}: one column");
+            let blocks = page_blocks(&page);
+            assert!(matches!(blocks.last(), Some(notecraft_formats::Block::Paragraph(..))), "{format:?}: the notes end in lines to write on");
+        }
+    }
+
+    #[test]
     fn styles_and_layouts_read_back_from_their_names() {
         for style in Style::ALL {
             assert_eq!(Style::parse(style.id()), Some(style));
@@ -653,14 +703,14 @@ mod tests {
             let (root, sec, settings) = section(&t, format);
             let monthly = new_page(&find(&root, "builtin:monthly-calendar").expect("monthly"), &sec, &settings).expect("page");
             let widths = crate::page::table_columns(&monthly).expect("widths");
-            let tables = table_blocks(&monthly);
+            let tables = month_tables(&monthly);
             assert_eq!(tables.len(), 2, "{format:?}");
             assert_eq!(widths.of(tables[0]), Some(&[LARGE_DAY; 7][..]), "{format:?}: the month is large");
             assert_eq!(widths.of(tables[1]), Some(&[SMALL_DAY; 7][..]), "{format:?}: the next month is small");
 
             let yearly = new_page(&find(&root, "builtin:yearly-calendar").expect("yearly"), &sec, &settings).expect("page");
             let widths = crate::page::table_columns(&yearly).expect("widths");
-            let tables = table_blocks(&yearly);
+            let tables = month_tables(&yearly);
             assert_eq!(tables.len(), 12, "{format:?}");
             for block in tables {
                 assert_eq!(widths.of(block), Some(&[SMALL_DAY; 7][..]), "{format:?}: block {block}");
