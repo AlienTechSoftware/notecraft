@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Vuosiruudukko
 @id	ui.template_quarterly_calendar	Neljännekset
 @id	ui.template_fiscal_year	Tilikausi
+@id	ui.calendar_month	Kuukausi
+@id	ui.calendar_year	Vuosi
+@id	ui.calendar_week_starts_on	Viikko alkaa
+@id	ui.calendar_colours	Värit
+@id	ui.calendar_fiscal_start	Tilikausi alkaa
+@id	ui.calendar_style_classic	Klassinen
+@id	ui.calendar_style_meadow	Niitty
+@id	ui.calendar_style_sunset	Auringonlasku
+@id	ui.calendar_style_berry	Marja
+@id	ui.calendar_style_plain	Pelkistetty
+@id	ui.previous_year	Edellinen vuosi
+@id	ui.next_year	Seuraava vuosi
+@id	ui.resize_the_template_list	Muuta mallien luettelon kokoa
+@id	ui.weekday_long_0	sunnuntai
+@id	ui.weekday_long_1	maanantai
+@id	ui.weekday_long_2	tiistai
+@id	ui.weekday_long_3	keskiviikko
+@id	ui.weekday_long_4	torstai
+@id	ui.weekday_long_5	perjantai
+@id	ui.weekday_long_6	lauantai
 @id	ui.insert_space_tip	Lisää tilaa vetämällä alaspäin sivulla tai poista tilaa vetämällä ylöspäin
 @id	ui.insert_space_how	Vedä alaspäin kohdassa, johon haluat lisää tilaa, tai ylöspäin poistaaksesi tilaa. Esc laskee työkalun käsistä.
 @id	ui.pen_keys_typing	Kirjoitus (Alt+0)

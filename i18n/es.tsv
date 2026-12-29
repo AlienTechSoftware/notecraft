@@ -1959,6 +1959,26 @@
 @id	ui.template_yearly_grid	Cuadrícula anual
 @id	ui.template_quarterly_calendar	Trimestres
 @id	ui.template_fiscal_year	Año fiscal
+@id	ui.calendar_month	Mes
+@id	ui.calendar_year	Año
+@id	ui.calendar_week_starts_on	La semana empieza el
+@id	ui.calendar_colours	Colores
+@id	ui.calendar_fiscal_start	El año fiscal empieza en
+@id	ui.calendar_style_classic	Clásico
+@id	ui.calendar_style_meadow	Pradera
+@id	ui.calendar_style_sunset	Atardecer
+@id	ui.calendar_style_berry	Baya
+@id	ui.calendar_style_plain	Sencillo
+@id	ui.previous_year	Año anterior
+@id	ui.next_year	Año siguiente
+@id	ui.resize_the_template_list	Cambiar el tamaño de la lista de plantillas
+@id	ui.weekday_long_0	domingo
+@id	ui.weekday_long_1	lunes
+@id	ui.weekday_long_2	martes
+@id	ui.weekday_long_3	miércoles
+@id	ui.weekday_long_4	jueves
+@id	ui.weekday_long_5	viernes
+@id	ui.weekday_long_6	sábado
 @id	ui.insert_space_tip	Arrastra hacia abajo en la página para añadir espacio, o hacia arriba para quitarlo
 @id	ui.insert_space_how	Arrastra hacia abajo donde quieras más espacio, o hacia arriba para quitarlo. Esc desactiva la herramienta.
 @id	ui.pen_keys_typing	Escritura (Alt+0)

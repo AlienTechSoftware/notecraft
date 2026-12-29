@@ -1959,6 +1959,26 @@
 @id	ui.template_yearly_grid	年間グリッド
 @id	ui.template_quarterly_calendar	四半期
 @id	ui.template_fiscal_year	会計年度
+@id	ui.calendar_month	月
+@id	ui.calendar_year	年
+@id	ui.calendar_week_starts_on	週の開始日
+@id	ui.calendar_colours	色
+@id	ui.calendar_fiscal_start	会計年度の開始月
+@id	ui.calendar_style_classic	クラシック
+@id	ui.calendar_style_meadow	草原
+@id	ui.calendar_style_sunset	夕焼け
+@id	ui.calendar_style_berry	ベリー
+@id	ui.calendar_style_plain	プレーン
+@id	ui.previous_year	前の年
+@id	ui.next_year	次の年
+@id	ui.resize_the_template_list	テンプレート一覧のサイズを変更
+@id	ui.weekday_long_0	日曜日
+@id	ui.weekday_long_1	月曜日
+@id	ui.weekday_long_2	火曜日
+@id	ui.weekday_long_3	水曜日
+@id	ui.weekday_long_4	木曜日
+@id	ui.weekday_long_5	金曜日
+@id	ui.weekday_long_6	土曜日
 @id	ui.insert_space_tip	ページを下へドラッグするとスペースが追加され、上へドラッグするとスペースが削除されます
 @id	ui.insert_space_how	スペースを広げたい位置で下へドラッグするか、上へドラッグしてスペースを詰めます。Esc でツールを終了します。
 @id	ui.pen_keys_typing	入力（Alt+0）

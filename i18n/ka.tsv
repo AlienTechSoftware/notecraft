@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	წლიური ბადე
 @id	ui.template_quarterly_calendar	კვარტლები
 @id	ui.template_fiscal_year	ფინანსური წელი
+@id	ui.calendar_month	თვე
+@id	ui.calendar_year	წელი
+@id	ui.calendar_week_starts_on	კვირა იწყება
+@id	ui.calendar_colours	ფერები
+@id	ui.calendar_fiscal_start	ფინანსური წელი იწყება
+@id	ui.calendar_style_classic	კლასიკური
+@id	ui.calendar_style_meadow	მდელო
+@id	ui.calendar_style_sunset	მზის ჩასვლა
+@id	ui.calendar_style_berry	კენკრა
+@id	ui.calendar_style_plain	მარტივი
+@id	ui.previous_year	წინა წელი
+@id	ui.next_year	შემდეგი წელი
+@id	ui.resize_the_template_list	შაბლონების სიის ზომის შეცვლა
+@id	ui.weekday_long_0	კვირა
+@id	ui.weekday_long_1	ორშაბათი
+@id	ui.weekday_long_2	სამშაბათი
+@id	ui.weekday_long_3	ოთხშაბათი
+@id	ui.weekday_long_4	ხუთშაბათი
+@id	ui.weekday_long_5	პარასკევი
+@id	ui.weekday_long_6	შაბათი
 @id	ui.insert_space_tip	ადგილის დასამატებლად გადაათრიეთ გვერდზე ქვემოთ, მოსაშორებლად კი ზემოთ
 @id	ui.insert_space_how	გადაათრიეთ ქვემოთ იქ, სადაც მეტი ადგილი გჭირდებათ, ან ზემოთ, ადგილის მოსაშორებლად. Esc ხელსაწყოს გამორთავს.
 @id	ui.pen_keys_typing	აკრეფა (Alt+0)

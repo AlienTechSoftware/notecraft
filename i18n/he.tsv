@@ -1549,6 +1549,26 @@
 @id	ui.template_yearly_grid	רשת שנתית
 @id	ui.template_quarterly_calendar	רבעונים
 @id	ui.template_fiscal_year	שנת כספים
+@id	ui.calendar_month	חודש
+@id	ui.calendar_year	שנה
+@id	ui.calendar_week_starts_on	השבוע מתחיל ביום
+@id	ui.calendar_colours	צבעים
+@id	ui.calendar_fiscal_start	שנת הכספים מתחילה ב
+@id	ui.calendar_style_classic	קלאסי
+@id	ui.calendar_style_meadow	אחו
+@id	ui.calendar_style_sunset	שקיעה
+@id	ui.calendar_style_berry	פרי יער
+@id	ui.calendar_style_plain	פשוט
+@id	ui.previous_year	השנה הקודמת
+@id	ui.next_year	השנה הבאה
+@id	ui.resize_the_template_list	שנה את גודל רשימת התבניות
+@id	ui.weekday_long_0	ראשון
+@id	ui.weekday_long_1	שני
+@id	ui.weekday_long_2	שלישי
+@id	ui.weekday_long_3	רביעי
+@id	ui.weekday_long_4	חמישי
+@id	ui.weekday_long_5	שישי
+@id	ui.weekday_long_6	שבת
 @id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
 @id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
 @id	ui.pen_keys_typing	הקלדה (Alt+0)

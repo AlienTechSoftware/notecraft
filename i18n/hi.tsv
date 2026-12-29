@@ -1959,6 +1959,26 @@
 @id	ui.template_yearly_grid	वार्षिक ग्रिड
 @id	ui.template_quarterly_calendar	तिमाहियाँ
 @id	ui.template_fiscal_year	वित्तीय वर्ष
+@id	ui.calendar_month	महीना
+@id	ui.calendar_year	वर्ष
+@id	ui.calendar_week_starts_on	सप्ताह शुरू होता है
+@id	ui.calendar_colours	रंग
+@id	ui.calendar_fiscal_start	वित्तीय वर्ष शुरू होता है
+@id	ui.calendar_style_classic	क्लासिक
+@id	ui.calendar_style_meadow	घास का मैदान
+@id	ui.calendar_style_sunset	सूर्यास्त
+@id	ui.calendar_style_berry	बेरी
+@id	ui.calendar_style_plain	सादा
+@id	ui.previous_year	पिछला वर्ष
+@id	ui.next_year	अगला वर्ष
+@id	ui.resize_the_template_list	टेम्पलेट सूची का आकार बदलें
+@id	ui.weekday_long_0	रविवार
+@id	ui.weekday_long_1	सोमवार
+@id	ui.weekday_long_2	मंगलवार
+@id	ui.weekday_long_3	बुधवार
+@id	ui.weekday_long_4	गुरुवार
+@id	ui.weekday_long_5	शुक्रवार
+@id	ui.weekday_long_6	शनिवार
 @id	ui.insert_space_tip	जगह बढ़ाने के लिए पृष्ठ पर नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर
 @id	ui.insert_space_how	जहाँ अधिक जगह चाहिए वहाँ नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर। Esc उपकरण को रख देता है।
 @id	ui.pen_keys_typing	टाइपिंग (Alt+0)

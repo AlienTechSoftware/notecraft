@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Årsrutnät
 @id	ui.template_quarterly_calendar	Kvartal
 @id	ui.template_fiscal_year	Räkenskapsår
+@id	ui.calendar_month	Månad
+@id	ui.calendar_year	År
+@id	ui.calendar_week_starts_on	Veckan börjar på
+@id	ui.calendar_colours	Färger
+@id	ui.calendar_fiscal_start	Räkenskapsåret börjar i
+@id	ui.calendar_style_classic	Klassisk
+@id	ui.calendar_style_meadow	Äng
+@id	ui.calendar_style_sunset	Solnedgång
+@id	ui.calendar_style_berry	Bär
+@id	ui.calendar_style_plain	Enkel
+@id	ui.previous_year	Föregående år
+@id	ui.next_year	Nästa år
+@id	ui.resize_the_template_list	Ändra storlek på mallistan
+@id	ui.weekday_long_0	söndag
+@id	ui.weekday_long_1	måndag
+@id	ui.weekday_long_2	tisdag
+@id	ui.weekday_long_3	onsdag
+@id	ui.weekday_long_4	torsdag
+@id	ui.weekday_long_5	fredag
+@id	ui.weekday_long_6	lördag
 @id	ui.insert_space_tip	Dra nedåt på sidan för att lägga till utrymme, eller uppåt för att ta bort det
 @id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
 @id	ui.pen_keys_typing	Skriva (Alt+0)

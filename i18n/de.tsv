@@ -1959,6 +1959,26 @@
 @id	ui.template_yearly_grid	Jahresraster
 @id	ui.template_quarterly_calendar	Quartale
 @id	ui.template_fiscal_year	Geschäftsjahr
+@id	ui.calendar_month	Monat
+@id	ui.calendar_year	Jahr
+@id	ui.calendar_week_starts_on	Woche beginnt am
+@id	ui.calendar_colours	Farben
+@id	ui.calendar_fiscal_start	Geschäftsjahr beginnt im
+@id	ui.calendar_style_classic	Klassisch
+@id	ui.calendar_style_meadow	Wiese
+@id	ui.calendar_style_sunset	Sonnenuntergang
+@id	ui.calendar_style_berry	Beere
+@id	ui.calendar_style_plain	Schlicht
+@id	ui.previous_year	Vorheriges Jahr
+@id	ui.next_year	Nächstes Jahr
+@id	ui.resize_the_template_list	Vorlagenliste in der Größe ändern
+@id	ui.weekday_long_0	Sonntag
+@id	ui.weekday_long_1	Montag
+@id	ui.weekday_long_2	Dienstag
+@id	ui.weekday_long_3	Mittwoch
+@id	ui.weekday_long_4	Donnerstag
+@id	ui.weekday_long_5	Freitag
+@id	ui.weekday_long_6	Samstag
 @id	ui.insert_space_tip	Auf der Seite nach unten ziehen, um Platz hinzuzufügen, oder nach oben, um ihn zu entfernen
 @id	ui.insert_space_how	Ziehen Sie dort nach unten, wo Sie mehr Platz möchten, oder nach oben, um Platz zu entfernen. Esc legt das Werkzeug ab.
 @id	ui.pen_keys_typing	Tippen (Alt+0)

@@ -42,6 +42,15 @@ pub enum Kind {
     Moving(u64),
 }
 
+/// How the page's background looks: its paper, its named or exact colour, and its lines' colour.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    pub paper: Option<crate::ribbon::RuleLines>,
+    pub colour: Option<notecraft_model::NodeColor>,
+    pub custom: Option<egui::Color32>,
+    pub rules: Option<notecraft_model::NodeColor>,
+}
+
 /// The page as it stood at one moment.
 #[derive(Clone, Debug)]
 pub struct Step {
@@ -56,13 +65,16 @@ pub struct Step {
     /// Which paragraphs were justified or aligned at this step (issue #258). `None` where the
     /// step did not note them.
     pub justified: Option<notecraft_model::justify::Justified>,
+    /// The page's paper, colour and line colour at this step, so Undo takes a background change
+    /// back (owner, 2026-12-28). `None` where the step did not note them.
+    pub look: Option<Look>,
     pub kind: Kind,
     when: Instant,
 }
 
 impl Step {
     pub fn new(body: String, blocks: Vec<Block>, boxes: Vec<Container>, caret: Option<crate::pageedit::Caret>, kind: Kind) -> Step {
-        Step { body, blocks, boxes, caret, columns: None, justified: None, kind, when: Instant::now() }
+        Step { body, blocks, boxes, caret, columns: None, justified: None, look: None, kind, when: Instant::now() }
     }
 
     /// Roughly what this step weighs, for the cap. The text is most of it.

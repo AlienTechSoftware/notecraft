@@ -1068,6 +1068,26 @@
 @id	ui.template_yearly_grid	Yıllık ızgara
 @id	ui.template_quarterly_calendar	Çeyrekler
 @id	ui.template_fiscal_year	Mali yıl
+@id	ui.calendar_month	Ay
+@id	ui.calendar_year	Yıl
+@id	ui.calendar_week_starts_on	Hafta başlangıcı
+@id	ui.calendar_colours	Renkler
+@id	ui.calendar_fiscal_start	Mali yıl başlangıcı
+@id	ui.calendar_style_classic	Klasik
+@id	ui.calendar_style_meadow	Çayır
+@id	ui.calendar_style_sunset	Gün batımı
+@id	ui.calendar_style_berry	Böğürtlen
+@id	ui.calendar_style_plain	Sade
+@id	ui.previous_year	Önceki yıl
+@id	ui.next_year	Sonraki yıl
+@id	ui.resize_the_template_list	Şablon listesini yeniden boyutlandır
+@id	ui.weekday_long_0	Pazar
+@id	ui.weekday_long_1	Pazartesi
+@id	ui.weekday_long_2	Salı
+@id	ui.weekday_long_3	Çarşamba
+@id	ui.weekday_long_4	Perşembe
+@id	ui.weekday_long_5	Cuma
+@id	ui.weekday_long_6	Cumartesi
 @id	ui.insert_space_tip	Alan eklemek için sayfayı aşağı, azaltmak için yukarı sürükleyin
 @id	ui.insert_space_how	Daha fazla alan istediğiniz yerde aşağı, alanı azaltmak için yukarı sürükleyin. Esc aracı bırakır.
 @id	ui.pen_keys_typing	Yazma (Alt+0)
