@@ -35,6 +35,9 @@ pub struct Container {
     pub paper: Option<&'static str>,
     /// The colour behind this box's words, over the page's own; none shows the page's colour.
     pub colour: Option<BoxColour>,
+    /// How tall the box is drawn at least, in points, so it has room to write before anything is
+    /// written in it; it still grows to hold what it holds. None draws it as tall as its words.
+    pub min_height: Option<f32>,
 }
 
 /// The papers a box can carry: the same names the page's paper (`page.paper`) takes.
@@ -95,7 +98,17 @@ pub const MIN_WIDTH: f32 = 120.0;
 
 impl Container {
     pub fn new(x: f32, y: f32, width: f32, blocks: usize) -> Container {
-        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks, background: false, group: 0, paper: None, colour: None }
+        Container {
+            x: x.max(0.0),
+            y: y.max(0.0),
+            width: width.max(MIN_WIDTH),
+            blocks,
+            background: false,
+            group: 0,
+            paper: None,
+            colour: None,
+            min_height: None,
+        }
     }
 
     /// The same box put somewhere else: its width, blocks, group and background stay as they are.

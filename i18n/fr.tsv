@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Suivre le paramètre clair ou sombre du système
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nArrière-plan
+@id	ui.apply_to_current_block_only	Appliquer au bloc actuel uniquement
+@id	ui.put_the_caret_in_a_block_first	Placez d'abord le curseur dans un bloc
+@id	ui.clear_block_background	Effacer l'arrière-plan du bloc
+@id	ui.block_background_changed	Arrière-plan du bloc modifié
 @id	ui.format_for_this_page	Format pour cette page
 @id	ui.format_painter	Reproduire la mise en forme
 @id	ui.click_in_the_words_whose_formatting_to_copy	Cliquez dans le texte dont vous voulez copier la mise en forme

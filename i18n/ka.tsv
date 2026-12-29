@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	სისტემის ღია ან ბნელი რეჟიმის მიყოლა
 @id	ui.format	ფორმატი
 @id	ui.format_background_2	ფონის\nფორმატირება
+@id	ui.apply_to_current_block_only	მხოლოდ მიმდინარე ბლოკზე გამოყენება
+@id	ui.put_the_caret_in_a_block_first	ჯერ კურსორი ბლოკში მოათავსეთ
+@id	ui.clear_block_background	ბლოკის ფონის გასუფთავება
+@id	ui.block_background_changed	ბლოკის ფონი შეიცვალა
 @id	ui.format_for_this_page	ამ გვერდის ფორმატი
 @id	ui.format_painter	ფორმატის ფუნჯი
 @id	ui.click_in_the_words_whose_formatting_to_copy	დაწკაპეთ სიტყვებზე, რომელთა ფორმატირებაც უნდა დაკოპირდეს

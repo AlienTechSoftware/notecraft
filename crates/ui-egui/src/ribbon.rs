@@ -308,6 +308,13 @@ pub enum Act {
     OpenThemes,
     /// Lines or squares behind the page, as on paper.
     RuleLines(RuleLines),
+    /// Format Background with "Apply to current block only": the paper of one box (owner,
+    /// 2026-12-28), `None` taking it off so the page's shows through.
+    BoxPaper(usize, RuleLines),
+    /// The same for one box's colour.
+    BoxColour(usize, Option<notecraft_model::NodeColor>),
+    /// Clear block background: the box's own paper and colour both taken off.
+    ClearBoxBackground(usize),
     /// Show or hide the page's title line.
     ToggleTitle,
     /// Snap boxes to the page's grid when they are moved or resized, or stop.
@@ -928,6 +935,9 @@ pub struct View<'a> {
     pub docked: bool,
     pub full_page: bool,
     pub rules: RuleLines,
+    /// The box the caret is in, counted in reading order, for Format Background's "Apply to
+    /// current block only"; none when the caret is in no box.
+    pub box_at_caret: Option<usize>,
     pub hide_title: bool,
     /// Whether boxes snap to the page's grid when they are moved or resized.
     pub snap: bool,
@@ -4417,6 +4427,13 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(10)).show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(8.0, 5.0);
+                    // Off by default: the paper and colour are the page's, as they always were.
+                    // Ticked (at the foot of the list), they go to the box the caret is in or the
+                    // box picked by its strip, over the page's own.
+                    let only_id = egui::Id::new("ribbon-background-block-only");
+                    let mut only = ui.data(|d| d.get_temp::<bool>(only_id).unwrap_or(false));
+                    let target = view.box_at_caret.filter(|_| only);
+                    let first_act = acts.len();
                     let shelf = |ui: &mut Ui, title: &str, papers: &[RuleLines], acts: &mut Vec<Act>, picked: &mut bool| {
                         ui.label(egui::RichText::new(title).strong().color(t.text));
                         ui.horizontal(|ui| {
@@ -4439,6 +4456,28 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
                     picked |= page_colour_palette(ui, view, t, acts);
                     ui.separator();
                     picked |= rule_colour_palette(ui, view, t, acts);
+                    ui.separator();
+                    ui.add_enabled_ui(view.box_at_caret.is_some(), |ui| {
+                        ui.checkbox(&mut only, crate::tl_id!("ui.apply_to_current_block_only"))
+                            .on_disabled_hover_text(crate::tl_id!("ui.put_the_caret_in_a_block_first"));
+                        if ui.add_enabled(only, egui::Button::new(crate::tl_id!("ui.clear_block_background"))).clicked()
+                            && let Some(i) = view.box_at_caret
+                        {
+                            acts.push(Act::ClearBoxBackground(i));
+                            picked = true;
+                        }
+                    });
+                    ui.data_mut(|d| d.insert_temp(only_id, only));
+                    // For one block, the paper and colour picked are that box's.
+                    if let Some(i) = target {
+                        for act in &mut acts[first_act..] {
+                            *act = match std::mem::replace(act, Act::NewWindow) {
+                                Act::RuleLines(r) => Act::BoxPaper(i, r),
+                                Act::PageColour(c) => Act::BoxColour(i, c),
+                                other => other,
+                            };
+                        }
+                    }
                 });
             })
             .response;

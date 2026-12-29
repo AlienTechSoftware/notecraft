@@ -11743,6 +11743,57 @@ fn a_box_draws_its_own_paper_and_colour_behind_its_words() {
     assert!(yellowish > 2_000, "the box's colour ({yellowish} pixels)");
 }
 
+/// Format Background > Apply to current block only (owner, 2026-12-28): off by default, so a
+/// paper is the page's; ticked, the paper and colour go to the box the caret is in, and Clear
+/// block background takes them off again. The page's own paper is untouched.
+#[test]
+fn format_background_can_apply_to_the_current_block_only() {
+    use egui::accesskit::Toggled;
+    use egui_kittest::kittest::NodeT as _;
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-block-background");
+    notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(420.0, 40.0, 300.0, 1)]).expect("boxes");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let page_paper = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["paper"].clone();
+    let right = h.query_all_by_value("Right words.").next().expect("the right box's words").rect().center();
+    ask(&mut h, "ui.click", json!({"x": right.x, "y": right.y})).expect("caret in the right box");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    let only = h.get_by_label("Apply to current block only");
+    assert_ne!(only.accesskit_node().toggled(), Some(Toggled::True), "off by default");
+    assert!(only.rect().top() > h.get_by_label("Purple lines").rect().bottom(), "at the foot of the list, under the line colours");
+    let only = h.get_by_label("Apply to current block only");
+    only.click();
+    settle(&mut h);
+    h.get_by_label("College ruled").click();
+    settle(&mut h);
+    let boxes = notecraft_store::page::containers(&s.md_page).expect("boxes");
+    assert_eq!((boxes[0].paper, boxes[1].paper), (None, Some("college")), "the caret's box is ruled, the other is not");
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["paper"], page_paper, "the page's own paper is untouched");
+
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Yellow").click();
+    settle(&mut h);
+    let boxes = notecraft_store::page::containers(&s.md_page).expect("boxes");
+    assert_eq!(boxes[1].colour, Some(notecraft_model::container::BoxColour::Named(notecraft_model::NodeColor::Yellow)), "and coloured");
+    review(&mut h, "block_background");
+
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Clear block background").click();
+    settle(&mut h);
+    let boxes = notecraft_store::page::containers(&s.md_page).expect("boxes");
+    assert_eq!((boxes[1].paper, boxes[1].colour), (None, None), "cleared");
+}
+
 #[test]
 fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();

@@ -48,6 +48,7 @@ enum Piece {
         group: u32,
         paper: Option<&'static str>,
         colour: Option<notecraft_model::container::BoxColour>,
+        min_height: Option<f32>,
         inner: String,
     },
 }
@@ -65,9 +66,9 @@ pub fn read(format: PageFormat, body: &str) -> (Vec<Block>, Option<Vec<Container
     let mut boxes: Vec<Container> = Vec::new();
     for piece in pieces {
         match piece {
-            Piece::Box { x, y, width, background, group, paper, colour, inner } => {
+            Piece::Box { x, y, width, background, group, paper, colour, min_height, inner } => {
                 let inside = plain(format, &inner);
-                boxes.push(Container { background, group, paper, colour, ..Container::new(x, y, width, inside.len()) });
+                boxes.push(Container { background, group, paper, colour, min_height, ..Container::new(x, y, width, inside.len()) });
                 blocks.extend(inside);
             }
             Piece::Stray(text) => {
@@ -155,7 +156,7 @@ fn markdown_box(c: &Container, inside: &str) -> String {
 }
 
 /// What a box says besides its place: that it is the background, the group it is in (#738), and
-/// its own paper and colour. Nothing for an ordinary box, so a page without them writes as it always did.
+/// its own paper, colour and least height. Nothing for an ordinary box, so a page without them writes as it always did.
 fn extra_attributes(c: &Container) -> String {
     let mut out = String::new();
     if c.background {
@@ -167,10 +168,18 @@ fn extra_attributes(c: &Container) -> String {
     if let Some(paper) = c.paper {
         out.push_str(&format!(" data-paper=\"{paper}\""));
     }
+    if let Some(height) = c.min_height {
+        out.push_str(&format!(" data-min-height=\"{}\"", pt(height)));
+    }
     if let Some(colour) = c.colour {
-        out.push_str(&format!(" data-colour=\"{}\"", notecraft_model::container::write_colour(colour)));
+        out.push_str(&format!(" data-color=\"{}\"", notecraft_model::container::write_colour(colour)));
     }
     out
+}
+
+/// The least height a box's tag asks for, in points, if it asks for one above nothing.
+fn min_height_of(tag: &str) -> Option<f32> {
+    Some(number(tag, "data-min-height")).filter(|h| *h > 0.0)
 }
 
 /// The paper a box's tag names, if it is one a box can carry.
@@ -180,7 +189,7 @@ fn paper_of(tag: &str) -> Option<&'static str> {
 
 /// The colour a box's tag names: a named colour, or one written as `#RRGGBB`.
 fn colour_of(tag: &str) -> Option<notecraft_model::container::BoxColour> {
-    attribute(tag, "data-colour").and_then(notecraft_model::container::parse_colour)
+    attribute(tag, "data-color").and_then(notecraft_model::container::parse_colour)
 }
 
 /// The group a box's tag names, or 0 when it names none or something that is not one.
@@ -267,6 +276,7 @@ fn html_pieces(body: &str) -> Vec<Piece> {
             group: group_of(tag),
             paper: paper_of(tag),
             colour: colour_of(tag),
+            min_height: min_height_of(tag),
             inner: after.get(..inner_len).unwrap_or("").to_string(),
         });
         rest = after.get(inner_len + close_len..).unwrap_or("");
@@ -305,6 +315,7 @@ fn markdown_pieces(body: &str) -> Vec<Piece> {
             group: group_of(tag),
             paper: paper_of(tag),
             colour: colour_of(tag),
+            min_height: min_height_of(tag),
             inner: lines.join("\n"),
         });
     };
@@ -458,13 +469,28 @@ mod tests {
         for format in [PageFormat::Html, PageFormat::Cmgfm] {
             let body = write(format, &blocks, Some(&boxes));
             assert_eq!(body.matches("data-paper=\"college\"").count(), 1, "{format:?}:\n{body}");
-            assert_eq!(body.matches("data-colour=\"#FFF4B8\"").count(), 1, "{format:?}:\n{body}");
-            assert_eq!(body.matches("data-colour=\"teal\"").count(), 1, "{format:?}: a named colour by its name");
+            assert_eq!(body.matches("data-color=\"#FFF4B8\"").count(), 1, "{format:?}:\n{body}");
+            assert_eq!(body.matches("data-color=\"teal\"").count(), 1, "{format:?}: a named colour by its name");
             assert_eq!(body.matches("data-paper=").count(), 2, "{format:?}: only the boxes that have one");
             assert_eq!(read(format, &body), (blocks.clone(), Some(boxes.to_vec())), "{format:?}");
         }
         let plain = write(PageFormat::Cmgfm, &blocks[..1], Some(&[Container::new(0.0, 0.0, 600.0, 1)]));
-        assert!(!plain.contains("data-paper") && !plain.contains("data-colour"), "a plain box writes as it always did: {plain}");
+        assert!(!plain.contains("data-paper") && !plain.contains("data-color"), "a plain box writes as it always did: {plain}");
+    }
+
+    /// A box can ask to be drawn at least so tall, so a ruled box has room to write before anything
+    /// is written in it; the attribute is written only when it is given.
+    #[test]
+    fn a_box_keeps_its_least_height_in_both_formats() {
+        let blocks = markdown::parse("Notes\n\nWrite here\n");
+        let boxes = [Container::new(0.0, 0.0, 600.0, 1), Container { min_height: Some(260.0), ..Container::new(640.0, 0.0, 320.0, 1) }];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let body = write(format, &blocks, Some(&boxes));
+            assert_eq!(body.matches("data-min-height=\"260\"").count(), 1, "{format:?}:\n{body}");
+            assert_eq!(read(format, &body), (blocks.clone(), Some(boxes.to_vec())), "{format:?}");
+            let bad = body.replace("data-min-height=\"260\"", "data-min-height=\"-4\"");
+            assert_eq!(read(format, &bad).1.expect("boxes")[1].min_height, None, "{format:?}: a height below nothing is ignored");
+        }
     }
 
     #[test]
@@ -472,10 +498,10 @@ mod tests {
         for format in [PageFormat::Html, PageFormat::Cmgfm] {
             let body = match format {
                 PageFormat::Html => {
-                    "<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"300\" data-paper=\"tartan\" data-colour=\"crimson\">\n<p>Words</p>\n</div>"
+                    "<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"300\" data-paper=\"tartan\" data-color=\"crimson\">\n<p>Words</p>\n</div>"
                 }
                 PageFormat::Cmgfm => {
-                    "<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"300\" data-paper=\"tartan\" data-colour=\"#12\">\n\nWords\n\n</div>\n"
+                    "<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"300\" data-paper=\"tartan\" data-color=\"#12\">\n\nWords\n\n</div>\n"
                 }
             };
             let (_, boxes) = read(format, body);

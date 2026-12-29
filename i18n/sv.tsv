@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Följ systemets ljusa eller mörka inställning
 @id	ui.format	Format
 @id	ui.format_background_2	Formatera\nbakgrund
+@id	ui.apply_to_current_block_only	Använd endast på aktuellt block
+@id	ui.put_the_caret_in_a_block_first	Placera först markören i ett block
+@id	ui.clear_block_background	Rensa blockets bakgrund
+@id	ui.block_background_changed	Blockets bakgrund ändrad
 @id	ui.format_for_this_page	Format för den här sidan
 @id	ui.format_painter	Hämta format
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klicka i orden vars formatering ska kopieras

@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Używaj systemowego trybu jasnego lub ciemnego
 @id	ui.format	Format
 @id	ui.format_background_2	Formatuj\ntło
+@id	ui.apply_to_current_block_only	Zastosuj tylko do bieżącego bloku
+@id	ui.put_the_caret_in_a_block_first	Najpierw umieść kursor w bloku
+@id	ui.clear_block_background	Wyczyść tło bloku
+@id	ui.block_background_changed	Zmieniono tło bloku
 @id	ui.format_for_this_page	Format tej strony
 @id	ui.format_painter	Malarz formatów
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kliknij słowa, których formatowanie chcesz skopiować

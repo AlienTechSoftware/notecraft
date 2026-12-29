@@ -602,6 +602,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	התאם להגדרת המערכת (בהיר/כהה)
 @id	ui.format	פורמט
 @id	ui.format_background_2	עיצוב\nהרקע
+@id	ui.apply_to_current_block_only	החל על הבלוק הנוכחי בלבד
+@id	ui.put_the_caret_in_a_block_first	הצב תחילה את הסמן בבלוק
+@id	ui.clear_block_background	נקה את רקע הבלוק
+@id	ui.block_background_changed	רקע הבלוק שונה
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
 @id	ui.click_in_the_words_whose_formatting_to_copy	מקמו את סמן הכתיבה בטקסט שממנו תרצו להעתיק את העיצוב

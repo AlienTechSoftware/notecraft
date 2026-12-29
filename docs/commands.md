@@ -368,6 +368,17 @@ Parameters:
 - path (required): the page
 - boxes (optional): x,y,width,blocks per container, separated by semicolons. The counts must add up to the page's blocks. They are written into the page's text as elements around the blocks; empty puts the page back in one column. Without it, the current arrangement is reported
 
+## `page.box_background`
+
+One box's own paper and colour, drawn behind its words over the page's.
+
+Parameters:
+
+- path (required): the page
+- box (required): the box, counted from 0 in reading order
+- paper (optional): narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, dots-small, dots-medium, dots-large, dots-triangle, lines, grid, or none to show the page's paper
+- color (optional): purple, blue, teal, green, yellow, orange, red, magenta, gray, #RRGGBB, or none to show the page's colour. At least one of paper and color is given
+
 ## `page.paper`
 
 The paper a page is drawn on, the colour behind it and the colour of its lines.

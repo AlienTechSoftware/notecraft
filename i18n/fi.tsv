@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Noudata järjestelmän vaalea- tai tummatila-asetusta
 @id	ui.format	Muotoile
 @id	ui.format_background_2	Muotoile\ntausta
+@id	ui.apply_to_current_block_only	Käytä vain nykyiseen lohkoon
+@id	ui.put_the_caret_in_a_block_first	Vie kohdistin ensin lohkoon
+@id	ui.clear_block_background	Tyhjennä lohkon tausta
+@id	ui.block_background_changed	Lohkon tausta muutettu
 @id	ui.format_for_this_page	Tämän sivun muoto
 @id	ui.format_painter	Muotoilusivellin
 @id	ui.click_in_the_words_whose_formatting_to_copy	Napsauta sanoja, joiden muotoilu kopioidaan

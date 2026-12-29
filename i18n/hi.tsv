@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	सिस्टम की लाइट या डार्क सेटिंग का पालन करें
 @id	ui.format	प्रारूप
 @id	ui.format_background_2	\n पृष्ठभूमि के लिए प्रारूप
+@id	ui.apply_to_current_block_only	केवल वर्तमान ब्लॉक पर लागू करें
+@id	ui.put_the_caret_in_a_block_first	पहले कर्सर को किसी ब्लॉक में रखें
+@id	ui.clear_block_background	ब्लॉक पृष्ठभूमि साफ़ करें
+@id	ui.block_background_changed	ब्लॉक पृष्ठभूमि बदली गई
 @id	ui.format_for_this_page	इस पृष्ठ के लिए प्रारूप
 @id	ui.format_painter	फॉर्मेट पेन्टर
 @id	ui.click_in_the_words_whose_formatting_to_copy	उन शब्दों में क्लिक करें जिनका प्रारूपण कॉपी करना है

@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Следовать системной теме (светлой или тёмной)
 @id	ui.format	Формат
 @id	ui.format_background_2	Фон\n
+@id	ui.apply_to_current_block_only	Применить только к текущему блоку
+@id	ui.put_the_caret_in_a_block_first	Сначала поместите курсор в блок
+@id	ui.clear_block_background	Очистить фон блока
+@id	ui.block_background_changed	Фон блока изменён
 @id	ui.format_for_this_page	Формат для этой страницы
 @id	ui.format_painter	Кисть форматирования
 @id	ui.click_in_the_words_whose_formatting_to_copy	Нажмите на слова, форматирование которых нужно скопировать
