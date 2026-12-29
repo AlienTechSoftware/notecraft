@@ -1025,9 +1025,13 @@ pub fn link_at_letter(galley: &egui::Galley, spans: &[Span], at: egui::Vec2) -> 
     for placed in &galley.rows {
         let (top, bottom) = (placed.pos.y, placed.pos.y + placed.row.size.y);
         if at.y >= top && at.y < bottom {
-            letter = placed.row.glyphs.iter().position(|g| {
+            // A letter reaches to where the next one starts: the letters are placed on whole
+            // pixels, so a letter's own width can stop short of its neighbour.
+            let glyphs = &placed.row.glyphs;
+            letter = glyphs.iter().enumerate().position(|(n, g)| {
                 let left = placed.pos.x + g.pos.x;
-                at.x >= left && at.x < left + g.advance_width
+                let right = glyphs.get(n + 1).map_or(left + g.advance_width, |next| placed.pos.x + next.pos.x);
+                at.x >= left && at.x < right
             });
             if let Some(n) = letter {
                 letter = Some(before + n);
@@ -2265,8 +2269,47 @@ mod tests {
                 let at = egui::vec2(row.pos.x + glyph.pos.x + glyph.advance_width / 2.0, row.pos.y + row.row.size.y / 2.0);
                 assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), *want, "{:?}", glyph.chr);
             }
+            // Letters sit on whole pixels, so one's width can stop short of the next: the gap
+            // between them still belongs to the letter before it.
+            for (pair, want) in row.row.glyphs.windows(2).zip(&expected) {
+                let at = egui::vec2(row.pos.x + pair[1].pos.x - 0.1, row.pos.y + row.row.size.y / 2.0);
+                assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), *want, "just before {:?}", pair[1].chr);
+            }
             let past = egui::vec2(row.pos.x + row.row.size.x + 20.0, row.pos.y + row.row.size.y / 2.0);
             assert_eq!(super::link_at_letter(&galley, &spans, past), None, "the room after the words is no link");
+        });
+        frame.textures_delta.clear();
+    }
+
+    /// Issue #1268: a run wrapped over several rows. A letter on a later row is counted past the
+    /// rows above it, so it still answers with its own span's link; above the first row and
+    /// below the last there is no letter and no link.
+    #[test]
+    fn a_letter_on_a_wrapped_row_answers_with_the_link_of_its_own_span() {
+        let span = |text: &str, link: Option<&str>| super::Span { text: text.into(), link: link.map(Into::into), ..Default::default() };
+        let spans = vec![span("one two three ", None), span("four five six", Some("../six/")), span(" seven eight", None)];
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let mut job = super::job(ui, &spans, 14.5, egui::Color32::BLACK, &tokens, None);
+            job.wrap.max_width = 60.0;
+            let text: Vec<char> = job.text.chars().collect();
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            assert!(galley.rows.len() >= 3, "the run wraps: {} rows", galley.rows.len());
+            // Which span each written character is in: the link covers "four five six".
+            let link_of = |at: usize| (14..27).contains(&at).then_some("../six/");
+            let mut before = 0;
+            for row in &galley.rows {
+                for (n, glyph) in row.row.glyphs.iter().enumerate() {
+                    assert_eq!(text.get(before + n), Some(&glyph.chr), "rows count the characters in order");
+                    let at = egui::vec2(row.pos.x + glyph.pos.x + glyph.advance_width / 2.0, row.pos.y + row.row.size.y / 2.0);
+                    assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), link_of(before + n), "{:?} at {}", glyph.chr, before + n);
+                }
+                before += row.char_count_including_newline().0;
+            }
+            let x = galley.rows[0].pos.x + 2.0;
+            assert_eq!(super::link_at_letter(&galley, &spans, egui::vec2(x, -1.0)), None, "above the first row");
+            assert_eq!(super::link_at_letter(&galley, &spans, egui::vec2(x, galley.rect.max.y + 1.0)), None, "below the last row");
         });
         frame.textures_delta.clear();
     }

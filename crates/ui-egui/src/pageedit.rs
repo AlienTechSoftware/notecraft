@@ -1755,6 +1755,8 @@ fn table(
     // Borders belong to the table, not to the app: this one is told, the others are not (issue #161).
     let borders = !cols.borders_hidden(i);
     let mut action = None;
+    // A click that followed a link in a cell is not also a click into that cell.
+    let mut followed = false;
     let here = caret.as_ref().filter(|c| c.block == i).and_then(|c| c.cell);
     // Read before any cell is drawn: a text box takes Tab for itself as it is shown, so
     // asking afterwards never sees it, and Tab did nothing in a table at all.
@@ -1965,7 +1967,10 @@ fn table(
                                 }
                                 if live && resp.clicked() {
                                     match link {
-                                        Some(href) => changed.link = Some(href),
+                                        Some(href) => {
+                                            changed.link = Some(href);
+                                            followed = true;
+                                        }
                                         None => action = Some(Action::EnterCell(i, cell)),
                                     }
                                 }
@@ -2130,6 +2135,7 @@ fn table(
     let clicked = ui.input(|i| i.pointer.primary_clicked());
     if action.is_none()
         && clicked
+        && !followed
         && !on_border
         && !on_handle
         && let (Some(p), Some(cell)) = (at, over)
