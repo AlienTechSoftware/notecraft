@@ -375,7 +375,8 @@ pub fn calendar_layout(id: &str, options: &Options, before: usize) -> Option<(Wi
         if let Part::Month { year, month, large, .. } = *part {
             let block = at + 1;
             let day = day_width(
-                if large {
+                // Beside its notes a month is drawn as compact as the next one.
+                if large && layout != Layout::Side {
                     LARGE_DAY
                 } else if card.yearly && layout == Layout::Side {
                     GRID_DAY
@@ -432,7 +433,7 @@ fn side_boxes(card: Card, parts: &[Part], before: usize, size: Size) -> Vec<Cont
     let ruled = |c: Container| Container { paper: Some(NOTES_PAPER), min_height: Some(height), ..c };
     if !card.yearly {
         let months: usize = parts.iter().filter(|p| !matches!(p, Part::Notes)).map(Part::blocks).sum();
-        let width = table_width(LARGE_DAY);
+        let width = table_width(SMALL_DAY);
         return vec![Container::new(0.0, 0.0, width, before + months), ruled(Container::new(width + GAP, 0.0, NOTES_WIDTH, notes))];
     }
     let month = table_width(GRID_DAY);
@@ -835,6 +836,20 @@ mod tests {
         assert!(Size::Small.scale() < Size::Medium.scale() && Size::Medium.scale() < Size::Large.scale());
         assert_eq!(Size::default(), Size::Medium, "today's size is the usual one");
         assert_eq!(Size::parse(" LARGE "), Some(Size::Large));
+    }
+
+    #[test]
+    fn a_month_with_notes_beside_it_draws_both_months_small() {
+        for size in Size::ALL {
+            let options = Options { size, ..at(2027, 1, 0) };
+            let (widths, boxes) = calendar_layout("monthly-notes", &options, 0).expect("a calendar");
+            let tables: Vec<f32> = (0..20).filter_map(|b| widths.of(b).map(|w| w[0])).collect();
+            let small = day_width(SMALL_DAY, size);
+            assert_eq!(tables, [small, small], "{size:?}: both months are compact beside the notes");
+            let boxes = boxes.expect("boxes");
+            assert!((boxes[0].width - (7.0 * small + 16.0)).abs() < 0.01, "{size:?}: the months' box is as wide as a table: {:?}", boxes[0]);
+            assert!(boxes[0].x + boxes[0].width < boxes[1].x, "{size:?}: the notes sit beside: {boxes:?}");
+        }
     }
 
     #[test]
