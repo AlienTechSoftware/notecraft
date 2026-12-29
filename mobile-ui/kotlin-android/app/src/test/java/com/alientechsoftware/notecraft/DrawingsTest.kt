@@ -26,4 +26,20 @@ class DrawingsTest {
         assertEquals(7L, box.toJson().getLong("group"))
         assertEquals(0L, PageBox.parse(JSONObject("""{"blocks":1}""")).group)
     }
+
+    /** A box's own paper, colour and least height from the desktop are kept through a save on the phone. */
+    @Test
+    fun aBoxKeepsItsBackground() {
+        val box = PageBox.parse(JSONObject("""{"x":0,"y":0,"width":300,"blocks":2,"background":false,"group":0,"paper":"college","color":"teal","min_height":260}"""))
+        assertEquals("college", box.paper)
+        assertEquals("teal", box.color)
+        assertEquals(260.0, box.minHeight!!, 0.0)
+        val back = box.toJson()
+        assertEquals("college", back.getString("paper"))
+        assertEquals("teal", back.getString("color"))
+        assertEquals(260.0, back.getDouble("min_height"), 0.0)
+        val plain = PageBox.parse(JSONObject("""{"blocks":1,"paper":null}"""))
+        assertEquals(null, plain.paper)
+        assertEquals(false, plain.toJson().has("paper"))
+    }
 }
