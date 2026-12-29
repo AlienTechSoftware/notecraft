@@ -139,6 +139,7 @@ Parameters:
 - style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
 - layout (optional, calendars): stacked, or side for boxes side by side; default: the template's own
 - first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)
+- size (optional, calendars): small, medium or large, how wide the days are drawn; default medium
 
 ## `page.save_template`
 

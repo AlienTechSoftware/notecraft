@@ -307,7 +307,7 @@ fn page_from_template(s: &mut Session, p: &Params) -> Result<Output, EngineError
 /// in the default style. `None` when none of them is given.
 fn calendar_options(p: &Params) -> Result<Option<page_templates::CalendarOptions>, EngineError> {
     let given = |key: &str| p.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
-    if ["year", "month", "week_start", "first_month", "style", "layout"].iter().all(|k| given(k).is_none()) {
+    if ["year", "month", "week_start", "first_month", "style", "layout", "size"].iter().all(|k| given(k).is_none()) {
         return Ok(None);
     }
     let bad = |key: &str, value: &str| EngineError::BadParam(format!("{key} cannot be {value}"));
@@ -326,6 +326,9 @@ fn calendar_options(p: &Params) -> Result<Option<page_templates::CalendarOptions
     }
     if let Some(v) = given("layout") {
         options.layout = Some(page_templates::CalendarLayout::parse(v).ok_or_else(|| bad("layout", v))?);
+    }
+    if let Some(v) = given("size") {
+        options.size = page_templates::CalendarSize::parse(v).ok_or_else(|| bad("size", v))?;
     }
     if let Some(v) = given("first_month") {
         options.first_month = Some(v.parse().ok().filter(|m| (1..=12).contains(m)).ok_or_else(|| bad("first_month", v))?);
@@ -1502,7 +1505,8 @@ year, month (optional, calendars): the month the calendar is for; default: this 
 week_start (optional, calendars): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
 style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
 layout (optional, calendars): stacked, or side for boxes side by side; default: the template's own
-first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)",
+first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)
+size (optional, calendars): small, medium or large, how wide the days are drawn; default medium",
         changes_tree: true,
         run: page_from_template,
     },

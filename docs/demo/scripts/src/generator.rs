@@ -452,7 +452,7 @@ fn write_page(dir: &Path, s: &Source, id: &str, default_dir: Option<&str>, art: 
 /// its colours, the day weeks start on and where a fiscal year starts. It marks no day as today,
 /// so the notebook is the same whenever it is built.
 fn calendar_options(path: &Path, front: &str, id: &str) -> Result<notecraft_store::page_templates::CalendarOptions, String> {
-    use notecraft_store::page_templates::{CalendarOptions, CalendarStyle, calendar_card};
+    use notecraft_store::page_templates::{CalendarOptions, CalendarSize, CalendarStyle, calendar_card};
     if calendar_card(id).is_none() {
         return Err(format!("{}: '{id}' is not a calendar", path.display()));
     }
@@ -470,7 +470,11 @@ fn calendar_options(path: &Path, front: &str, id: &str) -> Result<notecraft_stor
     };
     let week_start = number("week_start")?.unwrap_or(0).clamp(0, 6) as u32;
     let first_month = number("first_month")?.map(|m| m.clamp(1, 12) as u32);
-    Ok(CalendarOptions { year, month: month as u32, week_start, style, layout: None, first_month, today: None })
+    let size = match front_value(front, "size") {
+        Some(v) => CalendarSize::parse(&v).ok_or_else(|| format!("{}: '{v}' is not a calendar size", path.display()))?,
+        None => CalendarSize::default(),
+    };
+    Ok(CalendarOptions { year, month: month as u32, week_start, style, layout: None, first_month, today: None, size })
 }
 
 /// The words a calendar is written in for the content folder `code`, from the interface's own

@@ -1261,6 +1261,16 @@ fn calendar_options(ui: &mut Ui, o: &mut notecraft_store::page_templates::Calend
                 ui.selectable_value(&mut o.style, s, style_name(s));
             }
         });
+        let size_name = |s: notecraft_store::page_templates::CalendarSize| match s {
+            notecraft_store::page_templates::CalendarSize::Small => crate::tl_id!("ui.small"),
+            notecraft_store::page_templates::CalendarSize::Medium => crate::tl_id!("ui.medium"),
+            notecraft_store::page_templates::CalendarSize::Large => crate::tl_id!("ui.large"),
+        };
+        egui::ComboBox::from_label(crate::tl_id!("ui.size")).selected_text(size_name(o.size)).show_ui(ui, |ui| {
+            for s in notecraft_store::page_templates::CalendarSize::ALL {
+                ui.selectable_value(&mut o.size, s, size_name(s));
+            }
+        });
         let fiscal = o.first_month.unwrap_or(7);
         egui::ComboBox::from_label(crate::tl_id!("ui.calendar_fiscal_start")).selected_text(crate::datetime::month_name(fiscal)).show_ui(ui, |ui| {
             for m in 1..=12 {
@@ -16856,10 +16866,17 @@ impl NoteCraftApp {
             calendar.map(|o| o.week_start.to_string()).unwrap_or_default(),
             calendar.map(|o| o.style.id().to_string()).unwrap_or_default(),
         );
+        let size = calendar.map(|o| o.size.id().to_string()).unwrap_or_default();
         let first = calendar.and_then(|o| o.first_month).map(|m| m.to_string()).unwrap_or_default();
         let mut pairs = vec![("parent", parent.as_str()), ("template", id)];
         if calendar.is_some() {
-            pairs.extend([("year", year.as_str()), ("month", month.as_str()), ("week_start", week.as_str()), ("style", style.as_str())]);
+            pairs.extend([
+                ("year", year.as_str()),
+                ("month", month.as_str()),
+                ("week_start", week.as_str()),
+                ("style", style.as_str()),
+                ("size", size.as_str()),
+            ]);
             if !first.is_empty() {
                 pairs.push(("first_month", first.as_str()));
             }

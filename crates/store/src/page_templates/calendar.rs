@@ -277,6 +277,41 @@ impl Layout {
     }
 }
 
+/// How large a calendar's days are drawn: the usual size, or a little smaller or larger.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Size {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl Size {
+    pub const ALL: [Size; 3] = [Size::Small, Size::Medium, Size::Large];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Size::Small => "small",
+            Size::Medium => "medium",
+            Size::Large => "large",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Size> {
+        let want = text.trim().to_ascii_lowercase();
+        Size::ALL.into_iter().find(|s| s.id() == want)
+    }
+
+    /// What the day columns are multiplied by.
+    pub fn scale(self) -> f32 {
+        match self {
+            Size::Small => 0.8,
+            Size::Medium => 1.0,
+            Size::Large => 1.25,
+        }
+    }
+}
+
 /// What a calendar page is made for: its month, the day weeks start on, its colours and layout,
 /// and the day to mark as today, if it is in one of the months shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,13 +326,23 @@ pub struct Options {
     /// The month the year starts in, for a yearly calendar; the card's own when `None`.
     pub first_month: Option<u32>,
     pub today: Option<(i64, u32, u32)>,
+    pub size: Size,
 }
 
 impl Options {
     /// This month, weeks from Sunday, the default colours, the card's layout, today marked.
     pub fn now() -> Options {
         let (year, month, day) = calendar::today();
-        Options { year, month, week_start: 0, style: Style::default(), layout: None, first_month: None, today: Some((year, month, day)) }
+        Options {
+            year,
+            month,
+            week_start: 0,
+            style: Style::default(),
+            layout: None,
+            first_month: None,
+            today: Some((year, month, day)),
+            size: Size::default(),
+        }
     }
 }
 
@@ -329,13 +374,16 @@ pub fn calendar_layout(id: &str, options: &Options, before: usize) -> Option<(Wi
     for part in &parts {
         if let Part::Month { year, month, large, .. } = *part {
             let block = at + 1;
-            let day = if large {
-                LARGE_DAY
-            } else if card.yearly && layout == Layout::Side {
-                GRID_DAY
-            } else {
-                SMALL_DAY
-            };
+            let day = day_width(
+                if large {
+                    LARGE_DAY
+                } else if card.yearly && layout == Layout::Side {
+                    GRID_DAY
+                } else {
+                    SMALL_DAY
+                },
+                options.size,
+            );
             widths.set(block, 0, day, &[day; 7]);
             let weeks = calendar::month_weeks(year, month, options.week_start);
             let every: Vec<(usize, usize)> = (0..=weeks.len()).flat_map(|r| (0..7).map(move |c| (r, c))).collect();
@@ -356,8 +404,14 @@ pub fn calendar_layout(id: &str, options: &Options, before: usize) -> Option<(Wi
         }
         at += part.blocks();
     }
-    let boxes = (layout == Layout::Side).then(|| side_boxes(card, &parts, before));
+    let boxes = (layout == Layout::Side).then(|| side_boxes(card, &parts, before, options.size));
     Some((widths, boxes))
+}
+
+/// How wide a day is drawn at `size`: scaled, but never narrower than a table column may be, so
+/// the boxes a calendar's months sit in are as wide as their tables.
+fn day_width(base: f32, size: Size) -> f32 {
+    (base * size.scale()).max(notecraft_model::tablecols::MIN_WIDTH)
 }
 
 /// How far apart boxes are set, and how much room a title, a quarter heading and a row of
@@ -371,8 +425,8 @@ const NOTES_WIDTH: f32 = 260.0;
 
 /// The boxes of a side-by-side calendar page. The first box also holds the `before` blocks the
 /// page started with.
-fn side_boxes(card: Card, parts: &[Part], before: usize) -> Vec<Container> {
-    let table_width = |day: f32| 7.0 * day + 16.0;
+fn side_boxes(card: Card, parts: &[Part], before: usize, size: Size) -> Vec<Container> {
+    let table_width = |day: f32| 7.0 * day_width(day, size) + 16.0;
     let notes = Part::Notes.blocks();
     let height = if card.yearly { NOTES_HEIGHT_YEAR } else { NOTES_HEIGHT_MONTH };
     let ruled = |c: Container| Container { paper: Some(NOTES_PAPER), min_height: Some(height), ..c };
@@ -432,7 +486,7 @@ mod tests {
     }
 
     fn at(year: i64, month: u32, week_start: u32) -> Options {
-        Options { year, month, week_start, style: Style::Plain, layout: None, first_month: None, today: None }
+        Options { year, month, week_start, style: Style::Plain, layout: None, first_month: None, today: None, size: Size::Medium }
     }
 
     #[test]
@@ -500,7 +554,7 @@ mod tests {
     }
 
     fn december(style: Style, layout: Layout, week_start: u32) -> Options {
-        Options { year: 2026, month: 12, week_start, style, layout: Some(layout), first_month: None, today: Some((2026, 12, 29)) }
+        Options { year: 2026, month: 12, week_start, style, layout: Some(layout), first_month: None, today: Some((2026, 12, 29)), size: Size::Medium }
     }
 
     #[test]
@@ -759,6 +813,28 @@ mod tests {
         assert!(fiscal.contains("### Q1: Juli bis September"), "{fiscal}");
         // English is what a calendar is written in when no language is given.
         assert_eq!(calendar_body("monthly-calendar", &at(2027, 2, 1)), calendar_body_in("monthly-calendar", &at(2027, 2, 1), &Names::default()));
+    }
+
+    #[test]
+    fn a_calendar_comes_in_three_sizes_and_its_boxes_make_room() {
+        for size in Size::ALL {
+            let scale = size.scale();
+            let options = Options { size, ..at(2027, 1, 0) };
+            let (widths, _) = calendar_layout("monthly-calendar", &options, 0).expect("a calendar");
+            let tables: Vec<f32> = (0..20).filter_map(|b| widths.of(b).map(|w| w[0])).collect();
+            assert_eq!(tables, [day_width(LARGE_DAY, size), day_width(SMALL_DAY, size)], "{size:?}: the month and the next one");
+            assert!((tables[0] - LARGE_DAY * scale).abs() < 0.01, "{size:?}: the month is scaled");
+            let (_, boxes) = calendar_layout("yearly-grid", &options, 0).expect("a calendar");
+            let boxes = boxes.expect("boxes");
+            let months = &boxes[1..13];
+            assert!((months[0].width - (7.0 * day_width(GRID_DAY, size) + 16.0)).abs() < 0.01, "{size:?}: as wide as its table: {:?}", months[0]);
+            for row in months.chunks(3) {
+                assert!(row[0].x + row[0].width <= row[1].x && row[1].x + row[1].width <= row[2].x, "{size:?}: side by side, apart: {row:?}");
+            }
+        }
+        assert!(Size::Small.scale() < Size::Medium.scale() && Size::Medium.scale() < Size::Large.scale());
+        assert_eq!(Size::default(), Size::Medium, "today's size is the usual one");
+        assert_eq!(Size::parse(" LARGE "), Some(Size::Large));
     }
 
     #[test]
