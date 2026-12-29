@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Gün batımı
 @id	ui.calendar_style_berry	Böğürtlen
 @id	ui.calendar_style_plain	Sade
+@id	ui.calendar_notes	Notlar
+@id	ui.calendar_notes_hint	Notlarınızı buraya yazın
+@id	ui.calendar_fiscal_year	Mali yıl {years}
+@id	ui.calendar_quarter	{n}. çeyrek: {from} - {to}
 @id	ui.previous_year	Önceki yıl
 @id	ui.next_year	Sonraki yıl
 @id	ui.resize_the_template_list	Şablon listesini yeniden boyutlandır

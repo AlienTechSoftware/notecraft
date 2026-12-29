@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	सूर्यास्त
 @id	ui.calendar_style_berry	बेरी
 @id	ui.calendar_style_plain	सादा
+@id	ui.calendar_notes	नोट्स
+@id	ui.calendar_notes_hint	अपने नोट्स यहाँ लिखें
+@id	ui.calendar_fiscal_year	वित्तीय वर्ष {years}
+@id	ui.calendar_quarter	तिमाही {n}: {from} से {to}
 @id	ui.previous_year	पिछला वर्ष
 @id	ui.next_year	अगला वर्ष
 @id	ui.resize_the_template_list	टेम्पलेट सूची का आकार बदलें

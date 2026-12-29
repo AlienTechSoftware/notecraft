@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	მზის ჩასვლა
 @id	ui.calendar_style_berry	კენკრა
 @id	ui.calendar_style_plain	მარტივი
+@id	ui.calendar_notes	შენიშვნები
+@id	ui.calendar_notes_hint	აქ ჩაწერეთ შენიშვნები
+@id	ui.calendar_fiscal_year	ფინანსური წელი {years}
+@id	ui.calendar_quarter	კვარტალი {n}: {from} - {to}
 @id	ui.previous_year	წინა წელი
 @id	ui.next_year	შემდეგი წელი
 @id	ui.resize_the_template_list	შაბლონების სიის ზომის შეცვლა

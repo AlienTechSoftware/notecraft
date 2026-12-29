@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	Sonnenuntergang
 @id	ui.calendar_style_berry	Beere
 @id	ui.calendar_style_plain	Schlicht
+@id	ui.calendar_notes	Notizen
+@id	ui.calendar_notes_hint	Hier Notizen schreiben
+@id	ui.calendar_fiscal_year	Geschäftsjahr {years}
+@id	ui.calendar_quarter	Q{n}: {from} bis {to}
 @id	ui.previous_year	Vorheriges Jahr
 @id	ui.next_year	Nächstes Jahr
 @id	ui.resize_the_template_list	Vorlagenliste in der Größe ändern

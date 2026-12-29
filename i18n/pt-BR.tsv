@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Pôr do sol
 @id	ui.calendar_style_berry	Frutas vermelhas
 @id	ui.calendar_style_plain	Simples
+@id	ui.calendar_notes	Notas
+@id	ui.calendar_notes_hint	Escreva suas notas aqui
+@id	ui.calendar_fiscal_year	Ano fiscal {years}
+@id	ui.calendar_quarter	T{n}: de {from} a {to}
 @id	ui.previous_year	Ano anterior
 @id	ui.next_year	Próximo ano
 @id	ui.resize_the_template_list	Redimensionar a lista de modelos

@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	غروب
 @id	ui.calendar_style_berry	توت
 @id	ui.calendar_style_plain	ساده
+@id	ui.calendar_notes	یادداشت‌ها
+@id	ui.calendar_notes_hint	یادداشت‌هایتان را اینجا بنویسید
+@id	ui.calendar_fiscal_year	سال مالی {years}
+@id	ui.calendar_quarter	سه‌ماههٔ {n}: {from} تا {to}
 @id	ui.previous_year	سال قبل
 @id	ui.next_year	سال بعد
 @id	ui.resize_the_template_list	تغییر اندازهٔ فهرست الگوها

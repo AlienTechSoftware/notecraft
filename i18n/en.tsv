@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Sunset
 @id	ui.calendar_style_berry	Berry
 @id	ui.calendar_style_plain	Plain
+@id	ui.calendar_notes	Notes
+@id	ui.calendar_notes_hint	Write your notes here
+@id	ui.calendar_fiscal_year	Fiscal year {years}
+@id	ui.calendar_quarter	Q{n}: {from} to {to}
 @id	ui.previous_year	Previous year
 @id	ui.next_year	Next year
 @id	ui.resize_the_template_list	Resize the template list

@@ -68,8 +68,8 @@ impl Part {
 }
 
 /// The parts of a calendar page made from `card` with `options`.
-fn plan(card: Card, options: &Options) -> Vec<Part> {
-    let month_name = |m: u32| MONTHS[month_index(m)];
+fn plan(card: Card, options: &Options, names: &Names) -> Vec<Part> {
+    let month_name = |m: u32| names.months[month_index(m)].as_str();
     let mut parts = Vec::new();
     if !card.yearly {
         let (next_year, next) = calendar::next_month(options.year, options.month);
@@ -85,14 +85,17 @@ fn plan(card: Card, options: &Options) -> Vec<Part> {
         // The year the chosen month falls in: a fiscal year from July holds March in its second half.
         let start = if options.month >= first { options.year } else { options.year - 1 };
         let fiscal = first != 1;
-        parts.push(Part::Title(if fiscal { format!("## Fiscal year {start}-{:02}", (start + 1).rem_euclid(100)) } else { format!("## {start}") }));
+        let years = format!("{start}-{:02}", (start + 1).rem_euclid(100));
+        parts.push(Part::Title(if fiscal { format!("## {}", names.fiscal_year.replace("{years}", &years)) } else { format!("## {start}") }));
         let (mut year, mut month) = (start, first);
         let level = if card.quarters { "####" } else { "###" };
         for n in 0..12 {
             if card.quarters && n % 3 == 0 {
                 let (end_year, end) = (0..2).fold((year, month), |(y, m), _| calendar::next_month(y, m));
                 let _ = end_year;
-                parts.push(Part::Quarter(format!("### Q{}: {} to {}", n / 3 + 1, month_name(month), month_name(end))));
+                let quarter =
+                    names.quarter.replace("{n}", &(n / 3 + 1).to_string()).replace("{from}", month_name(month)).replace("{to}", month_name(end));
+                parts.push(Part::Quarter(format!("### {quarter}")));
             }
             let heading = if fiscal { format!("{level} {} {year}", month_name(month)) } else { format!("{level} {}", month_name(month)) };
             parts.push(Part::Month { year, month, heading, large: false });
@@ -106,26 +109,61 @@ fn plan(card: Card, options: &Options) -> Vec<Part> {
 /// The words of a new calendar page made from the card `id` with `options`. `None` for a
 /// template that is not a calendar.
 pub fn calendar_body(id: &str, options: &Options) -> Option<String> {
+    calendar_body_in(id, options, &Names::default())
+}
+
+/// [`calendar_body`] in the words of `names`.
+pub fn calendar_body_in(id: &str, options: &Options, names: &Names) -> Option<String> {
     let card = card(id)?;
     let short = card.yearly && options.layout.unwrap_or(card.layout) == Layout::Side;
     let mut out = String::new();
-    for part in plan(card, options) {
+    for part in plan(card, options, names) {
         match part {
             Part::Title(text) | Part::Quarter(text) => out.push_str(&format!("{text}\n\n")),
-            Part::Month { year, month, heading, .. } => {
-                out.push_str(&format!("{heading}\n\n{}\n", month_table(year, month, options.week_start, short)))
-            }
+            Part::Month { year, month, heading, .. } => out.push_str(&format!(
+                "{heading}\n\n{}\n",
+                month_table(year, month, options.week_start, if short { &names.short_weekdays } else { &names.weekdays })
+            )),
             Part::Notes => {
                 // A hint to write over; a side-by-side page rules their box and gives it room.
-                out.push_str("## Notes\n\n*Write your notes here*\n");
+                out.push_str(&format!("## {}\n\n*{}*\n", names.notes, names.notes_hint));
             }
         }
     }
     Some(out)
 }
 
-const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/// The words a calendar page is written in: its month and weekday names, its notes heading and
+/// hint, and how a fiscal year and a quarter are named (`{years}`, and `{n}`, `{from}`, `{to}`).
+/// The window gives them in the interface's language; English is the default.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Names {
+    pub months: [String; 12],
+    /// Over a month's days.
+    pub weekdays: [String; 7],
+    /// Over a month set three across, where a longer name does not fit its column.
+    pub short_weekdays: [String; 7],
+    pub notes: String,
+    pub notes_hint: String,
+    pub fiscal_year: String,
+    pub quarter: String,
+}
+
+impl Default for Names {
+    fn default() -> Names {
+        let words = |list: [&str; 7]| list.map(str::to_string);
+        Names {
+            months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+                .map(str::to_string),
+            weekdays: words(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]),
+            short_weekdays: words(SHORT_WEEKDAYS),
+            notes: "Notes".to_string(),
+            notes_hint: "Write your notes here".to_string(),
+            fiscal_year: "Fiscal year {years}".to_string(),
+            quarter: "Q{n}: {from} to {to}".to_string(),
+        }
+    }
+}
 /// The same, for months set three across, where a three-letter day does not fit its column.
 const SHORT_WEEKDAYS: [&str; 7] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
@@ -134,11 +172,10 @@ fn month_index(month: u32) -> usize {
 }
 
 /// One month as a Markdown table: the weekdays, then a row a week, blank outside the month.
-fn month_table(year: i64, month: u32, week_start: u32, short: bool) -> String {
+fn month_table(year: i64, month: u32, week_start: u32, names: &[String; 7]) -> String {
     let row = |cells: Vec<String>| format!("| {} |\n", cells.join(" | "));
     let order = calendar::weekday_order(week_start);
-    let names = if short { SHORT_WEEKDAYS } else { WEEKDAYS };
-    let mut out = row(order.iter().map(|d| names[*d as usize].to_string()).collect());
+    let mut out = row(order.iter().map(|d| names[*d as usize].clone()).collect());
     out.push_str(&row(vec!["---".to_string(); 7]));
     for week in calendar::month_weeks(year, month, week_start) {
         out.push_str(&row(week.iter().map(|d| d.map(|d| d.to_string()).unwrap_or_default()).collect()));
@@ -268,10 +305,24 @@ impl Options {
 /// words of [`calendar_body`] after whatever it started with, such as its date.
 pub(super) fn arrange(page: &Path, id: &str, options: &Options) -> Result<()> {
     let Some(card) = card(id) else { return Ok(()) };
-    let parts = plan(card, options);
+    // The parts' shape does not depend on the language, only their words do.
+    let blocks: usize = plan(card, options, &Names::default()).iter().map(Part::blocks).sum();
+    let before = page_blocks(page).len().saturating_sub(blocks);
+    let Some((widths, boxes)) = calendar_layout(id, options, before) else { return Ok(()) };
+    crate::page::set_table_columns(page, &widths)?;
+    if let Some(boxes) = boxes {
+        crate::page::set_containers(page, &boxes)?;
+    }
+    Ok(())
+}
+
+/// The column widths, colours and boxes of a calendar page whose words, as [`calendar_body_in`]
+/// writes them in any language, come after `before` blocks of its own (such as its date line).
+/// The boxes are `None` for a calendar in one column. `None` for a template that is not a calendar.
+pub fn calendar_layout(id: &str, options: &Options, before: usize) -> Option<(Widths, Option<Vec<Container>>)> {
+    let card = card(id)?;
+    let parts = plan(card, options, &Names::default());
     let layout = options.layout.unwrap_or(card.layout);
-    let total = page_blocks(page).len();
-    let before = total.saturating_sub(parts.iter().map(Part::blocks).sum());
     let order = calendar::weekday_order(options.week_start);
     let mut widths = Widths::default();
     let mut at = before;
@@ -305,11 +356,8 @@ pub(super) fn arrange(page: &Path, id: &str, options: &Options) -> Result<()> {
         }
         at += part.blocks();
     }
-    crate::page::set_table_columns(page, &widths)?;
-    if layout == Layout::Side {
-        crate::page::set_containers(page, &side_boxes(card, &parts, before))?;
-    }
-    Ok(())
+    let boxes = (layout == Layout::Side).then(|| side_boxes(card, &parts, before));
+    Some((widths, boxes))
 }
 
 /// How far apart boxes are set, and how much room a title, a quarter heading and a row of
@@ -614,7 +662,7 @@ mod tests {
             for chosen in 1..=12 {
                 let mut options = at(2030, chosen, 1);
                 options.first_month = Some(first);
-                let parts = plan(card("fiscal-year").expect("card"), &options);
+                let parts = plan(card("fiscal-year").expect("card"), &options, &Names::default());
                 let months: Vec<(i64, u32)> =
                     parts.iter().filter_map(|p| if let Part::Month { year, month, .. } = p { Some((*year, *month)) } else { None }).collect();
                 assert_eq!(months.len(), 12, "from {first}, chosen {chosen}");
@@ -682,6 +730,35 @@ mod tests {
             let blocks = page_blocks(&page);
             assert!(matches!(blocks.last(), Some(notecraft_formats::Block::Paragraph(..))), "{format:?}: the notes end in lines to write on");
         }
+    }
+
+    fn german() -> Names {
+        let words = |list: &[&str]| list.iter().map(|w| (*w).to_string()).collect::<Vec<_>>();
+        Names {
+            months: words(&["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"])
+                .try_into()
+                .expect("twelve"),
+            weekdays: words(&["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]).try_into().expect("seven"),
+            short_weekdays: words(&["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]).try_into().expect("seven"),
+            notes: "Notizen".to_string(),
+            notes_hint: "Hier Notizen schreiben".to_string(),
+            fiscal_year: "Geschäftsjahr {years}".to_string(),
+            quarter: "Q{n}: {from} bis {to}".to_string(),
+        }
+    }
+
+    #[test]
+    fn a_calendar_is_written_in_the_language_it_is_given() {
+        let names = german();
+        let month = calendar_body_in("monthly-calendar", &at(2027, 2, 1), &names).expect("a calendar");
+        assert!(month.contains("## Februar 2027") && month.contains("### März 2027"), "{month}");
+        assert!(month.contains("| Mo | Di | Mi | Do | Fr | Sa | So |"), "weeks from Monday, in German: {month}");
+        assert!(month.contains("## Notizen") && month.contains("*Hier Notizen schreiben*"), "{month}");
+        let fiscal = calendar_body_in("fiscal-year", &at(2027, 3, 0), &names).expect("a calendar");
+        assert!(fiscal.starts_with("## Geschäftsjahr 2026-27"), "{fiscal}");
+        assert!(fiscal.contains("### Q1: Juli bis September"), "{fiscal}");
+        // English is what a calendar is written in when no language is given.
+        assert_eq!(calendar_body("monthly-calendar", &at(2027, 2, 1)), calendar_body_in("monthly-calendar", &at(2027, 2, 1), &Names::default()));
     }
 
     #[test]

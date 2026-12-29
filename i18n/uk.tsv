@@ -1078,6 +1078,10 @@
 @id	ui.calendar_style_sunset	Захід сонця
 @id	ui.calendar_style_berry	Ягода
 @id	ui.calendar_style_plain	Простий
+@id	ui.calendar_notes	Нотатки
+@id	ui.calendar_notes_hint	Пишіть нотатки тут
+@id	ui.calendar_fiscal_year	Фінансовий рік {years}
+@id	ui.calendar_quarter	{n} квартал: {from} - {to}
 @id	ui.previous_year	Попередній рік
 @id	ui.next_year	Наступний рік
 @id	ui.resize_the_template_list	Змінити розмір списку шаблонів

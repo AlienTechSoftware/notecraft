@@ -1969,6 +1969,10 @@
 @id	ui.calendar_style_sunset	Coucher de soleil
 @id	ui.calendar_style_berry	Baie
 @id	ui.calendar_style_plain	Sobre
+@id	ui.calendar_notes	Notes
+@id	ui.calendar_notes_hint	Écrivez vos notes ici
+@id	ui.calendar_fiscal_year	Exercice {years}
+@id	ui.calendar_quarter	T{n} : de {from} à {to}
 @id	ui.previous_year	Année précédente
 @id	ui.next_year	Année suivante
 @id	ui.resize_the_template_list	Redimensionner la liste des modèles
