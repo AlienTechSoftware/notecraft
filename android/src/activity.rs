@@ -141,6 +141,7 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
                 bridge: app_bridge.clone_ref(),
                 saf_state: Arc::clone(&app_state),
                 ready: app_ready,
+                render_state: None,
                 _mcp: mcp,
             }))
         }),
@@ -208,6 +209,8 @@ struct Shell {
     saf_state: Arc<SafState>,
     /// Whether the window is on screen and drawing (the MCP server checks this).
     ready: Arc<AtomicBool>,
+    /// The wgpu renderer, kept so a suspend-save pass can apply its own texture changes.
+    render_state: Option<eframe::egui_wgpu::RenderState>,
     /// The builder's localhost MCP endpoint; dropping it stops the server.
     _mcp: Option<mcp_http::Endpoint>,
 }
@@ -317,11 +320,14 @@ impl eframe::App for Shell {
         self.sync_saf_mirror(ctx);
     }
 
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         self.ready.store(true, Ordering::Relaxed);
         let ctx = ui.ctx().clone();
         if self.ctx.is_none() {
             self.ctx = Some(ctx.clone());
+        }
+        if self.render_state.is_none() {
+            self.render_state = frame.wgpu_render_state().cloned();
         }
         // The first frame painted means the GPU stack came up: clear the builder's startup marker.
         gpu_fallback::mark_ok();
@@ -397,6 +403,13 @@ impl eframe::App for Shell {
         mobile_text_bar::show_text_bar(&ctx);
     }
 
+    /// Android saves pages itself and eframe's `save` runs on backgrounding. The periodic
+    /// eframe autosave would run a paintless UI pass every 30 seconds, which stops text input
+    /// and drops focus in the middle of typing, so leave it off on Android.
+    fn auto_save_interval(&self) -> std::time::Duration {
+        std::time::Duration::MAX
+    }
+
     /// Android stops the app once it leaves the screen, and eframe calls this on the way out,
     /// even when no frame draws after the focus is lost. Writes the page then, idempotently.
     fn save(&mut self, _storage: &mut dyn eframe::Storage) {
@@ -429,6 +442,22 @@ impl Shell {
         let typed = notecraft_ui_egui::java::take_keyboard_input().map(|input| self.keyboard.decoder.events(&input)).unwrap_or_default();
         let raw = egui::RawInput { screen_rect: Some(ctx.content_rect()), events: typed, ..Default::default() };
         let app = &mut self.app;
-        drop(ctx.run_ui(raw, |ui| app.show_with_suspend(ui, true)));
+        let mut output = ctx.run_ui(raw, |ui| app.show_with_suspend(ui, true));
+        // This pass is not painted through eframe, so apply any font-atlas or image texture
+        // changes it made directly; dropping them would leave the GPU copy stale and a later
+        // partial glyph update could overflow it (a wgpu validation panic on resume).
+        let Some(state) = &self.render_state else {
+            output.textures_delta.clear();
+            return;
+        };
+        let mut renderer = state.renderer.write();
+        for (id, deltas) in output.textures_delta.set.drain() {
+            for delta in deltas {
+                renderer.update_texture(&state.device, &state.queue, id, &delta);
+            }
+        }
+        for id in output.textures_delta.free.drain() {
+            renderer.free_texture(&id);
+        }
     }
 }
