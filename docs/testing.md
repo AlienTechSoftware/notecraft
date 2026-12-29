@@ -11,6 +11,12 @@ window. Run everything the way the gate does:
 cargo xtask ci
 ```
 
+CI runs more than `cargo xtask ci`. The CI-only checks are the `cargo deny` dependency
+policy, `cargo xtask check-branch`, the PII scan, the script self-tests (CI retry policy,
+nightly version selection, macOS notarization handling, moderation pattern check), clippy
+with the voice feature, the Android clippy job, and the coverage floor. A green local
+gate does not promise a green pull request.
+
 The dependency policy in `deny.toml` is checked by CI's `deny` job, not by `cargo xtask ci`. Run it
 locally with the pinned tool:
 
@@ -40,8 +46,10 @@ or `cargo xtask demo both` to request both explicitly. Each can be run alone:
 | Install provisioning tests | `apps/notecraft-setup` | Creates or replaces only the managed Welcome notebook, keeps sibling user notebooks unchanged, rejects incomplete payloads before replacing an existing copy, and refreshes a deleted copy on the next launch. |
 | Install payload checks | `packaging/*`, `.github/web-build`, `android/test.sh` and `android/src/welcome.rs` tests | Windows, Linux, macOS, Android and browser payloads include both generated formats and every language folder; release page version and archive checks guard the website bundle. Each check states the language count, and `cargo xtask language-count` (part of `cargo xtask ci`) fails when any of them differs from the folders in `docs/demo/DemoNotebook`. |
 | MCP tests | `crates/mcp` | The protocol lifecycle over a pipe, the tool list and its schemas, a notebook made, written, searched and checked through the tools, and the errors a tool reports instead of failing. |
+| MCP reconnect tests | `crates/ui-egui/tests/mcp_reconnect.rs` | The MCP client against the real window in a process of its own: an idle connection the window dropped, a window started again with a new key, a window that stops before it answers, and a window that is gone. |
 | UI behaviour tests | `crates/ui-egui/tests/ui.rs` | The real window, driven headlessly through the control methods: open a page, toolbar buttons, dialogs, default format, theme, restart with the saved theme, a real TCP control connection, accessibility labels. |
-| Pixel tests | same file | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
+| Note window tests | `crates/ui-egui/src/windows.rs` | Closing and updating with several windows open, and control requests answered while no window is drawn. |
+| Pixel tests | `crates/ui-egui/tests/ui.rs` | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
 | Icon tests | `crates/ui-egui/tests/icons_visual.rs` | Each code-drawn icon is rendered twice by the same renderer and compared; the pairs must match exactly, and negative controls prove the comparison can fail. |
 | Repository gates | `xtask` | Layering, asset attribution, links in documents, no byte order marks, plain punctuation. |
 

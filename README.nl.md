@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. Een schone herbouw van OneNote voor lokale bestanden en synchronisatie op jouw voorwaarden." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. Een opensource-app voor notities en organisatie, gebruiksvriendelijk en platformonafhankelijk." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>Een schone herbouw van OneNote voor lokale bestanden en synchronisatie op jouw voorwaarden.</b>
+  <b>Een opensource-app voor notities en organisatie, gebruiksvriendelijk en platformonafhankelijk.</b>
 </p>
 
 <p align="center">
-  NoteCraft is een open-source, schoon opnieuw gebouwde versie van de OneNote-notitieboekervaring. Het bewaart notitieboeken, secties, pagina's, afbeeldingen en bijlagen als gewone mappen en bestanden op je apparaat. Jij kiest hoe je ze synchroniseert en back-upt, met tools die je al vertrouwt, zonder NoteCraft-server of -account.
+  NoteCraft is een opensource-app voor notities en organisatie, gemaakt om gebruiksvriendelijk en platformonafhankelijk te zijn. Notitieblokken, secties en pagina's geven elk idee, elke vergadering en elk project een duidelijke plek, zodat je kunt schrijven, tekenen en bestanden toevoegen en alles toch snel terugvindt. Je notities zijn gewone bestanden en mappen die van jou blijven, zonder account, en jij kiest hoe je ze synchroniseert en back-upt. Omdat het opensource is, kan iedereen zien hoe het werkt, verbeteringen voorstellen of meebouwen.
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Elke afbeelding hieronder is NoteCraft zelf, buiten het scherm getekend door de 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="Het tabblad Start van het lint, met de groepen Klembord, Basistekst, Stijlen, Labels, E-mail en Vergaderingen; het stijlenvak toont Kop 1 en Kop 2 en het labelvak toont Te doen en Belangrijk" width="100%"><p align="center"><sub><b>Start.</b> Een lint in Office-stijl: groepen, galerijen voor stijlen en labels, en besturingselementen die nog niet zijn gebouwd, zeggen dat.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="Het tabblad Start van het lint, met de groepen Klembord, Basistekst, Stijlen, Labels, E-mail en Vergaderingen; het stijlenvak toont Kop 1 en Kop 2 en het labelvak toont Te doen en Belangrijk" width="100%"><p align="center"><sub><b>Start.</b> Een lint: groepen, galerijen voor stijlen en labels, en besturingselementen die nog niet zijn gebouwd, zeggen dat.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="Een pagina genaamd Reis met twee to-dovakjes, één aangevinkt, en vijf gelabelde regels: een ster voor Belangrijk, een vraagteken, een gloeilamp voor Idee, een telefoon en een wereldbol" width="100%"><p align="center"><sub><b>Labels.</b> Te doen, Belangrijk, Vraag, Idee en de rest, als gewone tekst in de pagina geschreven en getekend als de tekens die je al kent.</sub></p></td>
 </tr>
 <tr>
@@ -92,14 +92,14 @@ Elke afbeelding hieronder is NoteCraft zelf, buiten het scherm getekend door de 
 
 - **Je notities zijn bestanden.** Een notitieboek is een map. Een pagina is een `index.html` of `index.md` met zijn afbeeldingen ernaast.
   Open ze in elke editor, zoek erin, zet ze in git, of verwijder de app.
-- **Je kunt naar binnen kijken.** Een OneNote-sectie is één binair bestand, en een teksteditor toont daar alleen ruis.
+- **Je kunt naar binnen kijken.** Elke pagina bestaat uit gewone bestanden die je kunt openen.
   De bronweergave van een pagina in NoteCraft somt elk bestand op dat een pagina bezit en toont wat er in elk staat: de paginatekst met zijn kop,
   de tekening, de afbeeldingen, zodat je kunt nagaan wat je notities bevatten zonder iemand op zijn woord te geloven.
   Zie [In een pagina kijken](docs/how-to/look-inside-a-page.md).
-- **Synchronisatie is van jou.** Zet een notitieboek in de map die OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing of iCloud al bewaakt. Op Windows, macOS en Linux vinden Bestand > Nieuw en Bestand > Openen de mappen van OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud en iCloud voor je. Een map die niet gevonden wordt, zoals die van Syncthing of een map die een sync-app op Android bijhoudt, open je met Bladeren. Er is geen NoteCraft-server en geen account.
+- **Synchronisatie is van jou.** Zet een notitieboek in de map die OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, Syncthing of iCloud al bewaakt. Op Windows, macOS en Linux vinden Bestand > Nieuw en Bestand > Openen de mappen van OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud en iCloud voor je. Een map die niet gevonden wordt, zoals die van Syncthing of een map die een sync-app op Android bijhoudt, open je met Bladeren. Er is geen NoteCraft-server en geen account.
 - **Geen diepte-limiet.** Notitie-apps beperken subpagina's meestal tot één of drie niveaus, omdat hun bestandsformaat dat zo voorschrijft.
   Hier is een pagina een map, dus pagina's kunnen zo diep genest worden als je wilt.
-- **Vertrouwd.** Het lint in Office-stijl, het bestandsscherm, gekleurde notitieboeken en secties, labels, to-dovakjes en een pagina waarop je direct schrijft. Niets nieuws te leren.
+- **Vertrouwd.** Het lint, het bestandsscherm, gekleurde notitieboeken en secties, labels, to-dovakjes en een pagina waarop je direct schrijft. Niets nieuws te leren.
 - **Snel en klein.** Een enkel Rust-programma dat via [egui](https://github.com/emilk/egui) op de GPU draait.
   Geen Electron, geen browserengine, geen database.
 - **Te scripten.** Elke actie is een opdracht met een id, gedeeld door het venster, een opdrachtregel, een besturingskanaal op de loopback en een MCP-server,
@@ -308,9 +308,9 @@ NoteCraft wordt gefinancierd door AlienTech Software.
 
 ## Vermeldingen
 
-NoteCraft staat vermeld op [I Did My Own](https://idmo.app/p/notecraft) als open-source alternatief voor OneNote.
+NoteCraft staat vermeld op [I Did My Own](https://idmo.app/p/notecraft).
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## Dankbetuigingen en licentie
 

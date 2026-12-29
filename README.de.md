@@ -6,7 +6,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft. Eine saubere Neuumsetzung von OneNote für lokale Dateien und Synchronisation nach Ihren Regeln." src="assets/brand/notecraft-social-light.png" width="100%">
+    <img alt="NoteCraft. Eine Open-Source-App zum Notieren und Organisieren, benutzerfreundlich und plattformübergreifend." src="assets/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <b>Eine saubere Neuumsetzung von OneNote für lokale Dateien und Synchronisation nach Ihren Regeln.</b>
+  <b>Eine Open-Source-App zum Notieren und Organisieren, benutzerfreundlich und plattformübergreifend.</b>
 </p>
 
 <p align="center">
-  NoteCraft ist eine Open-Source-Neuumsetzung des Notizbuch-Erlebnisses von OneNote, von Grund auf neu geschrieben. Notizbücher, Abschnitte, Seiten, Bilder und Anhänge werden als gewöhnliche Ordner und Dateien auf Ihrem Gerät gespeichert. Sie entscheiden selbst, wie Sie sie synchronisieren und sichern, mit den Werkzeugen, denen Sie vertrauen. Es ist kein NoteCraft-Server und kein Konto nötig.
+  NoteCraft ist eine Open-Source-App zum Notieren und Organisieren, benutzerfreundlich und plattformübergreifend. Notizbücher, Abschnitte und Seiten geben jeder Idee, jeder Besprechung und jedem Projekt einen klaren Platz, sodass Sie schreiben, zeichnen und Dateien anhängen und trotzdem alles schnell wiederfinden. Ihre Notizen liegen als gewöhnliche Dateien und Ordner vor, die Ihnen gehören, ganz ohne Konto, und Sie entscheiden, wie Sie sie synchronisieren und sichern. Weil NoteCraft Open Source ist, kann jeder nachsehen, wie es funktioniert, Verbesserungen vorschlagen oder mitentwickeln.
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Jedes Bild unten ist NoteCraft selbst, außerhalb des Bildschirms gezeichnet vom
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="Das Start-Register des Menübands mit den Gruppen Zwischenablage, Grundtext, Formatvorlagen, Schlagwörter, E-Mail und Besprechungen; das Feld Formatvorlagen zeigt Überschrift 1 und Überschrift 2, das Feld Schlagwörter zeigt Zu erledigen und Wichtig" width="100%"><p align="center"><sub><b>Start.</b> Ein Menüband im Office-Stil: Gruppen, Galerien für Formatvorlagen und Schlagwörter, und Steuerelemente, die noch nicht fertig sind, sagen das auch.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="Das Start-Register des Menübands mit den Gruppen Zwischenablage, Grundtext, Formatvorlagen, Schlagwörter, E-Mail und Besprechungen; das Feld Formatvorlagen zeigt Überschrift 1 und Überschrift 2, das Feld Schlagwörter zeigt Zu erledigen und Wichtig" width="100%"><p align="center"><sub><b>Start.</b> Ein Menüband: Gruppen, Galerien für Formatvorlagen und Schlagwörter, und Steuerelemente, die noch nicht fertig sind, sagen das auch.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="Eine Seite namens Reise mit zwei Aufgabenkästchen, eines davon angehakt, und fünf markierten Zeilen: ein Stern für Wichtig, ein Fragezeichen, eine Glühbirne für Idee, ein Telefon und ein Globus" width="100%"><p align="center"><sub><b>Schlagwörter.</b> Zu erledigen, Wichtig, Frage, Idee und die übrigen, als Klartext in die Seite geschrieben und mit den Zeichen gezeigt, die Sie kennen.</sub></p></td>
 </tr>
 <tr>
@@ -92,14 +92,14 @@ Jedes Bild unten ist NoteCraft selbst, außerhalb des Bildschirms gezeichnet vom
 
 - **Ihre Notizen sind Dateien.** Ein Notizbuch ist ein Ordner. Eine Seite ist eine `index.html` oder `index.md` mit ihren Bildern daneben.
   Öffnen Sie sie in jedem Editor, durchsuchen Sie sie, legen Sie sie in git ab oder löschen Sie die App.
-- **Sie können hineinsehen.** Ein OneNote-Abschnitt ist eine einzelne Binärdatei, und ein Texteditor zeigt nur Rauschen.
+- **Sie können hineinsehen.** Jede Seite besteht aus gewöhnlichen Dateien, die Sie öffnen können.
   Die Quelltextansicht von NoteCraft listet jede Datei auf, die eine Seite besitzt, und zeigt, was in jeder steht: den Seitentext mit seinem Kopf,
   die Zeichnung, die Bilder. So können Sie prüfen, was Ihre Notizen enthalten, ohne jemandem zu glauben.
   Siehe [In eine Seite hineinsehen](docs/how-to/look-inside-a-page.md).
-- **Die Synchronisation gehört Ihnen.** Legen Sie ein Notizbuch in einen Ordner, den OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, Syncthing oder iCloud bereits beobachten. Unter Windows, macOS und Linux finden Datei > Neu und Datei > Öffnen die Ordner von OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud und iCloud für Sie. Ein nicht gefundener Ordner, etwa der von Syncthing oder einer, den eine Sync-App unter Android führt, wird mit Durchsuchen geöffnet. Es gibt keinen NoteCraft-Server und kein Konto.
+- **Die Synchronisation gehört Ihnen.** Legen Sie ein Notizbuch in einen Ordner, den OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, Syncthing oder iCloud bereits beobachten. Unter Windows, macOS und Linux finden Datei > Neu und Datei > Öffnen die Ordner von OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud und iCloud für Sie. Ein nicht gefundener Ordner, etwa der von Syncthing oder einer, den eine Sync-App unter Android führt, wird mit Durchsuchen geöffnet. Es gibt keinen NoteCraft-Server und kein Konto.
 - **Keine Tiefenbegrenzung.** Notiz-Apps begrenzen Unterseiten meist auf ein oder drei Ebenen, weil ihr Dateiformat das vorschreibt.
   Hier ist eine Seite ein Ordner, daher können Seiten beliebig tief verschachtelt werden.
-- **Vertraut.** Das Menüband im Office-Stil, die Dateiansicht, farbige Notizbücher und Abschnitte, Schlagwörter, Aufgabenkästchen und eine Seite, auf der Sie direkt schreiben. Nichts Neues zu lernen.
+- **Vertraut.** Das Menüband, die Dateiansicht, farbige Notizbücher und Abschnitte, Schlagwörter, Aufgabenkästchen und eine Seite, auf der Sie direkt schreiben. Nichts Neues zu lernen.
 - **Schnell und klein.** Ein einzelnes Rust-Programm, das über [egui](https://github.com/emilk/egui) auf der GPU läuft.
   Kein Electron, keine Browser-Engine, keine Datenbank.
 - **Skriptbar.** Jede Aktion ist ein Befehl mit einer Kennung, den Fenster, Befehlszeile, ein Steuerkanal auf der lokalen Schleife und ein MCP-Server gemeinsam nutzen.
@@ -343,9 +343,9 @@ NoteCraft wird von AlienTech Software finanziert.
 
 ## Erwähnungen
 
-NoteCraft ist bei [I Did My Own](https://idmo.app/p/notecraft) als Open-Source-Alternative zu OneNote gelistet.
+NoteCraft ist bei [I Did My Own](https://idmo.app/p/notecraft) gelistet.
 
-[![I did my own OneNote](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
+[![Listed on I Did My Own](https://idmo.app/badge/notecraft)](https://idmo.app/p/notecraft)
 
 ## Danksagungen und Lizenz
 

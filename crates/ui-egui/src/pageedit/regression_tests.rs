@@ -128,6 +128,90 @@ fn frame(ctx: &egui::Context, blocks: &mut Vec<Block>, caret: &mut Option<Caret>
     }
 }
 
+/// Issue #1206: Enter and Alt+Enter each start a new line in a table cell, several pasted lines go
+/// into the cell too, and both page formats keep them.
+#[test]
+fn a_table_cell_holds_several_lines_in_both_page_formats() {
+    let head = vec![vec![Span { text: "Day".into(), ..Default::default() }]];
+    let mut blocks = vec![Block::Table { head, rows: vec![vec![Vec::new()]], emoji: Vec::new() }];
+    let mut caret = Some(Caret { cell: Some((1, 0)), focus: true, ..Default::default() });
+    let ctx = egui::Context::default();
+    let enter = |modifiers| egui::Event::Key { key: Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers };
+    frame(&ctx, &mut blocks, &mut caret, vec![]);
+    for event in [
+        egui::Event::Text("one".into()),
+        enter(egui::Modifiers::NONE),
+        egui::Event::Text("two".into()),
+        enter(egui::Modifiers::ALT),
+        egui::Event::Text("three".into()),
+    ] {
+        frame(&ctx, &mut blocks, &mut caret, vec![event]);
+    }
+    assert_eq!(cell_text(&blocks[0], (1, 0)).as_deref(), Some("one\ntwo\nthree"));
+
+    paste_at(&mut blocks, &mut caret, 0, vec![literal(" and"), literal("four")]);
+    assert_eq!(blocks.len(), 1, "the pasted lines are in the cell, not under the table");
+    assert_eq!(cell_text(&blocks[0], (1, 0)).as_deref(), Some("one\ntwo\nthree and\nfour"));
+
+    let markdown = notecraft_formats::render::blocks_to_markdown(&blocks);
+    assert_eq!(notecraft_formats::markdown::parse(&markdown), blocks);
+    let html = notecraft_formats::render::blocks_to_html(&blocks);
+    assert_eq!(notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&html)), blocks);
+
+    // Lines copied from the cell come back as lines through the clipboard's HTML.
+    let before = blocks.clone();
+    let copying = caret.as_mut().expect("the caret is in the cell");
+    copying.selection = (4, 17);
+    let copied = copying.copied_blocks(&blocks[0]).expect("words are picked");
+    assert_eq!(copied, [literal("two"), literal("three and")]);
+    let html = copied_html(&copied);
+    paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&html)));
+    assert_eq!(blocks, before);
+
+    // A picture, which a cell does not draw, and a list go under the table, and the table stays.
+    let picture = Span { text: "a picture".into(), image: Some("picture.png".into()), ..Default::default() };
+    let line = Block::Paragraph(vec![Span { text: "see ".into(), ..Default::default() }, picture], Vec::new());
+    let list = notecraft_formats::markdown::parse("- one\n- two\n");
+    for new in [vec![line], list] {
+        let (mut page, mut caret) = (before.clone(), caret.clone());
+        paste_at(&mut page, &mut caret, 0, new.clone());
+        assert_eq!(page, [before.clone(), new].concat());
+    }
+
+    // Words before a list go into the cell, and the list goes under the table.
+    let list = notecraft_formats::markdown::parse("- one\n- two\n");
+    paste_at(&mut blocks, &mut caret, 0, [vec![literal(" more")], list.clone()].concat());
+    assert_eq!(cell_text(&blocks[0], (1, 0)).as_deref(), Some("one\ntwo\nthree and more\nfour"));
+    assert_eq!(blocks[1..], list);
+}
+
+/// Issue #1206: the empty lines of a cell, at its start and end too, come back from the clipboard
+/// as they were, from its HTML and from its text.
+#[test]
+fn empty_lines_copied_from_a_table_cell_come_back() {
+    let text = "\na\n\nb\n";
+    let head = vec![vec![Span { text: text.into(), ..Default::default() }]];
+    let page = vec![Block::Table { head, rows: Vec::new(), emoji: Vec::new() }];
+    let all = Caret { text: text.into(), selection: (0, text.chars().count()), cell: Some((0, 0)), ..Default::default() };
+    let copied = all.copied_blocks(&page[0]).expect("the whole cell is picked");
+
+    let html = copied_html(&copied);
+    let (mut blocks, mut caret) = (page.clone(), Some(all.clone()));
+    paste_at(&mut blocks, &mut caret, 0, pasted_blocks(pasted(&html)));
+    assert_eq!(blocks, page);
+
+    // A line of spaces stays a line too.
+    let spaces = copied_html(&[literal("a"), literal(" "), literal("b")]);
+    assert_eq!(pasted_blocks(pasted(&spaces)), [literal("a"), Block::Paragraph(Vec::new(), Vec::new()), literal("b")]);
+
+    let plain = notecraft_formats::render::blocks_to_text(&copied);
+    assert_eq!(without_final_break(&plain, Some(&html)), plain, "NoteCraft's own copy keeps its last line break");
+    assert_eq!(without_final_break("value\r\n", None), "value", "the end of a line copied elsewhere is not a line");
+    let (mut blocks, mut caret) = (page.clone(), all);
+    insert_plain_lines(&mut blocks, &mut caret, &plain.split('\n').collect::<Vec<_>>());
+    assert_eq!(blocks, page);
+}
+
 #[test]
 fn the_real_widget_keeps_literals_across_edits_and_accepts_new_markdown() {
     let original = "世界 *literal* $5 or $6 [x](y) ";

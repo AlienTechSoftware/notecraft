@@ -37,6 +37,23 @@ if ! MCP_REPLY="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","
 fi
 rm -rf "$MCP_DIR"
 grep -F '"protocolVersion":"2025-06-18"' <<<"$MCP_REPLY" >/dev/null || { echo "notecraft-cli mcp did not answer initialize: $MCP_REPLY" >&2; exit 1; }
+# AppRun starts the program the AppImage was called as (issue #1274). The AppImage runtime gives
+# that name in ARGV0: a link named notecraft-cli runs the tool, and any other name the window.
+APPDIR="$(mktemp -d "$DIST/appdir.XXXXXX")"
+tar -C "$APPDIR" -xzf "$ARCHIVE" "notecraft-$VERSION-linux-$ARCH/bin"
+mv "$APPDIR/notecraft-$VERSION-linux-$ARCH" "$APPDIR/usr"
+install -Dm755 "$ROOT/packaging/linux/AppRun" "$APPDIR/AppRun"
+check_apprun() {
+    local want="$1 $VERSION" got
+    got="$("${@:2}" "$APPDIR/AppRun" --version)"
+    [ "$got" = "$want" ] || { echo "AppRun (${*:2}) answered '$got', expected '$want'" >&2; exit 1; }
+}
+check_apprun notecraft env -u ARGV0
+check_apprun notecraft env ARGV0="./notecraft-$VERSION-linux-$ARCH.AppImage"
+check_apprun notecraft env ARGV0="/opt/notecraft-cli/NoteCraft.AppImage"
+check_apprun notecraft-cli env ARGV0=notecraft-cli
+check_apprun notecraft-cli env ARGV0=/home/me/.local/bin/notecraft-cli
+rm -rf "$APPDIR"
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml" >/dev/null
 for path in \
     "share/notecraft/voice/whisper-cli" \
