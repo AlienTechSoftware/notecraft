@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://discord.gg/KZfCj8SDr">NoteCraft Discord</a> でコミュニティに参加できます。NoteCraft は独立したサードパーティのオープンソースプロジェクトです。ArtCraft、<a href="https://getartcraft.com/">getartcraft.com</a>、その <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> とは提携しておらず、これらの承認やスポンサーも受けていません。</sub>
+  <sub><a href="https://discord.gg/63P7scMPyt">NoteCraft Discord</a> でコミュニティに参加できます。NoteCraft は独立したサードパーティのオープンソースプロジェクトです。ArtCraft、<a href="https://getartcraft.com/">getartcraft.com</a>、その <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> とは提携しておらず、これらの承認やスポンサーも受けていません。</sub>
 </p>
 
 <p align="center">

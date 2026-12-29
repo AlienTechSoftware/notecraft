@@ -78,7 +78,7 @@ appointed representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at the
-NoteCraft Discord: https://discord.gg/KZfCj8SDr
+NoteCraft Discord: https://discord.gg/63P7scMPyt
 
 All complaints will be reviewed and investigated promptly and fairly.
 
