@@ -1814,6 +1814,14 @@ fn table(
         })
         .collect();
     let screen_widths: Vec<f32> = widths.iter().map(|w| w * zoom).collect();
+    // A table that reads right to left starts at its top right (owner, 2026-12-29): its first
+    // column is the rightmost and the columns run leftwards, as the page's own lines do. The
+    // file is not changed; only where the columns are drawn.
+    let header: String = head.iter().flatten().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
+    let rtl = notecraft_model::direction_in(&header, page).is_rtl();
+    // The column in each place across the screen, left to right.
+    let slot = |c: usize| if rtl { columns - 1 - c } else { c };
+    let table_width: f32 = screen_widths.iter().sum();
 
     // Laid out by hand rather than with a grid, because a grid gives every column the
     // same width and these are each their own. Rows butt up against each other, and the
@@ -1829,7 +1837,7 @@ fn table(
         ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
         for r in 0..=rows.len() {
             tops.push(ui.cursor().min.y);
-            ui.horizontal_top(|ui| {
+            let mut row = |ui: &mut Ui| {
                 ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                 for (c, &w) in screen_widths.iter().enumerate() {
                     let cell = (r, c);
@@ -1850,7 +1858,10 @@ fn table(
                     let halign = match cols.align(i, cell) {
                         Some(notecraft_model::tablecols::Align::Center) => egui::Align::Center,
                         Some(notecraft_model::tablecols::Align::Right) => egui::Align::RIGHT,
-                        Some(notecraft_model::tablecols::Align::Left) | None => egui::Align::LEFT,
+                        Some(notecraft_model::tablecols::Align::Left) => egui::Align::LEFT,
+                        // Words start where the table's lines do: at the right on a right-to-left table.
+                        None if rtl => egui::Align::RIGHT,
+                        None => egui::Align::LEFT,
                     };
                     ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(egui::Align::LEFT), |ui| {
                         ui.set_min_width(w);
@@ -1952,7 +1963,12 @@ fn table(
                         });
                     });
                 }
-            });
+            };
+            if rtl {
+                ui.allocate_ui_with_layout(vec2(table_width, 0.0), egui::Layout::right_to_left(egui::Align::Min), |ui| row(ui));
+            } else {
+                ui.horizontal_top(|ui| row(ui));
+            }
         }
         bottom = ui.cursor().min.y;
         let used = egui::Rect::from_min_max(egui::pos2(left, tops[0]), egui::pos2(left + screen_widths.iter().sum::<f32>(), bottom));
@@ -1961,10 +1977,12 @@ fn table(
     ui.advance_cursor_after_rect(egui::Rect::from_min_max(egui::pos2(left, tops[0]), egui::pos2(left + screen_widths.iter().sum::<f32>(), bottom)));
 
     // The lines of the table, which are also where a cell begins and ends.
-    let edge_x: Vec<f32> = (0..=columns).map(|c| left + screen_widths.iter().take(c).sum::<f32>()).collect();
+    // In screen order, left to right: a right-to-left table's last column first.
+    let across: Vec<f32> = (0..columns).map(|s| screen_widths[slot(s)]).collect();
+    let edge_x: Vec<f32> = (0..=columns).map(|s| left + across.iter().take(s).sum::<f32>()).collect();
     let mut edge_y: Vec<f32> = tops.clone();
     edge_y.push(bottom);
-    let cell_rect = |r: usize, c: usize| match (edge_x.get(c), edge_x.get(c + 1), edge_y.get(r), edge_y.get(r + 1)) {
+    let cell_rect = |r: usize, c: usize| match (edge_x.get(slot(c)), edge_x.get(slot(c) + 1), edge_y.get(r), edge_y.get(r + 1)) {
         (Some(x0), Some(x1), Some(y0), Some(y1)) => Some(egui::Rect::from_min_max(egui::pos2(*x0, *y0), egui::pos2(*x1, *y1))),
         _ => None,
     };
@@ -2002,7 +2020,7 @@ fn table(
 
     if !live {
         if borders {
-            table_borders(ui, &edge_x, &edge_y, t, zoom, cols.spans(i));
+            table_borders(ui, &edge_x, &edge_y, t, zoom, &screen_spans(cols.spans(i), columns, rtl));
         }
         ui.add_space(6.0);
         return None;
@@ -2012,8 +2030,12 @@ fn table(
     // started in is remembered across frames, because the pointer may be over any cell by
     // the time it is let go, and a press on its own is still only a click.
     let anchor_id = ui.make_persistent_id(("table-drag", i));
-    let on_border =
-        ui.ctx().pointer_latest_pos().is_some_and(|p| edge_x.iter().skip(1).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom);
+    let on_border = ui.ctx().pointer_latest_pos().is_some_and(|p| {
+        // The handles are each column's trailing edge: all but the first line, or all but the
+        // last on a right-to-left table.
+        let handles = edge_x.iter().enumerate().filter(|(k, _)| if rtl { *k < columns } else { *k > 0 });
+        handles.map(|(_, x)| x).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom
+    });
     let (pressed, down, at) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.interact_pos()));
     let over = at.and_then(|p| where_.iter().find(|(_, r)| r.contains(p)).map(|(c, _)| *c));
     if ui.input(|input| input.pointer.secondary_clicked())
@@ -2071,7 +2093,7 @@ fn table(
     }
 
     if borders {
-        table_borders(ui, &edge_x, &edge_y, t, zoom, cols.spans(i));
+        table_borders(ui, &edge_x, &edge_y, t, zoom, &screen_spans(cols.spans(i), columns, rtl));
     }
 
     // The borders are handles as well as lines: a drag on one changes the width of the
@@ -2079,7 +2101,9 @@ fn table(
     // the cells so the few pixels round a line answer to the drag and not to the words.
     let mut on_handle = false;
     for c in 0..columns {
-        let Some(&x) = edge_x.get(c + 1) else { continue };
+        // A column's handle is its trailing edge: its right edge, or its left on a right-to-left
+        // table, where a drag to the left makes it wider.
+        let Some(&x) = edge_x.get(if rtl { slot(c) } else { c + 1 }) else { continue };
         let handle = egui::Rect::from_min_max(egui::pos2(x - GRAB * zoom, edge_y[0]), egui::pos2(x + GRAB * zoom, bottom));
         let grip = ui.interact(handle, ui.make_persistent_id(("table-column", i, c)), Sense::drag());
         if grip.hovered() || grip.dragged() {
@@ -2087,7 +2111,8 @@ fn table(
             ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
         }
         if grip.dragged() {
-            let want = widths[c] + grip.drag_delta().x / zoom;
+            let moved = if rtl { -grip.drag_delta().x } else { grip.drag_delta().x };
+            let want = widths[c] + moved / zoom;
             cols.set(i, c, want, &widths);
             changed.columns = true;
         }
@@ -2121,6 +2146,12 @@ fn table(
 
     ui.add_space(6.0);
     action
+}
+
+/// A table's merged cells by where they are on the screen: mirrored on a right-to-left table,
+/// whose first column is drawn rightmost.
+fn screen_spans(spans: &[((usize, usize), (usize, usize))], columns: usize, rtl: bool) -> Vec<((usize, usize), (usize, usize))> {
+    spans.iter().map(|&((r, c), (h, w))| if rtl { ((r, columns.saturating_sub(c + w)), (h, w)) } else { ((r, c), (h, w)) }).collect()
 }
 
 /// The borders of a table, which it has unless they are turned off: OneNote draws a plain grey
