@@ -11858,6 +11858,40 @@ fn undo_and_redo_take_back_page_and_block_backgrounds() {
     assert_eq!(saved_boxes(&mut h)[1].paper, Some("grid-small"), "Redo puts it back");
 }
 
+/// A table that reads right to left starts at its top right (owner, 2026-12-29): its first
+/// column is the rightmost, the columns run leftwards, and a click on a cell goes into that
+/// cell. A table that reads left to right is laid out as before.
+#[test]
+fn a_right_to_left_table_starts_at_its_top_right() {
+    let (_t, app, s) = sample_app("ui-rtl-table");
+    notecraft_store::page::save_body(
+        &s.md_page,
+        "# Table\n\n| الأحد | الاثنين | الثلاثاء |\n| --- | --- | --- |\n| واحد | اثنان | ثلاثة |\n\n| Sun | Mon | Tue |\n| --- | --- | --- |\n| one | two | three |\n",
+    )
+    .expect("two tables");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let x = |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_value(words).next().unwrap_or_else(|| panic!("{words}")).rect().center().x;
+    assert!(x(&h, "الأحد") > x(&h, "الاثنين") && x(&h, "الاثنين") > x(&h, "الثلاثاء"), "right to left, the first column rightmost");
+    assert!(x(&h, "واحد") > x(&h, "اثنان"), "and the rows under it");
+    assert!(x(&h, "Sun") < x(&h, "Mon") && x(&h, "Mon") < x(&h, "Tue"), "a left-to-right table is as it was");
+    review(&mut h, "rtl_table");
+    // A click in the empty part of the first body row's rightmost cell, left of its words, is in
+    // that cell.
+    let one = h.query_all_by_value("واحد").next().expect("first cell").rect();
+    ask(&mut h, "ui.click", json!({"x": one.left() - 30.0, "y": one.center().y})).expect("click the first cell");
+    settle(&mut h);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    let cell = v.pointer("/page/caret/cell").cloned().unwrap_or_default();
+    assert_eq!(cell, json!([1, 0]), "the click is in the first column's cell: {}", v["page"]["caret"]);
+    // Its words start at the cell's right edge, as a right-to-left line does.
+    let first = h.query_all_by_value("الأحد").next().expect("first header").rect();
+    let second_left = h.query_all_by_value("الاثنين").next().expect("second header").rect().right();
+    assert!(first.left() - second_left > 40.0, "the words sit at the right of their cell, away from the next column: {first:?}");
+}
+
 #[test]
 fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
