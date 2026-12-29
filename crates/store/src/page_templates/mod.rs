@@ -27,8 +27,8 @@ use std::path::{Path, PathBuf};
 
 mod calendar;
 
-pub use calendar::calendar_body;
-use calendar::{CALENDAR_CARD, size_calendar};
+use calendar::CALENDAR_CARD;
+pub use calendar::{Layout as CalendarLayout, Options as CalendarOptions, Style as CalendarStyle, calendar_body};
 
 /// A starting page that ships with NoteCraft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -386,14 +386,25 @@ pub fn new_page(template: &Template, parent: &Path, settings: &Settings) -> Resu
 
 /// Use an order from the caller's tree, including when the numbers have gaps.
 pub fn new_page_at(template: &Template, parent: &Path, settings: &Settings, order: u32) -> Result<PathBuf> {
+    new_page_at_with(template, parent, settings, order, None)
+}
+
+/// [`new_page`], with the month, colours and layout a calendar page is made with. Other
+/// templates ignore them; a calendar without them is this month, in the default style.
+pub fn new_page_with(template: &Template, parent: &Path, settings: &Settings, calendar: Option<&CalendarOptions>) -> Result<PathBuf> {
+    let order = ops::next_order(parent)?;
+    new_page_at_with(template, parent, settings, order, calendar)
+}
+
+fn new_page_at_with(template: &Template, parent: &Path, settings: &Settings, order: u32, calendar: Option<&CalendarOptions>) -> Result<PathBuf> {
     match &template.source {
         Source::BuiltIn(b) => {
             let page = ops::create_untitled_page(parent, None, Some(order), settings)?;
             let filled = (|| -> Result<()> {
-                let (year, month) = notecraft_model::calendar::this_month();
-                if let Some(body) = calendar_body(b.id, year, month, 0) {
+                let options = calendar.copied().unwrap_or_else(CalendarOptions::now);
+                if let Some(body) = calendar_body(b.id, options.year, options.month, options.week_start) {
                     fill(&page, &body)?;
-                    size_calendar(&page, b.id)?;
+                    calendar::arrange(&page, b.id, &options)?;
                 } else if !b.body.is_empty() {
                     fill(&page, b.body)?;
                 }

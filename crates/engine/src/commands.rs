@@ -297,9 +297,37 @@ fn page_from_template(s: &mut Session, p: &Params) -> Result<Output, EngineError
     let id = req(p, "template")?;
     let template =
         page_templates::find(s.root(), id).ok_or_else(|| EngineError::BadParam(format!("there is no template {id}; page.templates lists them")))?;
-    let page = page_templates::new_page(&template, &parent, &s.settings)?;
+    let calendar = calendar_options(p)?;
+    let page = page_templates::new_page_with(&template, &parent, &s.settings, calendar.as_ref())?;
     s.touched(&parent, Reread::Children);
     Ok(Output::Path(page))
+}
+
+/// The month, week start, colours and layout a calendar template is asked for, over this month
+/// in the default style. `None` when none of them is given.
+fn calendar_options(p: &Params) -> Result<Option<page_templates::CalendarOptions>, EngineError> {
+    let given = |key: &str| p.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
+    if ["year", "month", "week_start", "style", "layout"].iter().all(|k| given(k).is_none()) {
+        return Ok(None);
+    }
+    let bad = |key: &str, value: &str| EngineError::BadParam(format!("{key} cannot be {value}"));
+    let mut options = page_templates::CalendarOptions::now();
+    if let Some(v) = given("year") {
+        options.year = v.parse().ok().filter(|y| (1..=9999).contains(y)).ok_or_else(|| bad("year", v))?;
+    }
+    if let Some(v) = given("month") {
+        options.month = v.parse().ok().filter(|m| (1..=12).contains(m)).ok_or_else(|| bad("month", v))?;
+    }
+    if let Some(v) = given("week_start") {
+        options.week_start = v.parse().ok().filter(|d| *d < 7).ok_or_else(|| bad("week_start", v))?;
+    }
+    if let Some(v) = given("style") {
+        options.style = page_templates::CalendarStyle::parse(v).ok_or_else(|| bad("style", v))?;
+    }
+    if let Some(v) = given("layout") {
+        options.layout = page_templates::CalendarLayout::parse(v).ok_or_else(|| bad("layout", v))?;
+    }
+    Ok(Some(options))
 }
 
 fn page_save_template(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -1442,7 +1470,11 @@ Returns JSON: `into`, and `moved`, each page as [its folder name before, its fol
         id: "page.from_template",
         label: "A new page started from a template",
         params: "parent (required): the section (or page, for a subpage) the new page goes in, last
-template (required): the template's id, as page.templates lists it (builtin:meeting-notes, saved:lab-report)",
+template (required): the template's id, as page.templates lists it (builtin:meeting-notes, saved:lab-report)
+year, month (optional, calendars): the month the calendar is for; default: this month
+week_start (optional, calendars): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
+layout (optional, calendars): stacked, or side for boxes side by side; default stacked",
         changes_tree: true,
         run: page_from_template,
     },

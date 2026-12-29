@@ -10,9 +10,14 @@ pub fn weekday(year: i64, month: u32, day: u32) -> u32 {
 
 /// The local year and month now.
 pub fn this_month() -> (i64, u32) {
-    let secs = crate::time::now_secs() + i64::from(crate::time::local_offset());
-    let (year, month, _) = crate::time::civil_from_days(secs.div_euclid(86_400));
+    let (year, month, _) = today();
     (year, month)
+}
+
+/// The local date now, as year, month and day.
+pub fn today() -> (i64, u32, u32) {
+    let secs = crate::time::now_secs() + i64::from(crate::time::local_offset());
+    crate::time::civil_from_days(secs.div_euclid(86_400))
 }
 
 /// The seven weekdays in the order a week that starts on `week_start` shows them.
