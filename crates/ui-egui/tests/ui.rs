@@ -4652,6 +4652,22 @@ fn cursor_at(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) -> egui::CursorI
     h.output().platform_output.cursor_icon
 }
 
+/// Clicks at `at` and returns the addresses the window asked the system to open in a browser
+/// while it handled the click, frame by frame, so no request is missed.
+fn click_and_collect_opened(h: &mut Harness<'_, NoteCraftApp>, at: egui::Rect) -> Vec<String> {
+    ask(h, "ui.click", json!({"x": at.center().x, "y": at.center().y})).expect("click");
+    let mut opened = Vec::new();
+    for _ in 0..8 {
+        pump(h);
+        for command in &h.output().platform_output.commands {
+            if let egui::OutputCommand::OpenUrl(url) = command {
+                opened.push(url.url.clone());
+            }
+        }
+    }
+    opened
+}
+
 /// The table cell the caret is in, or null when it is in none.
 fn caret_cell(h: &mut Harness<'_, NoteCraftApp>) -> Value {
     look_at(h).pointer("/page/caret/cell").cloned().unwrap_or(Value::Null)
@@ -4681,14 +4697,14 @@ fn a_web_link_in_a_cell_is_followed_without_the_caret_going_into_the_cell() {
     let (_t, mut h, _page) = cell_links_page("ui-cell-web-link");
     let web = h.get_by_label("The web").rect();
     assert_eq!(cursor_at(&mut h, web.center()), egui::CursorIcon::PointingHand, "a hand over the web link");
-    ask(&mut h, "ui.click", json!({"x": web.center().x, "y": web.center().y})).expect("click the web link");
+    assert_eq!(click_and_collect_opened(&mut h, web), ["https://example.test/"], "the click asks the browser once");
     settle(&mut h);
     assert_eq!(h.state().status(), "Opened https://example.test/ in the browser");
     assert_eq!(caret_cell(&mut h), Value::Null, "the click did not go into the cell");
-    // A second click still meets the link, not a text box.
-    ask(&mut h, "ui.click", json!({"x": web.center().x, "y": web.center().y})).expect("click it again");
+    // A second click still meets the link, not a text box: it asks the browser again.
+    assert_eq!(click_and_collect_opened(&mut h, web), ["https://example.test/"], "the second click follows it too");
     settle(&mut h);
-    assert_eq!(caret_cell(&mut h), Value::Null, "the second click follows it too");
+    assert_eq!(caret_cell(&mut h), Value::Null, "and the caret is still not in the cell");
 }
 
 /// Issue #1268: only a link's letters follow it. A cell's plain words, and the room in a cell
