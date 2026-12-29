@@ -134,6 +134,10 @@ Parameters:
 
 - parent (required): the section (or page, for a subpage) the new page goes in, last
 - template (required): the template's id, as page.templates lists it (builtin:meeting-notes, saved:lab-report)
+- year, month (optional, calendars): the month the calendar is for; default: this month
+- week_start (optional, calendars): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+- style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
+- layout (optional, calendars): stacked, or side for boxes side by side; default stacked
 
 ## `page.save_template`
 

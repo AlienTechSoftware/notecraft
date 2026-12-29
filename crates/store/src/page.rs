@@ -749,7 +749,7 @@ fn versions_to_drop(page_sizes: &[u64], names: &[Vec<String>], blob_size: impl F
 
 /// The editable part of a page's file: the inside of the HTML body, or the Markdown after the
 /// front matter.
-fn body_of(format: PageFormat, text: &str) -> String {
+pub(crate) fn body_of(format: PageFormat, text: &str) -> String {
     match format {
         PageFormat::Html => html::inner(text),
         PageFormat::Cmgfm => frontmatter::split_front(text).1.trim_start_matches('\n').to_string(),
