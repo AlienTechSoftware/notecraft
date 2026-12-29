@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://discord.gg/KZfCj8SDr">NoteCraft Discord</a> üzerinden topluluğumuza katılın. NoteCraft, bağımsız bir üçüncü taraf açık kaynak projesidir. ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> veya <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> ile bağlantılı değildir; bu kuruluşlar tarafından onaylanmamış veya desteklenmemektedir.</sub>
+  <sub><a href="https://discord.gg/63P7scMPyt">NoteCraft Discord</a> üzerinden topluluğumuza katılın. NoteCraft, bağımsız bir üçüncü taraf açık kaynak projesidir. ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> veya <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> ile bağlantılı değildir; bu kuruluşlar tarafından onaylanmamış veya desteklenmemektedir.</sub>
 </p>
 
 <p align="center">

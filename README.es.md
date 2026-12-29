@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <sub>Únete a nuestra comunidad en el <a href="https://discord.gg/KZfCj8SDr">Discord de NoteCraft</a>. NoteCraft es un proyecto de código abierto independiente de terceros. No está afiliado, respaldado ni patrocinado por ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> ni su <a href="https://discord.com/invite/artcraft">Discord de ArtCraft</a>.</sub>
+  <sub>Únete a nuestra comunidad en el <a href="https://discord.gg/63P7scMPyt">Discord de NoteCraft</a>. NoteCraft es un proyecto de código abierto independiente de terceros. No está afiliado, respaldado ni patrocinado por ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> ni su <a href="https://discord.com/invite/artcraft">Discord de ArtCraft</a>.</sub>
 </p>
 
 <p align="center">

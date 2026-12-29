@@ -10,4 +10,4 @@ NoteCraft's maintainers never ask you to paste a script into PowerShell or a ter
 
 ## Other reports
 
-For non-security bugs, use the [GitHub issue tracker](https://github.com/AlienTechSoftware/notecraft/issues). For general questions and community discussion, join the [NoteCraft Discord](https://discord.gg/KZfCj8SDr).
+For non-security bugs, use the [GitHub issue tracker](https://github.com/AlienTechSoftware/notecraft/issues). For general questions and community discussion, join the [NoteCraft Discord](https://discord.gg/63P7scMPyt).
