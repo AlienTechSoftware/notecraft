@@ -3017,6 +3017,28 @@ impl NoteCraftApp {
         self
     }
 
+    /// Shift+Delete, Ctrl+Insert and Shift+Insert as Ctrl+X, Ctrl+C and Ctrl+V, for the systems
+    /// where egui-winit leaves them as plain keys: it reads them as clipboard keys on Windows only,
+    /// so on Linux Shift+Delete deleted the words without putting them on the clipboard (issue
+    /// #1306). The window's host calls it from its raw input hook, before it takes out Ctrl+V: a
+    /// clipboard without text, such as a picture, goes on as that key.
+    pub fn insert_and_delete_keys(&mut self, events: &mut [egui::Event]) {
+        use egui::Event;
+        for event in events {
+            let Event::Key { key, pressed: true, modifiers, .. } = event else { continue };
+            let taken = match key {
+                Key::Delete if modifiers.shift_only() => Event::Cut,
+                Key::Insert if modifiers.command_only() => Event::Copy,
+                Key::Insert if modifiers.shift_only() => match self.clipboard.text() {
+                    Some(text) => Event::Paste(text.replace("\r\n", "\n")),
+                    None => Event::Key { key: Key::V, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::COMMAND },
+                },
+                _ => continue,
+            };
+            *event = taken;
+        }
+    }
+
     /// Queues a native keyboard paste captured before egui processes the shortcut.
     pub fn queue_keyboard_paste(&mut self) {
         log::debug!("queued native keyboard paste");

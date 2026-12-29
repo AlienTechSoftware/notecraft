@@ -375,29 +375,6 @@ mod tests {
     }
 }
 
-/// Shift+Delete, Ctrl+Insert and Shift+Insert as Ctrl+X, Ctrl+C and Ctrl+V, for the systems where
-/// egui-winit leaves them as plain keys: it reads them as clipboard keys on Windows only, so on
-/// Linux Shift+Delete deleted the words without putting them on the clipboard (issue #1306).
-///
-/// `text` reads the clipboard's text, for Shift+Insert only. A clipboard without text, such as a
-/// picture, goes on as Ctrl+V for [`take_keyboard_paste`], so call this first.
-pub fn insert_and_delete_keys(events: &mut [egui::Event], mut text: impl FnMut() -> Option<String>) {
-    use egui::{Event, Key, Modifiers};
-    for event in events {
-        let Event::Key { key, pressed: true, modifiers, .. } = event else { continue };
-        let taken = match key {
-            Key::Delete if modifiers.shift_only() => Event::Cut,
-            Key::Insert if modifiers.command_only() => Event::Copy,
-            Key::Insert if modifiers.shift_only() => match text() {
-                Some(text) => Event::Paste(text.replace("\r\n", "\n")),
-                None => Event::Key { key: Key::V, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::COMMAND },
-            },
-            _ => continue,
-        };
-        *event = taken;
-    }
-}
-
 /// Takes a native keyboard paste out of a frame's raw `events`, before egui handles it itself:
 /// Ctrl or Cmd with V, or a pasted picture. Returns `Some(true)` for Ctrl+Shift+V, the paste of
 /// the text only (issue #535), `Some(false)` for any other paste, and `None` when there was none.
@@ -421,8 +398,7 @@ pub fn take_keyboard_paste(events: &mut Vec<egui::Event>) -> Option<bool> {
 
 #[cfg(test)]
 mod keyboard_paste_tests {
-    use super::{insert_and_delete_keys, take_keyboard_paste};
-    use egui::{Event, Key, Modifiers};
+    use super::take_keyboard_paste;
 
     fn key(shift: bool) -> egui::Event {
         egui::Event::Key {
@@ -446,41 +422,5 @@ mod keyboard_paste_tests {
         assert!(events.is_empty());
         let mut events = vec![egui::Event::Text("v".into())];
         assert_eq!(take_keyboard_paste(&mut events), None);
-    }
-
-    fn press(key: Key, modifiers: Modifiers) -> Event {
-        Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }
-    }
-
-    /// Issue #1306: Shift+Delete deleted the words without putting them on the clipboard.
-    #[test]
-    fn shift_delete_cuts_ctrl_insert_copies_and_shift_insert_pastes() {
-        let mut events = vec![press(Key::Delete, Modifiers::SHIFT), press(Key::Insert, Modifiers::COMMAND), press(Key::Insert, Modifiers::SHIFT)];
-        insert_and_delete_keys(&mut events, || Some("one\r\ntwo".into()));
-        assert_eq!(events, vec![Event::Cut, Event::Copy, Event::Paste("one\ntwo".into())]);
-    }
-
-    #[test]
-    fn shift_insert_without_text_on_the_clipboard_is_an_ordinary_paste() {
-        let mut events = vec![press(Key::Insert, Modifiers::SHIFT)];
-        insert_and_delete_keys(&mut events, || None);
-        assert_eq!(take_keyboard_paste(&mut events), Some(false), "a picture goes the way of Ctrl+V");
-        assert!(events.is_empty());
-    }
-
-    #[test]
-    fn insert_and_delete_with_other_modifiers_stay_keys() {
-        let released = Event::Key { key: Key::Delete, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::SHIFT };
-        let before = vec![
-            press(Key::Delete, Modifiers::NONE),
-            press(Key::Delete, Modifiers::COMMAND),
-            press(Key::Delete, Modifiers::COMMAND | Modifiers::SHIFT),
-            press(Key::Insert, Modifiers::NONE),
-            press(Key::Insert, Modifiers::COMMAND | Modifiers::SHIFT),
-            released,
-        ];
-        let mut events = before.clone();
-        insert_and_delete_keys(&mut events, || panic!("the clipboard is read for Shift+Insert only"));
-        assert_eq!(events, before);
     }
 }
