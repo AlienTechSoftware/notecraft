@@ -367,7 +367,7 @@ const TITLE_HEIGHT: f32 = 90.0;
 const QUARTER_HEIGHT: f32 = 44.0;
 const MONTH_HEIGHT: f32 = 240.0;
 /// How wide the notes box beside a month is.
-const NOTES_WIDTH: f32 = 320.0;
+const NOTES_WIDTH: f32 = 260.0;
 
 /// The boxes of a side-by-side calendar page. The first box also holds the `before` blocks the
 /// page started with.

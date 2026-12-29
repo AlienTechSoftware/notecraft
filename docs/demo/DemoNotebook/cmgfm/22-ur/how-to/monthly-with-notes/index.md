@@ -36,7 +36,7 @@ tags: []
 
 </div>
 
-<div class="nc-box" data-x="670" data-y="0" data-width="320" data-paper="college" data-min-height="420">
+<div class="nc-box" data-x="670" data-y="0" data-width="260" data-paper="college" data-min-height="420">
 
 ## نوٹس
 
