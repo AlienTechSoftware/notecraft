@@ -56,6 +56,7 @@ public class NoteCraftActivity extends NativeActivity {
     private static final int STORAGE_REQUEST = 7301;
 
     InputView input;
+    private SafBridge safBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,6 +70,7 @@ public class NoteCraftActivity extends NativeActivity {
         } catch (ErrnoException e) {
             Log.w("NoteCraft", "cannot set TMPDIR: temporary files will fail", e);
         }
+        safBridge = new SafBridge(this);
         super.onCreate(savedInstanceState);
         input = new InputView(this);
         // On the window itself, not in the content area under the status bar: the native window
@@ -529,5 +531,57 @@ public class NoteCraftActivity extends NativeActivity {
             }
         }
         return String.join("\n", roots);
+    }
+
+    // ---- ArtCraft Android builder SAF bridge ----
+
+    /** Answer the Rust shell's SAF picker immediately once its Activity result arrives. */
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (safBridge != null) {
+            safBridge.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+
+    /** Opens Android's all-files access screen when the Rust shell asks for broad storage access. */
+    public void safRequestStoragePermission() {
+        askAllFilesAccess();
+    }
+
+    /** Pending SAF picker results, consumed by the Rust bridge one at a time. */
+    public String safPoll() {
+        return safBridge == null ? null : safBridge.poll();
+    }
+
+    /** Starts the system open-document picker for a Rust `rfd` open request. */
+    public void safRequestOpen(long id, boolean multiple) {
+        if (safBridge != null) {
+            safBridge.requestOpen(id, multiple);
+        }
+    }
+
+    /** Starts the system create-document picker for a Rust `rfd` save request. */
+    public void safRequestSave(long id, String suggestedName) {
+        if (safBridge != null) {
+            safBridge.requestSave(id, suggestedName);
+        }
+    }
+
+    /** Starts the system open-document-tree picker for a Rust `rfd` folder request. */
+    public void safRequestFolder(long id) {
+        if (safBridge != null) {
+            safBridge.requestFolder(id);
+        }
+    }
+
+    /** Pushes a staged file back into the content:// URI the Save picker returned. */
+    public String safCommit(String path) {
+        return safBridge == null ? "ERROR: Android SAF bridge is not ready" : safBridge.commit(path);
+    }
+
+    /** The app's private staging root for picked and saved SAF documents. */
+    public String safFilesDir() {
+        return safBridge == null ? getFilesDir().getAbsolutePath() : safBridge.filesDir();
     }
 }

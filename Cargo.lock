@@ -224,8 +224,6 @@ dependencies = [
 [[package]]
 name = "android-activity"
 version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f2a1bb052857d5dd49572219344a7332b31b76405648eabac5bc68978251bcd"
 dependencies = [
  "android-properties",
  "bitflags 2.13.2",
@@ -3899,17 +3897,21 @@ name = "notecraft-android"
 version = "0.0.45"
 dependencies = [
  "accesskit_winit",
+ "android-activity",
  "android_logger",
  "eframe",
  "egui",
  "flate2",
+ "jni 0.22.4",
  "log",
  "notecraft-engine",
+ "notecraft-mcp",
  "notecraft-model",
  "notecraft-setup",
  "notecraft-store",
  "notecraft-ui-egui",
  "pollster 1.0.1",
+ "serde_json",
  "time",
  "winit",
  "zip",

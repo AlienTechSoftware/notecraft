@@ -1,14 +1,15 @@
 //! File and folder dialogs on Android, under the name `rfd` that `app.rs` calls.
 //!
-//! `rfd` has no Android backend. Android's pickers (the Storage Access Framework) answer with
-//! `content://` addresses, and NoteCraft reads notebooks as plain folders. Opening and choosing
-//! therefore go to the window's own browser (`browse.rs`, issues #636 and #657) before they get
-//! here. What still reaches this stand-in is saving a file somewhere (a picture, a PDF, a
-//! diagnostics bundle, a backup folder): each dialog here picks nothing and leaves a note, which
-//! the window shows in its status line, so the button says why nothing happened.
+//! `rfd` has no Android backend. The ArtCraft Android shell installs a hook here that drives
+//! Android's Storage Access Framework pickers through `android/src/saf.rs` and stages the
+//! chosen document inside app-private storage, so Save a Picture As, print PDFs, exports and
+//! the other `rfd` dialogs return a real path. When no hook is installed (e.g. host tests or a
+//! build without the shell bridge), the previous notice behaviour remains and the window says
+//! why nothing happened.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 thread_local! {
     static NOTICE: RefCell<Option<String>> = const { RefCell::new(None) };
@@ -25,13 +26,44 @@ fn unavailable() {
     NOTICE.with(|notice| *notice.borrow_mut() = Some(note));
 }
 
+/// What kind of Android picker was asked for.
+pub enum PickKind {
+    /// Open one or several existing documents.
+    Open { multiple: bool },
+    /// Create a document with the suggested file name.
+    Save(String),
+    /// Choose a folder.
+    Folder,
+}
+
+type Hook = Box<dyn Fn(PickKind) -> Option<Vec<PathBuf>> + Send + Sync>;
+
+static HOOK: OnceLock<Hook> = OnceLock::new();
+
+/// Registers the Android shell's SAF picker. Returns `false` if one is already registered.
+pub fn set_picker_hook(hook: impl Fn(PickKind) -> Option<Vec<PathBuf>> + Send + Sync + 'static) -> bool {
+    HOOK.set(Box::new(hook)).is_ok()
+}
+
+fn pick(kind: PickKind) -> Option<Vec<PathBuf>> {
+    match HOOK.get() {
+        Some(hook) => hook(kind),
+        None => {
+            unavailable();
+            None
+        }
+    }
+}
+
 /// The subset of `rfd::FileDialog` that NoteCraft uses.
 #[derive(Default)]
-pub struct FileDialog;
+pub struct FileDialog {
+    name: Option<String>,
+}
 
 impl FileDialog {
     pub fn new() -> FileDialog {
-        FileDialog
+        FileDialog::default()
     }
     pub fn set_title(self, _title: impl Into<String>) -> FileDialog {
         self
@@ -39,22 +71,23 @@ impl FileDialog {
     pub fn set_directory(self, _path: impl AsRef<Path>) -> FileDialog {
         self
     }
-    pub fn set_file_name(self, _name: impl Into<String>) -> FileDialog {
+    pub fn set_file_name(mut self, name: impl Into<String>) -> FileDialog {
+        self.name = Some(name.into());
         self
     }
     pub fn add_filter(self, _name: impl Into<String>, _extensions: &[impl ToString]) -> FileDialog {
         self
     }
     pub fn pick_file(self) -> Option<PathBuf> {
-        unavailable();
-        None
+        pick(PickKind::Open { multiple: false }).and_then(|paths| paths.into_iter().next())
+    }
+    pub fn pick_files(self) -> Option<Vec<PathBuf>> {
+        pick(PickKind::Open { multiple: true }).filter(|paths| !paths.is_empty())
     }
     pub fn pick_folder(self) -> Option<PathBuf> {
-        unavailable();
-        None
+        pick(PickKind::Folder).and_then(|paths| paths.into_iter().next())
     }
     pub fn save_file(self) -> Option<PathBuf> {
-        unavailable();
-        None
+        pick(PickKind::Save(self.name.unwrap_or_default())).and_then(|paths| paths.into_iter().next())
     }
 }

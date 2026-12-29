@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "NoteCraft for Android: the native activity that runs the egui app in an APK"
+description = "NoteCraft for Android: the ArtCraft Android builder shell in an APK"
 
 # The APK loads this library by name (android/AndroidManifest.xml, `android.app.lib_name`).
 [lib]
@@ -38,6 +38,12 @@ notecraft-model = { workspace = true }
 notecraft-store = { workspace = true }
 notecraft-ui-egui = { workspace = true }
 notecraft-setup = { path = "../apps/notecraft-setup" }
+notecraft-mcp = { workspace = true }
+serde_json = { workspace = true }
+# The Android Storage Access Framework bridge calls the Activity's static/instance methods.
+# Must match android-activity's jni version (0.22.4) so JavaVM is shared with the event loop.
+jni = "0.22.4"
+android-activity = { version = "0.6.1", default-features = false, features = ["native-activity"] }
 egui = { workspace = true }
 # accesskit: egui's tree for TalkBack (#673). The vendored accesskit_winit finds the view TalkBack
 # explores through the Java activity (vendor/accesskit_winit/NOTECRAFT.md).

@@ -59,7 +59,7 @@ pub mod changed;
 pub mod diagramview;
 #[cfg(target_os = "android")]
 #[path = "filepicker.android.rs"]
-pub(crate) mod filepicker;
+pub mod filepicker;
 pub mod floating;
 pub mod followup;
 pub mod font_install;
