@@ -25,6 +25,11 @@ use notecraft_model::{NodeKind, PageFormat, kv, names, time::iso_now};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod calendar;
+
+pub use calendar::calendar_body;
+use calendar::{CALENDAR_CARD, size_calendar};
+
 /// A starting page that ships with NoteCraft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BuiltIn {
@@ -147,6 +152,26 @@ pub const BUILT_IN: &[BuiltIn] = &[
         background: None,
         paper: None,
         body: "## Monday\n\n- [ ] \n\n## Tuesday\n\n- [ ] \n\n## Wednesday\n\n- [ ] \n\n## Thursday\n\n- [ ] \n\n## Friday\n\n- [ ] \n\n## Weekend\n\n- [ ] \n",
+    },
+    // Calendars: the body here is only the card's picture. A new page gets the real month, made
+    // when it is created (see `calendar_body`).
+    BuiltIn {
+        id: "monthly-calendar",
+        name: "Monthly Calendar",
+        category: Category::Planners,
+        colour: None,
+        background: None,
+        paper: None,
+        body: CALENDAR_CARD,
+    },
+    BuiltIn {
+        id: "yearly-calendar",
+        name: "Yearly Calendar",
+        category: Category::Planners,
+        colour: None,
+        background: None,
+        paper: None,
+        body: CALENDAR_CARD,
     },
     // Coloured pages: the page itself is the colour, with no lines.
     BuiltIn {
@@ -365,7 +390,11 @@ pub fn new_page_at(template: &Template, parent: &Path, settings: &Settings, orde
         Source::BuiltIn(b) => {
             let page = ops::create_untitled_page(parent, None, Some(order), settings)?;
             let filled = (|| -> Result<()> {
-                if !b.body.is_empty() {
+                let (year, month) = notecraft_model::calendar::this_month();
+                if let Some(body) = calendar_body(b.id, year, month, 0) {
+                    fill(&page, &body)?;
+                    size_calendar(&page, b.id)?;
+                } else if !b.body.is_empty() {
                     fill(&page, b.body)?;
                 }
                 if let Some(picture) = b.background {
@@ -538,7 +567,7 @@ mod tests {
         assert_eq!(list(&root).len(), BUILT_IN.len() + 2);
     }
 
-    fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
+    pub(super) fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
         let root = t.path().join("notebooks");
         fs::create_dir_all(&root).expect("root");
         let settings = Settings::at(t.path().join("settings.toml"));
@@ -568,6 +597,12 @@ mod tests {
             }
             assert_eq!(tree::child_dirs(&sec).len(), BUILT_IN.len(), "one page each, nothing overwritten");
         }
+    }
+
+    #[test]
+    fn planners_offer_both_calendars_beside_the_existing_two() {
+        let planners: Vec<&str> = BUILT_IN.iter().filter(|b| b.category == Category::Planners).map(|b| b.name).collect();
+        assert_eq!(planners, ["To Do List", "Weekly Planner", "Monthly Calendar", "Yearly Calendar"]);
     }
 
     #[test]

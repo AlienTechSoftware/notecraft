@@ -16777,6 +16777,10 @@ impl NoteCraftApp {
                             let thumb =
                                 egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 6.0 + THUMB_H / 2.0), vec2(THUMB_W, THUMB_H));
                             crate::template_thumb::paint(ui, thumb, body, crate::template_thumb::paper_for(paper_name), colours, rtl, picture);
+                            if let Some((name, svg)) = crate::template_thumb::badge(&template.id) {
+                                let corner = if rtl { thumb.left_bottom() + vec2(13.0, -13.0) } else { thumb.right_bottom() + vec2(-13.0, -13.0) };
+                                crate::icons::paint_colour_svg(ui, egui::Rect::from_center_size(corner, vec2(20.0, 20.0)), name, svg, true);
+                            }
                             // The name under the thumbnail, wrapped to the card's width.
                             // Drawn by the bidi painter, so a name that mixes directions reads in order.
                             let at = egui::pos2(rect.center().x, thumb.bottom() + 9.0);

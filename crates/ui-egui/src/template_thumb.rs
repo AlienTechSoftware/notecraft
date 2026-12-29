@@ -93,6 +93,14 @@ pub struct Colours {
 }
 
 /// Paints the template's page into `rect`: the paper, then its marks from the top down, stopping
+/// The icon a built-in template's card shows in its corner, as `(name, svg)`, if it has one.
+pub fn badge(id: &str) -> Option<(&'static str, &'static [u8])> {
+    match id {
+        "builtin:monthly-calendar" | "builtin:yearly-calendar" => Some(("calendar", include_bytes!("../assets/fluent-color/calendar.svg"))),
+        _ => None,
+    }
+}
+
 /// where the page ends. A right-to-left layout draws the marks from the right edge.
 pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: Colours, rtl: bool, picture: Option<&str>) {
     let painter = ui.painter().clone();
@@ -252,6 +260,17 @@ mod tests {
                 assert!(!got.is_empty(), "{} has words, so it has marks", template.id);
             }
         }
+    }
+
+    #[test]
+    fn the_calendars_carry_the_calendar_icon_and_the_others_none() {
+        for template in BUILT_IN {
+            let id = format!("builtin:{}", template.id);
+            let got = badge(&id).map(|(name, _)| name);
+            let want = if template.id.ends_with("-calendar") { Some("calendar") } else { None };
+            assert_eq!(got, want, "{id}");
+        }
+        assert_eq!(badge("saved:monthly-calendar"), None, "a saved template draws its own page");
     }
 
     #[test]
