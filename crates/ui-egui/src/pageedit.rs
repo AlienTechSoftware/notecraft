@@ -2707,6 +2707,20 @@ pub fn link_markup(text: &str, address: &str) -> String {
     format!("[{words}]({address})")
 }
 
+/// [`link_markup`] for a link named after a file (#1268). A file's name is words, not markup,
+/// so its other marks (`$`, `*`, `` ` ``, `_`, `\`) are quoted and `$5$.mp3` stays `$5$.mp3`
+/// rather than an equation; the brackets are still left out of the words.
+pub fn file_link_markup(name: &str, address: &str) -> String {
+    let mut words = String::with_capacity(name.len());
+    for c in name.chars().filter(|c| !matches!(c, '[' | ']')) {
+        if c.is_ascii_punctuation() {
+            words.push('\\');
+        }
+        words.push(c);
+    }
+    link_markup(&words, address)
+}
+
 /// The destination stored for a link, independent of how its display label is written.
 pub(crate) fn link_destination(address: &str) -> String {
     use std::fmt::Write as _;

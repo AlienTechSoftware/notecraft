@@ -7538,7 +7538,7 @@ impl NoteCraftApp {
                     Some(Output::Text(link)) => {
                         log::debug!("file attach copied: name={name:?} link={link:?}");
                         if let Some((block, cell, range)) = cell {
-                            self.replace_in_caret_line(block, cell, range, &pageedit::link_markup(&name, &link));
+                            self.replace_in_caret_line(block, cell, range, &pageedit::file_link_markup(&name, &link));
                         } else {
                             let text = snippets::attachment(format, &link, &name);
                             self.insert_snippet_blocks_with_offset(&text, after_caret);
@@ -7554,7 +7554,7 @@ impl NoteCraftApp {
             }
             FileChoice::Link => {
                 if let Some((block, cell, range)) = cell {
-                    self.replace_in_caret_line(block, cell, range, &pageedit::link_markup(&name, &snippets::file_url(&path_str(file))));
+                    self.replace_in_caret_line(block, cell, range, &pageedit::file_link_markup(&name, &snippets::file_url(&path_str(file))));
                 } else {
                     let text = snippets::file_link(format, &path_str(file), &name);
                     self.insert_snippet_blocks(&text);
@@ -29106,6 +29106,27 @@ mod cell_attachment_tests {
             assert_eq!(linked.len(), 1, "html={html}: one link: {runs:?}");
             assert_eq!(linked[0].0, "my demo song.mp3", "html={html}: named after the file, without the brackets");
             assert!(runs.iter().all(|r| !r.0.contains("](")), "html={html}: no markup left in the words: {runs:?}");
+        }
+    }
+
+    /// Characters that mean something in Markdown stay part of the file's name in the cell:
+    /// `$5$` must not become an equation, nor `*take*` slanted words or `` `two` `` code.
+    #[test]
+    fn a_file_whose_name_looks_like_markup_keeps_its_name_in_the_cell() {
+        let name = "$5$ *take* `two` _mix_.mp3";
+        for html in [false, true] {
+            for choice in ["Insert the recording", "Link to the file where it is"] {
+                let (t, page, mut h) = table_page(html, "cell-attach-markup-name", Some((1, 0)));
+                let file = t.path().join(name);
+                std::fs::write(&file, "not really a recording").expect("file");
+                add_through_the_dialog(&mut h, &page, &file, choice);
+                let blocks = saved_blocks(&h, html);
+                let notecraft_formats::Block::Table { rows, .. } = table(&blocks).1 else { panic!("a table") };
+                let linked: Vec<_> = rows[0][0].iter().filter(|s| s.link.is_some()).collect();
+                let words: String = linked.iter().map(|s| s.text.as_str()).collect();
+                assert_eq!(words, name, "html={html} {choice}: the link is named after the whole file: {linked:?}");
+                assert!(linked.iter().all(|s| !s.math && !s.italic && !s.code), "html={html} {choice}: plain words: {linked:?}");
+            }
         }
     }
 
