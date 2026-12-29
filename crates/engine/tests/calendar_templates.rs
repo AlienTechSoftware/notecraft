@@ -35,6 +35,7 @@ fn a_calendar_takes_its_month_colours_and_layout_from_the_command() {
                 ("week_start", "1"),
                 ("style", "berry"),
                 ("layout", "side"),
+                ("size", "large"),
             ]),
         )
         .expect("made");
@@ -45,6 +46,7 @@ fn a_calendar_takes_its_month_colours_and_layout_from_the_command() {
     assert_eq!(page::containers(&made).expect("boxes").len(), 2, "side by side");
     let cols = page::table_columns(&made).expect("layout");
     assert!(!cols.is_empty(), "coloured and sized");
+    assert!((0..20).filter_map(|b| cols.of(b)).any(|w| (w[0] - 112.5).abs() <= 1.0), "a large month: 90 points a day made 25% wider");
 }
 
 #[test]
@@ -52,7 +54,9 @@ fn a_calendar_refuses_options_it_does_not_know() {
     let t = TempDir::new("engine-calendar-bad");
     let (mut s, sec) = section(&t);
     let parent = sec.to_string_lossy().into_owned();
-    for (key, value) in [("style", "neon"), ("layout", "spiral"), ("month", "13"), ("week_start", "7"), ("year", "soon"), ("first_month", "0")] {
+    for (key, value) in
+        [("style", "neon"), ("layout", "spiral"), ("month", "13"), ("week_start", "7"), ("year", "soon"), ("first_month", "0"), ("size", "huge")]
+    {
         let got = s.run("page.from_template", &params(&[("parent", &parent), ("template", "builtin:yearly-calendar"), (key, value)]));
         assert!(got.is_err(), "{key}={value} is refused");
     }

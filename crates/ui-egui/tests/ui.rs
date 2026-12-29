@@ -20192,7 +20192,7 @@ fn the_calendars_tab_sets_the_month_week_start_and_colours_of_a_new_calendar() {
     let next = notecraft_model::calendar::today().0 + 1;
     h.get_by_label("Next year").click();
     settle(&mut h);
-    for (control, choice) in [("Month", "February"), ("Week starts on", "Monday"), ("Colours", "Sunset")] {
+    for (control, choice) in [("Month", "February"), ("Week starts on", "Monday"), ("Colours", "Sunset"), ("Size", "Large")] {
         h.get_by_label(control).click();
         settle(&mut h);
         // The choice in the list that opened, which is drawn last.
@@ -20217,6 +20217,7 @@ fn the_calendars_tab_sets_the_month_week_start_and_colours_of_a_new_calendar() {
         (first_table..first_table + 3).any(|b| cols.shade(b, (0, 0)) == Some(notecraft_model::NodeColor::Orange)),
         "the Sunset colours on the weekday row"
     );
+    assert!((first_table..first_table + 3).any(|b| cols.of(b).is_some_and(|w| (w[0] - 112.5).abs() <= 1.0)), "a large month");
 }
 
 #[test]
