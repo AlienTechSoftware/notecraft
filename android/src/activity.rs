@@ -169,6 +169,7 @@ fn install_saf_launcher(bridge: saf::Bridge, state: Arc<SafState>) {
     notecraft_ui_egui::filepicker::set_picker_hook(move |kind| {
         use notecraft_ui_egui::filepicker::PickKind;
         let id = hook_state.next_id.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
+        let is_save = matches!(&kind, PickKind::Save(_));
         let answer = match &kind {
             PickKind::Open { multiple } => picker_bridge.pick_open_blocking(id, *multiple, saf::PICK_TIMEOUT),
             PickKind::Save(name) => picker_bridge.pick_blocking(id, Some(name.as_str()), saf::PICK_TIMEOUT),
@@ -176,7 +177,7 @@ fn install_saf_launcher(bridge: saf::Bridge, state: Arc<SafState>) {
         };
         match answer {
             Ok(saf::PickAnswer::Paths(paths)) => {
-                if let Some(path) = paths.first() {
+                if is_save && let Some(path) = paths.first() {
                     hook_state.mirror.track(id, path);
                 }
                 Some(paths.into_iter().map(PathBuf::from).collect())
@@ -313,9 +314,7 @@ impl eframe::App for Shell {
         if let Ok(mut slot) = EGUI_CTX.lock() {
             *slot = Some(ctx.clone());
         }
-        if self.saf_state.mirror.sync(&self.bridge) {
-            ctx.request_repaint_after(std::time::Duration::from_millis(220));
-        }
+        self.sync_saf_mirror(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -355,6 +354,9 @@ impl eframe::App for Shell {
             })
         });
         self.app.show_with_suspend(ui, leaving);
+        // A file dialog can return and the app write its file in this same frame; check right
+        // away so the staged file is committed without waiting for another input event.
+        self.sync_saf_mirror(&ctx);
         // Install system fallbacks once NoteCraft has installed its own bundled faces, so the
         // coverage check can skip scripts NoteCraft already draws (CJK, Arabic, emoji, ...).
         let notecraft_fonts = ctx.fonts(|view| view.definitions().font_data.contains_key(notecraft_ui_egui::fonts::INTERFACE_NAME));
@@ -410,6 +412,12 @@ impl eframe::App for Shell {
 }
 
 impl Shell {
+    fn sync_saf_mirror(&self, ctx: &egui::Context) {
+        if self.saf_state.mirror.sync(&self.bridge) {
+            ctx.request_repaint_after(std::time::Duration::from_millis(220));
+        }
+    }
+
     /// Writes the page on suspend, including the last keyboard text. That text is still queued in
     /// Java, and no frame will run before the window goes, so it is applied here: one logic pass
     /// with no painting, then the save that `show_with_suspend(.., true)` makes at its end.
