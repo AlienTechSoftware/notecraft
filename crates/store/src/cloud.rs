@@ -1,5 +1,6 @@
 //! Cloud storage folders (issue #730): where the desktop apps of OneDrive, Google Drive,
-//! Dropbox, kDrive (Infomaniak), Nextcloud, ownCloud and iCloud Drive keep the files they sync.
+//! Dropbox, kDrive (Infomaniak), Nextcloud, ownCloud, pCloud and iCloud Drive keep the files
+//! they sync.
 //!
 //! NoteCraft does not talk to any cloud service. A notebook is a plain folder, so a notebook
 //! kept inside one of these folders is stored in that cloud, synced by the provider's own app,
@@ -24,18 +25,20 @@ pub enum Provider {
     KDrive,
     Nextcloud,
     OwnCloud,
+    PCloud,
     ICloudDrive,
 }
 
 impl Provider {
     /// Every provider, in the order the window lists them.
-    pub const ALL: [Provider; 7] = [
+    pub const ALL: [Provider; 8] = [
         Provider::OneDrive,
         Provider::GoogleDrive,
         Provider::Dropbox,
         Provider::KDrive,
         Provider::Nextcloud,
         Provider::OwnCloud,
+        Provider::PCloud,
         Provider::ICloudDrive,
     ];
 
@@ -48,6 +51,7 @@ impl Provider {
             Provider::KDrive => "kdrive",
             Provider::Nextcloud => "nextcloud",
             Provider::OwnCloud => "owncloud",
+            Provider::PCloud => "pcloud",
             Provider::ICloudDrive => "icloud-drive",
         }
     }
@@ -61,6 +65,7 @@ impl Provider {
             Provider::KDrive => "kDrive",
             Provider::Nextcloud => "Nextcloud",
             Provider::OwnCloud => "ownCloud",
+            Provider::PCloud => "pCloud",
             Provider::ICloudDrive => "iCloud Drive",
         }
     }
@@ -103,7 +108,8 @@ pub struct Env {
     /// The environment variables that matter: `OneDrive`, `OneDriveConsumer`,
     /// `OneDriveCommercial`, `APPDATA`, `LOCALAPPDATA` and `XDG_CONFIG_HOME`.
     pub vars: BTreeMap<String, String>,
-    /// Drive roots to look on for Google Drive's virtual drive (Windows only), such as `G:\`.
+    /// Drive roots to look on for the virtual drives of Google Drive and pCloud (Windows only),
+    /// such as `G:\`.
     pub drives: Vec<PathBuf>,
 }
 
@@ -322,6 +328,14 @@ fn candidates(provider: Provider, env: &Env) -> Vec<PathBuf> {
             }
             c.push(home.join(default));
         }
+        // pCloud Drive is a virtual drive, `P:` unless changed. Other things use that letter
+        // too, such as a network share, so it counts only where pCloud keeps its own folder.
+        (Provider::PCloud, Platform::Windows) => {
+            let installed = env.local_appdata().join("pCloud").is_dir();
+            c.extend(env.drives.iter().filter(|d| installed && d.to_string_lossy().starts_with("P:")).cloned());
+        }
+        (Provider::PCloud, Platform::MacOs) => c.push(home.join("pCloud Drive")),
+        (Provider::PCloud, Platform::Linux) => c.push(home.join("pCloudDrive")),
         (Provider::ICloudDrive, Platform::MacOs) => c.push(home.join("Library").join("Mobile Documents").join("com~apple~CloudDocs")),
         (Provider::ICloudDrive, Platform::Windows) => c.push(home.join("iCloudDrive")),
         (Provider::ICloudDrive, Platform::Linux) => {}
@@ -413,6 +427,25 @@ mod tests {
                 (Provider::OwnCloud, home.join("ownCloud")),
             ]
         );
+    }
+
+    /// Issue #1223: pCloud Drive is the `P:` drive on Windows and a folder in the home folder
+    /// on macOS and Linux.
+    #[test]
+    fn pcloud_drive_is_found_where_its_app_mounts_it() {
+        let temp = TempDir::new("cloud-pcloud");
+        let home = temp.path();
+        let mut windows = env(Platform::Windows, home);
+        windows.drives = vec![PathBuf::from(r"G:\"), PathBuf::from(r"P:\")];
+        // Without pCloud on this computer, `P:` is something else.
+        assert!(candidates(Provider::PCloud, &windows).is_empty());
+        mkdir(&home.join("AppData").join("Local").join("pCloud"));
+        assert_eq!(candidates(Provider::PCloud, &windows), vec![PathBuf::from(r"P:\")]);
+
+        let mac = mkdir(&home.join("pCloud Drive"));
+        assert_eq!(found(&env(Platform::MacOs, home)), vec![(Provider::PCloud, mac)]);
+        let linux = mkdir(&home.join("pCloudDrive"));
+        assert_eq!(found(&env(Platform::Linux, home)), vec![(Provider::PCloud, linux)]);
     }
 
     #[test]

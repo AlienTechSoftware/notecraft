@@ -12,7 +12,7 @@ use craft_update::release::Release;
 pub static NOTECRAFT: App = App {
     id: "notecraft",
     name: "NoteCraft",
-    tagline: "A clean-room OneNote recreation for local files.",
+    tagline: "An open-source note-taking and organization app, built to be user-friendly and cross-platform.",
     repo: "AlienTechSoftware/notecraft",
     former_ids: &[],
     former_names: &[],

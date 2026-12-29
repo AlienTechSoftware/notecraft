@@ -32,6 +32,7 @@ use std::time::{Duration, Instant};
 /// A note larger than this is not read: it is not a note a person wrote.
 const MAX_NOTE_BYTES: u64 = 64 * 1024 * 1024;
 /// How deep the walk goes. A vault deeper than this is not one a person made.
+/// Folders past the cap are named in the report's skipped list, not dropped silently.
 const MAX_DEPTH: usize = 64;
 /// The colour an Obsidian `==highlight==` gets: the yellow of the Highlight tool.
 const HIGHLIGHT: &str = "#ffff00";
@@ -196,6 +197,8 @@ struct Vault {
     file_by_path: HashMap<String, usize>,
     files_by_name: HashMap<String, Vec<usize>>,
     canvases: usize,
+    /// Folders the walk left out, for example ones nested too deeply.
+    skipped: Vec<Skipped>,
 }
 
 #[derive(Default, Clone)]
@@ -225,11 +228,12 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
     if vault.notes.is_empty() {
         return Err(format!("no notes (.md files) were found in {}", options.source.display()));
     }
-    let mut report = ObsidianReport { dry_run: options.dry_run, canvases_skipped: vault.canvases, ..ObsidianReport::default() };
+    let mut report =
+        ObsidianReport { dry_run: options.dry_run, canvases_skipped: vault.canvases, skipped: vault.skipped.clone(), ..ObsidianReport::default() };
 
     let fallback = options.source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let title = clean_title(options.notebook.as_deref().unwrap_or(&fallback), "Obsidian vault");
-    let nodes = plan_children(&vault, "", &options.only);
+    let (nodes, _) = plan_children(&vault, "", &options.only);
     let total = count_notes(&nodes);
     progress(&ObsidianEvent::Found { notes: total, files: vault.files.len() });
     if total == 0 {
@@ -488,6 +492,10 @@ fn walk(root: &Path) -> Result<Vault, String> {
                 if depth < MAX_DEPTH {
                     folder.subfolders.push(child_rel.clone());
                     stack.push((path, child_rel, depth + 1));
+                } else {
+                    // Past the depth cap: name the folder in the report instead
+                    // of letting its notes vanish without a word.
+                    vault.skipped.push(Skipped { label: child_rel, reason: "nested too deeply".to_string(), file: None });
                 }
                 continue;
             }
@@ -570,28 +578,34 @@ fn matches_only(only: &[String], text: &str) -> bool {
 }
 
 /// The sections and groups for the folders under `rel`, then a "Notes" section for the notes
-/// directly in it. A folder with no notes anywhere under it makes nothing.
-fn plan_children(vault: &Vault, rel: &str, only: &[String]) -> Vec<PlannedNode> {
-    let Some(folder) = vault.folders.get(rel) else { return Vec::new() };
+/// directly in it, and how many of the nodes came from subfolders. A folder with no notes
+/// anywhere under it makes nothing.
+fn plan_children(vault: &Vault, rel: &str, only: &[String]) -> (Vec<PlannedNode>, usize) {
+    let Some(folder) = vault.folders.get(rel) else { return (Vec::new(), 0) };
     let mut nodes = Vec::new();
     for sub in &folder.subfolders {
         if let Some(node) = plan_folder(vault, sub, only) {
             nodes.push(node);
         }
     }
+    let subfolder_nodes = nodes.len();
     let direct: Vec<usize> = folder.notes.iter().copied().filter(|&i| matches_only(only, &vault.notes[i].rel)).collect();
     if !direct.is_empty() {
         nodes.push(PlannedNode::Section { title: "Notes".to_string(), notes: direct });
     }
-    nodes
+    (nodes, subfolder_nodes)
 }
 
 /// A folder of notes only is a section; a folder with folders of notes under it is a group.
 fn plan_folder(vault: &Vault, rel: &str, only: &[String]) -> Option<PlannedNode> {
     let title = clean_title(last_segment(rel), "Section");
-    let mut children = plan_children(vault, rel, only);
-    let only_own_notes =
-        children.len() == 1 && vault.folders.get(rel).is_some_and(|f| !f.subfolders.iter().any(|s| plan_folder(vault, s, only).is_some()));
+    let (mut children, subfolder_nodes) = plan_children(vault, rel, only);
+    // Only its own notes means no subfolder made a node and the direct notes did.
+    // Decide it from the plan just made: asking each subfolder again would re-plan
+    // the whole subtree, doubling the work at every level of a single-child chain.
+    // A single child section is not enough on its own, because one subfolder can
+    // plan as a section, and that folder is a group holding it.
+    let only_own_notes = subfolder_nodes == 0 && !children.is_empty();
     if only_own_notes && let Some(PlannedNode::Section { notes, .. }) = children.pop() {
         return Some(PlannedNode::Section { title, notes });
     }

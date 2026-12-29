@@ -17,7 +17,7 @@
 
 use egui_kittest::Harness;
 use notecraft_engine::sample::create_sample;
-use notecraft_engine::{Params, Session};
+use notecraft_engine::{InvocationOrigin, Params, Session};
 use notecraft_store::Settings;
 use notecraft_store::testing::TempDir;
 use notecraft_ui_egui::control::ControlRequest;
@@ -113,7 +113,11 @@ fn main() {
     session.refresh();
     if let Some(notebook) = copied_notebook {
         session
-            .run("notebook.open", &Params::from([(String::from("path"), notebook.to_string_lossy().into_owned())]))
+            .run_with_origin(
+                "notebook.open",
+                &Params::from([(String::from("path"), notebook.to_string_lossy().into_owned())]),
+                InvocationOrigin::LocalUi,
+            )
             .expect("open supplied notebook");
     }
     let (tx, rx) = mpsc::channel::<ControlRequest>();
