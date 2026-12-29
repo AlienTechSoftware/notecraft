@@ -19851,19 +19851,52 @@ fn collect_all_gathers_boxes_and_ink_that_drifted_apart() {
 /// to the open section from a template and opens it, and the open page can be kept as a
 /// template of its own, which then makes pages too. No page already there is written over.
 #[test]
-fn calendars_make_monthly_and_yearly_calendars_as_tables() {
-    let (_t, mut app, s) = sample_app("ui-calendar-templates");
+fn the_template_pane_shows_one_category_at_a_time_in_tabs() {
+    let (_t, mut app, s) = sample_app("ui-template-tabs");
     app.open_path(&s.md_page.to_string_lossy());
-    // Tall enough that the Calendars cards are on screen in the pane.
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 2200.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 950.0));
     settle(&mut h);
     h.get_by_label("Insert").click();
     settle(&mut h);
     h.get_by_label("Page Templates").click();
     settle(&mut h);
-    for name in
-        ["To Do List", "Weekly Planner", "Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"]
-    {
+    let tab = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/pageTemplates/tab").and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    assert_eq!(tab(&mut h), "academic", "the first tab is open");
+    assert!(h.query_by_label("Lecture Notes").is_some(), "its cards are shown");
+    assert!(h.query_by_label("Fiscal Year").is_none(), "another tab's cards are not");
+    review(&mut h, "template_tabs_academic");
+
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    assert_eq!(tab(&mut h), "calendars");
+    assert!(h.query_by_label("Lecture Notes").is_none(), "the first tab's cards are gone");
+    for name in ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"] {
+        assert!(h.query_by_label(name).is_some(), "{name} is on the Calendars tab");
+    }
+    review(&mut h, "template_tabs_calendars");
+
+    h.get_by_label("Fiscal Year").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Fiscal year"), "a page from the card: {body}");
+    assert_eq!(tab(&mut h), "calendars", "the tab stays where it was");
+}
+
+#[test]
+fn calendars_make_monthly_and_yearly_calendars_as_tables() {
+    let (_t, mut app, s) = sample_app("ui-calendar-templates");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1100.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    for name in ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"] {
         assert!(!h.query_all_by_label(name).collect::<Vec<_>>().is_empty(), "{name} is in the gallery");
     }
     review(&mut h, "calendar_templates_pane");
@@ -19908,6 +19941,8 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
     assert!(listed.len() >= 8, "the built-in templates are listed: {listed:?}");
     review(&mut h, "page_templates_pane");
 
+    h.get_by_label("Business").click();
+    settle(&mut h);
     h.get_by_label("Meeting Notes").click();
     settle(&mut h);
     let (meeting, title, v) = page(&mut h);
@@ -19956,6 +19991,9 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
         modifiers: egui::Modifiers::NONE,
     });
     settle(&mut h);
+    let tab =
+        ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/pageTemplates/tab").and_then(Value::as_str).unwrap_or_default().to_string();
+    assert_eq!(tab, "mine", "saving a template opens the tab it is on");
     h.get_by_label("Idea board").click();
     settle(&mut h);
     let (copy, _, _) = page(&mut h);

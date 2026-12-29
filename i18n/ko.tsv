@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	프로젝트 개요
 @id	ui.template_college_ruled	줄 노트
 @id	ui.template_weekly_planner	주간 플래너
+@id	ui.template_category_calendars	달력
+@id	ui.template_monthly_calendar	월간 달력
+@id	ui.template_monthly_notes	메모가 있는 월간
+@id	ui.template_yearly_calendar	연간 달력
+@id	ui.template_yearly_grid	연간 격자
+@id	ui.template_quarterly_calendar	분기
+@id	ui.template_fiscal_year	회계 연도
 @id	ui.insert_space_tip	페이지를 아래로 끌어 공간을 추가하거나 위로 끌어 공간을 줄입니다
 @id	ui.insert_space_how	공간을 늘릴 위치에서 아래로 끌거나, 위로 끌어 공간을 줄이세요. Esc를 누르면 도구가 해제됩니다.
 @id	ui.pen_keys_typing	입력 (Alt+0)

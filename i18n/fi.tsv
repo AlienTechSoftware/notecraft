@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Projektin yleiskatsaus
 @id	ui.template_to_do_list	Tehtäväluettelo
 @id	ui.template_weekly_planner	Viikkosuunnittelija
+@id	ui.template_category_calendars	Kalenterit
+@id	ui.template_monthly_calendar	Kuukausikalenteri
+@id	ui.template_monthly_notes	Kuukausi ja muistiinpanot
+@id	ui.template_yearly_calendar	Vuosikalenteri
+@id	ui.template_yearly_grid	Vuosiruudukko
+@id	ui.template_quarterly_calendar	Neljännekset
+@id	ui.template_fiscal_year	Tilikausi
 @id	ui.insert_space_tip	Lisää tilaa vetämällä alaspäin sivulla tai poista tilaa vetämällä ylöspäin
 @id	ui.insert_space_how	Vedä alaspäin kohdassa, johon haluat lisää tilaa, tai ylöspäin poistaaksesi tilaa. Esc laskee työkalun käsistä.
 @id	ui.pen_keys_typing	Kirjoitus (Alt+0)

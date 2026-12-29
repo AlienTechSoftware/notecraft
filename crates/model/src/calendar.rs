@@ -111,6 +111,41 @@ mod tests {
         }
     }
 
+    /// Zeller's congruence, written apart from the code under test: 0 is Sunday.
+    fn zeller(year: i64, month: u32, day: u32) -> u32 {
+        let (y, m) = if month < 3 { (year - 1, i64::from(month) + 12) } else { (year, i64::from(month)) };
+        let h = (i64::from(day) + (13 * (m + 1)) / 5 + y.rem_euclid(100) + y.rem_euclid(100) / 4 + y.div_euclid(100) / 4 + 5 * y.div_euclid(100))
+            .rem_euclid(7);
+        u32::try_from((h + 6) % 7).unwrap_or(0)
+    }
+
+    #[test]
+    fn two_centuries_of_months_agree_with_an_independent_formula() {
+        for year in 1900..=2100 {
+            for month in 1..=12 {
+                let days = days_in_month(year, month);
+                let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+                let want = match month {
+                    2 if leap => 29,
+                    2 => 28,
+                    4 | 6 | 9 | 11 => 30,
+                    _ => 31,
+                };
+                assert_eq!(days, want, "{year}-{month}");
+                for day in [1, days] {
+                    assert_eq!(weekday(year, month, day), zeller(year, month, day), "{year}-{month}-{day}");
+                }
+                for start in 0..7 {
+                    let weeks = month_weeks(year, month, start);
+                    assert!((4..=6).contains(&weeks.len()), "{year}-{month} start {start}");
+                    assert_eq!(weeks[0].iter().position(Option::is_some), Some(((zeller(year, month, 1) + 7 - start) % 7) as usize));
+                }
+            }
+        }
+        assert_eq!(days_in_month(1900, 2), 28, "1900 is not a leap year");
+        assert_eq!(days_in_month(2000, 2), 29, "2000 is");
+    }
+
     #[test]
     fn a_month_has_only_the_weeks_it_needs() {
         assert_eq!(month_weeks(2015, 2, 0).len(), 4, "February 2015 starts on a Sunday and fills four weeks");

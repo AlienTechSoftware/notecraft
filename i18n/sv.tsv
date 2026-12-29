@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Projektöversikt
 @id	ui.template_to_do_list	Att göra-lista
 @id	ui.template_weekly_planner	Veckoplanerare
+@id	ui.template_category_calendars	Kalendrar
+@id	ui.template_monthly_calendar	Månadskalender
+@id	ui.template_monthly_notes	Månad med anteckningar
+@id	ui.template_yearly_calendar	Årskalender
+@id	ui.template_yearly_grid	Årsrutnät
+@id	ui.template_quarterly_calendar	Kvartal
+@id	ui.template_fiscal_year	Räkenskapsår
 @id	ui.insert_space_tip	Dra nedåt på sidan för att lägga till utrymme, eller uppåt för att ta bort det
 @id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
 @id	ui.pen_keys_typing	Skriva (Alt+0)

@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	Обзор проекта
 @id	ui.template_college_ruled	В линейку
 @id	ui.template_weekly_planner	Недельный планировщик
+@id	ui.template_category_calendars	Календари
+@id	ui.template_monthly_calendar	Календарь на месяц
+@id	ui.template_monthly_notes	Месяц с заметками
+@id	ui.template_yearly_calendar	Календарь на год
+@id	ui.template_yearly_grid	Сетка года
+@id	ui.template_quarterly_calendar	Кварталы
+@id	ui.template_fiscal_year	Финансовый год
 @id	ui.insert_space_tip	Перетащите вниз по странице, чтобы добавить место, или вверх, чтобы убрать его
 @id	ui.insert_space_how	Перетащите вниз в том месте, где нужно больше места, или вверх, чтобы убрать место. Esc отключает инструмент.
 @id	ui.pen_keys_typing	Ввод текста (Alt+0)

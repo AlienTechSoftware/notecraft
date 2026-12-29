@@ -93,6 +93,17 @@ pub struct Colours {
 }
 
 /// Paints the template's page into `rect`: the paper, then its marks from the top down, stopping
+/// A card name too wide for its card, as two lines: broken at the space nearest its middle, or
+/// whole when it is one word.
+pub fn split_name(name: &str) -> (&str, Option<&str>) {
+    let middle = name.chars().count() / 2;
+    let space = name.char_indices().enumerate().filter(|(_, (_, c))| *c == ' ').min_by_key(|(n, _)| n.abs_diff(middle)).map(|(_, (at, _))| at);
+    match space {
+        Some(at) => (&name[..at], Some(&name[at + 1..])),
+        None => (name, None),
+    }
+}
+
 /// The icon a built-in template's card shows in its corner, as `(name, svg)`, if it has one.
 pub fn badge(id: &str) -> Option<(&'static str, &'static [u8])> {
     id.strip_prefix("builtin:")
@@ -270,6 +281,17 @@ mod tests {
             assert_eq!(got, want, "{id}");
         }
         assert_eq!(badge("saved:monthly-calendar"), None, "a saved template draws its own page");
+    }
+
+    #[test]
+    fn a_long_card_name_breaks_at_the_space_nearest_its_middle() {
+        assert_eq!(split_name("Monthly with Notes"), ("Monthly", Some("with Notes")));
+        assert_eq!(split_name("Monthly Calendar"), ("Monthly", Some("Calendar")));
+        assert_eq!(split_name("Arabesque Edge (RTL)"), ("Arabesque", Some("Edge (RTL)")));
+        assert_eq!(split_name("Quarters"), ("Quarters", None), "one word stays whole");
+        assert_eq!(split_name("شهري مع ملاحظات"), ("شهري مع", Some("ملاحظات")), "split on a character boundary");
+        assert_eq!(split_name("月間とメモ"), ("月間とメモ", None), "no space, no break");
+        assert_eq!(split_name(""), ("", None));
     }
 
     #[test]

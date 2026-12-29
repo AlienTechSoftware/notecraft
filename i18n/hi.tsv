@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	परियोजना अवलोकन
 @id	ui.template_college_ruled	रूल्ड
 @id	ui.template_weekly_planner	साप्ताहिक योजनाकार
+@id	ui.template_category_calendars	कैलेंडर
+@id	ui.template_monthly_calendar	मासिक कैलेंडर
+@id	ui.template_monthly_notes	नोट्स के साथ मासिक
+@id	ui.template_yearly_calendar	वार्षिक कैलेंडर
+@id	ui.template_yearly_grid	वार्षिक ग्रिड
+@id	ui.template_quarterly_calendar	तिमाहियाँ
+@id	ui.template_fiscal_year	वित्तीय वर्ष
 @id	ui.insert_space_tip	जगह बढ़ाने के लिए पृष्ठ पर नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर
 @id	ui.insert_space_how	जहाँ अधिक जगह चाहिए वहाँ नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर। Esc उपकरण को रख देता है।
 @id	ui.pen_keys_typing	टाइपिंग (Alt+0)

@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Visão geral do projeto
 @id	ui.template_to_do_list	Lista de tarefas
 @id	ui.template_weekly_planner	Planejador semanal
+@id	ui.template_category_calendars	Calendários
+@id	ui.template_monthly_calendar	Calendário mensal
+@id	ui.template_monthly_notes	Mensal com notas
+@id	ui.template_yearly_calendar	Calendário anual
+@id	ui.template_yearly_grid	Grade anual
+@id	ui.template_quarterly_calendar	Trimestres
+@id	ui.template_fiscal_year	Ano fiscal
 @id	ui.insert_space_tip	Arraste para baixo na página para adicionar espaço, ou para cima para removê-lo
 @id	ui.insert_space_how	Arraste para baixo onde quiser mais espaço, ou para cima para tirar espaço. Esc solta a ferramenta.
 @id	ui.pen_keys_typing	Digitação (Alt+0)

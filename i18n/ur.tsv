@@ -1948,6 +1948,13 @@
 @id	ui.template_project_overview	منصوبے کا جائزہ
 @id	ui.template_college_ruled	لکیر دار
 @id	ui.template_weekly_planner	ہفتہ وار منصوبہ ساز
+@id	ui.template_category_calendars	کیلنڈر
+@id	ui.template_monthly_calendar	ماہانہ کیلنڈر
+@id	ui.template_monthly_notes	نوٹس کے ساتھ ماہانہ
+@id	ui.template_yearly_calendar	سالانہ کیلنڈر
+@id	ui.template_yearly_grid	سالانہ گرڈ
+@id	ui.template_quarterly_calendar	سہ ماہیاں
+@id	ui.template_fiscal_year	مالی سال
 @id	ui.insert_space_tip	جگہ بڑھانے کے لیے صفحے پر نیچے کی طرف، یا کم کرنے کے لیے اوپر کی طرف ڈریگ کریں
 @id	ui.insert_space_how	جہاں مزید جگہ چاہیے وہاں نیچے کی طرف ڈریگ کریں، یا جگہ کم کرنے کے لیے اوپر کی طرف۔ Esc دبانے سے ٹول رکھ دیا جاتا ہے۔
 @id	ui.pen_keys_typing	ٹائپنگ (Alt+0)

@@ -874,6 +874,13 @@
 @id	ui.template_project_overview	项目概览
 @id	ui.template_college_ruled	横线
 @id	ui.template_weekly_planner	周计划
+@id	ui.template_category_calendars	日历
+@id	ui.template_monthly_calendar	月历
+@id	ui.template_monthly_notes	月历和笔记
+@id	ui.template_yearly_calendar	年历
+@id	ui.template_yearly_grid	年度网格
+@id	ui.template_quarterly_calendar	季度
+@id	ui.template_fiscal_year	财政年度
 @id	ui.template_category_business	商务
 @id	ui.template_pale_yellow_page	浅黄页面
 @id	ui.template_mint_page	薄荷页面

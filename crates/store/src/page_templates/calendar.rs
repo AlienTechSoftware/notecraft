@@ -574,6 +574,67 @@ mod tests {
     }
 
     #[test]
+    fn a_known_month_is_written_exactly() {
+        // February 2015 and March 2015 both start on a Sunday; February has exactly four weeks.
+        let head = "| Sun | Mon | Tue | Wed | Thu | Fri | Sat |\n| --- | --- | --- | --- | --- | --- | --- |\n";
+        let want = format!(
+            "## February 2015\n\n{head}| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| 8 | 9 | 10 | 11 | 12 | 13 | 14 |\n| 15 | 16 | 17 | 18 | 19 | 20 | 21 |\n| 22 | 23 | 24 | 25 | 26 | 27 | 28 |\n\n\
+             ### March 2015\n\n{head}| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| 8 | 9 | 10 | 11 | 12 | 13 | 14 |\n| 15 | 16 | 17 | 18 | 19 | 20 | 21 |\n| 22 | 23 | 24 | 25 | 26 | 27 | 28 |\n| 29 | 30 | 31 |  |  |  |  |\n\n\
+             ## Notes\n"
+        );
+        assert_eq!(calendar_body("monthly-calendar", &at(2015, 2, 0)).expect("a calendar"), want);
+    }
+
+    #[test]
+    fn a_fiscal_year_from_any_month_holds_twelve_months_in_order() {
+        for first in 1..=12 {
+            for chosen in 1..=12 {
+                let mut options = at(2030, chosen, 1);
+                options.first_month = Some(first);
+                let parts = plan(card("fiscal-year").expect("card"), &options);
+                let months: Vec<(i64, u32)> =
+                    parts.iter().filter_map(|p| if let Part::Month { year, month, .. } = p { Some((*year, *month)) } else { None }).collect();
+                assert_eq!(months.len(), 12, "from {first}, chosen {chosen}");
+                assert_eq!(months[0].1, first);
+                assert!(months.contains(&(2030, chosen)), "the chosen month is in its own year: from {first}: {months:?}");
+                for pair in months.windows(2) {
+                    assert_eq!(calendar::next_month(pair[0].0, pair[0].1), pair[1], "from {first}: consecutive");
+                }
+                assert_eq!(parts.iter().filter(|p| matches!(p, Part::Quarter(_))).count(), 4);
+            }
+        }
+    }
+
+    #[test]
+    fn every_card_in_every_week_start_keeps_its_boxes_whole_in_both_formats() {
+        for card in CARDS {
+            for week_start in 0..7 {
+                let mut words = Vec::new();
+                for format in PageFormat::ALL {
+                    let options = Options { layout: None, ..december(Style::Berry, Layout::Stacked, week_start) };
+                    let (_t, page) = made(format, card.id, options);
+                    let blocks = page_blocks(&page);
+                    let boxes = crate::page::containers(&page).expect("boxes");
+                    if card.layout == Layout::Side {
+                        assert_eq!(boxes.iter().map(|b| b.blocks).sum::<usize>(), blocks.len(), "{} {format:?} {week_start}", card.id);
+                        for (i, a) in boxes.iter().enumerate() {
+                            for b in &boxes[i + 1..] {
+                                let apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y != b.y;
+                                assert!(apart, "{} {format:?} {week_start}: {a:?} {b:?}", card.id);
+                            }
+                        }
+                    } else {
+                        assert!(boxes.is_empty(), "{}: one column", card.id);
+                    }
+                    // The words after the date line, the same blocks in both formats.
+                    words.push(notecraft_formats::render::blocks_to_markdown(&blocks[1..]));
+                }
+                assert_eq!(words[0], words[1], "{} week start {week_start}: HTML and Markdown pages hold the same blocks", card.id);
+            }
+        }
+    }
+
+    #[test]
     fn styles_and_layouts_read_back_from_their_names() {
         for style in Style::ALL {
             assert_eq!(Style::parse(style.id()), Some(style));

@@ -1057,6 +1057,13 @@
 @id	ui.template_project_overview	Огляд проєкту
 @id	ui.template_to_do_list	Список завдань
 @id	ui.template_weekly_planner	Тижневий планер
+@id	ui.template_category_calendars	Календарі
+@id	ui.template_monthly_calendar	Календар на місяць
+@id	ui.template_monthly_notes	Місяць із нотатками
+@id	ui.template_yearly_calendar	Календар на рік
+@id	ui.template_yearly_grid	Сітка року
+@id	ui.template_quarterly_calendar	Квартали
+@id	ui.template_fiscal_year	Фінансовий рік
 @id	ui.insert_space_tip	Перетягніть униз сторінки, щоб додати місце, або вгору, щоб прибрати
 @id	ui.insert_space_how	Перетягніть униз там, де потрібно більше місця, або вгору, щоб прибрати місце. Esc прибирає інструмент.
 @id	ui.pen_keys_typing	Введення (Alt+0)
