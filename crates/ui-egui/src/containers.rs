@@ -336,6 +336,9 @@ pub struct Moved {
     /// How far right of the page's left edge, in page points, the containers reach: the page's
     /// sideways scroll bar (issue #188) reaches that far.
     pub right: f32,
+    /// How far left of the page's left edge, in page points, the containers reach: nothing on a
+    /// left-to-right page, and on a right-to-left one as far as its boxes lie past that edge.
+    pub left: f32,
     /// How wide each box was drawn, in page points: its own width, or more when what it holds
     /// (a table) is wider than that. Drawn only; the page's arrangement is not changed by it.
     pub shown_widths: Vec<f32>,
@@ -348,9 +351,64 @@ pub struct Moved {
     pub selected_shift: Option<(f32, f32)>,
 }
 
+/// On a right-to-left page a box's place is counted from the page's right edge (owner,
+/// 2026-12-29), as its lines and tables are: `x` is how far the box's right side is from it.
+/// The boxes are mirrored into left-to-right places for drawing and handling, and back after,
+/// so the page file keeps the same numbers and a left-to-right page is untouched.
+fn mirror(boxes: &mut [Container], room: f32) {
+    for b in boxes.iter_mut() {
+        b.x = room - b.x - b.width;
+    }
+}
+
+/// What [`mirror`] does to the boxes, done to what a frame reports: a sideways shift turns round,
+/// and a box's frame is measured from the other edge.
+fn mirror_report(out: &mut Moved, room: f32) {
+    if let Some((dx, _)) = out.selected_shift.as_mut() {
+        *dx = -*dx;
+    }
+    for f in &mut out.frames {
+        *f = Rect::from_min_max(pos2(room - f.max.x, f.min.y), pos2(room - f.min.x, f.max.y));
+    }
+}
+
+/// How wide the page's own area is, in page points, which a right-to-left page counts from.
+fn room(ui: &Ui, zoom: f32) -> f32 {
+    ui.available_rect_before_wrap().width() / zoom.max(0.01)
+}
+
 /// Draws the page as containers. `boxes` is adjusted in place when one is dragged, resized
 /// or added, and when the blocks inside one are split or joined.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
+    ui: &mut Ui,
+    blocks: &mut Vec<Block>,
+    boxes: &mut Vec<Container>,
+    caret: &mut Option<Caret>,
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    cols: &mut notecraft_model::tablecols::Widths,
+    justified: &mut notecraft_model::justify::Justified,
+    across: &mut Option<pageedit::Across>,
+    shown_title: &str,
+    zoom: f32,
+    snap: Option<f32>,
+    scrollbar: Option<Rect>,
+) -> Moved {
+    if !page.is_some_and(notecraft_model::Dir::is_rtl) {
+        return show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    }
+    let room = room(ui, zoom);
+    mirror(boxes, room);
+    let mut out = show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    out.left = boxes.iter().map(|b| b.x).fold(0.0, f32::min);
+    mirror(boxes, room);
+    mirror_report(&mut out, room);
+    out
+}
+
+fn show_placed(
     ui: &mut Ui,
     blocks: &mut Vec<Block>,
     boxes: &mut Vec<Container>,
@@ -603,6 +661,9 @@ pub fn show(
 
         // A place kept behind the words for the selection's shading, filled in below once the
         // box's size is known. Shading painted after the words washes them out.
+        // A place for the box's own colour and paper, under everything else of it (owner,
+        // 2026-12-28): the words flow over the lines, as they do on the page's own paper.
+        let backdrop = ui.painter().add(egui::Shape::Noop);
         let shading = ui.painter().add(egui::Shape::Noop);
         // The blocks of this container, drawn in a column of its own width.
         let inner = Rect::from_min_size(pos2(at.x + pad, at.y + handle), vec2(b.width * zoom, 0.0));
@@ -680,7 +741,10 @@ pub fn show(
         out.shown_widths.push(width);
         // The move handle sits above the content frame, so it can never cover its top border.
         let frame_at = pos2(at.x, at.y + handle);
-        let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, used + pad));
+        let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, (used + pad).max(b.min_height.unwrap_or(0.0) * zoom)));
+        if b.paper.is_some() || b.colour.is_some() {
+            ui.painter().set(backdrop, egui::Shape::Vec(box_backdrop(t, &b, frame, zoom)));
+        }
         frames.push(frame);
         bottom = bottom.max(frame.max.y);
         right = right.max(frame.max.x);
@@ -1858,6 +1922,32 @@ pub fn show_ink_view(
     zoom: f32,
     touch_tap: Option<egui::Pos2>,
 ) -> Moved {
+    if !page.is_some_and(notecraft_model::Dir::is_rtl) {
+        return show_ink_placed(ui, blocks, boxes, page_dir, t, page, justified, columns, shown_title, zoom, touch_tap);
+    }
+    // The same places as the page shows while it is written in: see [`mirror`].
+    let room = room(ui, zoom);
+    mirror(boxes, room);
+    let mut out = show_ink_placed(ui, blocks, boxes, page_dir, t, page, justified, columns, shown_title, zoom, touch_tap);
+    mirror(boxes, room);
+    mirror_report(&mut out, room);
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
+fn show_ink_placed(
+    ui: &mut Ui,
+    blocks: &[Block],
+    boxes: &mut Vec<Container>,
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    justified: &notecraft_model::justify::Justified,
+    columns: &notecraft_model::tablecols::Widths,
+    shown_title: &str,
+    zoom: f32,
+    touch_tap: Option<egui::Pos2>,
+) -> Moved {
     let mut out = Moved::default();
     // What was drawn last frame is let go, as the ordinary view does: kept, the list of pictures
     // drawn grew by every picture on the page each frame the pen was in hand, and each picture
@@ -1977,6 +2067,29 @@ pub fn show_ink_view(
 
 /// The boxes' frames as drawn on screen, back in page points from the page's top left, each
 /// starting at its box's own corner so the move handle above the frame is counted in.
+/// What a box with a colour or paper of its own draws behind its words, inside its frame: the
+/// colour washed into the theme the way a page's named colour is (an exact one as it is), then
+/// the paper's lines in the theme's rule colours.
+fn box_backdrop(t: &Tokens, b: &Container, frame: Rect, zoom: f32) -> Vec<egui::Shape> {
+    let mut shapes = Vec::new();
+    if let Some(colour) = b.colour {
+        let fill = match colour {
+            notecraft_model::container::BoxColour::Named(named) => {
+                let (r, g, bl) = named.rgb(t.editor.r() < 128);
+                crate::theme::mix(t.editor, egui::Color32::from_rgb(r, g, bl), 0.16)
+            }
+            notecraft_model::container::BoxColour::Exact([r, g, bl]) => egui::Color32::from_rgb(r, g, bl),
+        };
+        shapes.push(egui::Shape::rect_filled(frame, 3.0 * zoom, fill));
+    }
+    if let Some(rules) = b.paper.and_then(crate::ribbon::RuleLines::parse) {
+        let (line, strong) = crate::theme::rule_lines_in(t, None);
+        let area = frame.shrink(1.0);
+        shapes.extend(crate::ribbon::paper_shapes(area, rules, zoom, area.min, line, strong));
+    }
+    shapes
+}
+
 fn page_frames(area: Rect, boxes: &[Container], frames: &[Rect], zoom: f32) -> Vec<Rect> {
     let z = zoom.max(0.01);
     boxes
@@ -2533,7 +2646,7 @@ fn start_a_box(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut 
     blocks.push(Block::Paragraph(Vec::new(), Vec::new()));
     let block_idx = blocks.len() - 1;
     let box_idx = boxes.len();
-    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false, group: 0 });
+    boxes.push(Container::new(at.x, at.y, width, 1));
     log::debug!("CREATE_BOX: i={} at_pos=({:.0},{:.0}) width={:.0} holds_block={} (triggered by click)", box_idx, at.x, at.y, width, block_idx);
     *caret = Some(pageedit::Caret {
         block: block_idx,

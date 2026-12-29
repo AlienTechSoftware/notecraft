@@ -11700,6 +11700,239 @@ fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
 /// given one of the named colours, drawn at once, written into the page's own file beside its
 /// paper (both formats), kept when the page is opened again, and Automatic gives the theme's
 /// own lines back. Another page keeps its own lines.
+/// A box can carry its own paper and colour (owner, 2026-12-28): they are drawn behind its words,
+/// inside its edges only, so words flow over the lines; the box beside it and the page are untouched.
+#[test]
+fn a_box_draws_its_own_paper_and_colour_behind_its_words() {
+    let _pixel_test = support::gui::pixel_test();
+    use notecraft_model::Container;
+    let shot = |backdrop: bool| {
+        let (_t, app, s) = sample_app("ui-box-backdrop");
+        notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+        let right = Container::new(420.0, 40.0, 300.0, 1);
+        let right = if backdrop {
+            Container { paper: Some("college"), colour: Some(notecraft_model::container::BoxColour::Exact([0xFF, 0xF4, 0xB8])), ..right }
+        } else {
+            right
+        };
+        notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), right]).expect("two boxes");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        if backdrop {
+            review(&mut h, "box_backdrop");
+        }
+        support::gui::render(&mut h).expect("render")
+    };
+    let (plain, ruled) = (shot(false), shot(true));
+    let changed: Vec<(u32, u32)> =
+        plain.enumerate_pixels().zip(ruled.pixels()).filter(|((_, _, a), b)| a.0 != b.0).map(|((x, y, _), _)| (x, y)).collect();
+    assert!(changed.len() > 5_000, "the box is filled and ruled ({} pixels changed)", changed.len());
+    let (left, right) = (changed.iter().map(|p| p.0).min().unwrap_or(0), changed.iter().map(|p| p.0).max().unwrap_or(0));
+    let scale = plain.width() as f32 / 1400.0;
+    assert!(((right - left) as f32) < 420.0 * scale, "only the right box changed, not the left box or the page: x {left}..{right}");
+    // Inside the changed area, the paper's colour and its lines are both there.
+    let yellowish = changed
+        .iter()
+        .filter(|(x, y)| {
+            let p = ruled.get_pixel(*x, *y).0;
+            p[0] > 240 && p[1] > 230 && p[2] < 200
+        })
+        .count();
+    assert!(yellowish > 2_000, "the box's colour ({yellowish} pixels)");
+}
+
+/// Format Background > Apply to current block only (owner, 2026-12-28): off by default, so a
+/// paper is the page's; ticked, the paper and colour go to the box the caret is in, and Clear
+/// block background takes them off again. The page's own paper is untouched.
+#[test]
+fn format_background_can_apply_to_the_current_block_only() {
+    use egui::accesskit::Toggled;
+    use egui_kittest::kittest::NodeT as _;
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-block-background");
+    notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(420.0, 40.0, 300.0, 1)]).expect("boxes");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let page_paper = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["paper"].clone();
+    // A command saves the open page first, so the file says what the window does.
+    let md = s.md_page.to_string_lossy().to_string();
+    let saved_boxes = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        notecraft_store::page::containers(&s.md_page).expect("boxes")
+    };
+    let right = h.query_all_by_value("Right words.").next().expect("the right box's words").rect().center();
+    ask(&mut h, "ui.click", json!({"x": right.x, "y": right.y})).expect("caret in the right box");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    let only = h.get_by_label("Apply to current block only");
+    assert_ne!(only.accesskit_node().toggled(), Some(Toggled::True), "off by default");
+    assert!(only.rect().top() > h.get_by_label("Purple lines").rect().bottom(), "at the foot of the list, under the line colours");
+    let only = h.get_by_label("Apply to current block only");
+    only.click();
+    settle(&mut h);
+    h.get_by_label("College ruled").click();
+    settle(&mut h);
+    let boxes = saved_boxes(&mut h);
+    assert_eq!((boxes[0].paper, boxes[1].paper), (None, Some("college")), "the caret's box is ruled, the other is not");
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["paper"], page_paper, "the page's own paper is untouched");
+
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Yellow").click();
+    settle(&mut h);
+    let boxes = saved_boxes(&mut h);
+    assert_eq!(boxes[1].colour, Some(notecraft_model::container::BoxColour::Named(notecraft_model::NodeColor::Yellow)), "and coloured");
+    review(&mut h, "block_background");
+
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Clear block background").click();
+    settle(&mut h);
+    let boxes = saved_boxes(&mut h);
+    assert_eq!((boxes[1].paper, boxes[1].colour), (None, None), "cleared");
+}
+
+/// Background changes go through the editor (owner, 2026-12-28): the page's paper and a block's
+/// own background are each one step that Undo takes back and Redo puts back, in the window and
+/// in the page's file.
+#[test]
+fn undo_and_redo_take_back_page_and_block_backgrounds() {
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-background-undo");
+    notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(420.0, 40.0, 300.0, 1)]).expect("boxes");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    let md = s.md_page.to_string_lossy().to_string();
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+    settle(&mut h);
+    let paper = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["paper"].clone();
+    // Whatever runs a command saves the open page first, so the file says what the window does.
+    let saved_boxes = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        notecraft_store::page::containers(&s.md_page).expect("boxes")
+    };
+    let page_file = || std::fs::read_to_string(s.md_page.join("index.md")).expect("page file");
+    let before = paper(&mut h);
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("College ruled").click();
+    settle(&mut h);
+    assert_eq!(paper(&mut h), json!("college"));
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(paper(&mut h), before, "Undo takes the page's paper back");
+    assert!(!page_file().contains("college"), "and out of the file");
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(paper(&mut h), json!("college"), "Redo puts it back");
+    assert!(page_file().contains("college"), "and into the file");
+
+    let right = h.query_all_by_value("Right words.").next().expect("the right box").rect().center();
+    ask(&mut h, "ui.click", json!({"x": right.x, "y": right.y})).expect("caret in the right box");
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Apply to current block only").click();
+    settle(&mut h);
+    h.get_by_label("Small squares").click();
+    settle(&mut h);
+    assert_eq!(saved_boxes(&mut h)[1].paper, Some("grid-small"), "the block is squared");
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(saved_boxes(&mut h)[1].paper, None, "Undo takes the block's paper back");
+    assert_eq!(paper(&mut h), json!("college"), "and leaves the page's");
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(saved_boxes(&mut h)[1].paper, Some("grid-small"), "Redo puts it back");
+}
+
+/// A table that reads right to left starts at its top right (owner, 2026-12-29): its first
+/// column is the rightmost, the columns run leftwards, and a click on a cell goes into that
+/// cell. A table that reads left to right is laid out as before.
+#[test]
+fn a_right_to_left_table_starts_at_its_top_right() {
+    let (_t, app, s) = sample_app("ui-rtl-table");
+    notecraft_store::page::save_body(
+        &s.md_page,
+        "# Table\n\n| الأحد | الاثنين | الثلاثاء |\n| --- | --- | --- |\n| واحد | اثنان | ثلاثة |\n\n| Sun | Mon | Tue |\n| --- | --- | --- |\n| one | two | three |\n",
+    )
+    .expect("two tables");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let x = |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_value(words).next().unwrap_or_else(|| panic!("{words}")).rect().center().x;
+    assert!(x(&h, "الأحد") > x(&h, "الاثنين") && x(&h, "الاثنين") > x(&h, "الثلاثاء"), "right to left, the first column rightmost");
+    assert!(x(&h, "واحد") > x(&h, "اثنان"), "and the rows under it");
+    assert!(x(&h, "Sun") < x(&h, "Mon") && x(&h, "Mon") < x(&h, "Tue"), "a left-to-right table is as it was");
+    review(&mut h, "rtl_table");
+    // A click in the empty part of the first body row's rightmost cell, left of its words, is in
+    // that cell.
+    let one = h.query_all_by_value("واحد").next().expect("first cell").rect();
+    ask(&mut h, "ui.click", json!({"x": one.left() - 30.0, "y": one.center().y})).expect("click the first cell");
+    settle(&mut h);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    let cell = v.pointer("/page/caret/cell").cloned().unwrap_or_default();
+    assert_eq!(cell, json!([1, 0]), "the click is in the first column's cell: {}", v["page"]["caret"]);
+    // Its words start at the cell's right edge, as a right-to-left line does.
+    let first = h.query_all_by_value("الأحد").next().expect("first header").rect();
+    let second_left = h.query_all_by_value("الاثنين").next().expect("second header").rect().right();
+    assert!(first.left() - second_left > 40.0, "the words sit at the right of their cell, away from the next column: {first:?}");
+}
+
+/// On a right-to-left page boxes are placed from the page's right edge (owner, 2026-12-29), as
+/// its tables and lines are: the box nearest the start of the page is the rightmost, and dragging
+/// a box to the right brings it nearer that edge. The page file keeps the same numbers, and a
+/// left-to-right page is laid out as before.
+#[test]
+fn boxes_on_a_right_to_left_page_are_placed_from_its_right_edge() {
+    use notecraft_model::Container;
+    for rtl in [false, true] {
+        let (_t, app, s) = sample_app("ui-rtl-boxes");
+        notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nالأول\n\nالثاني\n").expect("words");
+        notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 240.0, 2), Container::new(420.0, 40.0, 240.0, 1)])
+            .expect("two boxes");
+        if rtl {
+            notecraft_store::page::set_direction(&s.md_page, Some(notecraft_model::Dir::Rtl)).expect("right to left");
+        }
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.run();
+        let md = s.md_page.to_string_lossy().to_string();
+        ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+        settle(&mut h);
+        let x =
+            |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_value(words).next().unwrap_or_else(|| panic!("{words}")).rect().center().x;
+        let (first, second) = (x(&h, "الأول"), x(&h, "الثاني"));
+        if rtl {
+            assert!(first > second, "right to left: the first box is the rightmost ({first} then {second})");
+            review(&mut h, "rtl_boxes");
+        } else {
+            assert!(first < second, "left to right as before ({first} then {second})");
+            continue;
+        }
+        // Drag the second box's strip 100 points to the right: on this page that is towards its
+        // starting edge, so its distance from that edge goes down.
+        let strip = egui::pos2(second, h.query_all_by_value("الثاني").next().expect("second").rect().top() - 12.0);
+        drag(&mut h, strip, strip + egui::vec2(100.0, 0.0));
+        ask(&mut h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        let boxes = notecraft_store::page::containers(&s.md_page).expect("boxes");
+        assert!((boxes[1].x - 320.0).abs() < 12.0, "dragged 100 towards the right edge, 420 became about 320: {boxes:?}");
+        assert!((boxes[0].x - 20.0).abs() < 0.5, "the other box kept its place: {boxes:?}");
+    }
+}
+
 #[test]
 fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
@@ -19471,6 +19704,34 @@ fn content_wider_than_the_view_gets_a_horizontal_scroll_bar() {
     }
 }
 
+/// On a right-to-left page boxes lie leftwards of its right edge (owner, 2026-12-29), so a box
+/// placed far from that edge is past the view's left: the sideways bar shows with its thumb at the
+/// right, and dragging it left brings the box into view, sideways, the page's scroll down it unmoved.
+#[test]
+fn a_right_to_left_page_wider_than_the_view_scrolls_sideways_towards_its_left() {
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-hscroll-rtl");
+    notecraft_store::page::save_body(&s.md_page, "# صفحة\n\nقريب\n\nبعيد\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(1500.0, 40.0, 320.0, 1)])
+        .expect("boxes");
+    notecraft_store::page::set_direction(&s.md_page, Some(notecraft_model::Dir::Rtl)).expect("right to left");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let (track, thumb) = horizontal_bar(&mut h).expect("a page reaching past the view's left has a sideways bar");
+    assert!((thumb.max.x - track.max.x).abs() < 1.0, "the view starts at the page's right edge: {thumb:?} in {track:?}");
+    let scrolled = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0)
+    };
+    let (before, down) = (view_offset_x(&mut h), scrolled(&mut h));
+    drag_by(&mut h, thumb.center(), egui::vec2(-track.width(), 0.0));
+    let after = view_offset_x(&mut h);
+    assert!(after > before + 100.0, "dragging the bar left moves the canvas right, bringing the far box in: {before} -> {after}");
+    assert!((scrolled(&mut h) - down).abs() < 0.5, "and does not scroll the page up or down");
+    review(&mut h, "hscroll_rtl");
+}
+
 /// Issue #9, OneNote's automatic switching: a pen that comes down on the page while the caret
 /// is the pointer picks up the pen last in hand and draws with it; typing puts it down again and
 /// the words go to the page. A mouse or a finger with no force changes nothing.
@@ -19956,6 +20217,144 @@ fn collect_all_gathers_boxes_and_ink_that_drifted_apart() {
 /// Issue #173: Insert > Page Templates lists the templates by category; one click adds a page
 /// to the open section from a template and opens it, and the open page can be kept as a
 /// template of its own, which then makes pages too. No page already there is written over.
+/// The bar between the template cards and the settings under them can be dragged (owner,
+/// 2026-12-28): down gives the cards more room, up gives it to the settings.
+#[test]
+fn the_template_pane_divider_can_be_dragged() {
+    let (_t, mut app, s) = sample_app("ui-template-divider");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 950.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    let settings = |h: &Harness<'_, NoteCraftApp>| h.get_by_label("Always use a template").rect().top();
+    let before = settings(&h);
+    let bar = h.get_by_label("Resize the template list").rect().center();
+    drag(&mut h, bar, bar + egui::vec2(0.0, -120.0));
+    let up = settings(&h);
+    assert!((before - up - 120.0).abs() < 12.0, "dragged up 120, the settings moved up with it: {before} then {up}");
+    let bar = h.get_by_label("Resize the template list").rect().center();
+    drag(&mut h, bar, bar + egui::vec2(0.0, 80.0));
+    let down = settings(&h);
+    assert!((down - up - 80.0).abs() < 12.0, "and down again: {up} then {down}");
+}
+
+#[test]
+fn the_template_pane_shows_one_category_at_a_time_in_tabs() {
+    let (_t, mut app, s) = sample_app("ui-template-tabs");
+    app.open_path(&s.md_page.to_string_lossy());
+    // Tall enough for the Calendars tab's options and all six of its cards.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1300.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    let tab = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/pageTemplates/tab").and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    assert_eq!(tab(&mut h), "academic", "the first tab is open");
+    assert!(h.query_by_label("Lecture Notes").is_some(), "its cards are shown");
+    assert!(h.query_by_label("Fiscal Year").is_none(), "another tab's cards are not");
+    review(&mut h, "template_tabs_academic");
+
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    assert_eq!(tab(&mut h), "calendars");
+    assert!(h.query_by_label("Lecture Notes").is_none(), "the first tab's cards are gone");
+    for name in ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"] {
+        assert!(h.query_by_label(name).is_some(), "{name} is on the Calendars tab");
+    }
+    review(&mut h, "template_tabs_calendars");
+
+    h.get_by_label("Fiscal Year").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Fiscal year"), "a page from the card: {body}");
+    assert_eq!(tab(&mut h), "calendars", "the tab stays where it was");
+}
+
+/// The Calendars tab has the options a calendar page is made with (owner, 2026-12-28): the month
+/// and year, the day weeks start on, the colours and where a fiscal year starts. A card makes its
+/// page with what they say.
+#[test]
+fn the_calendars_tab_sets_the_month_week_start_and_colours_of_a_new_calendar() {
+    let (_t, mut app, s) = sample_app("ui-calendar-options");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1100.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Week starts on").is_none(), "no calendar options on another tab");
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    let next = notecraft_model::calendar::today().0 + 1;
+    h.get_by_label("Next year").click();
+    settle(&mut h);
+    for (control, choice) in [("Month", "February"), ("Week starts on", "Monday"), ("Colours", "Sunset"), ("Size", "Large")] {
+        h.get_by_label(control).click();
+        settle(&mut h);
+        // The choice in the list that opened, which is drawn last.
+        h.query_all_by_label(choice).last().unwrap_or_else(|| panic!("{choice} in {control}")).click();
+        settle(&mut h);
+    }
+    assert!(h.query_by_label("Fiscal year starts in").is_some(), "and where a fiscal year starts");
+    review(&mut h, "calendar_options");
+    h.get_by_label("Monthly Calendar").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains(&format!("February {next}")) && body.contains(&format!("March {next}")), "the month and year chosen: {body}");
+    assert!(body.contains("| Mon | Tue | Wed | Thu | Fri | Sat | Sun |"), "weeks from Monday: {body}");
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/path").and_then(Value::as_str).unwrap_or_default().to_string();
+    // The path is relative to the notebooks folder, three folders above the sample page.
+    let root = s.md_page.parent().and_then(std::path::Path::parent).and_then(std::path::Path::parent).expect("the notebooks folder");
+    let cols = notecraft_store::page::table_columns(&root.join(&page)).expect("layout");
+    let first_table =
+        notecraft_formats::markdown::parse(&body).iter().position(|b| matches!(b, notecraft_formats::Block::Table { .. })).expect("a table");
+    // The page's date line comes first in its blocks, before the words read back here.
+    assert!(
+        (first_table..first_table + 3).any(|b| cols.shade(b, (0, 0)) == Some(notecraft_model::NodeColor::Orange)),
+        "the Sunset colours on the weekday row"
+    );
+    assert!((first_table..first_table + 3).any(|b| cols.of(b).is_some_and(|w| (w[0] - 112.5).abs() <= 1.0)), "a large month");
+}
+
+#[test]
+fn calendars_make_monthly_and_yearly_calendars_as_tables() {
+    let (_t, mut app, s) = sample_app("ui-calendar-templates");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1100.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    for name in ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"] {
+        assert!(!h.query_all_by_label(name).collect::<Vec<_>>().is_empty(), "{name} is in the gallery");
+    }
+    review(&mut h, "calendar_templates_pane");
+
+    h.query_all_by_label("Monthly Calendar").last().expect("the card").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Sun") && body.contains("Sat") && body.contains("## Notes") || body.contains("<table"), "a month as a table: {body}");
+    review(&mut h, "calendar_monthly_page");
+
+    h.query_all_by_label("Yearly Calendar").last().expect("the card").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    for month in ["January", "June", "December"] {
+        assert!(body.contains(month), "{month} in the year: {body}");
+    }
+    review(&mut h, "calendar_yearly_page");
+}
+
 #[test]
 fn page_templates_add_pages_and_keep_this_page_as_one() {
     let (_t, mut app, s) = sample_app("ui-page-templates");
@@ -19981,6 +20380,8 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
     assert!(listed.len() >= 8, "the built-in templates are listed: {listed:?}");
     review(&mut h, "page_templates_pane");
 
+    h.get_by_label("Business").click();
+    settle(&mut h);
     h.get_by_label("Meeting Notes").click();
     settle(&mut h);
     let (meeting, title, v) = page(&mut h);
@@ -20029,6 +20430,9 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
         modifiers: egui::Modifiers::NONE,
     });
     settle(&mut h);
+    let tab =
+        ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/pageTemplates/tab").and_then(Value::as_str).unwrap_or_default().to_string();
+    assert_eq!(tab, "mine", "saving a template opens the tab it is on");
     h.get_by_label("Idea board").click();
     settle(&mut h);
     let (copy, _, _) = page(&mut h);

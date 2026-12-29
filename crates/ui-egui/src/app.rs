@@ -1172,7 +1172,7 @@ fn tag_groups(found: &[notecraft_store::tags::Tagged], by: TagGroup, tree: &[Nod
 
 /// A template card in the pane: its thumbnail, with the name under it.
 const CARD_W: f32 = 92.0;
-const CARD_H: f32 = 104.0;
+const CARD_H: f32 = 116.0;
 const THUMB_W: f32 = 56.0;
 const THUMB_H: f32 = 70.0;
 
@@ -1199,6 +1199,87 @@ struct TemplatesPane {
     previews: HashMap<String, (String, Option<String>, Option<egui::Color32>)>,
     /// What the open page will be called as a template.
     name: String,
+    /// The category whose tab is open: the pane shows one category at a time.
+    tab: notecraft_store::page_templates::Category,
+    /// What a calendar card makes its page with, set on the Calendars tab.
+    calendar: notecraft_store::page_templates::CalendarOptions,
+    /// How tall the list of cards is, once the bar under it has been dragged.
+    list_height: Option<f32>,
+}
+
+/// The Calendars tab's options (owner, 2026-12-28): the month and year a calendar card makes its
+/// page for, the day weeks start on, the colours, and the month a fiscal year starts in.
+fn calendar_options(ui: &mut Ui, o: &mut notecraft_store::page_templates::CalendarOptions) {
+    use notecraft_store::page_templates::CalendarStyle;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+        egui::ComboBox::from_label(crate::tl_id!("ui.calendar_month")).selected_text(crate::datetime::month_name(o.month)).show_ui(ui, |ui| {
+            for m in 1..=12 {
+                ui.selectable_value(&mut o.month, m, crate::datetime::month_name(m));
+            }
+        });
+        ui.end_row();
+        // The year as a stepper: one click a year, and no year hidden down a long list.
+        ui.horizontal(|ui| {
+            let step = |ui: &mut Ui, glyph: &str, label: String| {
+                let r = ui.small_button(glyph);
+                r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label.clone()));
+                r.on_hover_text(label.clone()).clicked()
+            };
+            if step(ui, "<", crate::tl_id!("ui.previous_year").to_string()) {
+                o.year = (o.year - 1).max(1);
+            }
+            ui.label(egui::RichText::new(o.year.to_string()).strong());
+            if step(ui, ">", crate::tl_id!("ui.next_year").to_string()) {
+                o.year = (o.year + 1).min(9999);
+            }
+            ui.label(crate::tl_id!("ui.calendar_year"));
+        });
+        let weekday = |d: u32| match d {
+            0 => crate::tl_id!("ui.weekday_long_0"),
+            1 => crate::tl_id!("ui.weekday_long_1"),
+            2 => crate::tl_id!("ui.weekday_long_2"),
+            3 => crate::tl_id!("ui.weekday_long_3"),
+            4 => crate::tl_id!("ui.weekday_long_4"),
+            5 => crate::tl_id!("ui.weekday_long_5"),
+            _ => crate::tl_id!("ui.weekday_long_6"),
+        };
+        egui::ComboBox::from_label(crate::tl_id!("ui.calendar_week_starts_on")).selected_text(weekday(o.week_start)).show_ui(ui, |ui| {
+            for d in 0..7u32 {
+                ui.selectable_value(&mut o.week_start, d, weekday(d));
+            }
+        });
+        let style_name = |s: CalendarStyle| match s {
+            CalendarStyle::Classic => crate::tl_id!("ui.calendar_style_classic"),
+            CalendarStyle::Meadow => crate::tl_id!("ui.calendar_style_meadow"),
+            CalendarStyle::Sunset => crate::tl_id!("ui.calendar_style_sunset"),
+            CalendarStyle::Berry => crate::tl_id!("ui.calendar_style_berry"),
+            CalendarStyle::Plain => crate::tl_id!("ui.calendar_style_plain"),
+        };
+        egui::ComboBox::from_label(crate::tl_id!("ui.calendar_colours")).selected_text(style_name(o.style)).show_ui(ui, |ui| {
+            for s in CalendarStyle::ALL {
+                ui.selectable_value(&mut o.style, s, style_name(s));
+            }
+        });
+        let size_name = |s: notecraft_store::page_templates::CalendarSize| match s {
+            notecraft_store::page_templates::CalendarSize::Small => crate::tl_id!("ui.small"),
+            notecraft_store::page_templates::CalendarSize::Medium => crate::tl_id!("ui.medium"),
+            notecraft_store::page_templates::CalendarSize::Large => crate::tl_id!("ui.large"),
+        };
+        egui::ComboBox::from_label(crate::tl_id!("ui.size")).selected_text(size_name(o.size)).show_ui(ui, |ui| {
+            for s in notecraft_store::page_templates::CalendarSize::ALL {
+                ui.selectable_value(&mut o.size, s, size_name(s));
+            }
+        });
+        let fiscal = o.first_month.unwrap_or(7);
+        egui::ComboBox::from_label(crate::tl_id!("ui.calendar_fiscal_start")).selected_text(crate::datetime::month_name(fiscal)).show_ui(ui, |ui| {
+            for m in 1..=12 {
+                if ui.selectable_label(fiscal == m, crate::datetime::month_name(m)).clicked() {
+                    o.first_month = Some(m);
+                }
+            }
+        });
+    });
 }
 
 /// A template's name as the pane shows it: a built-in one in the interface's language, one of
@@ -10540,6 +10621,7 @@ impl NoteCraftApp {
             full_page: self.full_page,
             // The paper the page is drawn on: its own, or the window's (what Rule lines shows).
             rules: self.paper_now(),
+            box_at_caret: self.box_at_caret().or_else(|| self.editor.as_ref().and_then(|e| crate::containers::selected(ui.ctx(), &e.dir))),
             hide_title: self.hide_title,
             snap: self.snap_to_grid,
             zoom_percent: self.zoom_percent,
@@ -11160,6 +11242,12 @@ impl NoteCraftApp {
             ribbon::Act::ToggleSource => self.set_show_source(!self.show_source),
             ribbon::Act::ToggleFullPage => self.toggle_full_page(),
             ribbon::Act::OpenThemes => self.theme_window = !self.theme_window,
+            ribbon::Act::BoxPaper(i, r) => {
+                let paper = if r == ribbon::RuleLines::None { None } else { notecraft_model::container::paper_id(r.id()) };
+                self.set_box_background(i, Some(paper), None);
+            }
+            ribbon::Act::BoxColour(i, c) => self.set_box_background(i, None, Some(c.map(notecraft_model::container::BoxColour::Named))),
+            ribbon::Act::ClearBoxBackground(i) => self.set_box_background(i, Some(None), Some(None)),
             ribbon::Act::RuleLines(r) => {
                 // The paper is the page's own, as OneNote's rule lines are, and only the
                 // page's (issue #1106): picking one no longer becomes every other page's paper.
@@ -11220,7 +11308,14 @@ impl NoteCraftApp {
             ribbon::Act::PageTemplates => {
                 let name = self.templates_pane.as_ref().map(|p| p.name.clone()).unwrap_or_default();
                 self.prefer_navigation = false;
-                self.templates_pane = Some(TemplatesPane { templates: Vec::new(), previews: HashMap::new(), name });
+                self.templates_pane = Some(TemplatesPane {
+                    templates: Vec::new(),
+                    previews: HashMap::new(),
+                    name,
+                    tab: notecraft_store::page_templates::Category::ALL[0],
+                    calendar: notecraft_store::page_templates::CalendarOptions::now(),
+                    list_height: None,
+                });
                 self.refresh_templates();
             }
             ribbon::Act::InsertSpaceTool => {
@@ -11483,7 +11578,9 @@ impl NoteCraftApp {
                     return;
                 }
                 if let Some(ed) = self.editor.as_mut() {
+                    let before = Self::look(ed);
                     ed.rule_colour = c;
+                    Self::remember_look(ed, before);
                 }
                 self.say(match c {
                     Some(c) => crate::i18n::format_message_id("ui.the_lines_are_colour", &[("colour", &crate::tl!(c.label()).to_lowercase())]),
@@ -12838,6 +12935,46 @@ impl NoteCraftApp {
 
     /// Gives the open page its own paper, its own colour, or both, and writes them into
     /// the page's file. `None` for either leaves that one as it is.
+    /// The box the caret is in, counted in reading order, if the page is arranged in boxes.
+    fn box_at_caret(&self) -> Option<usize> {
+        let ed = self.editor.as_ref()?;
+        let block = ed.caret.as_ref()?.block;
+        let mut start = 0;
+        ed.boxes.iter().position(|b| {
+            let holds = (start..start + b.blocks).contains(&block);
+            start += b.blocks;
+            holds
+        })
+    }
+
+    /// Gives box `i` of the open page its own paper or colour through the editor (owner,
+    /// 2026-12-28), so the change is a step Undo takes back. `None` leaves one as it is.
+    fn set_box_background(&mut self, i: usize, paper: Option<Option<&'static str>>, colour: Option<Option<notecraft_model::container::BoxColour>>) {
+        let Some(ed) = self.editor.as_mut() else {
+            self.say("Open a page first");
+            return;
+        };
+        if ed.locked {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
+        if i >= ed.boxes.len() {
+            return;
+        }
+        Self::remember_step(ed);
+        if let Some(p) = paper {
+            ed.boxes[i].paper = p;
+        }
+        if let Some(c) = colour {
+            ed.boxes[i].colour = c;
+        }
+        ed.arranged = true;
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.say(crate::tl_id!("ui.block_background_changed"));
+    }
+
     fn set_page_appearance(&mut self, paper: Option<ribbon::RuleLines>, colour: Option<Option<notecraft_model::NodeColor>>) {
         let Some(ed) = self.editor.as_mut() else {
             self.say("Open a page first");
@@ -12849,6 +12986,7 @@ impl NoteCraftApp {
         }
         // A named colour replaces a custom one; a paper change alone keeps the custom colour.
         let named = colour.is_some();
+        let before = Self::look(ed);
         let kept_custom = if named { None } else { ed.custom_colour };
         let dir = ed.dir.clone();
         let (path, paper, colour) = (path_str(&ed.dir), paper.or(ed.paper), colour.unwrap_or(ed.colour));
@@ -12871,6 +13009,7 @@ impl NoteCraftApp {
                 if named {
                     ed.custom_colour = None;
                 }
+                Self::remember_look(ed, before);
             }
         }
     }
@@ -12926,8 +13065,10 @@ impl NoteCraftApp {
         match notecraft_store::page::set_appearance(&dir, paper, Some(&hex)) {
             Ok(()) => {
                 if let Some(ed) = self.editor.as_mut() {
+                    let before = Self::look(ed);
                     ed.custom_colour = Some(c);
                     ed.colour = None;
+                    Self::remember_look(ed, before);
                 }
             }
             Err(_) => self.say(crate::tl_id!("ui.page_is_read_only")),
@@ -12982,6 +13123,7 @@ impl NoteCraftApp {
         let mut nothing = false;
         let mut cols_moved = false;
         let mut layout_moved = false;
+        let mut look_back = None;
         if let Some(ed) = self.editor.as_mut() {
             if !ed.writable {
                 nothing = true;
@@ -13008,6 +13150,12 @@ impl NoteCraftApp {
                         {
                             ed.columns = columns;
                             cols_moved = true;
+                        }
+                        // And the page's background, when the step noted it and it differs.
+                        if let Some(look) = step.look
+                            && look != Self::look(ed)
+                        {
+                            look_back = Some(look);
                         }
                         // And which paragraphs were justified or aligned (issue #258).
                         if let Some(justified) = step.justified
@@ -13036,6 +13184,9 @@ impl NoteCraftApp {
         if cols_moved || layout_moved {
             self.save_block_marks((cols_moved, layout_moved));
         }
+        if let Some(look) = look_back {
+            self.restore_look(look);
+        }
         if nothing {
             self.say(if back { crate::tl_id!("ui.nothing_to_undo") } else { crate::tl_id!("ui.nothing_to_redo") });
         }
@@ -13055,6 +13206,47 @@ impl NoteCraftApp {
     /// before it, even when the caret stays in the same block (issue #153).
     fn remember_edit(ed: &mut Editor) {
         Self::remember(ed, true, None);
+    }
+
+    /// How the open page's background looks now.
+    fn look(ed: &Editor) -> crate::history::Look {
+        crate::history::Look { paper: ed.paper, colour: ed.colour, custom: ed.custom_colour, rules: ed.rule_colour }
+    }
+
+    /// Remembers a change to the page's background as a step of its own (owner, 2026-12-28): the
+    /// step before it keeps the look from `before`, this one the look now, so Undo and Redo move
+    /// between them.
+    fn remember_look(ed: &mut Editor, before: crate::history::Look) {
+        let now = Self::look(ed);
+        if now == before {
+            return;
+        }
+        Self::remember_step(ed);
+        if let Some(here) = ed.history.here_mut() {
+            here.look = Some(before);
+        }
+        let mut step = crate::history::Step::new(ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.caret.clone(), crate::history::Kind::Edit);
+        step.columns = Some(ed.columns.clone());
+        step.justified = Some(ed.justified.clone());
+        step.look = Some(now);
+        ed.history.record(step);
+    }
+
+    /// Puts a remembered look back on the open page and into its file.
+    fn restore_look(&mut self, look: crate::history::Look) {
+        let Some(ed) = self.editor.as_mut() else { return };
+        ed.paper = look.paper;
+        ed.colour = look.colour;
+        ed.custom_colour = look.custom;
+        ed.rule_colour = look.rules;
+        let (dir, path) = (ed.dir.clone(), path_str(&ed.dir));
+        let paper = look.paper.map_or("none", ribbon::RuleLines::id);
+        let colour = look.colour.map_or("none", notecraft_model::NodeColor::id);
+        let rules = look.rules.map_or("none", notecraft_model::NodeColor::id);
+        let _ = self.run("page.paper", &params(&[("path", &path), ("paper", paper), ("color", colour), ("rules", rules)]));
+        if let Some(c) = look.custom {
+            let _ = notecraft_store::page::set_appearance(&dir, look.paper.map(ribbon::RuleLines::id), Some(&crate::colour_picker::hex(c)));
+        }
     }
 
     /// Remembers a change to how a table is laid out that may leave its words as they were,
@@ -13100,6 +13292,7 @@ impl NoteCraftApp {
         let mut step = crate::history::Step::new(ed.body.clone(), ed.blocks.clone(), ed.boxes.clone(), ed.caret.clone(), kind);
         step.columns = Some(ed.columns.clone());
         step.justified = Some(ed.justified.clone());
+        step.look = Some(Self::look(ed));
         ed.history.record(step);
     }
 
@@ -16660,7 +16853,35 @@ impl NoteCraftApp {
             return;
         };
         self.save_now();
-        if let Some(Output::Path(page)) = self.run("page.from_template", &params(&[("parent", &path_str(&section)), ("template", id)])) {
+        // A calendar card makes its page with the Calendars tab's options.
+        let calendar = self
+            .templates_pane
+            .as_ref()
+            .map(|p| p.calendar)
+            .filter(|_| id.strip_prefix("builtin:").and_then(notecraft_store::page_templates::calendar_card).is_some());
+        let (parent, year, month, week, style) = (
+            path_str(&section),
+            calendar.map(|o| o.year.to_string()).unwrap_or_default(),
+            calendar.map(|o| o.month.to_string()).unwrap_or_default(),
+            calendar.map(|o| o.week_start.to_string()).unwrap_or_default(),
+            calendar.map(|o| o.style.id().to_string()).unwrap_or_default(),
+        );
+        let size = calendar.map(|o| o.size.id().to_string()).unwrap_or_default();
+        let first = calendar.and_then(|o| o.first_month).map(|m| m.to_string()).unwrap_or_default();
+        let mut pairs = vec![("parent", parent.as_str()), ("template", id)];
+        if calendar.is_some() {
+            pairs.extend([
+                ("year", year.as_str()),
+                ("month", month.as_str()),
+                ("week_start", week.as_str()),
+                ("style", style.as_str()),
+                ("size", size.as_str()),
+            ]);
+            if !first.is_empty() {
+                pairs.push(("first_month", first.as_str()));
+            }
+        }
+        if let Some(Output::Path(page)) = self.run("page.from_template", &params(&pairs)) {
             self.open_page(&page);
             self.say(crate::i18n::format_message_id("ui.page_from_template", &[("name", name)]));
         }
@@ -16677,6 +16898,8 @@ impl NoteCraftApp {
             self.say(crate::i18n::format_message_id("ui.saved_as_template", &[("name", name)]));
             if let Some(pane) = self.templates_pane.as_mut() {
                 pane.name.clear();
+                // The tab the new template is on, so it is there to see.
+                pane.tab = notecraft_store::page_templates::Category::Mine;
             }
             self.refresh_templates();
         }
@@ -16725,72 +16948,131 @@ impl NoteCraftApp {
             });
             ui.label(egui::RichText::new(crate::tl_id!("ui.page_templates_hint")).small().color(tokens.muted));
             ui.separator();
-            // The sections under the list (the section's default template, and saving a page as a
-            // template) need about 230 points, so the list gives them that room.
-            let list_height = (ui.available_height() - 230.0).max(120.0);
-            egui::ScrollArea::vertical().id_salt("page-templates-list").max_height(list_height).auto_shrink([false, true]).show(ui, |ui| {
+            // One tab a category, so a long gallery is never one long scroll. The tabs wrap onto a
+            // second row in a narrow pane; My Templates is always there, to say it is empty.
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
                 for category in notecraft_store::page_templates::Category::ALL {
-                    let mut items = pane.templates.iter().filter(|t| t.category == category).peekable();
                     let mine = category == notecraft_store::page_templates::Category::Mine;
-                    if items.peek().is_none() && !mine {
+                    if !mine && !pane.templates.iter().any(|t| t.category == category) {
                         continue;
                     }
-                    ui.add_space(4.0);
-                    ui.strong(crate::tl!(category.label()));
-                    if items.peek().is_none() {
-                        ui.weak(crate::tl_id!("ui.no_saved_templates"));
+                    if ui.selectable_label(pane.tab == category, crate::tl!(category.label())).clicked() {
+                        pane.tab = category;
                     }
-                    // Cards in a wrapping row: as many across as the pane is wide, so more templates
-                    // later flow onto new rows without a change here.
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-                        for template in items {
-                            let label = if mine { template.name.clone() } else { crate::tl!(&template.name).to_string() };
-                            let (rect, card) = ui.allocate_exact_size(vec2(CARD_W, CARD_H), Sense::click());
-                            card.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label.clone()));
-                            if card.hovered() {
-                                ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
-                            }
-                            // The keyboard's place is ringed as well as lit, as in the menus.
-                            if card.has_focus() {
-                                ui.painter().rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, tokens.accent), egui::StrokeKind::Inside);
-                            }
-                            // The thumbnail is the page the template makes: its own words and paper.
-                            // A saved template's thumbnail is its own page: its words, paper and colour.
-                            let (body, paper_name, picture, page_colour) = match &template.source {
-                                notecraft_store::page_templates::Source::BuiltIn(b) => {
-                                    (b.body, b.paper, b.background, b.colour.and_then(crate::textcolour::parse))
-                                }
-                                notecraft_store::page_templates::Source::Saved(_) => match pane.previews.get(&template.id) {
-                                    Some((body, paper, colour)) => (body.as_str(), paper.as_deref(), None, *colour),
-                                    None => ("", None, None, None),
-                                },
-                            };
-                            let rtl = ui.layout().prefer_right_to_left();
-                            let colours = crate::template_thumb::Colours {
-                                page: page_colour.unwrap_or(tokens.editor),
-                                rule: tokens.rule_line,
-                                words: tokens.muted,
-                                heading: tokens.accent,
-                                edge: tokens.container_border,
-                            };
-                            let thumb =
-                                egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 6.0 + THUMB_H / 2.0), vec2(THUMB_W, THUMB_H));
-                            crate::template_thumb::paint(ui, thumb, body, crate::template_thumb::paper_for(paper_name), colours, rtl, picture);
-                            // The name under the thumbnail, wrapped to the card's width.
-                            // Drawn by the bidi painter, so a name that mixes directions reads in order.
-                            let at = egui::pos2(rect.center().x, thumb.bottom() + 9.0);
-                            crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, &label, 12.0, tokens.text, None);
-                            if card.on_hover_text(crate::tl_id!("ui.add_a_page_from_this_template")).clicked() {
-                                chosen = Some((template.id.clone(), label));
-                            }
-                        }
-                    });
                 }
             });
+            ui.separator();
+            if pane.tab == notecraft_store::page_templates::Category::Calendars {
+                calendar_options(ui, &mut pane.calendar);
+                ui.separator();
+            }
+            // The sections under the list (the section's default template, and saving a page as a
+            // template) need about 230 points, so the list gives them that room.
+            // Dragging the bar under the list (owner, 2026-12-28) sets its height, kept while the
+            // pane is open; each side keeps at least 120 points.
+            let room = ui.available_height();
+            let list_height = pane.list_height.unwrap_or(room - 230.0).clamp(120.0, (room - 120.0).max(120.0));
+            egui::ScrollArea::vertical()
+                .id_salt("page-templates-list")
+                .max_height(list_height)
+                .min_scrolled_height(list_height)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    {
+                        let category = pane.tab;
+                        let mut items = pane.templates.iter().filter(|t| t.category == category).peekable();
+                        let mine = category == notecraft_store::page_templates::Category::Mine;
+                        ui.add_space(4.0);
+                        if items.peek().is_none() {
+                            ui.weak(crate::tl_id!("ui.no_saved_templates"));
+                        }
+                        // Cards in a wrapping row: as many across as the pane is wide, so more templates
+                        // later flow onto new rows without a change here.
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+                            for template in items {
+                                let label = if mine { template.name.clone() } else { crate::tl!(&template.name).to_string() };
+                                let (rect, card) = ui.allocate_exact_size(vec2(CARD_W, CARD_H), Sense::click());
+                                card.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label.clone()));
+                                if card.hovered() {
+                                    ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
+                                }
+                                // The keyboard's place is ringed as well as lit, as in the menus.
+                                if card.has_focus() {
+                                    ui.painter().rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, tokens.accent), egui::StrokeKind::Inside);
+                                }
+                                // The thumbnail is the page the template makes: its own words and paper.
+                                // A saved template's thumbnail is its own page: its words, paper and colour.
+                                let (body, paper_name, picture, page_colour) = match &template.source {
+                                    notecraft_store::page_templates::Source::BuiltIn(b) => {
+                                        (b.body, b.paper, b.background, b.colour.and_then(crate::textcolour::parse))
+                                    }
+                                    notecraft_store::page_templates::Source::Saved(_) => match pane.previews.get(&template.id) {
+                                        Some((body, paper, colour)) => (body.as_str(), paper.as_deref(), None, *colour),
+                                        None => ("", None, None, None),
+                                    },
+                                };
+                                let rtl = ui.layout().prefer_right_to_left();
+                                let colours = crate::template_thumb::Colours {
+                                    page: page_colour.unwrap_or(tokens.editor),
+                                    rule: tokens.rule_line,
+                                    words: tokens.muted,
+                                    heading: tokens.accent,
+                                    edge: tokens.container_border,
+                                };
+                                let thumb = egui::Rect::from_center_size(
+                                    egui::pos2(rect.center().x, rect.top() + 6.0 + THUMB_H / 2.0),
+                                    vec2(THUMB_W, THUMB_H),
+                                );
+                                crate::template_thumb::paint(ui, thumb, body, crate::template_thumb::paper_for(paper_name), colours, rtl, picture);
+                                if let Some((name, svg)) = crate::template_thumb::badge(&template.id) {
+                                    let corner =
+                                        if rtl { thumb.left_bottom() + vec2(13.0, -13.0) } else { thumb.right_bottom() + vec2(-13.0, -13.0) };
+                                    crate::icons::paint_colour_svg(ui, egui::Rect::from_center_size(corner, vec2(20.0, 20.0)), name, svg, true);
+                                }
+                                // The name under the thumbnail, wrapped to the card's width.
+                                // Drawn by the bidi painter, so a name that mixes directions reads in order.
+                                let at = egui::pos2(rect.center().x, thumb.bottom() + 9.0);
+                                let wide = text_width(ui, &label, 12.0) > CARD_W - 4.0;
+                                match crate::template_thumb::split_name(&label) {
+                                    (first, Some(second)) if wide => {
+                                        crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, first, 12.0, tokens.text, None);
+                                        crate::bidi::line_at(
+                                            ui,
+                                            ui.painter(),
+                                            at + vec2(0.0, 14.0),
+                                            egui::Align2::CENTER_CENTER,
+                                            second,
+                                            12.0,
+                                            tokens.text,
+                                            None,
+                                        );
+                                    }
+                                    _ => crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, &label, 12.0, tokens.text, None),
+                                }
+                                if card.on_hover_text(crate::tl_id!("ui.add_a_page_from_this_template")).clicked() {
+                                    chosen = Some((template.id.clone(), label));
+                                }
+                            }
+                        });
+                    }
+                });
+            let (bar, grip) = ui.allocate_exact_size(vec2(ui.available_width(), 8.0), Sense::drag());
+            let resize = crate::tl_id!("ui.resize_the_template_list").to_string();
+            grip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, resize.clone()));
+            let colour = if grip.hovered() || grip.dragged() { tokens.accent } else { tokens.container_border };
+            ui.painter().line_segment([bar.left_center(), bar.right_center()], egui::Stroke::new(1.0, colour));
+            ui.painter().line_segment([bar.center() - vec2(12.0, 2.0), bar.center() + vec2(12.0, -2.0)], egui::Stroke::new(1.0, colour));
+            ui.painter().line_segment([bar.center() - vec2(12.0, -2.0), bar.center() + vec2(12.0, 2.0)], egui::Stroke::new(1.0, colour));
+            if grip.hovered() || grip.dragged() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+            }
+            if grip.dragged() {
+                pane.list_height = Some(list_height + grip.drag_delta().y);
+            }
             // Issue #519: the template every new page in the open section starts from.
             if let Some(section) = &section {
-                ui.separator();
                 ui.label(crate::tl_id!("ui.always_use_a_template"));
                 let current = notecraft_store::ops::default_template(section);
                 let current_template = current.as_ref().and_then(|id| pane.templates.iter().find(|t| t.id == *id));
@@ -18461,7 +18743,9 @@ impl NoteCraftApp {
                             // has to reach.
                             {
                                 let left = moved.origin.x;
-                                let mut span = (left, (left + moved.right * zoom_scale).max(left + ui.min_rect().width()));
+                                // A right-to-left page's boxes can lie past its left edge.
+                                let mut span =
+                                    (left + moved.left.min(0.0) * zoom_scale, (left + moved.right * zoom_scale).max(left + ui.min_rect().width()));
                                 if let Some([x0, _, x1, _]) = pad.as_ref().and_then(|p| p.bounds()) {
                                     span = (span.0.min(top.x + x0 * zoom_scale), span.1.max(top.x + x1 * zoom_scale));
                                 }
@@ -22290,6 +22574,7 @@ impl NoteCraftApp {
             "pageTemplates": self.templates_pane.as_ref().map(|p| json!({
                 "templates": p.templates.iter().map(|t| json!({"id": t.id, "name": t.name, "category": t.category.id()})).collect::<Vec<_>>(),
                 "name": p.name,
+                "tab": p.tab.id(),
             })),
             // The search's results as listed, with their scope and order (issues #528 and #573).
             "search": {

@@ -39,7 +39,7 @@ pub fn time_text(time: Time) -> String {
 /// A date picker: a calendar button, the date in grey, and a month calendar with a Today button.
 /// Returns true when the date changed.
 /// The catalogue name of a weekday abbreviation (0 is Sunday).
-fn weekday_name(index: usize) -> String {
+pub fn weekday_name(index: usize) -> String {
     match index {
         0 => crate::tl_id!("ui.weekday_short_0"),
         1 => crate::tl_id!("ui.weekday_short_1"),
@@ -53,7 +53,7 @@ fn weekday_name(index: usize) -> String {
 }
 
 /// The catalogue name of `month` (1 to 12).
-fn month_name(month: u32) -> String {
+pub fn month_name(month: u32) -> String {
     match month {
         1 => crate::tl_id!("ui.month_1"),
         2 => crate::tl_id!("ui.month_2"),
