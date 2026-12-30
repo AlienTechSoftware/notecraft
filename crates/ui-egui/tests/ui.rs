@@ -12181,6 +12181,45 @@ fn typing_inline_markdown_a_character_at_a_time_formats_the_words() {
     }
 }
 
+/// #1311: a word typed and then made bold with Ctrl+B stays bold when typing goes on at the end
+/// or the start of its line, in both formats.
+#[test]
+fn a_word_made_bold_stays_bold_while_its_line_is_typed_on() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-bold-kept-while-typing");
+        let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
+        let initial = if format == PageFormat::Html { "<p>Start here.</p>" } else { "Start here." };
+        notecraft_store::page::save_body(&page, initial).expect("fixture");
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        for ch in " bold.".chars() {
+            ask(&mut h, "ui.text", json!({"text": ch.to_string()})).expect("type a word");
+        }
+        for _ in 0.."bold.".len() {
+            ask(&mut h, "ui.key", json!({"key": "ArrowLeft", "shift": true})).expect("select the word");
+        }
+        ask(&mut h, "ui.key", json!({"key": "B", "ctrl": true})).expect("make it bold");
+        settle(&mut h);
+        for (key, typed) in [("End", "!"), ("Home", "A")] {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("go to the end or the start of the line");
+            ask(&mut h, "ui.text", json!({"text": typed})).expect("type on");
+        }
+        settle(&mut h);
+        h.state_mut().save();
+        let persisted = notecraft_store::page::load_page(&page).expect("saved note");
+        let (blocks, _) = notecraft_formats::boxes::read(format, &persisted.body);
+        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else {
+            panic!("one paragraph in {format:?}: {blocks:?}");
+        };
+        let words = |bold: bool| spans.iter().filter(|span| span.bold == bold).map(|span| span.text.as_str()).collect::<String>();
+        assert_eq!((words(false).as_str(), words(true).as_str()), ("AStart here. ", "bold.!"), "{format:?}: {spans:?}");
+    }
+}
+
 /// Copy link to page, the way OneNote copies one: the link names the page from the
 /// notebooks folder down, so it works wherever it is pasted, and clicking it opens the
 /// page.
