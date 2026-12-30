@@ -34,7 +34,7 @@ way yet: only a diagram written in the page's own text is drawn.
 
 Flowcharts, sequence diagrams, class diagrams, state diagrams, entity-relationship diagrams, Gantt
 charts, mind maps, timelines, pie charts, bar and line charts (`xychart-beta`), quadrant charts,
-and more: whatever the renderer, `mermaid-rs-renderer`, can read. In the tests, the ones the page
+Sankey diagrams (`sankey-beta`, laid out by NoteCraft itself), and more: whatever the renderer, `mermaid-rs-renderer`, can read. In the tests, the ones the page
 checks are the kinds above. Arabic, Hebrew and mixed labels are drawn joined and in the right
 direction, and a right-to-left flowchart runs right to left.
 
