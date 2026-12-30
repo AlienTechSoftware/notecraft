@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	A hét kezdőnapja
 @id	ui.calendar_colours	Színek
 @id	ui.calendar_fiscal_start	A pénzügyi év kezdete
+@id	ui.month_calendar	Havi naptár
+@id	ui.month_calendar_tip	Havi naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.year_calendar	Éves naptár
+@id	ui.year_calendar_tip	Tizenkét hónapos éves naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.insert_month_calendar_title	Havi naptár beszúrása
+@id	ui.insert_year_calendar_title	Éves naptár beszúrása
+@id	ui.calendar_year_starts_in	Az év kezdete
 @id	ui.calendar_style_classic	Klasszikus
 @id	ui.calendar_style_meadow	Rét
 @id	ui.calendar_style_sunset	Naplemente

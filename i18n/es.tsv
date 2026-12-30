@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	La semana empieza el
 @id	ui.calendar_colours	Colores
 @id	ui.calendar_fiscal_start	El año fiscal empieza en
+@id	ui.month_calendar	Calendario mensual
+@id	ui.month_calendar_tip	Pon un calendario de un mes en esta página, tras la línea del cursor
+@id	ui.year_calendar	Calendario anual
+@id	ui.year_calendar_tip	Pon un calendario de doce meses en esta página, tras la línea del cursor
+@id	ui.insert_month_calendar_title	Insertar calendario mensual
+@id	ui.insert_year_calendar_title	Insertar calendario anual
+@id	ui.calendar_year_starts_in	El año empieza en
 @id	ui.calendar_style_classic	Clásico
 @id	ui.calendar_style_meadow	Pradera
 @id	ui.calendar_style_sunset	Atardecer

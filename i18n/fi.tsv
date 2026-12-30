@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	Viikko alkaa
 @id	ui.calendar_colours	Värit
 @id	ui.calendar_fiscal_start	Tilikausi alkaa
+@id	ui.month_calendar	Kuukausikalenteri
+@id	ui.month_calendar_tip	Lisää kuukauden kalenteri tälle sivulle kohdistimen rivin jälkeen
+@id	ui.year_calendar	Vuosikalenteri
+@id	ui.year_calendar_tip	Lisää vuoden kalenteri, kaksitoista kuukautta, tälle sivulle kohdistimen rivin jälkeen
+@id	ui.insert_month_calendar_title	Lisää kuukausikalenteri
+@id	ui.insert_year_calendar_title	Lisää vuosikalenteri
+@id	ui.calendar_year_starts_in	Vuosi alkaa
 @id	ui.calendar_style_classic	Klassinen
 @id	ui.calendar_style_meadow	Niitty
 @id	ui.calendar_style_sunset	Auringonlasku

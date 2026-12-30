@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	週の開始日
 @id	ui.calendar_colours	色
 @id	ui.calendar_fiscal_start	会計年度の開始月
+@id	ui.month_calendar	月間カレンダー
+@id	ui.month_calendar_tip	カーソルのある行の後に、このページへ月のカレンダーを入れます
+@id	ui.year_calendar	年間カレンダー
+@id	ui.year_calendar_tip	カーソルのある行の後に、このページへ 12 か月の年間カレンダーを入れます
+@id	ui.insert_month_calendar_title	月間カレンダーの挿入
+@id	ui.insert_year_calendar_title	年間カレンダーの挿入
+@id	ui.calendar_year_starts_in	年の開始月
 @id	ui.calendar_style_classic	クラシック
 @id	ui.calendar_style_meadow	草原
 @id	ui.calendar_style_sunset	夕焼け
