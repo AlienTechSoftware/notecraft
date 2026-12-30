@@ -26,7 +26,7 @@ index 0000000..d9828a4
 +notecraft-model = { workspace = true }
 +notecraft-store = { workspace = true }
 +notecraft-ui-egui = { workspace = true }
-+eframe = { workspace = true }
++eframe = { workspace = true, features = ["glow"] }
 +egui = { workspace = true }
 +zip = { workspace = true }
 +wasm-bindgen = "0.2"
@@ -94,7 +94,7 @@ new file mode 100644
 index 0000000..f4394fb
 --- /dev/null
 +++ b/apps/notecraft-web/src/main.rs
-@@ -0,0 +1,553 @@
+@@ -0,0 +1,600 @@
 +// SPDX-License-Identifier: MIT OR Apache-2.0
 +//! NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground): the desktop
 +//! window (crates/ui-egui) on the page's canvas.
@@ -596,41 +596,59 @@ index 0000000..f4394fb
 +                .and_then(|c| c.dyn_into::<web_sys::HtmlCanvasElement>().ok())
 +                .expect("no #notecraft_canvas");
 +            stage("Starting the editor...");
-+            let started = eframe::WebRunner::new()
-+                .start(
-+                    canvas,
-+                    eframe::WebOptions::default(),
-+                    Box::new(move |cc| {
-+                        CTX.with(|c| c.set(cc.egui_ctx.clone()).ok());
-+                        cc.egui_ctx.add_bytes_loader(std::sync::Arc::new(Files));
-+                        let session = Session::new(Path::new(ROOT), Settings::at(SETTINGS)).map_err(|e| e.to_string())?;
-+                        // The web demo has no first-use wizard: mark it seen, so it never opens here.
-+                        session.settings.set("privacy_welcome_seen", "true").map_err(|e| e.to_string())?;
-+                        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_root, format, _expected| install_edition(format).map(Some).map_err(|error| error.to_string()));
-+                        if !persist {
-+                            app = app.with_session_only_storage();
++            // Built twice at most: wgpu first, then glow on a fresh canvas when this browser has no
++            // WebGL2 (hardware acceleration off, a virtual machine, a remote desktop). The first
++            // attempt fails while creating its surface, before this creator runs, so nothing is
++            // created twice. Glow tries WebGL2, then WebGL1.
++            let make_creator = |welcome_page: Option<Result<Option<String>, String>>| -> eframe::AppCreator<'static> {
++                Box::new(move |cc| {
++                    CTX.with(|c| c.set(cc.egui_ctx.clone()).ok());
++                    cc.egui_ctx.add_bytes_loader(std::sync::Arc::new(Files));
++                    let session = Session::new(Path::new(ROOT), Settings::at(SETTINGS)).map_err(|e| e.to_string())?;
++                    // The web demo has no first-use wizard: mark it seen, so it never opens here.
++                    session.settings.set("privacy_welcome_seen", "true").map_err(|e| e.to_string())?;
++                    let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_root, format, _expected| install_edition(format).map(Some).map_err(|error| error.to_string()));
++                    if !persist {
++                        app = app.with_session_only_storage();
++                    }
++                    if let Some(page) = welcome_page {
++                        if let Some(page) = page.map_err(|e| e.to_string())? {
++                            app.open_path(&page);
 +                        }
-+                        if let Some(page) = welcome_page {
-+                            if let Some(page) = page.map_err(|e| e.to_string())? {
-+                                app.open_path(&page);
-+                            }
-+                        }
-+                        if !persist {
-+                            // Bootstrap Welcome files are baseline, not user changes.
-+                            let _ = fs::changes();
-+                        }
-+                        Ok(Box::new(Web {
-+                            app, persist, local_settings, unsaved: None,
-+                            session_changes: SessionChanges::new(Path::new(ROOT)), unload_warning: None,
-+                        }))
-+                    }),
-+                )
++                    }
++                    if !persist {
++                        // Bootstrap Welcome files are baseline, not user changes.
++                        let _ = fs::changes();
++                    }
++                    Ok(Box::new(Web {
++                        app, persist, local_settings, unsaved: None,
++                        session_changes: SessionChanges::new(Path::new(ROOT)), unload_warning: None,
++                    }))
++                })
++            };
++            let mut started = eframe::WebRunner::new()
++                .start(canvas.clone(), eframe::WebOptions::default(), make_creator(welcome_page.clone()))
 +                .await;
++            if let Err(error) = &started {
++                if super::is_graphics_start_error(&format!("{error:?}")) {
++                    stage("WebGL2 is not available here. Trying WebGL...");
++                    // A fresh canvas: the failed attempt may have claimed the old one for a context
++                    // type this browser cannot provide, and a canvas keeps its first context type.
++                    let fresh = canvas.clone_node().ok().and_then(|node| node.dyn_into::<web_sys::HtmlCanvasElement>().ok());
++                    if let Some(fresh) = fresh {
++                        if let Some(parent) = canvas.parent_node() {
++                            let _ = parent.replace_child(&fresh, &canvas);
++                        }
++                        let options = eframe::WebOptions { renderer: eframe::Renderer::Glow, ..Default::default() };
++                        started = eframe::WebRunner::new().start(fresh, options, make_creator(welcome_page)).await;
++                    }
++                }
++            }
 +            if let Some(loading) = document.get_element_by_id("notecraft_loading") {
 +                match started {
 +                    Ok(()) => loading.remove(),
 +                    Err(e) => {
-+                        stage(&format!("NoteCraft could not start: {e:?}"));
++                        stage(&super::start_error_message(&format!("{e:?}")));
 +                        if let Some(retry) = document.get_element_by_id("notecraft_retry") {
 +                            let _ = retry.remove_attribute("hidden");
 +                        }
@@ -641,6 +659,35 @@ index 0000000..f4394fb
 +                }
 +            }
 +        });
++    }
++}
++
++/// The graphics surface could not be created: this browser gave no WebGL2 context for the canvas.
++/// Only then is a second attempt with the glow renderer (WebGL1) worth making; an app-creation
++/// error must not run the creator twice.
++#[cfg(any(target_arch = "wasm32", test))]
++fn is_graphics_start_error(error: &str) -> bool {
++    error.contains("failed to create wgpu surface") || error.contains("canvas.getContext() returned null") || error.contains("webgl2 not available")
++}
++
++/// What the loading page says when the editor cannot start, in words a visitor can act on.
++#[cfg(any(target_arch = "wasm32", test))]
++fn start_error_message(error: &str) -> String {
++    if is_graphics_start_error(error) {
++        format!("NoteCraft could not start: this browser could not create a WebGL graphics context. Enable hardware acceleration and WebGL in the browser settings, or try another browser. Details: {error}")
++    } else {
++        format!("NoteCraft could not start: {error}")
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    #[test]
++    fn graphics_surface_errors_are_recognised() {
++        let wgpu = "JsValue(\"failed to create wgpu surface: Failed to create surface for any enabled backend: {Gl: InstanceError { message: \\\"canvas.getContext() returned null; webgl2 not available or canvas already in use\\\", source: None }}\")";
++        assert!(super::is_graphics_start_error(wgpu));
++        assert!(super::start_error_message(wgpu).contains("Enable hardware acceleration"));
++        assert!(!super::is_graphics_start_error("the Welcome notebook could not be downloaded"));
 +    }
 +}
 +
