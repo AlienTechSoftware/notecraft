@@ -81,6 +81,11 @@ impl Host {
         CHILDREN.with(|views| views.try_borrow_mut().ok()?.get_mut(&id).map(|child| f(&mut child.app)))
     }
 
+    /// Shift+Delete, Ctrl+Insert and Shift+Insert, for the window this input is for (issue #1306).
+    pub fn insert_and_delete_keys(&mut self, raw: &mut egui::RawInput) {
+        self.with_view(raw.viewport_id, |app| app.insert_and_delete_keys(&mut raw.events));
+    }
+
     /// `plain`: Ctrl+Shift+V, the text only (issue #535).
     pub fn queue_keyboard_paste(&mut self, id: egui::ViewportId, plain: bool) {
         self.with_view(id, |app| if plain { app.queue_keyboard_paste_plain() } else { app.queue_keyboard_paste() });

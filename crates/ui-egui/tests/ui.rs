@@ -15270,6 +15270,81 @@ fn ctrl_v_works_in_an_ltr_paragraph() {
     assert!(body.contains(PASTED), "Ctrl+V put the clipboard into the LTR page:\n{body}");
 }
 
+fn key_down(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
+    egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }
+}
+
+/// Presses a key as the desktop window hands it over: through the app before egui sees it.
+fn press_natively(h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard, key: egui::Key, modifiers: egui::Modifiers) {
+    let mut events = vec![key_down(key, modifiers)];
+    h.state_mut().insert_and_delete_keys(&mut events);
+    h.input_mut().events.extend(events);
+    for _ in 0..8 {
+        pump(h);
+        forward_copies(h, board);
+    }
+}
+
+/// Issue #1306: Shift+Delete deleted the words without putting them on the clipboard, and
+/// Ctrl+Insert and Shift+Insert did nothing.
+#[test]
+fn shift_delete_cuts_ctrl_insert_copies_and_shift_insert_pastes() {
+    use egui::{Key, Modifiers};
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-keys-insert");
+    let app = app.with_clipboard(Box::new(board.clone()));
+    let mut h = harness(app, LIGHT);
+    h.run();
+    page_of(&mut h, &s, "Keys", "ordinary text");
+    let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+    let take_all = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(h);
+        ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("ctrl+a");
+        settle(h);
+    };
+
+    board.put_text("older");
+    take_all(&mut h);
+    press_natively(&mut h, &board, Key::Insert, Modifiers::COMMAND);
+    assert_eq!(board.read_text(), "ordinary text", "Ctrl+Insert copied the words");
+    assert!(body(&h).contains("ordinary text"), "and left them on the page");
+
+    board.put_text("older");
+    take_all(&mut h);
+    press_natively(&mut h, &board, Key::Delete, Modifiers::SHIFT);
+    assert_eq!(board.read_text(), "ordinary text", "Shift+Delete put the words on the clipboard");
+    assert!(!body(&h).contains("ordinary text"), "and took them off the page:\n{}", body(&h));
+
+    press_natively(&mut h, &board, Key::Insert, Modifiers::SHIFT);
+    assert!(body(&h).contains("ordinary text"), "Shift+Insert put them back:\n{}", body(&h));
+}
+
+/// Shift+Insert with a picture on the clipboard goes on as Ctrl+V, which reads pictures. Delete
+/// and Insert alone or with other modifiers stay as they are.
+#[test]
+fn insert_and_delete_keys_leave_the_rest_alone() {
+    use egui::{Key, Modifiers};
+    let (_t, app, _s) = sample_app("ui-keys-insert-rest");
+    let mut app = app.with_clipboard(Box::new(MemoryBoard::new()));
+    let mut events = vec![key_down(Key::Insert, Modifiers::SHIFT)];
+    app.insert_and_delete_keys(&mut events);
+    assert_eq!(events, vec![key_down(Key::V, Modifiers::COMMAND)], "no text on the clipboard");
+
+    let released = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::SHIFT };
+    let before = vec![
+        key_down(Key::Delete, Modifiers::NONE),
+        key_down(Key::Delete, Modifiers::COMMAND),
+        key_down(Key::Delete, Modifiers::COMMAND | Modifiers::SHIFT),
+        key_down(Key::Insert, Modifiers::NONE),
+        key_down(Key::Insert, Modifiers::COMMAND | Modifiers::SHIFT),
+        released,
+    ];
+    let mut events = before.clone();
+    app.insert_and_delete_keys(&mut events);
+    assert_eq!(events, before);
+}
+
 /// Ctrl+V with nothing holding the keyboard, which is the case a picked box leaves.
 ///
 /// The owner copied a box, made an empty one and found paste did nothing. Nothing was
