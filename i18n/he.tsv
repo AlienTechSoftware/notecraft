@@ -1554,6 +1554,13 @@
 @id	ui.calendar_week_starts_on	השבוע מתחיל ביום
 @id	ui.calendar_colours	צבעים
 @id	ui.calendar_fiscal_start	שנת הכספים מתחילה ב
+@id	ui.month_calendar	לוח חודשי
+@id	ui.month_calendar_tip	הוסף לוח שנה של חודש לדף זה, אחרי השורה שבה הסמן
+@id	ui.year_calendar	לוח שנתי
+@id	ui.year_calendar_tip	הוסף לוח של שנה, שנים עשר חודשים, לדף זה, אחרי השורה שבה הסמן
+@id	ui.insert_month_calendar_title	הוספת לוח חודשי
+@id	ui.insert_year_calendar_title	הוספת לוח שנתי
+@id	ui.calendar_year_starts_in	השנה מתחילה ב
 @id	ui.calendar_style_classic	קלאסי
 @id	ui.calendar_style_meadow	אחו
 @id	ui.calendar_style_sunset	שקיעה

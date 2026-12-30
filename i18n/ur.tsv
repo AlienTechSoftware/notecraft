@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	ہفتہ شروع ہوتا ہے
 @id	ui.calendar_colours	رنگ
 @id	ui.calendar_fiscal_start	مالی سال شروع ہوتا ہے
+@id	ui.month_calendar	ماہانہ کیلنڈر
+@id	ui.month_calendar_tip	کرسر والی سطر کے بعد اس صفحے میں ایک مہینے کا کیلنڈر ڈالیں
+@id	ui.year_calendar	سالانہ کیلنڈر
+@id	ui.year_calendar_tip	کرسر والی سطر کے بعد اس صفحے میں بارہ مہینوں کا کیلنڈر ڈالیں
+@id	ui.insert_month_calendar_title	ماہانہ کیلنڈر داخل کریں
+@id	ui.insert_year_calendar_title	سالانہ کیلنڈر داخل کریں
+@id	ui.calendar_year_starts_in	سال شروع ہوتا ہے
 @id	ui.calendar_style_classic	کلاسک
 @id	ui.calendar_style_meadow	چراگاہ
 @id	ui.calendar_style_sunset	غروب آفتاب

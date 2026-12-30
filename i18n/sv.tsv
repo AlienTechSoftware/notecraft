@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	Veckan börjar på
 @id	ui.calendar_colours	Färger
 @id	ui.calendar_fiscal_start	Räkenskapsåret börjar i
+@id	ui.month_calendar	Månadskalender
+@id	ui.month_calendar_tip	Lägg in en månadskalender på sidan, efter raden med markören
+@id	ui.year_calendar	Årskalender
+@id	ui.year_calendar_tip	Lägg in en årskalender med tolv månader på sidan, efter raden med markören
+@id	ui.insert_month_calendar_title	Infoga månadskalender
+@id	ui.insert_year_calendar_title	Infoga årskalender
+@id	ui.calendar_year_starts_in	Året börjar i
 @id	ui.calendar_style_classic	Klassisk
 @id	ui.calendar_style_meadow	Äng
 @id	ui.calendar_style_sunset	Solnedgång

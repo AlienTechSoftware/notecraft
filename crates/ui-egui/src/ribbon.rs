@@ -3856,6 +3856,16 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
                 acts.push(Act::Insert("datetime"));
             }
         });
+        // A calendar put into the page being written (owner, 2026-12-29). Each asks for its
+        // month or year, week start, colours and size first.
+        rows(ui, |ui| {
+            if small_labeled_icon(ui, Icon::MonthCalendar, crate::tl_id!("ui.month_calendar"), crate::tl_id!("ui.month_calendar_tip"), t).clicked() {
+                acts.push(Act::Insert("month-calendar"));
+            }
+            if small_labeled_icon(ui, Icon::YearCalendar, crate::tl_id!("ui.year_calendar"), crate::tl_id!("ui.year_calendar_tip"), t).clicked() {
+                acts.push(Act::Insert("year-calendar"));
+            }
+        });
     });
     group(ui, crate::tl_id!("ui.pages"), t, |ui| {
         // It opens the list of templates beside the page, so it carries the chevron of every
