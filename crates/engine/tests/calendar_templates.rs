@@ -82,8 +82,8 @@ fn a_calendar_goes_into_a_page_that_is_already_there() {
     let body = page::load_page(&made).expect("load").body;
     assert!(body.contains("March 2027") && body.len() > before.len(), "{body}");
     assert!(
-        (0..20).filter_map(|b| page::table_columns(&made).expect("layout").of(b).map(|w| w[0])).any(|w| (w - 90.0).abs() <= 1.0),
-        "a large month"
+        (0..20).filter_map(|b| page::table_columns(&made).expect("layout").of(b).map(|w| w[0])).any(|w| (w - 48.0).abs() <= 1.0),
+        "a compact month"
     );
     s.run("page.insert_calendar", &params(&[("path", &path), ("kind", "year"), ("year", "2027"), ("first_month", "4"), ("after", "0")]))
         .expect("a year");

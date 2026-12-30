@@ -141,7 +141,7 @@ fn words(parts: &[Part], short: bool, options: &Options, names: &Names) -> Strin
 /// What Insert puts into the page being written (owner, 2026-12-29): a month, or a year.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Insert {
-    /// The month of `options`, large, under its heading.
+    /// The month of `options`, under its heading.
     Month,
     /// The year that starts in `options.year`, in `first_month` (January when unset): its title
     /// and twelve small months under it.
@@ -211,7 +211,9 @@ pub fn insert_into(page: &Path, after: Option<usize>, kind: Insert, options: &Op
 /// The widths and colours of the tables Insert puts in, its first block at `at`, set in `widths`.
 pub fn insert_layout(kind: Insert, options: &Options, at: usize, widths: &mut Widths) {
     let parts = insert_plan(kind, options, &Names::default());
-    lay_out(&parts, options, at, |large| if large { LARGE_DAY } else { SMALL_DAY }, widths);
+    // Compact, as the smaller months of a calendar page are: a calendar put among other words
+    // should not take the page's width (owner, 2026-12-29).
+    lay_out(&parts, options, at, |_| SMALL_DAY, widths);
 }
 
 /// The words a calendar page is written in: its month and weekday names, its notes heading and
@@ -931,7 +933,7 @@ mod tests {
     }
 
     #[test]
-    fn a_month_put_into_a_page_is_its_heading_and_one_large_table() {
+    fn a_month_put_into_a_page_is_its_heading_and_one_compact_table() {
         let words = insert_words(Insert::Month, &at(2027, 2, 1), &Names::default());
         let blocks = notecraft_formats::markdown::parse(&words);
         assert_eq!(blocks.len(), 2, "a heading and a table: {words}");
@@ -941,7 +943,7 @@ mod tests {
         for size in Size::ALL {
             let mut widths = Widths::default();
             insert_layout(Insert::Month, &Options { size, ..at(2027, 2, 1) }, 5, &mut widths);
-            let day = day_width(LARGE_DAY, size);
+            let day = day_width(SMALL_DAY, size);
             assert_eq!(widths.of(6), Some(&[day; 7][..]), "{size:?}: the table after its heading, at the place given");
             assert_eq!(widths.of(5), None, "{size:?}: the heading has no columns");
         }
@@ -977,7 +979,7 @@ mod tests {
             assert_eq!(after.len(), before.len() + 2, "{format:?}");
             assert!(matches!(after[2], notecraft_formats::Block::Table { .. }), "{format:?}: {:?}", after[1]);
             let widths = crate::page::table_columns(&page).expect("widths");
-            assert_eq!(widths.of(2), Some(&[LARGE_DAY; 7][..]), "{format:?}: the new month");
+            assert_eq!(widths.of(2), Some(&[SMALL_DAY; 7][..]), "{format:?}: the new month, compact");
             for t in tables {
                 assert_eq!(widths.of(t + 2).map(|w| w.len()), Some(7), "{format:?}: the old months' widths moved down with them");
             }
