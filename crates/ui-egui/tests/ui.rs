@@ -4460,6 +4460,15 @@ fn the_ribbon_formats_what_the_caret_is_in() {
     h.run();
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.lines().any(|l| l.starts_with("## NoteCraft pages")), "the paragraph became a heading:\n{body}");
+    // The style is a step of the editor's history: Undo takes it off, Redo puts it back.
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l.starts_with("NoteCraft pages")), "undo takes the heading back off:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l.starts_with("## NoteCraft pages")), "redo puts it back:\n{body}");
     // And back to ordinary text with the same button.
     h.get_by_label("Heading 2").click();
     h.run();
@@ -15090,6 +15099,75 @@ fn a_drag_highlights_the_words_past_the_marks_in_a_paragraph() {
         band(&selected, first)
     );
     assert!(band(&selected, second) > 400, "and the second paragraph is highlighted whole: {} pixels", band(&selected, second));
+}
+
+/// Issue #1305: a style picked from the Styles gallery with several lines selected styles
+/// every one of them, not only the last; Undo takes it back off all of them in one step, and
+/// Redo puts it back.
+#[test]
+fn a_style_applies_to_a_selection_across_paragraphs() {
+    let (_t, app, s) = sample_app("ui-cross-style");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Cross Style", "First paragraph words\n\nSecond paragraph words");
+    let first = h.get_by_label("First paragraph words").rect();
+    let second = h.get_by_label("Second paragraph words").rect();
+    ask(&mut h, "ui.press", json!({"x": first.center().x, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.center().x, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.center().x, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null());
+    h.get_by_label("Heading 1").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(
+        body.lines().any(|l| l == "# First paragraph words") && body.lines().any(|l| l == "# Second paragraph words"),
+        "both paragraphs became headings:\n{body}"
+    );
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(!body.contains("# "), "one undo takes the style off both lines:\n{body}");
+    assert!(body.contains("First paragraph words") && body.contains("Second paragraph words"), "the words stay:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("# ").count(), 2, "redo puts the style back on both:\n{body}");
+}
+
+/// Review of #1305: a style picked for a selection that starts in a table cell styles the
+/// paragraphs and leaves the cell's words where they were, also once the caret moves on.
+#[test]
+fn a_style_across_lines_from_a_table_cell_keeps_the_cell() {
+    let (_t, app, s) = sample_app("ui-cross-style-cell");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Cross Cell", "| Cellword | Other |\n|---|---|\n| one | two |\n\nAfter paragraph words");
+    let cell = h.get_by_label("Cellword").rect();
+    let after = h.get_by_label("After paragraph words").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.center().x, "y": cell.center().y})).expect("caret in the cell");
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": cell.center().x, "y": cell.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": after.center().x, "y": after.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": after.center().x, "y": after.center().y})).expect("release");
+    settle(&mut h);
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert!(!page["across"].is_null(), "a selection across the table and the paragraph: {page}");
+    h.get_by_label("Heading 1").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "# After paragraph words"), "the paragraph became a heading:\n{body}");
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    assert!(caret.is_null() || caret["cell"].is_null() || caret["text"] == "Cellword", "a caret left in the cell still holds its words: {caret}");
+    let after = h.get_by_label("After paragraph words").rect();
+    ask(&mut h, "ui.click", json!({"x": after.center().x, "y": after.center().y})).expect("click");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Cellword"), "the cell keeps its words:\n{body}");
 }
 
 /// A drag across two paragraphs then a font size takes both paragraphs' covered words,
