@@ -985,7 +985,8 @@ browser build has not been tried on a physical phone.
 - **Sync conflicts** (the copies a sync tool leaves) are only detected by name by the checker; there
   is no merge or resolve UI. A page changed on disk while it is being written in is merged when
   the two changed different blocks. Not built: merging inside one block, merging pages with boxes,
-  table widths or justified lines, merging ink, and any of this on Android, iOS or in the browser.
+  table widths or justified lines, merging ink, and any of this on iOS or in the browser. On
+  Android it is checked by headless UI tests at a phone's size, not yet on a device.
 - **Cloud storage** (issue #730) works through the provider's own desktop app: File > New and
   File > Open find the local folders of OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
   ownCloud, pCloud and iCloud Drive. Not built: talking to any of these services directly (their
