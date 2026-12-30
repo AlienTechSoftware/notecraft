@@ -116,8 +116,13 @@ pub fn calendar_body(id: &str, options: &Options) -> Option<String> {
 pub fn calendar_body_in(id: &str, options: &Options, names: &Names) -> Option<String> {
     let card = card(id)?;
     let short = card.yearly && options.layout.unwrap_or(card.layout) == Layout::Side;
+    Some(words(&plan(card, options, names), short, options, names))
+}
+
+/// The Markdown of `parts`, with the short weekday names when the months stand three across.
+fn words(parts: &[Part], short: bool, options: &Options, names: &Names) -> String {
     let mut out = String::new();
-    for part in plan(card, options, names) {
+    for part in parts.iter().cloned() {
         match part {
             Part::Title(text) | Part::Quarter(text) => out.push_str(&format!("{text}\n\n")),
             Part::Month { year, month, heading, .. } => out.push_str(&format!(
@@ -130,7 +135,83 @@ pub fn calendar_body_in(id: &str, options: &Options, names: &Names) -> Option<St
             }
         }
     }
-    Some(out)
+    out
+}
+
+/// What Insert puts into the page being written (owner, 2026-12-29): a month, or a year.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Insert {
+    /// The month of `options`, large, under its heading.
+    Month,
+    /// The year that starts in `options.year`, in `first_month` (January when unset): its title
+    /// and twelve small months under it.
+    Year,
+}
+
+/// The parts Insert puts in a page: those of the page templates, without their notes.
+fn insert_plan(kind: Insert, options: &Options, names: &Names) -> Vec<Part> {
+    match kind {
+        Insert::Month => vec![Part::Month {
+            year: options.year,
+            month: options.month,
+            heading: format!("### {} {}", names.months[month_index(options.month)], options.year),
+            large: true,
+        }],
+        Insert::Year => {
+            let card = Card { id: "insert-year", yearly: true, layout: Layout::Stacked, quarters: false, first_month: 1 };
+            let first = options.first_month.unwrap_or(1).clamp(1, 12);
+            // The year chosen is the one the calendar starts in.
+            let mut parts = plan(card, &Options { month: first, first_month: Some(first), ..*options }, names);
+            parts.retain(|p| !matches!(p, Part::Notes));
+            parts
+        }
+    }
+}
+
+/// The Markdown Insert puts at the caret for `kind`.
+pub fn insert_words(kind: Insert, options: &Options, names: &Names) -> String {
+    words(&insert_plan(kind, options, names), false, options, names)
+}
+
+/// Puts the calendar Insert makes for `kind` into the page after block `after`, at its end when
+/// `None`, in the words of `names`. The widths and justification kept against the blocks after
+/// it move down with them, and a page in boxes counts the new blocks in the box they follow.
+/// Returns the first block the calendar took.
+pub fn insert_into(page: &Path, after: Option<usize>, kind: Insert, options: &Options, names: &Names) -> Result<usize> {
+    use crate::error::StoreError;
+    let (format, file) = page_file(page).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", page.display())))?;
+    let text = std::fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
+    let body = crate::page::body_of(format, &text);
+    if format == notecraft_model::PageFormat::Html && notecraft_formats::html::unsupported_tag(&body).is_some() {
+        return Err(StoreError::invalid("this page has markup the block editor would lose, so a calendar cannot be put into it"));
+    }
+    let (mut blocks, mut boxes) = notecraft_formats::boxes::read(format, &body);
+    let at = after.map_or(blocks.len(), |b| b + 1).min(blocks.len());
+    let new = notecraft_formats::markdown::parse(&insert_words(kind, options, names));
+    let count = new.len();
+    blocks.splice(at..at, new);
+    if let Some(boxes) = boxes.as_mut().filter(|b| !b.is_empty()) {
+        let owner = if at == 0 { Some(0) } else { notecraft_model::container::place(boxes, at - 1).map(|(i, _)| i) };
+        if let Some(i) = owner {
+            boxes[i].blocks += count;
+        }
+    }
+    let (mut widths, mut justified) = (crate::page::table_columns(page)?, crate::page::justified(page)?);
+    for offset in 0..count {
+        widths.insert_block(at + offset);
+        justified.insert_block(at + offset);
+    }
+    insert_layout(kind, options, at, &mut widths);
+    crate::page::save_body(page, &notecraft_formats::boxes::write(format, &blocks, boxes.as_deref()))?;
+    crate::page::set_table_columns(page, &widths)?;
+    crate::page::set_justified(page, &justified)?;
+    Ok(at)
+}
+
+/// The widths and colours of the tables Insert puts in, its first block at `at`, set in `widths`.
+pub fn insert_layout(kind: Insert, options: &Options, at: usize, widths: &mut Widths) {
+    let parts = insert_plan(kind, options, &Names::default());
+    lay_out(&parts, options, at, |large| if large { LARGE_DAY } else { SMALL_DAY }, widths);
 }
 
 /// The words a calendar page is written in: its month and weekday names, its notes heading and
@@ -368,23 +449,36 @@ pub fn calendar_layout(id: &str, options: &Options, before: usize) -> Option<(Wi
     let card = card(id)?;
     let parts = plan(card, options, &Names::default());
     let layout = options.layout.unwrap_or(card.layout);
-    let order = calendar::weekday_order(options.week_start);
     let mut widths = Widths::default();
+    lay_out(
+        &parts,
+        options,
+        before,
+        // Beside its notes a month is drawn as compact as the next one.
+        |large| {
+            if large && layout != Layout::Side {
+                LARGE_DAY
+            } else if card.yearly && layout == Layout::Side {
+                GRID_DAY
+            } else {
+                SMALL_DAY
+            }
+        },
+        &mut widths,
+    );
+    let boxes = (layout == Layout::Side).then(|| side_boxes(card, &parts, before, options.size));
+    Some((widths, boxes))
+}
+
+/// Sets the widths, alignment and colours of the months of `parts`, the first part at block
+/// `before`; `base` is how wide a day of a month, large or not, is at the medium size.
+fn lay_out(parts: &[Part], options: &Options, before: usize, base: impl Fn(bool) -> f32, widths: &mut Widths) {
+    let order = calendar::weekday_order(options.week_start);
     let mut at = before;
-    for part in &parts {
+    for part in parts {
         if let Part::Month { year, month, large, .. } = *part {
             let block = at + 1;
-            let day = day_width(
-                // Beside its notes a month is drawn as compact as the next one.
-                if large && layout != Layout::Side {
-                    LARGE_DAY
-                } else if card.yearly && layout == Layout::Side {
-                    GRID_DAY
-                } else {
-                    SMALL_DAY
-                },
-                options.size,
-            );
+            let day = day_width(base(large), options.size);
             widths.set(block, 0, day, &[day; 7]);
             let weeks = calendar::month_weeks(year, month, options.week_start);
             let every: Vec<(usize, usize)> = (0..=weeks.len()).flat_map(|r| (0..7).map(move |c| (r, c))).collect();
@@ -405,8 +499,6 @@ pub fn calendar_layout(id: &str, options: &Options, before: usize) -> Option<(Wi
         }
         at += part.blocks();
     }
-    let boxes = (layout == Layout::Side).then(|| side_boxes(card, &parts, before, options.size));
-    Some((widths, boxes))
 }
 
 /// How wide a day is drawn at `size`: scaled, but never narrower than a table column may be, so
@@ -836,6 +928,84 @@ mod tests {
         assert!(Size::Small.scale() < Size::Medium.scale() && Size::Medium.scale() < Size::Large.scale());
         assert_eq!(Size::default(), Size::Medium, "today's size is the usual one");
         assert_eq!(Size::parse(" LARGE "), Some(Size::Large));
+    }
+
+    #[test]
+    fn a_month_put_into_a_page_is_its_heading_and_one_large_table() {
+        let words = insert_words(Insert::Month, &at(2027, 2, 1), &Names::default());
+        let blocks = notecraft_formats::markdown::parse(&words);
+        assert_eq!(blocks.len(), 2, "a heading and a table: {words}");
+        assert!(words.starts_with("### February 2027\n"), "{words}");
+        assert!(words.contains("| Mon | Tue | Wed | Thu | Fri | Sat | Sun |"), "weeks from Monday: {words}");
+        assert!(!words.contains("Notes") && !words.contains("March"), "the month alone: {words}");
+        for size in Size::ALL {
+            let mut widths = Widths::default();
+            insert_layout(Insert::Month, &Options { size, ..at(2027, 2, 1) }, 5, &mut widths);
+            let day = day_width(LARGE_DAY, size);
+            assert_eq!(widths.of(6), Some(&[day; 7][..]), "{size:?}: the table after its heading, at the place given");
+            assert_eq!(widths.of(5), None, "{size:?}: the heading has no columns");
+        }
+    }
+
+    #[test]
+    fn a_year_put_into_a_page_is_its_title_and_twelve_small_months_from_the_month_it_starts_in() {
+        let year = Options { first_month: Some(7), ..at(2027, 1, 0) };
+        let words = insert_words(Insert::Year, &year, &Names::default());
+        let blocks = notecraft_formats::markdown::parse(&words);
+        assert_eq!(blocks.len(), 1 + 12 * 2, "a title and twelve months: {words}");
+        assert!(words.starts_with("## Fiscal year 2027-28\n"), "the year chosen is the one it starts in: {words}");
+        assert!(words.contains("### July 2027") && words.contains("### June 2028"), "{words}");
+        assert!(!words.contains("Notes"), "{words}");
+        let calendar = insert_words(Insert::Year, &Options { first_month: None, ..at(2027, 9, 0) }, &Names::default());
+        assert!(calendar.starts_with("## 2027\n") && calendar.contains("### January") && calendar.contains("### December"), "{calendar}");
+        let mut widths = Widths::default();
+        insert_layout(Insert::Year, &year, 3, &mut widths);
+        let tables: Vec<usize> = (0..40).filter(|b| widths.of(*b).is_some()).collect();
+        assert_eq!(tables, (0..12).map(|m| 3 + 2 + 2 * m).collect::<Vec<_>>(), "each month's table after its heading, after the title");
+        assert_eq!(widths.of(5), Some(&[SMALL_DAY; 7][..]));
+    }
+
+    #[test]
+    fn a_calendar_goes_into_a_page_after_the_block_given_and_moves_what_follows_down() {
+        for format in PageFormat::ALL {
+            let (_t, page) = made(format, "monthly-calendar", at(2027, 1, 0));
+            let before = page_blocks(&page);
+            let tables = month_tables(&page);
+            let first = insert_into(&page, Some(0), Insert::Month, &at(2027, 5, 1), &Names::default()).expect("inserted");
+            assert_eq!(first, 1, "{format:?}: right after the block given");
+            let after = page_blocks(&page);
+            assert_eq!(after.len(), before.len() + 2, "{format:?}");
+            assert!(matches!(after[2], notecraft_formats::Block::Table { .. }), "{format:?}: {:?}", after[1]);
+            let widths = crate::page::table_columns(&page).expect("widths");
+            assert_eq!(widths.of(2), Some(&[LARGE_DAY; 7][..]), "{format:?}: the new month");
+            for t in tables {
+                assert_eq!(widths.of(t + 2).map(|w| w.len()), Some(7), "{format:?}: the old months' widths moved down with them");
+            }
+            // At the end when no block is given.
+            let end = insert_into(&page, None, Insert::Year, &at(2027, 5, 1), &Names::default()).expect("inserted");
+            assert_eq!(end, after.len(), "{format:?}");
+            assert_eq!(page_blocks(&page).len(), after.len() + 25, "{format:?}");
+        }
+        // A page in boxes: the box the block is in holds the new blocks too.
+        for format in PageFormat::ALL {
+            let (_t, page) = made(format, "monthly-notes", at(2027, 1, 0));
+            let boxes = crate::page::containers(&page).expect("boxes");
+            insert_into(&page, Some(0), Insert::Month, &at(2027, 5, 1), &Names::default()).expect("inserted");
+            let now = crate::page::containers(&page).expect("boxes");
+            assert_eq!(now[0].blocks, boxes[0].blocks + 2, "{format:?}");
+            assert_eq!(now[1].blocks, boxes[1].blocks, "{format:?}");
+        }
+    }
+
+    #[test]
+    fn a_calendar_put_into_a_page_takes_its_colours() {
+        let mut widths = Widths::default();
+        insert_layout(Insert::Month, &Options { style: Style::Berry, today: Some((2027, 2, 10)), ..at(2027, 2, 1) }, 0, &mut widths);
+        let line = notecraft_model::tablecols::write(&widths);
+        assert!(!line.is_empty(), "coloured: {line}");
+        let mut plain = Widths::default();
+        insert_layout(Insert::Month, &Options { style: Style::Plain, ..at(2027, 2, 1) }, 0, &mut plain);
+        assert_ne!(notecraft_model::tablecols::write(&plain), line, "plain leaves the colours out");
     }
 
     #[test]
