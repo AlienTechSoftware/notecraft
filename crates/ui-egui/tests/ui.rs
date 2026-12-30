@@ -11156,6 +11156,67 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
     );
 }
 
+/// A real click on a drawn diagram, on the demo notebook's own Mermaid page, opens its source and
+/// keeps it open (issue #1326). The test above puts the caret in with `ui.caret`, which never went
+/// through the click: the page's box picked the diagram as an object in the same frame and took
+/// the caret straight back out, so the source never opened.
+#[test]
+fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open() {
+    let (_t, mut app, s) = sample_app("ui-diagram-click");
+    let page = s.md_page.to_string_lossy().to_string();
+    let demo_page = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook/cmgfm/10-en/how-to/mermaid-diagrams/index.md");
+    let demo = std::fs::read_to_string(demo_page).expect("read the demo notebook's Mermaid page");
+    let body = demo.splitn(3, "---\n").nth(2).expect("the demo page's body, after its front matter").to_string();
+    notecraft_store::page::save_body(&s.md_page, &body).expect("the demo page's body");
+    app.open_path(&page);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 1000.0));
+    settle(&mut h);
+    let d = drawn_in_page(&mut h).expect("drawn within twenty seconds");
+    assert!(d["drawn"].as_u64().unwrap_or(0) >= 1, "the demo page's diagrams are drawn: {d}");
+    settle(&mut h);
+    // The flowchart: the first large picture on the page. The ribbon's icons are small.
+    let flowchart = h
+        .query_all_by_role(egui::accesskit::Role::Image)
+        .map(|node| node.rect())
+        .filter(|r| r.width() > 120.0 && r.height() > 80.0)
+        .min_by(|a, b| a.min.y.total_cmp(&b.min.y))
+        .expect("a drawn diagram on the page");
+    let at = flowchart.center();
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click the drawn flowchart");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert!(
+        caret["text"].as_str().unwrap_or("").starts_with("flowchart TD"),
+        "the click puts the caret in the flowchart's source: caret={caret} selected={}",
+        v.pointer("/page/selectedObject").cloned().unwrap_or(Value::Null)
+    );
+    assert_eq!(v.pointer("/page/selectedObject"), Some(&Value::Null), "and does not pick the diagram as an object instead");
+    // It stays open: no flash open and shut.
+    for _ in 0..10 {
+        pump(&mut h);
+    }
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret/block"), caret.get("block"), "the source is still open ten frames later: {}", v["page"]);
+    let source_open = h
+        .query_all_by_role(egui::accesskit::Role::TextInput)
+        .any(|field| field.value().is_some_and(|text| text.starts_with("flowchart TD") && text.contains("Start[Write a note]")));
+    assert!(source_open, "the flowchart's source is open in a text field to edit");
+    // What is typed there stays when the click goes elsewhere, and undo takes it back.
+    ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
+    ask(&mut h, "ui.text", json!({"text": "\n  Ready --> Done[Typed here]"})).expect("type a line");
+    settle(&mut h);
+    let away = h.get_by_label_contains("Write a diagram as Mermaid text").rect().left_center() + egui::vec2(40.0, 0.0);
+    ask(&mut h, "ui.click", json!({"x": away.x, "y": away.y})).expect("click on the words above");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_ne!(v.pointer("/page/caret/block"), caret.get("block"), "the click away closes the source: {}", v["page"]);
+    assert!(h.state().body().unwrap_or_default().contains("Ready --> Done[Typed here]"), "and keeps what was typed");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    assert!(!h.state().body().unwrap_or_default().contains("Typed here"), "undo takes the typed line back");
+}
+
 /// A diagram kept as a file of its own beside the page is listed in the code view as a file, shown as
 /// its source, and what is typed in it is written to that file. The code view shows code, not the
 /// drawing.
