@@ -2,6 +2,84 @@
 
 use super::*;
 
+/// A change made elsewhere to the page that is open here: the page as both last knew it, and as
+/// it is now on disk.
+struct OutsideEdit {
+    format: notecraft_model::PageFormat,
+    base: Vec<String>,
+    theirs: Vec<notecraft_formats::Block>,
+    their_keys: Vec<String>,
+    /// Every numbered list counts from one, so a number says only where its line stands.
+    counted: bool,
+}
+
+impl OutsideEdit {
+    fn new(format: notecraft_model::PageFormat, base: &[notecraft_formats::Block], theirs: Vec<notecraft_formats::Block>) -> Self {
+        let counted = [base, theirs.as_slice()].into_iter().all(|blocks| {
+            let mut again = blocks.to_vec();
+            pageedit::renumber(&mut again);
+            again == blocks
+        });
+        Self { format, base: Self::keys(format, base, counted), their_keys: Self::keys(format, &theirs, counted), theirs, counted }
+    }
+
+    /// Blocks are the same when they are written the same. The editor's own blocks can hold
+    /// words in other spans than the ones read back from the file.
+    fn keys(format: notecraft_model::PageFormat, blocks: &[notecraft_formats::Block], counted: bool) -> Vec<String> {
+        let key = |block: &notecraft_formats::Block| {
+            let mut block = block.clone();
+            let mut level = 0;
+            if let notecraft_formats::Block::Item { depth, number, .. } = &mut block {
+                // HTML says how deep an item is by the lists around it, which one block does not have.
+                level = *depth;
+                if counted {
+                    *number = 1;
+                }
+            }
+            format!("{level} {}", notecraft_formats::boxes::write(format, std::slice::from_ref(&block), None))
+        };
+        blocks.iter().map(key).collect()
+    }
+
+    /// `ours` with the change in it, and the caret where it was in the words.
+    fn merged_with(
+        &self,
+        ours: &[notecraft_formats::Block],
+        caret: Option<&pageedit::Caret>,
+    ) -> Option<(Vec<notecraft_formats::Block>, Option<pageedit::Caret>)> {
+        use notecraft_formats::merge::Side;
+        let picks = notecraft_formats::merge::merge(&self.base, &Self::keys(self.format, ours, self.counted), &self.their_keys)?;
+        let mut blocks: Vec<_> = picks
+            .iter()
+            .map(|pick| match pick.from {
+                Side::Ours(at) => ours[at].clone(),
+                Side::Theirs(at) => self.theirs[at].clone(),
+            })
+            .collect();
+        if self.counted {
+            pageedit::renumber(&mut blocks);
+        }
+        let caret = caret.and_then(|caret| {
+            let at = picks.iter().position(|pick| pick.ours == Some(caret.block))?;
+            let mut caret = caret.clone();
+            caret.block = at;
+            if matches!(picks[at].from, Side::Theirs(_)) {
+                // Only the caret was in this line, and its words changed.
+                if caret.cell.is_some() || !pageedit::is_writable(&blocks[at]) {
+                    return None;
+                }
+                caret.text = pageedit::caret_text(&blocks[at]);
+                caret.inline = None;
+                let count = caret.text.chars().count();
+                caret.selection = (caret.selection.0.min(count), caret.selection.1.min(count));
+                caret.place = caret.place.map(|place| place.min(count));
+            }
+            Some(caret)
+        });
+        Some((blocks, caret))
+    }
+}
+
 impl NoteCraftApp {
     /// Native viewports share one egui context; each view must restore its own widget theme.
     pub(crate) fn prepare_native_view(&mut self) {
@@ -207,13 +285,104 @@ impl NoteCraftApp {
             return;
         }
         if self.is_dirty() {
-            self.page_conflict = true;
+            if self.merge_outside_edit() {
+                self.search_feed.note(std::slice::from_ref(&dir));
+                self.tree_changes.note(std::slice::from_ref(&dir));
+            } else {
+                self.page_conflict = true;
+            }
         } else {
             // Once this view has the new revision, the watcher takes the change for its own.
             self.search_feed.note(std::slice::from_ref(&dir));
             self.tree_changes.note(std::slice::from_ref(&dir));
             self.reload_clean_view(&dir);
         }
+    }
+
+    /// Takes a change made elsewhere into the page being written in, when the two changed
+    /// different blocks. What was typed here stays unsaved, the caret stays in its block and Undo
+    /// still takes back only what was written here. Returns false, with nothing changed, when it
+    /// cannot tell what the page should be: the same block changed twice, or anything but the
+    /// words changed. The person is then asked, as before.
+    fn merge_outside_edit(&mut self) -> bool {
+        let Some(ed) = self.editor.as_ref() else { return false };
+        // Only the words of a page in one column are merged. A drawing, a title being typed, boxes
+        // and what is kept by a block's number (table widths, justified lines) are not yet.
+        let title = if ed.titled { ed.title.as_str() } else { "" };
+        if !ed.writable
+            || ed.saving.is_some()
+            || ed.pending_layout != (false, false)
+            || ed.arranged
+            || ed.boxes.len() > 1
+            || ed.across.is_some_and(|a| !a.inside_one_block())
+            || ed.title_buf.trim() != title
+            || self.show_source
+            || self.pad.as_ref().is_some_and(|pad| pad.dirty)
+        {
+            return false;
+        }
+        let Ok(disk) = notecraft_store::page::open_page(&ed.dir) else { return false };
+        let same_ink = disk.revision.as_ref().zip(self.page_revision.as_ref()).is_some_and(|(now, then)| now.same_ink(then));
+        let plain = |columns: &notecraft_model::tablecols::Widths, justified: &notecraft_model::justify::Justified| {
+            *columns == Default::default() && *justified == Default::default()
+        };
+        if !same_ink
+            || disk.arranged
+            || disk.page.read_only
+            || disk.page.format != ed.format
+            || disk.id != ed.page_id.as_deref().unwrap_or_default()
+            || (disk.page.has_title, &disk.page.title) != (ed.titled, &ed.title)
+            || disk.page.dir != ed.page_dir
+            || !plain(&disk.columns, &disk.justified)
+            || !plain(&ed.columns, &ed.justified)
+            || !pageedit::round_trips(ed.format, &disk.page.body)
+        {
+            return false;
+        }
+        let (base, None) = notecraft_formats::boxes::read(ed.format, &ed.saved_body) else { return false };
+        let merge = OutsideEdit::new(ed.format, &base, disk.blocks);
+        let Some(now) = merge.merged_with(&ed.blocks, ed.caret.as_ref()) else { return false };
+        let Some(ed) = self.editor.as_mut() else { return false };
+        // Formatting chosen for the next letter waits with the caret, as long as its line is the same.
+        ed.pending_format = ed.pending_format.take().and_then(|pending| {
+            if pending.at == UNPLACED {
+                return Some(pending);
+            }
+            let (before, after) = (ed.caret.as_ref()?, now.1.as_ref()?);
+            (pending.block == before.block && before.text == after.text).then_some(PendingFormat { block: after.block, ..pending })
+        });
+        ed.caret_line_moved |= now.1.as_ref().map(|c| c.block) != ed.caret.as_ref().map(|c| c.block);
+        (ed.blocks, ed.caret) = now;
+        if let Some(only) = ed.boxes.first_mut() {
+            only.blocks = ed.blocks.len();
+        }
+        ed.saved_body = disk.page.body;
+        ed.authors = disk.authors;
+        ed.attachments = disk.attachments;
+        ed.across = None;
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        let (format, body, blocks, boxes, caret) = (ed.format, &ed.body, &ed.blocks, &ed.boxes, &ed.caret);
+        if let Some(here) = ed.history.here_mut() {
+            (here.body, here.blocks, here.boxes, here.caret) = (body.clone(), blocks.clone(), boxes.clone(), caret.clone());
+        }
+        ed.history.rebase(|step| {
+            let noted =
+                step.columns.as_ref().is_none_or(|c| *c == Default::default()) && step.justified.as_ref().is_none_or(|j| *j == Default::default());
+            if !noted || step.boxes.len() > 1 || notecraft_formats::boxes::has_boxes(format, &step.body) {
+                return false;
+            }
+            let Some((blocks, caret)) = merge.merged_with(&step.blocks, step.caret.as_ref()) else { return false };
+            step.body = notecraft_formats::boxes::write(format, &blocks, None);
+            if let Some(only) = step.boxes.first_mut() {
+                only.blocks = blocks.len();
+            }
+            (step.blocks, step.caret) = (blocks, caret);
+            true
+        });
+        // Only now is the newer file the one this page was read from.
+        self.page_revision = disk.revision;
+        true
     }
 
     /// Whether the page's file holds another page than the one read, though its size and time are

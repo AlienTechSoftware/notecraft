@@ -1594,6 +1594,8 @@ struct Editor {
     attachments: Vec<(String, u64)>,
     /// Where the caret is in the page, and the text of that block while it is written in.
     caret: Option<pageedit::Caret>,
+    /// A change from elsewhere gave the caret's line another number since it was last drawn.
+    caret_line_moved: bool,
     /// Formatting chosen at a collapsed caret, before any text has been inserted.
     pending_format: Option<PendingFormat>,
     restore_format_selection: Option<(usize, usize, usize)>,
@@ -6959,6 +6961,7 @@ impl NoteCraftApp {
                 last_saved: None,
                 attachments: attachments.clone(),
                 caret: None,
+                caret_line_moved: false,
                 pending_format: None,
                 restore_format_selection: None,
                 writable,
@@ -18811,6 +18814,9 @@ impl NoteCraftApp {
                             if !ed.arranged && ed.boxes.len() == 1 {
                                 ed.boxes[0].width = crate::containers::responsive_default_width(ui.available_width(), zoom_scale);
                             }
+                            if std::mem::take(&mut ed.caret_line_moved) {
+                                pageedit::caret_line_moved(ui.ctx());
+                            }
                             if let Some(selection) = ed.restore_format_selection.take() {
                                 let restore_id = pageedit::restore_selection_id(ui.ctx());
                                 ui.data_mut(|data| data.insert_temp(restore_id, selection));
@@ -26439,6 +26445,175 @@ mod literal_formatting_tests {
         let mut app = NoteCraftApp::new(session);
         app.open_page(&path);
         (temp, app, path)
+    }
+
+    /// The words of each block of the open page.
+    fn block_words(app: &NoteCraftApp) -> Vec<String> {
+        app.editor.as_ref().expect("open page").blocks.iter().map(pageedit::caret_text).collect()
+    }
+
+    /// Types `words` at the end of block `at`, as the page's own text box does.
+    fn type_in_block(app: &mut NoteCraftApp, at: usize, words: &str) {
+        let ed = app.editor.as_mut().expect("open page");
+        let mut caret = ed.caret.take().filter(|c| c.block == at).unwrap_or_else(|| pageedit::Caret {
+            block: at,
+            text: pageedit::caret_text(&ed.blocks[at]),
+            ..Default::default()
+        });
+        caret.text.push_str(words);
+        let end = caret.text.chars().count();
+        caret.selection = (end, end);
+        caret.write(&mut ed.blocks[at]);
+        ed.caret = Some(caret);
+        ed.rebuild_body();
+        NoteCraftApp::mark_dirty_from_blocks(ed);
+        NoteCraftApp::remember_step(ed);
+    }
+
+    fn write_elsewhere(path: &Path, format: PageFormat, markdown: &str) {
+        let body = notecraft_formats::boxes::write(format, &notecraft_formats::markdown::parse(markdown), None);
+        notecraft_store::page::save_body(path, &body).expect("a change from elsewhere");
+    }
+
+    #[test]
+    fn a_change_elsewhere_to_another_block_joins_the_page_being_written_in() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let start = notecraft_formats::markdown::parse("One\n\nTwo\n\nThree");
+            let (_temp, mut app, path) = opened_literal_page(&start, format);
+            type_in_block(&mut app, 2, " typed here");
+            write_elsewhere(&path, format, "New first\n\nOne changed\n\nTwo\n\nThree");
+            app.check_page_changes();
+            assert!(!app.page_conflict, "different blocks are not a conflict");
+            assert!(app.is_dirty(), "what was typed is still to be saved");
+            assert_eq!(block_words(&app), ["New first", "One changed", "Two", "Three typed here"]);
+            let caret = app.editor.as_ref().and_then(|ed| ed.caret.as_ref()).expect("still writing");
+            assert_eq!((caret.block, caret.text.as_str(), caret.selection), (3, "Three typed here", (16, 16)));
+
+            // Undo takes back what was written here, not what came from elsewhere, and Redo puts it back.
+            app.undo();
+            assert_eq!(block_words(&app), ["New first", "One changed", "Two", "Three"]);
+            app.redo();
+            assert_eq!(block_words(&app), ["New first", "One changed", "Two", "Three typed here"]);
+
+            app.save_now();
+            assert!(!app.is_dirty() && !app.page_conflict);
+            let stored = notecraft_store::page::load_page(&path).expect("saved page").body;
+            for words in ["New first", "One changed", "Two", "Three typed here"] {
+                assert!(stored.contains(words), "{words} is in {stored}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_change_elsewhere_to_the_same_block_still_asks() {
+        let start = notecraft_formats::markdown::parse("One\n\nTwo");
+        let (_temp, mut app, path) = opened_literal_page(&start, PageFormat::Html);
+        type_in_block(&mut app, 1, " typed here");
+        write_elsewhere(&path, PageFormat::Html, "One\n\nTwo from elsewhere");
+        app.check_page_changes();
+        assert!(app.page_conflict && app.is_dirty());
+        assert_eq!(block_words(&app), ["One", "Two typed here"], "nothing was changed before asking");
+    }
+
+    /// What is kept by a block's number, or outside the words, is not merged yet: it asks.
+    #[test]
+    fn a_change_elsewhere_to_more_than_the_words_still_asks() {
+        let start = notecraft_formats::markdown::parse("One\n\nTwo");
+        for what in ["boxes", "lock", "drawing", "title"] {
+            let (_temp, mut app, path) = opened_literal_page(&start, PageFormat::Html);
+            type_in_block(&mut app, 1, " typed here");
+            match what {
+                "boxes" => {
+                    let boxes = [notecraft_model::Container::new(0.0, 0.0, 300.0, 2)];
+                    let body = notecraft_formats::boxes::write(PageFormat::Html, &start, Some(&boxes));
+                    notecraft_store::page::save_body(&path, &body).expect("arranged elsewhere");
+                }
+                "lock" => notecraft_store::page::set_read_only(&path, true).expect("locked elsewhere"),
+                "drawing" => {
+                    write_elsewhere(&path, PageFormat::Html, "One changed\n\nTwo");
+                    std::fs::write(path.join("ink.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>").expect("drawn elsewhere");
+                }
+                _ => {
+                    app.editor.as_mut().expect("open page").title_buf = "A title being typed".into();
+                    write_elsewhere(&path, PageFormat::Html, "One changed\n\nTwo");
+                }
+            }
+            app.check_page_changes();
+            assert!(app.page_conflict && app.is_dirty(), "{what}");
+            assert_eq!(block_words(&app), ["One", "Two typed here"], "{what}");
+        }
+    }
+
+    /// An HTML list item says how deep it is only by the list it stands in.
+    #[test]
+    fn a_list_item_indented_elsewhere_stays_indented() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let start = notecraft_formats::markdown::parse("Words\n\n- One\n- Two");
+            let (_temp, mut app, path) = opened_literal_page(&start, format);
+            type_in_block(&mut app, 0, " typed here");
+            write_elsewhere(&path, format, "Words\n\n- One\n  - Two");
+            app.save_now();
+            assert!(!app.page_conflict && !app.is_dirty());
+            let stored = notecraft_store::page::load_page(&path).expect("saved page").body;
+            let (blocks, _) = notecraft_formats::boxes::read(format, &stored);
+            assert!(matches!(blocks[..], [_, Block::Item { depth: 0, .. }, Block::Item { depth: 1, .. }]), "{stored}");
+            assert!(stored.contains("Words typed here"), "{stored}");
+        }
+    }
+
+    #[test]
+    fn a_numbered_list_changed_in_both_places_counts_on() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let start = notecraft_formats::markdown::parse("1. One\n2. Two");
+            let (_temp, mut app, path) = opened_literal_page(&start, format);
+            type_in_block(&mut app, 1, " typed here");
+            write_elsewhere(&path, format, "1. New\n2. One\n3. Two");
+            app.check_page_changes();
+            assert!(!app.page_conflict, "a new number is not a change to the line");
+            assert_eq!(block_words(&app), ["New", "One", "Two typed here"]);
+            let numbers: Vec<_> =
+                app.editor.as_ref().expect("open page").blocks.iter().map(|b| if let Block::Item { number, .. } = b { *number } else { 0 }).collect();
+            assert_eq!(numbers, [1, 2, 3]);
+        }
+    }
+
+    /// Bold is chosen, nothing is typed yet, and a line arrives above: the next letter is still bold.
+    #[test]
+    fn formatting_chosen_at_the_caret_waits_through_a_change_from_elsewhere() {
+        let start = notecraft_formats::markdown::parse("One\n\nTwo");
+        for theirs in ["New\n\nOne\n\nTwo", "One changed\n\nTwo"] {
+            let (_temp, mut app, path) = opened_literal_page(&start, PageFormat::Html);
+            type_in_block(&mut app, 1, " typed");
+            app.apply_mark("bold");
+            assert!(app.editor.as_ref().is_some_and(|ed| ed.pending_format.as_ref().is_some_and(|p| p.bold)), "bold is waiting");
+            write_elsewhere(&path, PageFormat::Html, theirs);
+            app.check_page_changes();
+            let ed = app.editor.as_ref().expect("open page");
+            let pending = ed.pending_format.as_ref().expect("bold still waits");
+            assert!(pending.bold);
+            assert_eq!(Some(pending.block), ed.caret.as_ref().map(|c| c.block));
+        }
+    }
+
+    /// Two windows on one page, both writing, neither waiting for the other.
+    #[test]
+    fn two_views_writing_in_one_page_end_up_with_the_same_words() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let start = notecraft_formats::markdown::parse("Mine\n\nBetween\n\nYours");
+            let (_temp, mut mine, path) = opened_literal_page(&start, format);
+            let mut yours = mine.child_window(&crate::windows::Request { path, quick: false, docked: false }).expect("second view");
+            for round in 0..5 {
+                type_in_block(&mut mine, 0, &format!(" m{round}"));
+                type_in_block(&mut yours, 2, &format!(" y{round}"));
+                mine.save_now();
+                yours.save_now();
+            }
+            mine.check_page_changes();
+            for app in [&mine, &yours] {
+                assert!(!app.page_conflict && !app.is_dirty());
+                assert_eq!(block_words(app), ["Mine m0 m1 m2 m3 m4", "Between", "Yours y0 y1 y2 y3 y4"]);
+            }
+        }
     }
 
     /// Keep-copy must protect genuinely unsaved ink and a pending title even when the UI
