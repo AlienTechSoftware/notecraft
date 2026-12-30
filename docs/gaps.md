@@ -385,8 +385,8 @@ browser build has not been tried on a physical phone.
   editor. Same-page text and ink edits detect stale saves; unsaved conflicts can be kept as
   a sibling page or explicitly discarded before reloading. Browser and mobile multi-window
   controls explain the desktop requirement. Native desktop backends need their own window
-  lifecycle verification; this change does not supply cross-process locking or automatic
-  edit merging. Each note window and Quick Note has its own AccessKit adapter, so Windows UI
+  lifecycle verification; this change does not supply cross-process locking. Changes to different
+  blocks of a one-column page are merged; two changes to one block are not. Each note window and Quick Note has its own AccessKit adapter, so Windows UI
   Automation sees its controls as it does the main window's (issue #576, checked with UI
   Automation on Windows 11); no screen reader has been run against them yet. See
   [Note windows](note-windows.md).
@@ -982,7 +982,10 @@ browser build has not been tried on a physical phone.
   there (issue #555). View > Page list on the right puts the list of pages on the other side of
   the page (issue #534). The tree stays in the side panel. Not built: a notebook list across
   the top; the tabs are hidden in the narrow phone layout.
-- **Sync conflicts** are only detected by name by the checker; there is no merge or resolve UI.
+- **Sync conflicts** (the copies a sync tool leaves) are only detected by name by the checker; there
+  is no merge or resolve UI. A page changed on disk while it is being written in is merged when
+  the two changed different blocks. Not built: merging inside one block, merging pages with boxes,
+  table widths or justified lines, merging ink, and any of this on Android, iOS or in the browser.
 - **Cloud storage** (issue #730) works through the provider's own desktop app: File > New and
   File > Open find the local folders of OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
   ownCloud, pCloud and iCloud Drive. Not built: talking to any of these services directly (their
