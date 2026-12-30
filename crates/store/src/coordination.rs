@@ -126,7 +126,7 @@ impl Revision {
     }
 
     fn check_platform() -> std::io::Result<()> {
-        if cfg!(any(target_arch = "wasm32", target_os = "android", target_os = "ios")) {
+        if cfg!(any(target_arch = "wasm32", target_os = "ios")) {
             return Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "native window change detection is unavailable"));
         }
         Ok(())
