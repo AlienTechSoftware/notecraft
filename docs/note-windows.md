@@ -33,12 +33,19 @@ stay local. Text saves compare the loaded body while holding the in-process page
 lock; autosaves use the same guard. Ink saves also compare the loaded file bytes before
 replacing or removing the drawing.
 
-If a window has unsaved changes when the page changes elsewhere, it preserves those changes
-and asks what to do. **Keep my edits as a new page** writes a sibling page with the retained
+If a window has unsaved changes when the page changes elsewhere, and the two changed different
+blocks, the other change joins the page while you write: the caret stays in its line, your text
+is still saved as usual, and Undo takes back only what was written in this window. Blocks added
+in the same place are all kept.
+
+In every other case the window preserves the unsaved changes and asks what to do: the same block
+was changed twice, the page has boxes, table widths or justified lines, or its ink, title or lock
+changed too. **Keep my edits as a new page** writes a sibling page with the retained
 text and ink, leaving the newer page alone. **Discard my edits and reload** explicitly drops
 local changes and reads the newer page. A failed recovery keeps the input in the window.
-The window refuses to close while content remains unsaved. This is conflict recovery,
-not automatic merging of two edits or a cross-process filesystem transaction.
+The window refuses to close while content remains unsaved. This is not a
+cross-process filesystem transaction: a change written by another program in the moment between
+the check and the save can still be replaced.
 
 ## Platform and automation scope
 
