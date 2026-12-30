@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,31 @@
 <meta name="twitter:title" content="NoteCraft: open-source note-taking and organization app">
 <meta name="twitter:description" content="NoteCraft is an open-source note-taking and organization app that keeps your notebooks, sections and pages tidy and easy to find, built to be user-friendly and to work the same across platforms.">
 <meta name="twitter:image" content="https://notecraft.cloud/assets/social-light.png">
+<link rel="canonical" href="https://notecraft.cloud/">
+<link rel="alternate" hreflang="en" href="https://notecraft.cloud/en/">
+<link rel="alternate" hreflang="ar" href="https://notecraft.cloud/ar/">
+<link rel="alternate" hreflang="de" href="https://notecraft.cloud/de/">
+<link rel="alternate" hreflang="es" href="https://notecraft.cloud/es/">
+<link rel="alternate" hreflang="fa" href="https://notecraft.cloud/fa/">
+<link rel="alternate" hreflang="fi" href="https://notecraft.cloud/fi/">
+<link rel="alternate" hreflang="fr" href="https://notecraft.cloud/fr/">
+<link rel="alternate" hreflang="he" href="https://notecraft.cloud/he/">
+<link rel="alternate" hreflang="hi" href="https://notecraft.cloud/hi/">
+<link rel="alternate" hreflang="hu" href="https://notecraft.cloud/hu/">
+<link rel="alternate" hreflang="it" href="https://notecraft.cloud/it/">
+<link rel="alternate" hreflang="ja" href="https://notecraft.cloud/ja/">
+<link rel="alternate" hreflang="ka" href="https://notecraft.cloud/ka/">
+<link rel="alternate" hreflang="ko" href="https://notecraft.cloud/ko/">
+<link rel="alternate" hreflang="nl" href="https://notecraft.cloud/nl/">
+<link rel="alternate" hreflang="pl" href="https://notecraft.cloud/pl/">
+<link rel="alternate" hreflang="pt-BR" href="https://notecraft.cloud/pt-BR/">
+<link rel="alternate" hreflang="ru" href="https://notecraft.cloud/ru/">
+<link rel="alternate" hreflang="sv" href="https://notecraft.cloud/sv/">
+<link rel="alternate" hreflang="tr" href="https://notecraft.cloud/tr/">
+<link rel="alternate" hreflang="uk" href="https://notecraft.cloud/uk/">
+<link rel="alternate" hreflang="ur" href="https://notecraft.cloud/ur/">
+<link rel="alternate" hreflang="zh" href="https://notecraft.cloud/zh/">
+<link rel="alternate" hreflang="x-default" href="https://notecraft.cloud/">
 <link rel="stylesheet" href="styles.css">
 <script>
 // Default is dark (one of the app's real 12 themes), not whatever the OS prefers —
@@ -65,8 +90,32 @@
       <span data-i18n="docs">Docs</span>
     </a>
     <label class="language-picker">
-      <span class="sr-only" data-i18n="language">Language</span>
-      <select id="language" aria-label="Language"></select>
+      <span class="sr-only">Language</span>
+      <select id="language" aria-label="Language" onchange="if(this.value)location.href=this.value">
+        <option value="en/" selected>English</option>
+        <option value="ar/">العربية</option>
+        <option value="de/">Deutsch</option>
+        <option value="es/">Español</option>
+        <option value="fa/">فارسی</option>
+        <option value="fi/">Suomi</option>
+        <option value="fr/">Français</option>
+        <option value="he/">עברית</option>
+        <option value="hi/">हिन्दी</option>
+        <option value="hu/">Magyar</option>
+        <option value="it/">Italiano</option>
+        <option value="ja/">日本語</option>
+        <option value="ka/">ქართული</option>
+        <option value="ko/">한국어</option>
+        <option value="nl/">Nederlands</option>
+        <option value="pl/">Polski</option>
+        <option value="pt-BR/">Português (Brasil) PT</option>
+        <option value="ru/">Русский</option>
+        <option value="sv/">Svenska</option>
+        <option value="tr/">Türkçe</option>
+        <option value="uk/">Українська</option>
+        <option value="ur/">اردو</option>
+        <option value="zh/">中文</option>
+      </select>
     </label>
     <div class="theme-picker">
       <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themes">
