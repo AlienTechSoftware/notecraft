@@ -74,6 +74,34 @@ pub fn reveal_caret(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(id, true));
 }
 
+/// Tells the page that the caret's line has another number than when it was last drawn, though
+/// nobody moved the caret: lines came or went above it. Its text box is another one to egui.
+pub(crate) fn caret_line_moved(ctx: &egui::Context) {
+    let id = caret_line_moved_id(ctx);
+    ctx.data_mut(|d| d.insert_temp(id, true));
+}
+
+fn caret_line_moved_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("caret-line-moved", ctx.viewport_id()))
+}
+
+/// Hands the keyboard and the cursor from the text box the caret's line had to `id`, the one it has
+/// now. Called before that box reads this frame's keys, so a letter typed in this frame is not lost.
+/// A search box or another control that has the keyboard keeps it.
+fn keep_typing_in(ctx: &egui::Context, id: egui::Id) {
+    let moved = caret_line_moved_id(ctx);
+    if !ctx.data_mut(|d| d.remove_temp::<bool>(moved)).unwrap_or(false) {
+        return;
+    }
+    let Some(old) = caret_widget(ctx).filter(|old| *old != id) else { return };
+    if let Some(state) = egui::TextEdit::load_state(ctx, old) {
+        state.store(ctx, id);
+    }
+    if ctx.memory(|m| m.has_focus(old)) {
+        ctx.memory_mut(|m| m.request_focus(id));
+    }
+}
+
 fn reveal_caret_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("reveal-caret", ctx.viewport_id()))
 }
@@ -1899,6 +1927,7 @@ fn table(
                                 let Some(caret) = caret.as_mut() else { return };
                                 caret.ensure_inline(block);
                                 let id = ui.make_persistent_id(("table-cell", i, r, c));
+                                keep_typing_in(ui.ctx(), id);
                                 changed.mark = formatting_key(ui, id);
                                 // The cell's words are drawn with their formatting, the way
                                 // the finished cell beside them is; the buffer stays the
@@ -3296,6 +3325,7 @@ pub fn show_blocks(
             let mut live = inline.clone();
             let colour = if is_page_stamp(blocks, i) { t.muted } else { style_colour };
             let id = ui.make_persistent_id(("page-block", i));
+            keep_typing_in(ui.ctx(), id);
             let picked = c.selection;
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
