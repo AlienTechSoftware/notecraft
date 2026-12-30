@@ -48,6 +48,9 @@ the canvas, with a button for its first page. A new section starts with a page, 
 
 ## Writing
 
+The keys being moved into one table, `crates/ui-egui/src/keymap.rs`, run the same command as the
+ribbon button they stand for, so Undo takes them back the same way. The tag keys are the first.
+
 | Action | Windows and Linux | macOS |
 |---|---|---|
 | Insert or edit a link at the page caret. Escape cancels and returns to the text. | `Ctrl+K` | `Cmd+K` |
@@ -57,6 +60,7 @@ the canvas, with a button for its first page. A new section starts with a page, 
 | Insert the time | `Alt+Shift+T` | `Option+Shift+T` |
 | Insert the date and time | `Alt+Shift+F` | `Option+Shift+F` |
 | Heading 1 to Heading 6 | `Ctrl+Alt+1` to `Ctrl+Alt+6` | `Option+Cmd+1` to `Option+Cmd+6` |
+| Tag the line, or every line picked, or take the tag off again: To Do, Important, Question, Remember for later, Definition, Highlight, Contact, Address, Phone number | `Ctrl+1` to `Ctrl+9` | `Cmd+1` to `Cmd+9` |
 | Move the paragraph (or the paragraphs picked) up or down in its box | `Alt+Shift+Up` / `Alt+Shift+Down` | `Option+Shift+Up` / `Option+Shift+Down` |
 | Paste the text only, without its formatting | `Ctrl+Shift+V` | `Cmd+Shift+V` |
 | Superscript, on or off | `Ctrl+Shift+=` | `Cmd+Shift+=` |
