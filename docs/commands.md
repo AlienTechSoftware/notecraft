@@ -141,6 +141,21 @@ Parameters:
 - first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)
 - size (optional, calendars): small, medium or large, how wide the days are drawn; default medium
 
+## `page.insert_calendar`
+
+Put a month or a year calendar into a page that is already there.
+
+Parameters:
+
+- path (required): the page
+- kind (required): month, for one month under its heading, or year, for its title and twelve months
+- after (optional): the block the calendar goes after, counted from 0; default: the end of the page
+- year, month (optional): the month, or the year a year calendar starts in; default: this month
+- week_start (optional): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+- style (optional): classic, meadow, sunset, berry or plain; default classic
+- first_month (optional, year): the month the year starts in, 1 to 12; default 1
+- size (optional): small, medium or large, how wide the days are drawn; default medium
+
 ## `page.save_template`
 
 Keep a page as a template.

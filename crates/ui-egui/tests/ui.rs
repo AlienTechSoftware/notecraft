@@ -4460,6 +4460,15 @@ fn the_ribbon_formats_what_the_caret_is_in() {
     h.run();
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.lines().any(|l| l.starts_with("## NoteCraft pages")), "the paragraph became a heading:\n{body}");
+    // The style is a step of the editor's history: Undo takes it off, Redo puts it back.
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l.starts_with("NoteCraft pages")), "undo takes the heading back off:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l.starts_with("## NoteCraft pages")), "redo puts it back:\n{body}");
     // And back to ordinary text with the same button.
     h.get_by_label("Heading 2").click();
     h.run();
@@ -15129,6 +15138,75 @@ fn a_drag_highlights_the_words_past_the_marks_in_a_paragraph() {
         band(&selected, first)
     );
     assert!(band(&selected, second) > 400, "and the second paragraph is highlighted whole: {} pixels", band(&selected, second));
+}
+
+/// Issue #1305: a style picked from the Styles gallery with several lines selected styles
+/// every one of them, not only the last; Undo takes it back off all of them in one step, and
+/// Redo puts it back.
+#[test]
+fn a_style_applies_to_a_selection_across_paragraphs() {
+    let (_t, app, s) = sample_app("ui-cross-style");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Cross Style", "First paragraph words\n\nSecond paragraph words");
+    let first = h.get_by_label("First paragraph words").rect();
+    let second = h.get_by_label("Second paragraph words").rect();
+    ask(&mut h, "ui.press", json!({"x": first.center().x, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.center().x, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.center().x, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null());
+    h.get_by_label("Heading 1").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(
+        body.lines().any(|l| l == "# First paragraph words") && body.lines().any(|l| l == "# Second paragraph words"),
+        "both paragraphs became headings:\n{body}"
+    );
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(!body.contains("# "), "one undo takes the style off both lines:\n{body}");
+    assert!(body.contains("First paragraph words") && body.contains("Second paragraph words"), "the words stay:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("# ").count(), 2, "redo puts the style back on both:\n{body}");
+}
+
+/// Review of #1305: a style picked for a selection that starts in a table cell styles the
+/// paragraphs and leaves the cell's words where they were, also once the caret moves on.
+#[test]
+fn a_style_across_lines_from_a_table_cell_keeps_the_cell() {
+    let (_t, app, s) = sample_app("ui-cross-style-cell");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Cross Cell", "| Cellword | Other |\n|---|---|\n| one | two |\n\nAfter paragraph words");
+    let cell = h.get_by_label("Cellword").rect();
+    let after = h.get_by_label("After paragraph words").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.center().x, "y": cell.center().y})).expect("caret in the cell");
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": cell.center().x, "y": cell.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": after.center().x, "y": after.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": after.center().x, "y": after.center().y})).expect("release");
+    settle(&mut h);
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert!(!page["across"].is_null(), "a selection across the table and the paragraph: {page}");
+    h.get_by_label("Heading 1").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "# After paragraph words"), "the paragraph became a heading:\n{body}");
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    assert!(caret.is_null() || caret["cell"].is_null() || caret["text"] == "Cellword", "a caret left in the cell still holds its words: {caret}");
+    let after = h.get_by_label("After paragraph words").rect();
+    ask(&mut h, "ui.click", json!({"x": after.center().x, "y": after.center().y})).expect("click");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Cellword"), "the cell keeps its words:\n{body}");
 }
 
 /// A drag across two paragraphs then a font size takes both paragraphs' covered words,
@@ -32225,6 +32303,66 @@ fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
     }
 }
 
+/// A table page in `format`, open, with the caret at the end of the cell that says `Lunch`.
+fn calculator_table(label: &str, format: notecraft_model::PageFormat) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    let (t, app, sample) = sample_app(label);
+    let (page, body) = if format == notecraft_model::PageFormat::Html {
+        (sample.html_page, "<table><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Lunch</td><td>5</td></tr></tbody></table>\n")
+    } else {
+        (sample.md_page, "| Item | Cost |\n| --- | --- |\n| Lunch | 5 |\n")
+    };
+    notecraft_store::page::save_body(&page, body).expect("page");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let cell = h.get_by_label("Lunch").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.right() - 2.0, "y": cell.center().y})).expect("click the cell");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the cell");
+    settle(&mut h);
+    (t, h)
+}
+
+/// The words of the cell under `Item` in the first row, from the page as the window holds it.
+fn calculator_cell(h: &Harness<'_, NoteCraftApp>, format: notecraft_model::PageFormat) -> String {
+    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body"));
+    let table = blocks.iter().find_map(|b| match b {
+        notecraft_formats::Block::Table { rows, .. } => rows.first().and_then(|row| row.first()).cloned(),
+        _ => None,
+    });
+    table.expect("a table").iter().map(|s| s.text.as_str()).collect::<String>().trim_end().to_string()
+}
+
+/// A user report (Windows 11): `1+1=` worked out in a paragraph but not in a table cell. In a
+/// cell, a space or Enter after the sum puts the answer after the `=`, the cell keeps the caret,
+/// one Undo takes back only the answer and Redo puts it back, in both formats.
+#[test]
+fn calculator_works_in_a_table_cell_and_one_undo_takes_the_answer_back() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        for (key, enter) in [("space", false), ("Enter", true)] {
+            let (_t, mut h) = calculator_table("ui-calculator-cell", format);
+            type_chars(&mut h, " 1+1=");
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=", "{format:?} {key}: nothing yet on the =");
+            if enter {
+                ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+                settle(&mut h);
+            } else {
+                type_chars(&mut h, " ");
+            }
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=2", "{format:?} {key}: the answer after the =");
+            let caret = look_at(&mut h)["page"]["caret"].clone();
+            assert_eq!(caret["cell"], json!([1, 0]), "{format:?} {key}: the caret stays in the cell: {caret}");
+            ask(&mut h, "ui.undo", json!({})).expect("undo");
+            settle(&mut h);
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=", "{format:?} {key}: one Undo keeps what was typed");
+            ask(&mut h, "ui.redo", json!({})).expect("redo");
+            settle(&mut h);
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=2", "{format:?} {key}: Redo puts the answer back");
+        }
+    }
+}
+
 /// Issue #1077: what is not a sum, or has no answer, is left as typed: a plain number, a
 /// division by zero, words, the `=` alone, a paste, and a heading.
 #[test]
@@ -32336,5 +32474,130 @@ fn a_line_clicked_into_draws_no_line_above_or_below_it() {
             rows.map(|y| (y, (left..right).filter(|x| before.get_pixel(*x, y) != after.get_pixel(*x, y)).count())).collect();
         let lines: Vec<_> = counts.iter().filter(|(_, n)| *n * 4 > (right - left) as usize).collect();
         assert!(lines.is_empty(), "{}: a line is drawn above or below the line being written: {lines:?} of {counts:?}", theme.label());
+    }
+}
+
+/// Insert > Month Calendar and Year Calendar (owner, 2026-12-29): under Date & Time, each asks
+/// for its options in a dialog, then puts the calendar into the page being written, after the
+/// caret's line, coloured and sized as the dialog says, as one step Undo takes back.
+#[test]
+fn insert_puts_a_month_or_a_year_calendar_into_the_page_being_written() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-calendar");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p>First line</p>\n<p>Last line</p>" } else { "First line\n\nLast line\n" })
+            .expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        h.get_by_label("Month Calendar").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Insert Month Calendar").next().is_some(), "html={html}: the dialog asks first");
+        assert!(h.query_all_by_label("Week starts on").next().is_some(), "html={html}: with the calendar's options");
+        if !html {
+            review(&mut h, "insert_month_calendar_dialog");
+        }
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(&mut h);
+        h.state_mut().save();
+        let tables = |page: &std::path::Path| {
+            let body = notecraft_store::page::load_page(page).expect("load").body;
+            let count = if html { body.matches("<table").count() } else { body.lines().filter(|l| l.starts_with("| --- |")).count() };
+            (body, count)
+        };
+        let (body, count) = tables(page);
+        assert_eq!(count, 1, "html={html}: one month: {body}");
+        assert!(body.find("First line") < body.find(if html { "<table" } else { "| --- |" }), "html={html}: after the caret's line: {body}");
+        assert!(body.find(if html { "<table" } else { "| --- |" }) < body.find("Last line"), "html={html}: before what followed: {body}");
+        let widths = notecraft_store::page::table_columns(page).expect("widths");
+        assert_eq!(
+            widths.of(2).map(|w| w.len()),
+            Some(7),
+            "html={html}: the month's table is laid out: {}",
+            notecraft_model::tablecols::write(&widths)
+        );
+        if !html {
+            review(&mut h, "insert_month_calendar");
+        }
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        h.state_mut().save();
+        assert_eq!(tables(page).1, 0, "html={html}: Undo takes the month back");
+        // A year: its title and twelve months.
+        h.get_by_label("Year Calendar").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Insert Year Calendar").next().is_some(), "html={html}");
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(&mut h);
+        h.state_mut().save();
+        assert_eq!(tables(page).1, 12, "html={html}: twelve months");
+    }
+}
+
+/// Review of #1312: putting a calendar in ends a selection across lines, so Delete cannot take
+/// the lines it covered; and on an empty line the calendar takes that line's place, so the
+/// widths saved for its table name its table once the page is read again.
+#[test]
+fn an_inserted_calendar_ends_a_selection_and_takes_the_place_of_an_empty_line() {
+    let insert_month = |h: &mut Harness<'_, NoteCraftApp>| {
+        h.get_by_label("Insert").click();
+        settle(h);
+        h.get_by_label("Month Calendar").click();
+        settle(h);
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(h);
+    };
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-calendar-across");
+        let page = if html { &s.html_page } else { &s.md_page };
+        let two = if html { "<p>First paragraph</p>\n<p>Second paragraph</p>\n" } else { "First paragraph\n\nSecond paragraph\n" };
+        notecraft_store::page::save_body(page, two).expect("two paragraphs");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        for _ in 0..2 {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            settle(&mut h);
+        }
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "html={html}: a selection across both lines");
+        insert_month(&mut h);
+        assert!(look_at(&mut h)["page"]["across"].is_null(), "html={html}: the calendar ends the selection");
+
+        // On an empty line: Enter at the end of the first line, then the calendar.
+        let (_t2, app, s) = sample_app("ui-insert-calendar-empty");
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, two).expect("two paragraphs");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("a new empty line");
+        settle(&mut h);
+        insert_month(&mut h);
+        h.state_mut().save();
+        let format = if html { notecraft_model::PageFormat::Html } else { notecraft_model::PageFormat::Cmgfm };
+        let body = notecraft_store::page::load_page(page).expect("load").body;
+        let blocks = notecraft_formats::boxes::read(format, &body).0;
+        let widths = notecraft_store::page::table_columns(page).expect("widths");
+        let laid: Vec<usize> = (0..blocks.len() + 5).filter(|b| widths.of(*b).is_some()).collect();
+        assert!(!laid.is_empty(), "html={html}: the month is laid out");
+        for b in laid {
+            assert!(
+                matches!(blocks.get(b), Some(notecraft_formats::Block::Table { .. })),
+                "html={html}: the widths kept for block {b} name a table: {body}"
+            );
+        }
     }
 }

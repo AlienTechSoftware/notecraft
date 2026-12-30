@@ -890,6 +890,13 @@
 @id	ui.calendar_week_starts_on	每周开始于
 @id	ui.calendar_colours	颜色
 @id	ui.calendar_fiscal_start	财年开始于
+@id	ui.month_calendar	月历
+@id	ui.month_calendar_tip	在光标所在行之后，把一个月的日历放进此页
+@id	ui.year_calendar	年历
+@id	ui.year_calendar_tip	在光标所在行之后，把十二个月的年历放进此页
+@id	ui.insert_month_calendar_title	插入月历
+@id	ui.insert_year_calendar_title	插入年历
+@id	ui.calendar_year_starts_in	年份开始于
 @id	ui.calendar_style_classic	经典
 @id	ui.calendar_style_meadow	草地
 @id	ui.calendar_style_sunset	日落

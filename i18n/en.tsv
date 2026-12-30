@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	Week starts on
 @id	ui.calendar_colours	Colours
 @id	ui.calendar_fiscal_start	Fiscal year starts in
+@id	ui.month_calendar	Month Calendar
+@id	ui.month_calendar_tip	Put a month calendar into this page, after the line the cursor is in
+@id	ui.year_calendar	Year Calendar
+@id	ui.year_calendar_tip	Put a year's calendar, twelve months, into this page, after the line the cursor is in
+@id	ui.insert_month_calendar_title	Insert Month Calendar
+@id	ui.insert_year_calendar_title	Insert Year Calendar
+@id	ui.calendar_year_starts_in	Year starts in
 @id	ui.calendar_style_classic	Classic
 @id	ui.calendar_style_meadow	Meadow
 @id	ui.calendar_style_sunset	Sunset

@@ -336,6 +336,24 @@ fn calendar_options(p: &Params) -> Result<Option<page_templates::CalendarOptions
     Ok(Some(options))
 }
 
+/// Insert > Month Calendar and Year Calendar (owner, 2026-12-29): a calendar put into a page that
+/// is already there, after the block `after` or at its end.
+fn page_insert_calendar(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let path = s.resolve(req(p, "path")?)?;
+    let kind = match req(p, "kind")?.trim() {
+        "month" => page_templates::CalendarInsert::Month,
+        "year" => page_templates::CalendarInsert::Year,
+        other => return Err(EngineError::BadParam(format!("kind cannot be {other}; give month or year"))),
+    };
+    let after = match p.get("after").map(|v| v.trim()).filter(|v| !v.is_empty()) {
+        None => None,
+        Some(v) => Some(v.parse::<usize>().map_err(|_| EngineError::BadParam(format!("after cannot be {v}")))?),
+    };
+    let options = calendar_options(p)?.unwrap_or_else(page_templates::CalendarOptions::now);
+    let first = page_templates::calendar_insert_into(&path, after, kind, &options, &page_templates::CalendarNames::default())?;
+    Ok(Output::Text(format!("calendar at block {first}")))
+}
+
 fn page_save_template(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let page = s.resolve(req(p, "path")?)?;
     Ok(Output::Path(page_templates::save(s.root(), &page, req(p, "name")?)?))
@@ -1509,6 +1527,20 @@ first_month (optional, yearly calendars): the month the year starts in, 1 to 12;
 size (optional, calendars): small, medium or large, how wide the days are drawn; default medium",
         changes_tree: true,
         run: page_from_template,
+    },
+    CommandSpec {
+        id: "page.insert_calendar",
+        label: "Put a month or a year calendar into a page that is already there",
+        params: "path (required): the page
+kind (required): month, for one month under its heading, or year, for its title and twelve months
+after (optional): the block the calendar goes after, counted from 0; default: the end of the page
+year, month (optional): the month, or the year a year calendar starts in; default: this month
+week_start (optional): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+style (optional): classic, meadow, sunset, berry or plain; default classic
+first_month (optional, year): the month the year starts in, 1 to 12; default 1
+size (optional): small, medium or large, how wide the days are drawn; default medium",
+        changes_tree: false,
+        run: page_insert_calendar,
     },
     CommandSpec {
         id: "page.save_template",

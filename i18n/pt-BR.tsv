@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	A semana começa em
 @id	ui.calendar_colours	Cores
 @id	ui.calendar_fiscal_start	O ano fiscal começa em
+@id	ui.month_calendar	Calendário mensal
+@id	ui.month_calendar_tip	Coloque um calendário do mês nesta página, depois da linha do cursor
+@id	ui.year_calendar	Calendário anual
+@id	ui.year_calendar_tip	Coloque um calendário de doze meses nesta página, depois da linha do cursor
+@id	ui.insert_month_calendar_title	Inserir calendário mensal
+@id	ui.insert_year_calendar_title	Inserir calendário anual
+@id	ui.calendar_year_starts_in	O ano começa em
 @id	ui.calendar_style_classic	Clássico
 @id	ui.calendar_style_meadow	Campo
 @id	ui.calendar_style_sunset	Pôr do sol

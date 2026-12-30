@@ -1207,18 +1207,44 @@ struct TemplatesPane {
     list_height: Option<f32>,
 }
 
+/// A calendar's words in the interface's language: its month and weekday names, and how a
+/// fiscal year, a quarter and its notes are named.
+fn calendar_names() -> notecraft_store::page_templates::CalendarNames {
+    let week: [String; 7] = std::array::from_fn(crate::datetime::weekday_name);
+    notecraft_store::page_templates::CalendarNames {
+        months: std::array::from_fn(|m| crate::datetime::month_name(m as u32 + 1)),
+        weekdays: week.clone(),
+        short_weekdays: week,
+        notes: crate::tl_id!("ui.calendar_notes").to_string(),
+        notes_hint: crate::tl_id!("ui.calendar_notes_hint").to_string(),
+        fiscal_year: crate::tl_id!("ui.calendar_fiscal_year").to_string(),
+        quarter: crate::tl_id!("ui.calendar_quarter").to_string(),
+    }
+}
+
+/// Which of the calendar options a place shows: the month (not for a year put into a page),
+/// and the label of the month a year starts in.
+#[derive(Clone, Copy)]
+struct CalendarFields {
+    month: bool,
+    first_month: &'static str,
+}
+
 /// The Calendars tab's options (owner, 2026-12-28): the month and year a calendar card makes its
-/// page for, the day weeks start on, the colours, and the month a fiscal year starts in.
-fn calendar_options(ui: &mut Ui, o: &mut notecraft_store::page_templates::CalendarOptions) {
+/// page for, the day weeks start on, the colours, and the month a fiscal year starts in. Insert
+/// > Month Calendar and Year Calendar ask for the same (owner, 2026-12-29).
+fn calendar_options(ui: &mut Ui, o: &mut notecraft_store::page_templates::CalendarOptions, fields: CalendarFields) {
     use notecraft_store::page_templates::CalendarStyle;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
-        egui::ComboBox::from_label(crate::tl_id!("ui.calendar_month")).selected_text(crate::datetime::month_name(o.month)).show_ui(ui, |ui| {
-            for m in 1..=12 {
-                ui.selectable_value(&mut o.month, m, crate::datetime::month_name(m));
-            }
-        });
-        ui.end_row();
+        if fields.month {
+            egui::ComboBox::from_label(crate::tl_id!("ui.calendar_month")).selected_text(crate::datetime::month_name(o.month)).show_ui(ui, |ui| {
+                for m in 1..=12 {
+                    ui.selectable_value(&mut o.month, m, crate::datetime::month_name(m));
+                }
+            });
+            ui.end_row();
+        }
         // The year as a stepper: one click a year, and no year hidden down a long list.
         ui.horizontal(|ui| {
             let step = |ui: &mut Ui, glyph: &str, label: String| {
@@ -1271,8 +1297,11 @@ fn calendar_options(ui: &mut Ui, o: &mut notecraft_store::page_templates::Calend
                 ui.selectable_value(&mut o.size, s, size_name(s));
             }
         });
+        if fields.first_month.is_empty() {
+            return;
+        }
         let fiscal = o.first_month.unwrap_or(7);
-        egui::ComboBox::from_label(crate::tl_id!("ui.calendar_fiscal_start")).selected_text(crate::datetime::month_name(fiscal)).show_ui(ui, |ui| {
+        egui::ComboBox::from_label(crate::tl!(fields.first_month)).selected_text(crate::datetime::month_name(fiscal)).show_ui(ui, |ui| {
             for m in 1..=12 {
                 if ui.selectable_label(fiscal == m, crate::datetime::month_name(m)).clicked() {
                     o.first_month = Some(m);
@@ -2177,6 +2206,12 @@ enum Dialog {
         address: String,
         first: bool,
     },
+    /// Insert > Month Calendar or Year Calendar (owner, 2026-12-29): the calendar's options; it
+    /// goes into the page after the caret's line on OK.
+    InsertCalendar {
+        year: bool,
+        options: notecraft_store::page_templates::CalendarOptions,
+    },
     /// Insert > Online Video: the address of a video to link to at the caret (issue #284).
     OnlineVideo {
         block: usize,
@@ -2354,6 +2389,7 @@ impl Dialog {
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::OnlinePicture { .. } => "online-picture",
             Self::OnlineVideo { .. } => "online-video",
+            Self::InsertCalendar { .. } => "insert-calendar",
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::ScreenClipTool { .. } => "screen-clip-tool",
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -11207,6 +11243,7 @@ impl NoteCraftApp {
                 }
                 "link" => self.open_link_dialog(),
                 "online-video" => self.open_online_video_dialog(),
+                "month-calendar" | "year-calendar" => self.open_calendar_dialog(what == "year-calendar"),
                 "equation" => self.insert_in_page("$E = mc^2$"),
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
@@ -15091,6 +15128,29 @@ impl NoteCraftApp {
             log::info!("ui_action: action=block_kind.apply kind={kind} outcome=no_page");
             return;
         };
+        // A selection across lines styles every line in it (issue #1305), as Bullets, alignment
+        // and indent already do; one step of the history.
+        if let Some(across) = ed.across.filter(|a| !a.inside_one_block()) {
+            let lines = across.blocks();
+            Self::remember_step(ed);
+            if !pageedit::set_kind_lines(&mut ed.blocks, lines.clone(), kind) {
+                log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=refused");
+                return;
+            }
+            ed.rebuild_body();
+            // A caret left in a table cell keeps its words: a style does not change a cell, and
+            // the table has no line of its own to read them from (review of #1305).
+            if let Some(c) = ed.caret.as_mut()
+                && c.cell.is_none()
+                && let Some(b) = ed.blocks.get(c.block)
+            {
+                c.reload(b);
+            }
+            Self::mark_dirty_from_blocks(ed);
+            Self::remember_edit(ed);
+            log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=applied");
+            return;
+        }
         let Some(caret) = ed.caret.as_ref() else {
             self.status = crate::tl_id!("ui.click_in_the_page_first_then_use_the_ribbon").into();
             self.status_is_error = false;
@@ -15114,6 +15174,9 @@ impl NoteCraftApp {
             "ui_action: action=block_kind.apply kind={kind} target={} selection={selection_shape} chars={low}..{high} caret_line={caret_line} lines={first_line}..={last_line} selected_lines={selected_line_count} outcome=attempted",
             if in_code { "code" } else { "other" }
         );
+        // The page as it was, so Undo takes the new style back off (the change is one step of
+        // the editor's history, as every change to a page's content is).
+        Self::remember_step(ed);
         if code {
             if !pageedit::split_code_selection(&mut ed.blocks, at, source_selection, kind) {
                 log::info!(
@@ -15148,6 +15211,7 @@ impl NoteCraftApp {
             ed.restore_format_selection = Some((caret_block, 0, 0));
         }
         Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
         log::info!(
             "ui_action: action=block_kind.apply kind={kind} target={} selection={selection_shape} chars={low}..{high} caret_line={caret_line} lines={first_line}..={last_line} selected_lines={selected_line_count} result_block={caret_block} outcome=applied",
             if in_code { "code" } else { "other" }
@@ -15650,6 +15714,70 @@ impl NoteCraftApp {
             first: true,
             find: String::new(),
         });
+    }
+
+    /// Opens Insert > Month Calendar or Year Calendar (owner, 2026-12-29), over the options the
+    /// Calendars tab of Page Templates has, so the two make the same calendar.
+    fn open_calendar_dialog(&mut self, year: bool) {
+        if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        }
+        let mut options = self.templates_pane.as_ref().map_or_else(notecraft_store::page_templates::CalendarOptions::now, |p| p.calendar);
+        if year {
+            // A year starts in January unless the writer says otherwise.
+            options.first_month = Some(options.first_month.unwrap_or(1));
+        }
+        self.dialog = Some(Dialog::InsertCalendar { year, options });
+    }
+
+    /// Puts the calendar into the open page after the caret's line, at the end without a caret,
+    /// in the interface's language, as one step of the history.
+    fn insert_calendar(&mut self, year: bool, options: notecraft_store::page_templates::CalendarOptions) {
+        use notecraft_store::page_templates::CalendarInsert;
+        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable) else {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        };
+        let kind = if year { CalendarInsert::Year } else { CalendarInsert::Month };
+        let new = notecraft_formats::markdown::parse(&notecraft_store::page_templates::calendar_insert_words(kind, &options, &calendar_names()));
+        let count = new.len();
+        Self::remember_step(ed);
+        // A selection across lines ends here, so Delete cannot take the lines it covered.
+        ed.across = None;
+        let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
+        // On an empty line the calendar takes its place: an empty line is not kept in the page's
+        // text, and the widths saved for the calendar would then name the block after it.
+        let mut removed = (false, false);
+        if let Some(line) = at.checked_sub(1).filter(|&b| {
+            matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
+        }) {
+            ed.blocks.remove(line);
+            removed = ed.blocks_removed(line..line + 1);
+            at = line;
+        }
+        ed.blocks.splice(at..at, new);
+        let (_, justified) = ed.blocks_inserted(at, count);
+        let justified = justified || removed.1;
+        notecraft_store::page_templates::calendar_insert_layout(kind, &options, at, &mut ed.columns);
+        ed.rebuild_body();
+        ed.caret = ed.blocks.get(at).map(|b| pageedit::Caret {
+            block: at,
+            text: pageedit::caret_text(b),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        });
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.save_block_marks((true, justified));
+        // The Calendars tab keeps the same week start, colours and size.
+        if let Some(pane) = self.templates_pane.as_mut() {
+            pane.calendar = notecraft_store::page_templates::CalendarOptions { first_month: pane.calendar.first_month, ..options };
+        }
     }
 
     /// Opens Insert > Online Video (issue #284): the video goes in at the caret, in place of
@@ -16986,7 +17114,7 @@ impl NoteCraftApp {
             });
             ui.separator();
             if pane.tab == notecraft_store::page_templates::Category::Calendars {
-                calendar_options(ui, &mut pane.calendar);
+                calendar_options(ui, &mut pane.calendar, CalendarFields { month: true, first_month: crate::tl_id!("ui.calendar_fiscal_start") });
                 ui.separator();
             }
             // The sections under the list (the section's default template, and saving a page as a
@@ -20859,6 +20987,44 @@ impl NoteCraftApp {
                 if go && let Some(wanted) = wanted {
                     let page = page.clone();
                     self.start_picture_job(page, picture_source::Source::Online(wanted));
+                    keep = false;
+                }
+            }
+            Dialog::InsertCalendar { year, options } => {
+                let mut go = false;
+                let title = if *year { crate::tl_id!("ui.insert_year_calendar_title") } else { crate::tl_id!("ui.insert_month_calendar_title") };
+                let backdrop = modal_backdrop(ctx, "insert-calendar-backdrop");
+                egui::Window::new(title)
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .fixed_size(vec2(460.0, 0.0))
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, title);
+                        let fields = if *year {
+                            CalendarFields { month: false, first_month: crate::tl_id!("ui.calendar_year_starts_in") }
+                        } else {
+                            CalendarFields { month: true, first_month: "" }
+                        };
+                        calendar_options(ui, options, fields);
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() || ui.input(|i| i.key_pressed(Key::Escape))
+                            {
+                                keep = false;
+                            }
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.ok"), true).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                                go = true;
+                            }
+                        });
+                    });
+                if go {
+                    let (year, options) = (*year, *options);
+                    self.insert_calendar(year, options);
                     keep = false;
                 }
             }

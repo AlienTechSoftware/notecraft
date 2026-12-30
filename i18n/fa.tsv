@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	آغاز هفته
 @id	ui.calendar_colours	رنگ‌ها
 @id	ui.calendar_fiscal_start	آغاز سال مالی
+@id	ui.month_calendar	تقویم ماهانه
+@id	ui.month_calendar_tip	یک تقویم ماه را پس از خط مکان‌نما در این صفحه بگذارید
+@id	ui.year_calendar	تقویم سالانه
+@id	ui.year_calendar_tip	تقویم دوازده ماه یک سال را پس از خط مکان‌نما در این صفحه بگذارید
+@id	ui.insert_month_calendar_title	درج تقویم ماهانه
+@id	ui.insert_year_calendar_title	درج تقویم سالانه
+@id	ui.calendar_year_starts_in	آغاز سال
 @id	ui.calendar_style_classic	کلاسیک
 @id	ui.calendar_style_meadow	چمنزار
 @id	ui.calendar_style_sunset	غروب

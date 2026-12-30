@@ -64,3 +64,35 @@ fn a_calendar_refuses_options_it_does_not_know() {
         assert!(got.is_err(), "{key}={value} is refused");
     }
 }
+
+/// Insert > Month Calendar and Year Calendar (owner, 2026-12-29): a calendar put into a page that
+/// is already there, after the block given or at the end.
+#[test]
+fn a_calendar_goes_into_a_page_that_is_already_there() {
+    let t = TempDir::new("engine-calendar-insert");
+    let (mut s, sec) = section(&t);
+    let parent = sec.to_string_lossy().into_owned();
+    let Ok(Output::Path(made)) = s.run("node.create", &params(&[("parent", &parent), ("kind", "page"), ("title", "Plans")])) else {
+        panic!("a page")
+    };
+    let path = made.to_string_lossy().into_owned();
+    let before = page::load_page(&made).expect("load").body;
+    s.run("page.insert_calendar", &params(&[("path", &path), ("kind", "month"), ("year", "2027"), ("month", "3"), ("style", "berry")]))
+        .expect("a month");
+    let body = page::load_page(&made).expect("load").body;
+    assert!(body.contains("March 2027") && body.len() > before.len(), "{body}");
+    assert!(
+        (0..20).filter_map(|b| page::table_columns(&made).expect("layout").of(b).map(|w| w[0])).any(|w| (w - 48.0).abs() <= 1.0),
+        "a compact month"
+    );
+    s.run("page.insert_calendar", &params(&[("path", &path), ("kind", "year"), ("year", "2027"), ("first_month", "4"), ("after", "0")]))
+        .expect("a year");
+    let body = page::load_page(&made).expect("load").body;
+    assert!(body.contains("Fiscal year 2027-28") && body.find("Fiscal year") < body.find("March 2027"), "the year after the first block: {body}");
+    for bad in [("kind", "week"), ("after", "many"), ("month", "13")] {
+        let mut p = vec![("path", path.as_str()), ("kind", "month")];
+        p.retain(|(k, _)| *k != bad.0);
+        p.push(bad);
+        assert!(s.run("page.insert_calendar", &params(&p)).is_err(), "{bad:?} is refused");
+    }
+}

@@ -1301,6 +1301,24 @@ pub fn set_kind(blocks: &mut [Block], at: usize, kind: &str) -> bool {
     true
 }
 
+/// Gives every line of words in `lines` the style `kind`, for a selection across lines (issue
+/// #1305). When every one of them has it already, the same style turns them all back into
+/// ordinary text, as it does for one line; otherwise only the lines without it change, so a
+/// mixed selection ends up all one style. Code and equations are left as they are. False when
+/// no line changed.
+pub fn set_kind_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, kind: &str) -> bool {
+    let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
+    let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(words)).collect();
+    let all = targets.iter().all(|i| blocks.get(*i).is_some_and(|b| block_kind(b) == kind));
+    let mut changed = false;
+    for i in targets {
+        if (all || blocks.get(i).is_some_and(|b| block_kind(b) != kind)) && set_kind(blocks, i, kind) {
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Puts a tag on the line the caret is in, or takes it off. To Do is a task list item;
 /// every other tag is a marker word at the start of the line ([`notecraft_model::Tag`]).
 /// Asking for the tag that is already there removes it, the way OneNote toggles a tag.
@@ -7296,6 +7314,26 @@ A note to self.
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_style_picked_for_several_lines_reaches_every_line() {
+        // Issue #1305: only the last selected line took the style.
+        let mut b = blocks("one\n\ntwo\n\n```\ncode\n```\n\nthree\n");
+        assert!(set_kind_lines(&mut b, 0..=3, "h1"));
+        let kinds: Vec<&str> = b.iter().map(block_kind).collect();
+        assert_eq!(kinds, ["h1", "h1", "codeblock", "h1"], "every line of words, and the code left alone: {b:?}");
+        // All of them have it: the same style takes it off every one, as for one line.
+        assert!(set_kind_lines(&mut b, 0..=3, "h1"));
+        assert_eq!(b.iter().map(block_kind).collect::<Vec<_>>(), ["p", "p", "codeblock", "p"]);
+        // A mixed selection ends up all one style rather than swapping each line.
+        set_kind(&mut b, 1, "quote");
+        assert!(set_kind_lines(&mut b, 0..=1, "quote"));
+        assert_eq!(b.iter().take(2).map(block_kind).collect::<Vec<_>>(), ["quote", "quote"]);
+        // The words themselves are kept.
+        assert_eq!(block_text(&b[3]), "three");
+        // Nothing to style: nothing changes.
+        assert!(!set_kind_lines(&mut b, 2..=2, "h1"));
     }
 
     #[test]

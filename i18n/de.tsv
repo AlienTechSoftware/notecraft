@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	Woche beginnt am
 @id	ui.calendar_colours	Farben
 @id	ui.calendar_fiscal_start	Geschäftsjahr beginnt im
+@id	ui.month_calendar	Monatskalender
+@id	ui.month_calendar_tip	Einen Monatskalender nach der Zeile mit dem Cursor in diese Seite einfügen
+@id	ui.year_calendar	Jahreskalender
+@id	ui.year_calendar_tip	Einen Jahreskalender mit zwölf Monaten nach der Zeile mit dem Cursor in diese Seite einfügen
+@id	ui.insert_month_calendar_title	Monatskalender einfügen
+@id	ui.insert_year_calendar_title	Jahreskalender einfügen
+@id	ui.calendar_year_starts_in	Jahr beginnt im
 @id	ui.calendar_style_classic	Klassisch
 @id	ui.calendar_style_meadow	Wiese
 @id	ui.calendar_style_sunset	Sonnenuntergang

@@ -28,8 +28,9 @@ use std::path::{Path, PathBuf};
 mod calendar;
 
 pub use calendar::{
-    CARDS as CALENDAR_CARDS, Card as CalendarCard, Layout as CalendarLayout, Names as CalendarNames, Options as CalendarOptions,
-    Size as CalendarSize, Style as CalendarStyle, calendar_body, calendar_body_in, calendar_layout, card as calendar_card,
+    CARDS as CALENDAR_CARDS, Card as CalendarCard, Insert as CalendarInsert, Layout as CalendarLayout, Names as CalendarNames,
+    Options as CalendarOptions, Size as CalendarSize, Style as CalendarStyle, calendar_body, calendar_body_in, calendar_layout,
+    card as calendar_card, insert_into as calendar_insert_into, insert_layout as calendar_insert_layout, insert_words as calendar_insert_words,
 };
 use calendar::{MONTH_CARD, QUARTER_CARD, YEAR_CARD};
 

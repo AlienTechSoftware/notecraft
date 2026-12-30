@@ -1,0 +1,16 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M21 7.5V17.75C21 19.5449 19.5449 21 17.75 21H6.25C4.45507 21 3 19.5449 3 17.75V7.5Z" fill="#B3E0FF"/>
+<path d="M17.75 3C19.5449 3 21 4.45507 21 6.25V8H3V6.25C3 4.45507 4.45507 3 6.25 3H17.75Z" fill="#2764E7"/>
+<rect x="5.25" y="10" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="9" y="10" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="12.75" y="10" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="16.5" y="10" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="5.25" y="13.5" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="9" y="13.5" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="12.75" y="13.5" width="2.25" height="2" rx="0.5" fill="#E3008C"/>
+<rect x="16.5" y="13.5" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="5.25" y="17" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="9" y="17" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="12.75" y="17" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+<rect x="16.5" y="17" width="2.25" height="2" rx="0.5" fill="#0067BF"/>
+</svg>
