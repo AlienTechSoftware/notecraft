@@ -81,8 +81,10 @@ is. The rules that keep them happy, all checked by `notecraft-cli check`:
 - The folder locations in the table above come from each app's documented defaults and
   configuration files. They are tested with folders laid out the same way, not on every
   provider's real app on every platform.
-- NoteCraft does not merge two versions of a page. If two machines change the same page, your
-  sync tool makes a conflict copy and the checker tells you where it is; you decide.
+- NoteCraft does not merge the conflict copies a sync tool makes. If two machines change the same
+  page before either has the other's version, the checker tells you where the copy is; you decide.
+  A newer version that arrives while the page is open on the desktop does join what you are
+  writing, when the two changed different paragraphs (see [Note windows](../note-windows.md)).
 - There is no page-level history. Use a synced folder that keeps versions, or put the notebooks
   folder in git.
 - The one real-world test so far was about 600 folders and 900 files in a OneDrive folder, with

@@ -21787,6 +21787,77 @@ fn window_capture_clean_view_reloads_changes_and_missing_pages_keep_unsaved_inpu
     assert!(second.is_dirty());
 }
 
+/// Lines arrive from elsewhere above the one being typed in, between two letters: every letter
+/// typed after that still goes where the caret was.
+#[test]
+fn typing_goes_on_in_its_line_while_a_change_from_elsewhere_arrives() {
+    for html in [false, true] {
+        let (_t, app, sample) = sample_app("merge-while-typing");
+        let page = if html { &sample.html_page } else { &sample.md_page };
+        let body =
+            |lines: &[&str]| -> String { lines.iter().map(|line| if html { format!("<p>{line}</p>\n") } else { format!("{line}\n\n") }).collect() };
+        notecraft_store::page::save_body(page, &body(&["Milk", "Bread and butter"])).expect("a short page");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let line = h.get_by_label("Bread and butter").rect();
+        ask(&mut h, "ui.click", json!({"x": line.left() + 1.0, "y": line.center().y})).expect("click in the line");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("start of the line");
+        for letter in ["O", "n"] {
+            ask(&mut h, "ui.text", json!({"text": letter})).expect("type");
+        }
+        assert!(h.state().is_dirty());
+        // What is on disk now may already have the first letters, if an autosave was quick.
+        let disk = notecraft_store::page::load_page(page).expect("page").body;
+        let first = body(&["Milk"]);
+        let first = first.trim_end();
+        assert!(disk.contains(first), "{disk}");
+        notecraft_store::page::save_body(page, &disk.replacen(first, body(&["Eggs", "Milk and tea"]).trim_end(), 1)).expect("elsewhere");
+        h.state_mut().check_page_changes();
+        for letter in ["e", " ", "l", "o", "a", "f", " "] {
+            ask(&mut h, "ui.text", json!({"text": letter})).expect("type on");
+        }
+        settle_saved(&mut h);
+        assert!(!h.state().has_page_conflict());
+        let stored = notecraft_store::page::load_page(page).expect("saved").body;
+        let places: Vec<_> = ["Eggs", "Milk and tea", "One loaf Bread and butter"]
+            .iter()
+            .map(|words| stored.find(words).unwrap_or_else(|| panic!("no {words} in {stored}")))
+            .collect();
+        assert!(places.is_sorted(), "{stored}");
+    }
+}
+
+/// The caret's line moves while the keyboard is in the search box: the search box keeps it.
+#[test]
+fn a_change_from_elsewhere_leaves_the_keyboard_in_the_search_box() {
+    let (_t, app, sample) = sample_app("merge-while-searching");
+    let page = &sample.html_page;
+    notecraft_store::page::save_body(page, "<p>Milk</p>\n<p>Bread</p>").expect("a short page");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    h.state_mut().open_path(&page.to_string_lossy());
+    settle(&mut h);
+    let line = h.get_by_label("Bread").rect();
+    ask(&mut h, "ui.click", json!({"x": line.center().x, "y": line.center().y})).expect("click in the line");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("type");
+    pump(&mut h);
+    h.get_by_label("Search all pages").click();
+    pump(&mut h);
+    let disk = notecraft_store::page::load_page(page).expect("page").body;
+    notecraft_store::page::save_body(page, &format!("<p>Eggs</p>\n{disk}")).expect("elsewhere");
+    h.state_mut().check_page_changes();
+    for letter in ["t", "e", "a"] {
+        ask(&mut h, "ui.text", json!({"text": letter})).expect("type in search");
+    }
+    settle_saved(&mut h);
+    let stored = notecraft_store::page::load_page(page).expect("saved").body;
+    assert!(stored.contains("Eggs") && stored.contains('x') && !stored.contains("tea"), "{stored}");
+    let words = stored.replace("<p>", "").replace("</p>", "");
+    assert!(!words.contains('t'), "the search words did not go into the page: {stored}");
+}
+
 fn ink_snapshot(page: &std::path::Path) -> Option<Vec<u8>> {
     match std::fs::read(page.join("ink.svg")) {
         Ok(bytes) => Some(bytes),

@@ -181,6 +181,24 @@ impl History {
         self.steps.get(self.at)
     }
 
+    /// Brings the steps up to date with a change made elsewhere, so that Undo takes back what was
+    /// written here and leaves that change alone. `update` changes one step and says whether it
+    /// could. A step it could not change is dropped with everything beyond it, as Undo would have
+    /// to go through it.
+    pub fn rebase(&mut self, mut update: impl FnMut(&mut Step) -> bool) {
+        let mut first = self.at;
+        while first > 0 && update(&mut self.steps[first - 1]) {
+            first -= 1;
+        }
+        let mut end = self.at + 1;
+        while end < self.steps.len() && update(&mut self.steps[end]) {
+            end += 1;
+        }
+        self.steps.truncate(end);
+        self.steps.drain(..first);
+        self.at -= first;
+    }
+
     /// How many steps are kept, for the tests and for `ui.inspect`.
     pub fn len(&self) -> usize {
         self.steps.len()
