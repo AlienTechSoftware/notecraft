@@ -9,17 +9,36 @@ struct OutsideEdit {
     base: Vec<String>,
     theirs: Vec<notecraft_formats::Block>,
     their_keys: Vec<String>,
+    /// Every numbered list counts from one, so a number says only where its line stands.
+    counted: bool,
 }
 
 impl OutsideEdit {
     fn new(format: notecraft_model::PageFormat, base: &[notecraft_formats::Block], theirs: Vec<notecraft_formats::Block>) -> Self {
-        Self { format, base: Self::keys(format, base), their_keys: Self::keys(format, &theirs), theirs }
+        let counted = [base, theirs.as_slice()].into_iter().all(|blocks| {
+            let mut again = blocks.to_vec();
+            pageedit::renumber(&mut again);
+            again == blocks
+        });
+        Self { format, base: Self::keys(format, base, counted), their_keys: Self::keys(format, &theirs, counted), theirs, counted }
     }
 
     /// Blocks are the same when they are written the same. The editor's own blocks can hold
     /// words in other spans than the ones read back from the file.
-    fn keys(format: notecraft_model::PageFormat, blocks: &[notecraft_formats::Block]) -> Vec<String> {
-        blocks.iter().map(|block| notecraft_formats::boxes::write(format, std::slice::from_ref(block), None)).collect()
+    fn keys(format: notecraft_model::PageFormat, blocks: &[notecraft_formats::Block], counted: bool) -> Vec<String> {
+        let key = |block: &notecraft_formats::Block| {
+            let mut block = block.clone();
+            let mut level = 0;
+            if let notecraft_formats::Block::Item { depth, number, .. } = &mut block {
+                // HTML says how deep an item is by the lists around it, which one block does not have.
+                level = *depth;
+                if counted {
+                    *number = 1;
+                }
+            }
+            format!("{level} {}", notecraft_formats::boxes::write(format, std::slice::from_ref(&block), None))
+        };
+        blocks.iter().map(key).collect()
     }
 
     /// `ours` with the change in it, and the caret where it was in the words.
@@ -29,14 +48,17 @@ impl OutsideEdit {
         caret: Option<&pageedit::Caret>,
     ) -> Option<(Vec<notecraft_formats::Block>, Option<pageedit::Caret>)> {
         use notecraft_formats::merge::Side;
-        let picks = notecraft_formats::merge::merge(&self.base, &Self::keys(self.format, ours), &self.their_keys)?;
-        let blocks: Vec<_> = picks
+        let picks = notecraft_formats::merge::merge(&self.base, &Self::keys(self.format, ours, self.counted), &self.their_keys)?;
+        let mut blocks: Vec<_> = picks
             .iter()
             .map(|pick| match pick.from {
                 Side::Ours(at) => ours[at].clone(),
                 Side::Theirs(at) => self.theirs[at].clone(),
             })
             .collect();
+        if self.counted {
+            pageedit::renumber(&mut blocks);
+        }
         let caret = caret.and_then(|caret| {
             let at = picks.iter().position(|pick| pick.ours == Some(caret.block))?;
             let mut caret = caret.clone();
@@ -321,6 +343,14 @@ impl NoteCraftApp {
         let merge = OutsideEdit::new(ed.format, &base, disk.blocks);
         let Some(now) = merge.merged_with(&ed.blocks, ed.caret.as_ref()) else { return false };
         let Some(ed) = self.editor.as_mut() else { return false };
+        // Formatting chosen for the next letter waits with the caret, as long as its line is the same.
+        ed.pending_format = ed.pending_format.take().and_then(|pending| {
+            if pending.at == UNPLACED {
+                return Some(pending);
+            }
+            let (before, after) = (ed.caret.as_ref()?, now.1.as_ref()?);
+            (pending.block == before.block && before.text == after.text).then_some(PendingFormat { block: after.block, ..pending })
+        });
         ed.caret_line_moved |= now.1.as_ref().map(|c| c.block) != ed.caret.as_ref().map(|c| c.block);
         (ed.blocks, ed.caret) = now;
         if let Some(only) = ed.boxes.first_mut() {
@@ -329,7 +359,6 @@ impl NoteCraftApp {
         ed.saved_body = disk.page.body;
         ed.authors = disk.authors;
         ed.attachments = disk.attachments;
-        ed.pending_format = None;
         ed.across = None;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);

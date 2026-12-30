@@ -26544,6 +26544,57 @@ mod literal_formatting_tests {
         }
     }
 
+    /// An HTML list item says how deep it is only by the list it stands in.
+    #[test]
+    fn a_list_item_indented_elsewhere_stays_indented() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let start = notecraft_formats::markdown::parse("Words\n\n- One\n- Two");
+            let (_temp, mut app, path) = opened_literal_page(&start, format);
+            type_in_block(&mut app, 0, " typed here");
+            write_elsewhere(&path, format, "Words\n\n- One\n  - Two");
+            app.save_now();
+            assert!(!app.page_conflict && !app.is_dirty());
+            let stored = notecraft_store::page::load_page(&path).expect("saved page").body;
+            let (blocks, _) = notecraft_formats::boxes::read(format, &stored);
+            assert!(matches!(blocks[..], [_, Block::Item { depth: 0, .. }, Block::Item { depth: 1, .. }]), "{stored}");
+            assert!(stored.contains("Words typed here"), "{stored}");
+        }
+    }
+
+    #[test]
+    fn a_numbered_list_changed_in_both_places_counts_on() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let start = notecraft_formats::markdown::parse("1. One\n2. Two");
+            let (_temp, mut app, path) = opened_literal_page(&start, format);
+            type_in_block(&mut app, 1, " typed here");
+            write_elsewhere(&path, format, "1. New\n2. One\n3. Two");
+            app.check_page_changes();
+            assert!(!app.page_conflict, "a new number is not a change to the line");
+            assert_eq!(block_words(&app), ["New", "One", "Two typed here"]);
+            let numbers: Vec<_> =
+                app.editor.as_ref().expect("open page").blocks.iter().map(|b| if let Block::Item { number, .. } = b { *number } else { 0 }).collect();
+            assert_eq!(numbers, [1, 2, 3]);
+        }
+    }
+
+    /// Bold is chosen, nothing is typed yet, and a line arrives above: the next letter is still bold.
+    #[test]
+    fn formatting_chosen_at_the_caret_waits_through_a_change_from_elsewhere() {
+        let start = notecraft_formats::markdown::parse("One\n\nTwo");
+        for theirs in ["New\n\nOne\n\nTwo", "One changed\n\nTwo"] {
+            let (_temp, mut app, path) = opened_literal_page(&start, PageFormat::Html);
+            type_in_block(&mut app, 1, " typed");
+            app.apply_mark("bold");
+            assert!(app.editor.as_ref().is_some_and(|ed| ed.pending_format.as_ref().is_some_and(|p| p.bold)), "bold is waiting");
+            write_elsewhere(&path, PageFormat::Html, theirs);
+            app.check_page_changes();
+            let ed = app.editor.as_ref().expect("open page");
+            let pending = ed.pending_format.as_ref().expect("bold still waits");
+            assert!(pending.bold);
+            assert_eq!(Some(pending.block), ed.caret.as_ref().map(|c| c.block));
+        }
+    }
+
     /// Two windows on one page, both writing, neither waiting for the other.
     #[test]
     fn two_views_writing_in_one_page_end_up_with_the_same_words() {

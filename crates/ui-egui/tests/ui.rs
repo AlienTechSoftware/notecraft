@@ -21852,10 +21852,12 @@ fn a_change_from_elsewhere_leaves_the_keyboard_in_the_search_box() {
         ask(&mut h, "ui.text", json!({"text": letter})).expect("type in search");
     }
     settle_saved(&mut h);
+    let searched = h.get_all_by_role(egui::accesskit::Role::TextInput).any(|node| node.value().as_deref() == Some("tea"));
+    assert!(searched, "every letter went into the search box");
     let stored = notecraft_store::page::load_page(page).expect("saved").body;
-    assert!(stored.contains("Eggs") && stored.contains('x') && !stored.contains("tea"), "{stored}");
-    let words = stored.replace("<p>", "").replace("</p>", "");
-    assert!(!words.contains('t'), "the search words did not go into the page: {stored}");
+    let mut words = stored.replace("<p>", "").replace("</p>", "");
+    words.retain(|c| !c.is_whitespace() && c != 'x');
+    assert!(stored.contains('x') && words == "EggsMilkBread", "and none into the page: {stored}");
 }
 
 fn ink_snapshot(page: &std::path::Path) -> Option<Vec<u8>> {
