@@ -185,8 +185,14 @@ pub fn insert_into(page: &Path, after: Option<usize>, kind: Insert, options: &Op
     if format == notecraft_model::PageFormat::Html && notecraft_formats::html::unsupported_tag(&body).is_some() {
         return Err(StoreError::invalid("this page has markup the block editor would lose, so a calendar cannot be put into it"));
     }
-    let (mut blocks, mut boxes) = notecraft_formats::boxes::read(format, &body);
-    let at = after.map_or(blocks.len(), |b| b + 1).min(blocks.len());
+    let (mut blocks, boxes) = notecraft_formats::boxes::read(format, &body);
+    // An older page keeps its boxes on a line of its own; they are written into its text now,
+    // which drops that line, so the new blocks are counted in them either way.
+    let mut boxes = match boxes {
+        Some(boxes) => Some(boxes),
+        None => Some(crate::page::containers(page)?).filter(|b| !b.is_empty()),
+    };
+    let at = after.map_or(blocks.len(), |b| b.saturating_add(1)).min(blocks.len());
     let new = notecraft_formats::markdown::parse(&insert_words(kind, options, names));
     let count = new.len();
     blocks.splice(at..at, new);
@@ -202,9 +208,10 @@ pub fn insert_into(page: &Path, after: Option<usize>, kind: Insert, options: &Op
         justified.insert_block(at + offset);
     }
     insert_layout(kind, options, at, &mut widths);
-    crate::page::save_body(page, &notecraft_formats::boxes::write(format, &blocks, boxes.as_deref()))?;
-    crate::page::set_table_columns(page, &widths)?;
-    crate::page::set_justified(page, &justified)?;
+    // One save, refused if the page changed since it was read, so the words and the layout that
+    // goes with them land together or not at all.
+    let new_body = notecraft_formats::boxes::write(format, &blocks, boxes.as_deref());
+    crate::page::save_body_with_layout(page, &new_body, Some(&body), None, Some(&widths), Some(&justified))?;
     Ok(at)
 }
 
@@ -997,6 +1004,34 @@ mod tests {
             assert_eq!(now[0].blocks, boxes[0].blocks + 2, "{format:?}");
             assert_eq!(now[1].blocks, boxes[1].blocks, "{format:?}");
         }
+    }
+
+    #[test]
+    fn a_calendar_goes_into_a_page_whose_boxes_are_on_its_older_head_line() {
+        for format in PageFormat::ALL {
+            let (_t, page) = made(format, "monthly-calendar", at(2027, 1, 0));
+            let two = if format == PageFormat::Html { "<p>one</p>\n<p>two</p>\n" } else { "one\n\ntwo\n" };
+            crate::page::save_body(&page, two).expect("two lines");
+            assert_eq!(page_blocks(&page).len(), 2, "{format:?}");
+            let file = page_file(&page).expect("page").1;
+            let text = std::fs::read_to_string(&file).expect("read");
+            let older = match format {
+                PageFormat::Html => notecraft_formats::html::set_meta(&text, "notecraft:containers", "0,0,300,1;400,0,300,1"),
+                PageFormat::Cmgfm => text.replacen("---\n", "---\ncontainers: 0,0,300,1;400,0,300,1\n", 1),
+            };
+            std::fs::write(&file, &older).expect("write");
+            assert_eq!(crate::page::containers(&page).expect("boxes").len(), 2, "{format:?}: the older line is read: {older}");
+            insert_into(&page, Some(0), Insert::Month, &at(2027, 5, 1), &Names::default()).expect("inserted");
+            let boxes = crate::page::containers(&page).expect("boxes");
+            assert_eq!(boxes.iter().map(|b| b.blocks).collect::<Vec<_>>(), [3, 1], "{format:?}: the first box holds the month too");
+        }
+    }
+
+    #[test]
+    fn a_block_past_the_end_puts_the_calendar_at_the_end() {
+        let (_t, page) = made(PageFormat::Cmgfm, "monthly-calendar", at(2027, 1, 0));
+        let count = page_blocks(&page).len();
+        assert_eq!(insert_into(&page, Some(usize::MAX), Insert::Month, &at(2027, 5, 1), &Names::default()).expect("inserted"), count);
     }
 
     #[test]

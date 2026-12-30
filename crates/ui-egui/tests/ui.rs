@@ -32361,3 +32361,66 @@ fn insert_puts_a_month_or_a_year_calendar_into_the_page_being_written() {
         assert_eq!(tables(page).1, 12, "html={html}: twelve months");
     }
 }
+
+/// Review of #1312: putting a calendar in ends a selection across lines, so Delete cannot take
+/// the lines it covered; and on an empty line the calendar takes that line's place, so the
+/// widths saved for its table name its table once the page is read again.
+#[test]
+fn an_inserted_calendar_ends_a_selection_and_takes_the_place_of_an_empty_line() {
+    let insert_month = |h: &mut Harness<'_, NoteCraftApp>| {
+        h.get_by_label("Insert").click();
+        settle(h);
+        h.get_by_label("Month Calendar").click();
+        settle(h);
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(h);
+    };
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-calendar-across");
+        let page = if html { &s.html_page } else { &s.md_page };
+        let two = if html { "<p>First paragraph</p>\n<p>Second paragraph</p>\n" } else { "First paragraph\n\nSecond paragraph\n" };
+        notecraft_store::page::save_body(page, two).expect("two paragraphs");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        for _ in 0..2 {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            settle(&mut h);
+        }
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "html={html}: a selection across both lines");
+        insert_month(&mut h);
+        assert!(look_at(&mut h)["page"]["across"].is_null(), "html={html}: the calendar ends the selection");
+
+        // On an empty line: Enter at the end of the first line, then the calendar.
+        let (_t2, app, s) = sample_app("ui-insert-calendar-empty");
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, two).expect("two paragraphs");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("a new empty line");
+        settle(&mut h);
+        insert_month(&mut h);
+        h.state_mut().save();
+        let format = if html { notecraft_model::PageFormat::Html } else { notecraft_model::PageFormat::Cmgfm };
+        let body = notecraft_store::page::load_page(page).expect("load").body;
+        let blocks = notecraft_formats::boxes::read(format, &body).0;
+        let widths = notecraft_store::page::table_columns(page).expect("widths");
+        let laid: Vec<usize> = (0..blocks.len() + 5).filter(|b| widths.of(*b).is_some()).collect();
+        assert!(!laid.is_empty(), "html={html}: the month is laid out");
+        for b in laid {
+            assert!(
+                matches!(blocks.get(b), Some(notecraft_formats::Block::Table { .. })),
+                "html={html}: the widths kept for block {b} name a table: {body}"
+            );
+        }
+    }
+}

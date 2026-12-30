@@ -15716,9 +15716,22 @@ impl NoteCraftApp {
         let new = notecraft_formats::markdown::parse(&notecraft_store::page_templates::calendar_insert_words(kind, &options, &calendar_names()));
         let count = new.len();
         Self::remember_step(ed);
-        let at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
+        // A selection across lines ends here, so Delete cannot take the lines it covered.
+        ed.across = None;
+        let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
+        // On an empty line the calendar takes its place: an empty line is not kept in the page's
+        // text, and the widths saved for the calendar would then name the block after it.
+        let mut removed = (false, false);
+        if let Some(line) = at.checked_sub(1).filter(|&b| {
+            matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
+        }) {
+            ed.blocks.remove(line);
+            removed = ed.blocks_removed(line..line + 1);
+            at = line;
+        }
         ed.blocks.splice(at..at, new);
         let (_, justified) = ed.blocks_inserted(at, count);
+        let justified = justified || removed.1;
         notecraft_store::page_templates::calendar_insert_layout(kind, &options, at, &mut ed.columns);
         ed.rebuild_body();
         ed.caret = ed.blocks.get(at).map(|b| pageedit::Caret {
