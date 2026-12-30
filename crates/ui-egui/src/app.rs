@@ -15101,7 +15101,10 @@ impl NoteCraftApp {
                 return;
             }
             ed.rebuild_body();
+            // A caret left in a table cell keeps its words: a style does not change a cell, and
+            // the table has no line of its own to read them from (review of #1305).
             if let Some(c) = ed.caret.as_mut()
+                && c.cell.is_none()
                 && let Some(b) = ed.blocks.get(c.block)
             {
                 c.reload(b);
