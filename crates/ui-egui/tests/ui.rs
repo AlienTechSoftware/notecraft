@@ -32186,6 +32186,66 @@ fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
     }
 }
 
+/// A table page in `format`, open, with the caret at the end of the cell that says `Lunch`.
+fn calculator_table(label: &str, format: notecraft_model::PageFormat) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    let (t, app, sample) = sample_app(label);
+    let (page, body) = if format == notecraft_model::PageFormat::Html {
+        (sample.html_page, "<table><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Lunch</td><td>5</td></tr></tbody></table>\n")
+    } else {
+        (sample.md_page, "| Item | Cost |\n| --- | --- |\n| Lunch | 5 |\n")
+    };
+    notecraft_store::page::save_body(&page, body).expect("page");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let cell = h.get_by_label("Lunch").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.right() - 2.0, "y": cell.center().y})).expect("click the cell");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the cell");
+    settle(&mut h);
+    (t, h)
+}
+
+/// The words of the cell under `Item` in the first row, from the page as the window holds it.
+fn calculator_cell(h: &Harness<'_, NoteCraftApp>, format: notecraft_model::PageFormat) -> String {
+    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body"));
+    let table = blocks.iter().find_map(|b| match b {
+        notecraft_formats::Block::Table { rows, .. } => rows.first().and_then(|row| row.first()).cloned(),
+        _ => None,
+    });
+    table.expect("a table").iter().map(|s| s.text.as_str()).collect::<String>().trim_end().to_string()
+}
+
+/// A user report (Windows 11): `1+1=` worked out in a paragraph but not in a table cell. In a
+/// cell, a space or Enter after the sum puts the answer after the `=`, the cell keeps the caret,
+/// one Undo takes back only the answer and Redo puts it back, in both formats.
+#[test]
+fn calculator_works_in_a_table_cell_and_one_undo_takes_the_answer_back() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        for (key, enter) in [("space", false), ("Enter", true)] {
+            let (_t, mut h) = calculator_table("ui-calculator-cell", format);
+            type_chars(&mut h, " 1+1=");
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=", "{format:?} {key}: nothing yet on the =");
+            if enter {
+                ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+                settle(&mut h);
+            } else {
+                type_chars(&mut h, " ");
+            }
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=2", "{format:?} {key}: the answer after the =");
+            let caret = look_at(&mut h)["page"]["caret"].clone();
+            assert_eq!(caret["cell"], json!([1, 0]), "{format:?} {key}: the caret stays in the cell: {caret}");
+            ask(&mut h, "ui.undo", json!({})).expect("undo");
+            settle(&mut h);
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=", "{format:?} {key}: one Undo keeps what was typed");
+            ask(&mut h, "ui.redo", json!({})).expect("redo");
+            settle(&mut h);
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=2", "{format:?} {key}: Redo puts the answer back");
+        }
+    }
+}
+
 /// Issue #1077: what is not a sum, or has no answer, is left as typed: a plain number, a
 /// division by zero, words, the `=` alone, a paste, and a heading.
 #[test]
