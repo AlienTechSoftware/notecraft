@@ -69,14 +69,24 @@ pub fn convert_page(store: &Store, data: &[u8], page: &Page, first_row_header: b
 
 pub(crate) fn convert_with_assets(file_data: &FileData<'_>, page: &Page, first_row_header: bool, attach: Attach) -> Converted {
     let mut cx = Ctx { file_data, attach, out: Converted::default(), numbers: Vec::new(), next_image: 1 };
-    if page.ink.strokes.is_empty() || page.places.iter().map(|p| p.blocks).sum::<usize>() != page.blocks.len() {
+    let can_place = !page.places.is_empty() && page.places.iter().map(|p| p.blocks).sum::<usize>() == page.blocks.len();
+    if can_place && (!page.ink.strokes.is_empty() || has_columns(&page.places)) {
+        cx.placed(page, first_row_header);
+    } else {
         for content in &page.blocks {
             cx.block(content, first_row_header);
         }
-    } else {
-        cx.placed(page, first_row_header);
     }
     cx.out
+}
+
+/// True when a page places containers at distinct horizontal columns (more than half an inch
+/// apart), so flattening them into one vertical flow would lose the page's column layout.
+fn has_columns(places: &[notecraft_onenote::Place]) -> bool {
+    places.iter().enumerate().any(|(i, a)| {
+        let Some(ax) = a.x else { return false };
+        places[i + 1..].iter().any(|b| b.x.is_some_and(|bx| (ax - bx).abs() > 1.0))
+    })
 }
 
 /// How wide a box is when OneNote gave none, and where it starts when it gave no place.
@@ -118,12 +128,19 @@ impl Ctx<'_, '_> {
             if made == 0 {
                 continue;
             }
-            let size = place.picture.map(|(w, h)| (w * PER_HALF_INCH, h * PER_HALF_INCH));
+            let max_width = place.width.filter(|w| *w > 0.0).map(|w| w * PER_HALF_INCH);
+            let size = place.picture.map(|(w, h)| {
+                let (pw, ph) = (w * PER_HALF_INCH, h * PER_HALF_INCH);
+                match max_width {
+                    Some(mw) if pw > mw => (mw, ph * (mw / pw)),
+                    _ => (pw, ph),
+                }
+            });
             if let (Some((w, h)), Some(Block::Image { width, height, .. })) = (size, self.out.blocks.get_mut(before)) {
                 (*width, *height) = (Some(w), Some(h));
             }
             let x = place.x.map_or(BOX_LEFT, |x| x * PER_HALF_INCH);
-            let width = size.map(|s| s.0).or_else(|| place.width.map(|w| w * PER_HALF_INCH)).unwrap_or(BOX_WIDTH);
+            let width = size.map(|s| s.0).or(max_width).unwrap_or(BOX_WIDTH);
             let mut y = place.y.map_or(below, |y| y * PER_HALF_INCH);
             for &(left, right, top, bottom) in &extents {
                 if top <= y && y < bottom && left < x + width && x < right {
@@ -245,6 +262,10 @@ impl Ctx<'_, '_> {
     }
 
     fn table(&mut self, rows: &[Vec<Vec<Content>>], first_row_header: bool) {
+        if let Some(text) = code_table_text(rows) {
+            self.out.blocks.push(Block::Code { lang: String::new(), text, emoji: Vec::new() });
+            return;
+        }
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
         if width == 0 {
             return;
@@ -265,8 +286,9 @@ impl Ctx<'_, '_> {
         self.out.blocks.push(Block::Table { head, rows: cells, emoji: Vec::new() });
     }
 
-    /// A cell holds lines of its own. A cell here is one run of spans, so the lines are
-    /// joined by a space, and a table nested in a cell is flattened to its text.
+    /// A cell holds lines of its own. Separate entries are joined with `\n`, which both
+    /// HTML and CMGFM table writers render as `<br>`, and a table nested in a cell is
+    /// flattened to its text.
     fn cell(&mut self, cell: &[Content]) -> Vec<Span> {
         let mut spans: Vec<Span> = Vec::new();
         for content in cell {
@@ -279,7 +301,7 @@ impl Ctx<'_, '_> {
                 continue;
             }
             if !spans.is_empty() {
-                spans.push(Span { text: " ".to_string(), ..Span::default() });
+                spans.push(Span { text: "\n".to_string(), ..Span::default() });
             }
             spans.extend(part);
         }
@@ -525,6 +547,63 @@ fn clean_code_text(text: &str) -> String {
     normalized.split('\n').map(clean_text).collect::<Vec<_>>().join("\n")
 }
 
+/// Extracts code lines from a single-cell monospace table such as those created by NoteHighlight.
+fn code_table_text(rows: &[Vec<Vec<Content>>]) -> Option<String> {
+    let [row] = rows else { return None };
+    let [cell] = row.as_slice() else { return None };
+    let mut lines = Vec::with_capacity(cell.len());
+    let mut total_chars: usize = 0;
+    let mut mono_chars: usize = 0;
+    for content in cell {
+        let Content::Text { runs, list: None, style, .. } = content else { return None };
+        if heading_level(style.as_deref()).is_some() {
+            return None;
+        }
+        let mut raw = String::new();
+        for run in runs {
+            let mono = is_monospace_font(run.font.as_deref());
+            for piece in field_pieces(&run.text) {
+                if let Piece::Text(text) = piece {
+                    let count = text.chars().filter(|c| !c.is_whitespace() && !c.is_control() && *c != '\u{FDDF}').count();
+                    total_chars += count;
+                    if mono {
+                        mono_chars += count;
+                    }
+                    raw.push_str(text);
+                }
+            }
+        }
+        lines.push(clean_code_text(&raw));
+    }
+    if total_chars == 0 || mono_chars.saturating_mul(5) < total_chars.saturating_mul(4) {
+        return None;
+    }
+    let text = lines.join("\n").trim_end_matches('\n').to_string();
+    (!text.trim().is_empty()).then_some(text)
+}
+
+fn is_monospace_font(font: Option<&str>) -> bool {
+    let Some(name) = font.map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()) else {
+        return false;
+    };
+    matches!(
+        name.as_str(),
+        "courier"
+            | "courier new"
+            | "consolas"
+            | "menlo"
+            | "monaco"
+            | "lucida console"
+            | "source code pro"
+            | "fira code"
+            | "cascadia code"
+            | "inconsolata"
+            | "hack"
+            | "iosevka"
+            | "anonymous pro"
+    ) || name.contains("mono")
+}
+
 fn has_extension(name: &str) -> bool {
     match name.rsplit_once('.') {
         Some((stem, ext)) => !stem.is_empty() && !ext.is_empty() && ext.len() <= 5 && ext.chars().all(|c| c.is_ascii_alphanumeric()),
@@ -679,6 +758,159 @@ mod tests {
         assert_eq!((head.len(), rows.len()), (0, 2));
     }
 
+    fn mono_line(parts: &[(&str, Option<(u8, u8, u8)>, bool)]) -> Content {
+        Content::Text {
+            runs: parts
+                .iter()
+                .map(|&(text, color, bold)| Run {
+                    text: text.into(),
+                    font: Some("Courier New".into()),
+                    font_explicit: true,
+                    color,
+                    bold,
+                    ..Run::default()
+                })
+                .collect(),
+            list: None,
+            depth: 0,
+            style: None,
+        }
+    }
+
+    #[test]
+    fn a_single_cell_monospace_table_becomes_a_code_block_with_lines_and_indent() {
+        let store = empty_store();
+        let cell = vec![
+            mono_line(&[("import", Some((0xbb, 0x79, 0x77)), true), (" pysam", None, false)]),
+            mono_line(&[("def ", Some((0xbb, 0x79, 0x77)), true), ("check", Some((0x00, 0x44, 0x66)), false), ("():", None, false)]),
+            mono_line(&[("    return 1", None, false)]),
+        ];
+        let page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![cell]] }], ..Page::default() };
+        let mut attach = |_: &str, _: &[u8]| None;
+        let out = convert_page(&store, &[], &page, false, &mut attach);
+        assert_eq!(out.tables, 0);
+        assert_eq!(out.blocks.len(), 1);
+        let Some(Block::Code { lang, text, .. }) = out.blocks.first() else {
+            panic!("expected Block::Code, got {:?}", out.blocks);
+        };
+        assert!(lang.is_empty());
+        assert_eq!(text, "import pysam\ndef check():\n    return 1");
+    }
+
+    #[test]
+    fn a_single_cell_single_line_monospace_table_becomes_a_code_block() {
+        let store = empty_store();
+        let cell = vec![mono_line(&[("samtools view reads.bam | head", None, false)])];
+        let page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![cell]] }], ..Page::default() };
+        let mut attach = |_: &str, _: &[u8]| None;
+        let out = convert_page(&store, &[], &page, false, &mut attach);
+        assert_eq!(out.tables, 0);
+        assert!(matches!(out.blocks.first(), Some(Block::Code { text, .. }) if text == "samtools view reads.bam | head"), "{:?}", out.blocks);
+    }
+
+    #[test]
+    fn a_mostly_monospace_single_cell_table_becomes_a_code_block() {
+        let store = empty_store();
+        let cell = vec![
+            mono_line(&[("mkdir -p ~/demo && cd ~/demo", None, false)]),
+            mono_line(&[("tar -xzvf demo.tar.gz", None, false)]),
+            mono_line(&[("nextflow pull epi2me-labs/wf-aav-qc", None, false)]),
+            mono_line(&[("nextflow run epi2me-labs/wf-aav-qc --help", None, false)]),
+            Content::Text {
+                runs: vec![Run { text: "NXF_VER=25.10.4 nextflow run".into(), font: Some("Aptos".into()), font_explicit: true, ..Run::default() }],
+                list: None,
+                depth: 0,
+                style: None,
+            },
+        ];
+        let page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![cell]] }], ..Page::default() };
+        let mut attach = |_: &str, _: &[u8]| None;
+        let out = convert_page(&store, &[], &page, false, &mut attach);
+        assert_eq!(out.tables, 0);
+        let Some(Block::Code { text, .. }) = out.blocks.first() else {
+            panic!("expected Block::Code, got {:?}", out.blocks);
+        };
+        assert_eq!(text.lines().count(), 5);
+        assert!(text.ends_with("NXF_VER=25.10.4 nextflow run"));
+    }
+
+    #[test]
+    fn a_single_cell_monospace_table_preserves_embedded_line_breaks() {
+        let store = empty_store();
+        let cell = vec![mono_line(&[("echo one\u{000b}  echo two\r\n  echo three", None, false)])];
+        let page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![cell]] }], ..Page::default() };
+        let mut attach = |_: &str, _: &[u8]| None;
+        let out = convert_page(&store, &[], &page, false, &mut attach);
+        assert_eq!(out.tables, 0);
+        assert!(matches!(out.blocks.first(), Some(Block::Code { text, .. }) if text == "echo one\n  echo two\n  echo three"), "{:?}", out.blocks);
+    }
+
+    #[test]
+    fn non_code_single_cell_and_multi_cell_tables_stay_tables() {
+        let store = empty_store();
+        let mut attach = |_: &str, _: &[u8]| None;
+
+        // Proportional prose with a short inline monospace command.
+        let prose_cell = vec![Content::Text {
+            runs: vec![
+                Run { text: "Remember to double-check all reference contigs before running ".into(), font: Some("Aptos".into()), ..Run::default() },
+                Run { text: "samtools".into(), font: Some("Courier New".into()), ..Run::default() },
+            ],
+            list: None,
+            depth: 0,
+            style: None,
+        }];
+        let prose_page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![prose_cell]] }], ..Page::default() };
+        let out = convert_page(&store, &[], &prose_page, false, &mut attach);
+        assert_eq!(out.tables, 1);
+        assert!(matches!(out.blocks.first(), Some(Block::Table { .. })));
+
+        // Heading inside a monospace cell stays a table.
+        let heading_cell = vec![Content::Text {
+            runs: vec![Run { text: "Title".into(), font: Some("Courier New".into()), ..Run::default() }],
+            list: None,
+            depth: 0,
+            style: Some("h1".into()),
+        }];
+        let heading_page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![heading_cell]] }], ..Page::default() };
+        let out = convert_page(&store, &[], &heading_page, false, &mut attach);
+        assert_eq!(out.tables, 1);
+        assert!(matches!(out.blocks.first(), Some(Block::Table { .. })));
+
+        // List item inside a monospace cell stays a table.
+        let list_cell = vec![Content::Text {
+            runs: vec![Run { text: "item".into(), font: Some("Courier New".into()), ..Run::default() }],
+            list: Some(List::Bullet),
+            depth: 0,
+            style: None,
+        }];
+        let list_page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![list_cell]] }], ..Page::default() };
+        let out = convert_page(&store, &[], &list_page, false, &mut attach);
+        assert_eq!(out.tables, 1);
+        assert!(matches!(out.blocks.first(), Some(Block::Table { .. })));
+
+        // Picture inside a monospace cell stays a table.
+        let pic_cell = vec![
+            mono_line(&[("code", None, false)]),
+            Content::Picture { name: "x.png".into(), alt: String::new(), file: None, ext: "png".into(), size: None },
+        ];
+        let pic_page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![pic_cell]] }], ..Page::default() };
+        let out = convert_page(&store, &[], &pic_page, false, &mut attach);
+        assert_eq!(out.tables, 1);
+        assert!(matches!(out.blocks.first(), Some(Block::Table { .. })));
+
+        // Multi-column table of monospace text stays a table.
+        let two_col = Page {
+            title: "t".into(),
+            level: 1,
+            blocks: vec![Content::Table { rows: vec![vec![vec![mono_line(&[("a", None, false)])], vec![mono_line(&[("b", None, false)])]]] }],
+            ..Page::default()
+        };
+        let out = convert_page(&store, &[], &two_col, false, &mut attach);
+        assert_eq!(out.tables, 1);
+        assert!(matches!(out.blocks.first(), Some(Block::Table { .. })));
+    }
+
     #[test]
     fn a_picture_whose_bytes_are_missing_is_counted_not_invented() {
         let store = empty_store();
@@ -805,6 +1037,83 @@ mod tests {
         let out = convert_page(&empty_store(), &[], &page, false, &mut |_, _| None);
         let boxes = out.boxes.expect("boxes");
         assert_eq!(boxes.iter().map(|b| b.y).collect::<Vec<_>>(), [PER_HALF_INCH, PER_HALF_INCH], "a box beside another is not pushed down");
+    }
+
+    #[test]
+    fn side_by_side_boxes_without_ink_keep_their_own_places() {
+        use notecraft_onenote::Place;
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0, style: None };
+        let page = Page {
+            title: "Columns".into(),
+            level: 1,
+            blocks: vec![line("left 1"), line("left 2"), line("right 1")],
+            places: vec![
+                Place { x: Some(1.0), y: Some(2.0), width: Some(5.0), picture: None, blocks: 2 },
+                Place { x: Some(8.0), y: Some(2.0), width: Some(5.0), picture: None, blocks: 1 },
+            ],
+            ..Page::default()
+        };
+        let out = convert_page(&empty_store(), &[], &page, false, &mut |_, _| None);
+        let boxes = out.boxes.expect("column layout should keep its boxes without ink");
+        assert_eq!(boxes.len(), 2);
+        assert_eq!((boxes[0].x, boxes[0].y, boxes[0].width, boxes[0].blocks), (PER_HALF_INCH, 2.0 * PER_HALF_INCH, 5.0 * PER_HALF_INCH, 2));
+        assert_eq!((boxes[1].x, boxes[1].y, boxes[1].width, boxes[1].blocks), (8.0 * PER_HALF_INCH, 2.0 * PER_HALF_INCH, 5.0 * PER_HALF_INCH, 1));
+    }
+
+    #[test]
+    fn single_column_page_without_ink_stays_unboxed() {
+        use notecraft_onenote::Place;
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0, style: None };
+        let page = Page {
+            title: "Plain".into(),
+            level: 1,
+            blocks: vec![line("first"), line("second")],
+            places: vec![
+                Place { x: Some(1.0), y: Some(1.0), width: Some(10.0), picture: None, blocks: 1 },
+                Place { x: Some(1.2), y: Some(2.5), width: Some(10.0), picture: None, blocks: 1 },
+            ],
+            ..Page::default()
+        };
+        let out = convert_page(&empty_store(), &[], &page, false, &mut |_, _| None);
+        assert!(out.boxes.is_none(), "single-column pages without ink stay plain");
+    }
+
+    #[test]
+    fn a_placed_picture_is_fitted_to_its_layout_max_width() {
+        use notecraft_onenote::Place;
+        let png = include_bytes!("../tests/fixtures/synthetic-pixel.png");
+        let mut one = notecraft_onenote::testing::OneNote::new();
+        one.page_with_attachments("Pic", 1, &[], &[notecraft_onenote::testing::OneNote::picture("p.png", "", "png", png)]);
+        let data = one.finish();
+        let store = notecraft_onenote::read(&data).expect("read");
+        let mut page = notecraft_onenote::section(&store).pages.into_iter().next().expect("page");
+        page.blocks.push(Content::Text { runs: vec![Run { text: "Below".into(), ..Run::default() }], list: None, depth: 0, style: None });
+        page.places = vec![
+            Place { x: Some(10.0), y: Some(2.0), width: Some(6.0), picture: Some((20.0, 10.0)), blocks: 1 },
+            Place { x: Some(10.0), y: Some(3.0), width: Some(6.0), picture: None, blocks: 1 },
+        ];
+        // Add a second box at another column so placement runs without ink.
+        page.blocks.push(Content::Text { runs: vec![Run { text: "Side".into(), ..Run::default() }], list: None, depth: 0, style: None });
+        page.places.push(Place { x: Some(1.0), y: Some(2.0), width: Some(5.0), picture: None, blocks: 1 });
+        let out = convert_page(&store, &data, &page, false, &mut |name: &str, _: &[u8]| Some(format!("assets/{name}")));
+        let Some(Block::Image { width, height, .. }) = out.blocks.first() else { panic!("expected image") };
+        assert_eq!((*width, *height), (Some(6.0 * PER_HALF_INCH), Some(3.0 * PER_HALF_INCH)));
+        let boxes = out.boxes.expect("boxes");
+        assert_eq!(boxes[0].width, 6.0 * PER_HALF_INCH);
+        assert_eq!(boxes[1].y, 2.0 * PER_HALF_INCH + 3.0 * PER_HALF_INCH + LINE_HEIGHT);
+    }
+
+    #[test]
+    fn multiline_table_cell_keeps_line_breaks_between_entries() {
+        let store = empty_store();
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0, style: None };
+        let cell = vec![line("H: 63%"), line("O: 23%"), line("C: 10%")];
+        let page =
+            Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![cell, vec![line("Trace:")]]] }], ..Page::default() };
+        let out = convert_page(&store, &[], &page, false, &mut |_, _| None);
+        let Some(Block::Table { rows, .. }) = out.blocks.first() else { panic!("expected table") };
+        let joined: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(joined, "H: 63%\nO: 23%\nC: 10%");
     }
 
     #[test]
