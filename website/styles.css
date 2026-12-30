@@ -410,3 +410,28 @@ footer p { margin: 6px 0; }
     margin-left: auto;
   }
 }
+
+/* Language picker: same codes as the app (en ar de es fa fi fr he hi hu it ja
+   ka ko nl pl pt-BR ru sv tr uk ur zh). Images stay in English. */
+.language-picker { flex-shrink: 0; }
+.language-picker select {
+  background: rgba(0, 0, 0, 0.18);
+  border: none;
+  color: var(--band-text);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.language-picker select option { color: #1e1a2b; }
+.language-picker select:focus-visible { outline: 2px solid var(--band-text); outline-offset: 2px; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
