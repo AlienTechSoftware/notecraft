@@ -639,6 +639,7 @@ impl InlineEdit {
         self.spans = merge(spans);
         self.text = visible_text(&self.spans);
         self.trailing_style = None;
+        self.keep_as_words(selection);
         Some((self.text.clone(), selection))
     }
 
@@ -651,7 +652,18 @@ impl InlineEdit {
         self.spans = merge(spans);
         self.text = visible_text(&self.spans);
         self.trailing_style = None;
+        self.keep_as_words(selection);
         Some((self.text.clone(), selection))
+    }
+
+    /// Marks the visible characters of `selection` as stored words. Formatting chosen for words
+    /// that were just typed is stored formatting: left unmarked, the next edit on the line would
+    /// read them again as typed Markdown, which has no marks of its own (issue #1311).
+    /// Characters outside the selection stay available for normal Markdown typing.
+    fn keep_as_words(&mut self, selection: (usize, usize)) {
+        let len = self.literal.len();
+        let (a, b) = (selection.0.min(selection.1).min(len), selection.0.max(selection.1).min(len));
+        self.literal[a..b].fill(true);
     }
 
     /// The formatting at the caret or of its selection, read off the spans directly.

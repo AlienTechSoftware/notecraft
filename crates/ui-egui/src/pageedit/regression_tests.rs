@@ -336,6 +336,96 @@ fn editor_review_fixes_linked_fresh_text_survives_more_typing() {
     assert!(spans.iter().any(|span| span.text == "hello " && span.link.is_none()));
 }
 
+/// Types "one two three" in a fresh line, gives "two" the formatting `mark` applies, then types
+/// one more character at `at`. Returns the line's spans before and after that last character.
+fn typed_after_formatting(at: usize, mark: impl Fn(&mut Caret, &Block)) -> (Vec<Span>, Vec<Span>) {
+    let mut block = Block::Paragraph(Vec::new(), Vec::new());
+    let mut caret = Caret { focus: true, ..Default::default() };
+    for c in "one two three".chars() {
+        caret.text.push(c);
+        caret.write(&mut block);
+    }
+    caret.selection = (4, 7);
+    mark(&mut caret, &block);
+    caret.write(&mut block);
+    let formatted = spans_of(&block).expect("paragraph").to_vec();
+    let byte = caret.text.char_indices().nth(at).map_or(caret.text.len(), |(byte, _)| byte);
+    caret.text.insert(byte, 'x');
+    caret.write(&mut block);
+    (formatted, spans_of(&block).expect("paragraph").to_vec())
+}
+
+/// Issue #1311: formatting put on words typed since the line was entered stays on them, and on
+/// them alone, when something is typed before, between or after them.
+#[test]
+fn typing_on_a_line_keeps_the_formatting_just_applied_to_its_words() {
+    for format in [
+        InlineFormat::Bold,
+        InlineFormat::Italic,
+        InlineFormat::Underline,
+        InlineFormat::Strike,
+        InlineFormat::Subscript,
+        InlineFormat::Superscript,
+        InlineFormat::Code,
+        InlineFormat::Size(20),
+        InlineFormat::Family("Noto Serif".into()),
+        InlineFormat::Colour(Some("#c00000".into())),
+        InlineFormat::Highlight(Some("#ffff00".into())),
+    ] {
+        for (at, words) in [(0, ["xone ", "two", " three"]), (5, ["one ", "txwo", " three"]), (13, ["one ", "two", " threex"])] {
+            let (formatted, typed) = typed_after_formatting(at, |caret, block| {
+                caret.format(block, format.clone()).expect("the selected word takes the formatting");
+            });
+            assert_eq!(formatted.len(), 3, "{format:?} is on one word: {formatted:?}");
+            assert_ne!(formatted[1], Span { text: "two".into(), ..Default::default() }, "{format:?} is on the word");
+            let expected: Vec<Span> = formatted.iter().zip(words).map(|(span, text)| Span { text: text.into(), ..span.clone() }).collect();
+            assert_eq!(typed, expected, "{format:?}, typed at {at}");
+        }
+    }
+}
+
+/// Issue #1311, for the Format Painter, which puts a whole style on the selected words.
+#[test]
+fn typing_on_a_line_keeps_the_style_just_painted_on_its_words() {
+    let style = Span { bold: true, underline: true, colour: Some("#c00000".into()), ..Default::default() };
+    let (_, typed) = typed_after_formatting(13, |caret, block| {
+        caret.paint(block, &style).expect("the selected word takes the style");
+    });
+    assert_eq!(
+        typed,
+        [
+            Span { text: "one ".into(), ..Default::default() },
+            Span { text: "two".into(), ..style },
+            Span { text: " threex".into(), ..Default::default() },
+        ]
+    );
+}
+
+/// Issue #1311: only the formatted words are settled. Markdown typed beside them still works.
+#[test]
+fn markdown_typed_beside_words_just_formatted_still_becomes_formatting() {
+    let mut block = Block::Paragraph(Vec::new(), Vec::new());
+    let mut caret = Caret { text: "one".into(), focus: true, ..Default::default() };
+    caret.write(&mut block);
+    caret.text.push_str(" two");
+    caret.write(&mut block);
+    caret.selection = (0, 3);
+    caret.format(&block, InlineFormat::Underline).expect("the selected word takes the formatting");
+    caret.write(&mut block);
+    for c in " **three**".chars() {
+        caret.text.push(c);
+        caret.write(&mut block);
+    }
+    assert_eq!(
+        spans_of(&block).expect("paragraph"),
+        [
+            Span { text: "one".into(), underline: true, ..Default::default() },
+            Span { text: " two ".into(), ..Default::default() },
+            Span { text: "three".into(), bold: true, ..Default::default() },
+        ]
+    );
+}
+
 #[test]
 fn editor_review_fixes_clear_line_and_cell_keep_links_separate() {
     let link = |text: &str, href: &str| Span { text: text.into(), link: Some(href.into()), bold: true, ..Default::default() };
