@@ -25722,6 +25722,45 @@ fn ctrl_shift_t_goes_to_the_title_and_escape_comes_back() {
 /// Issues #561 and #562: Alt+Shift+D, T and F write the ribbon's time stamps at the caret, and
 /// Ctrl+Alt+1 to 6 set the heading styles, with one Undo each. A locked page is left alone, and so
 /// is the page while another text box has the keyboard.
+/// Review of #1308: a tag key leaves a table, a code block and a locked page as they were, rather
+/// than turning the table into a to-do or writing a marker into the code.
+#[test]
+fn tag_keys_leave_tables_code_and_locked_pages_alone() {
+    let (_t, app, s) = sample_app("ui-tag-keys-objects");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Tag Objects", "| Cellword | Other |\n|---|---|\n| one | two |\n\n```\ncode line\n```\n\nAfter words");
+    let original = h.state().body().unwrap_or_default().trim_end().to_string();
+    let cell = h.get_by_label("Cellword").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.center().x, "y": cell.center().y})).expect("caret in the cell");
+    settle(&mut h);
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    assert!(!caret["cell"].is_null(), "the caret is in a cell: {caret}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 in a cell leaves the table");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret in the code");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num2);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+2 in code writes no marker");
+
+    // A locked page takes no tag from the keys.
+    // The caret stays where it was when the page is locked, so the key has a line to act on.
+    ask(&mut h, "ui.caret", json!({"block": 2})).expect("caret");
+    settle(&mut h);
+    let row = h.get_all_by_label("Tag Objects").map(|n| n.rect()).min_by(|a, b| a.min.y.total_cmp(&b.min.y)).expect("page row");
+    h.get_all_by_label("Tag Objects").find(|n| n.rect() == row).expect("row").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Lock read only").click();
+    settle(&mut h);
+    let locked = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert_eq!(locked["writable"], json!(false), "the page is locked: {locked}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 on a locked page changes nothing");
+}
+
 /// Issue #1308: Ctrl+1 to Ctrl+9 do what the ribbon's tags do. Ctrl+1 makes the caret's line a
 /// to-do and takes it off again; each is one step of the editor's history; a selection across
 /// lines tags every line; Ctrl+Alt+1 is still Heading 1; the search box keeps the keys.

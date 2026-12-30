@@ -4724,6 +4724,11 @@ impl NoteCraftApp {
             return;
         }
         let Some(command) = ctx.input_mut(crate::keymap::take) else { return };
+        // A locked or read-only page takes no edits from the keys either (review of #1308).
+        if self.editor.as_ref().is_some_and(|ed| ed.locked || !ed.writable) {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
         let act = command.act();
         let picked = self.editor.as_ref().and_then(|e| crate::containers::selected(ctx, &e.dir));
         if let Some(i) = picked
@@ -15256,6 +15261,22 @@ impl NoteCraftApp {
             self.status_is_error = false;
             return;
         };
+        // A tag goes on a line of words: a table (a caret in one of its cells), a code block or an
+        // equation takes none, rather than being turned into a to-do or having a marker written
+        // into its source (review of #1308).
+        let line_of_words = |b: &notecraft_formats::Block| {
+            matches!(
+                b,
+                notecraft_formats::Block::Heading { .. }
+                    | notecraft_formats::Block::Paragraph(..)
+                    | notecraft_formats::Block::Quote(..)
+                    | notecraft_formats::Block::Item { .. }
+            )
+        };
+        if across.is_none() && (ed.caret.as_ref().is_some_and(|c| c.cell.is_some()) || !ed.blocks.get(at).is_some_and(line_of_words)) {
+            self.say(crate::tl_id!("ui.a_tag_goes_on_a_line_of_text"));
+            return;
+        }
         Self::remember_step(ed);
         let done = match across {
             Some(lines) => pageedit::set_tag_lines(&mut ed.blocks, lines.blocks(), tag),

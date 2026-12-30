@@ -83,12 +83,16 @@ pub fn pressed(input: &InputState) -> bool {
     input.events.iter().any(|e| binding_of(e).is_some())
 }
 
-/// Takes the first of the table's keys out of this frame's input and says what it asks for.
+/// Takes the first of the table's keys out of this frame's input and says what it asks for. A key
+/// held down repeats: the repeat is taken too, so nothing else acts on it, but it runs nothing, so
+/// holding Ctrl+1 tags the line once rather than on and off (review of #1308).
 pub fn take(input: &mut InputState) -> Option<Command> {
     let at = input.events.iter().position(|e| binding_of(e).is_some())?;
-    let command = binding_of(&input.events[at]).map(|b| b.command);
-    input.events.remove(at);
-    command
+    let event = input.events.remove(at);
+    match event {
+        egui::Event::Key { repeat: false, .. } => binding_of(&event).map(|b| b.command),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -109,6 +113,14 @@ mod tests {
         }
         assert_eq!(tag_keys(Tag::ToDo), Some("Ctrl+1"));
         assert_eq!(tag_keys(Tag::Website), None, "a tag with no key shows none");
+    }
+
+    #[test]
+    fn a_held_key_runs_once() {
+        let mut input = InputState::default();
+        input.events.push(egui::Event::Key { key: Key::Num1, physical_key: None, pressed: true, repeat: true, modifiers: Modifiers::COMMAND });
+        assert_eq!(take(&mut input), None, "a repeat runs nothing");
+        assert!(input.events.is_empty(), "but it is taken, so nothing else acts on it");
     }
 
     #[test]
