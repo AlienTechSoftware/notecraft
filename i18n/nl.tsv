@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	Week begint op
 @id	ui.calendar_colours	Kleuren
 @id	ui.calendar_fiscal_start	Boekjaar begint in
+@id	ui.month_calendar	Maandkalender
+@id	ui.month_calendar_tip	Zet een maandkalender in deze pagina, na de regel met de cursor
+@id	ui.year_calendar	Jaarkalender
+@id	ui.year_calendar_tip	Zet een jaarkalender van twaalf maanden in deze pagina, na de regel met de cursor
+@id	ui.insert_month_calendar_title	Maandkalender invoegen
+@id	ui.insert_year_calendar_title	Jaarkalender invoegen
+@id	ui.calendar_year_starts_in	Jaar begint in
 @id	ui.calendar_style_classic	Klassiek
 @id	ui.calendar_style_meadow	Weide
 @id	ui.calendar_style_sunset	Zonsondergang

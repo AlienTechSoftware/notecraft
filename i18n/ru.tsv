@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	Неделя начинается с
 @id	ui.calendar_colours	Цвета
 @id	ui.calendar_fiscal_start	Финансовый год начинается в
+@id	ui.month_calendar	Календарь на месяц
+@id	ui.month_calendar_tip	Вставить календарь на месяц на эту страницу после строки с курсором
+@id	ui.year_calendar	Календарь на год
+@id	ui.year_calendar_tip	Вставить календарь на год, двенадцать месяцев, на эту страницу после строки с курсором
+@id	ui.insert_month_calendar_title	Вставка календаря на месяц
+@id	ui.insert_year_calendar_title	Вставка календаря на год
+@id	ui.calendar_year_starts_in	Год начинается в
 @id	ui.calendar_style_classic	Классика
 @id	ui.calendar_style_meadow	Луг
 @id	ui.calendar_style_sunset	Закат

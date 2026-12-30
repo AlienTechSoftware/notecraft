@@ -1073,6 +1073,13 @@
 @id	ui.calendar_week_starts_on	Tydzień zaczyna się w
 @id	ui.calendar_colours	Kolory
 @id	ui.calendar_fiscal_start	Rok obrotowy zaczyna się w
+@id	ui.month_calendar	Kalendarz miesięczny
+@id	ui.month_calendar_tip	Wstaw kalendarz miesiąca na tę stronę, po wierszu z kursorem
+@id	ui.year_calendar	Kalendarz roczny
+@id	ui.year_calendar_tip	Wstaw kalendarz roku, dwanaście miesięcy, na tę stronę, po wierszu z kursorem
+@id	ui.insert_month_calendar_title	Wstaw kalendarz miesięczny
+@id	ui.insert_year_calendar_title	Wstaw kalendarz roczny
+@id	ui.calendar_year_starts_in	Rok zaczyna się w
 @id	ui.calendar_style_classic	Klasyczny
 @id	ui.calendar_style_meadow	Łąka
 @id	ui.calendar_style_sunset	Zachód słońca
