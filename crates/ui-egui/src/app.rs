@@ -23131,7 +23131,7 @@ impl NoteCraftApp {
             self.check_page_changes();
         }
         if self.page_conflict {
-            self.conflict_screen(ui);
+            self.show_in_safe_area(ui, Self::conflict_screen);
             return;
         }
         ui.push_id(ui.ctx().viewport_id(), |ui| self.show_checked(ui));
@@ -23160,6 +23160,16 @@ impl NoteCraftApp {
 
     fn show_checked(&mut self, ui: &mut Ui) {
         self.preload_dictionary();
+        self.show_in_safe_area(ui, Self::show_in);
+        #[cfg(target_os = "android")]
+        {
+            let ctx = ui.ctx().clone();
+            self.tell_android_drop_page(&ctx);
+            self.take_android_drop(&ctx);
+        }
+    }
+
+    fn show_in_safe_area(&mut self, ui: &mut Ui, show: impl FnOnce(&mut Self, &mut Ui)) {
         // egui's root `Ui` covers the whole window, the parts under a phone's status and
         // navigation bars included. Everything is laid out inside the safe area instead
         // (issue #315); on a desktop the two are the same.
@@ -23168,14 +23178,9 @@ impl NoteCraftApp {
         if content != ctx.viewport_rect() {
             self.paint_system_bars(&ctx);
             let room = ui.max_rect().intersect(content);
-            ui.scope_builder(egui::UiBuilder::new().id_salt("safe-area").max_rect(room), |ui| self.show_in(ui));
+            ui.scope_builder(egui::UiBuilder::new().id_salt("safe-area").max_rect(room), |ui| show(self, ui));
         } else {
-            self.show_in(ui);
-        }
-        #[cfg(target_os = "android")]
-        {
-            self.tell_android_drop_page(&ctx);
-            self.take_android_drop(&ctx);
+            show(self, ui);
         }
     }
 
