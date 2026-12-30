@@ -73,6 +73,7 @@ pub mod i18n;
 pub mod icons;
 pub mod imagemenu;
 pub mod intree;
+pub mod keymap;
 pub mod keytips;
 pub mod language_flag;
 pub mod longlist;

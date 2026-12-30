@@ -12251,6 +12251,45 @@ fn typing_inline_markdown_a_character_at_a_time_formats_the_words() {
     }
 }
 
+/// #1311: a word typed and then made bold with Ctrl+B stays bold when typing goes on at the end
+/// or the start of its line, in both formats.
+#[test]
+fn a_word_made_bold_stays_bold_while_its_line_is_typed_on() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-bold-kept-while-typing");
+        let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
+        let initial = if format == PageFormat::Html { "<p>Start here.</p>" } else { "Start here." };
+        notecraft_store::page::save_body(&page, initial).expect("fixture");
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        for ch in " bold.".chars() {
+            ask(&mut h, "ui.text", json!({"text": ch.to_string()})).expect("type a word");
+        }
+        for _ in 0.."bold.".len() {
+            ask(&mut h, "ui.key", json!({"key": "ArrowLeft", "shift": true})).expect("select the word");
+        }
+        ask(&mut h, "ui.key", json!({"key": "B", "ctrl": true})).expect("make it bold");
+        settle(&mut h);
+        for (key, typed) in [("End", "!"), ("Home", "A")] {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("go to the end or the start of the line");
+            ask(&mut h, "ui.text", json!({"text": typed})).expect("type on");
+        }
+        settle(&mut h);
+        h.state_mut().save();
+        let persisted = notecraft_store::page::load_page(&page).expect("saved note");
+        let (blocks, _) = notecraft_formats::boxes::read(format, &persisted.body);
+        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else {
+            panic!("one paragraph in {format:?}: {blocks:?}");
+        };
+        let words = |bold: bool| spans.iter().filter(|span| span.bold == bold).map(|span| span.text.as_str()).collect::<String>();
+        assert_eq!((words(false).as_str(), words(true).as_str()), ("AStart here. ", "bold.!"), "{format:?}: {spans:?}");
+    }
+}
+
 /// Copy link to page, the way OneNote copies one: the link names the page from the
 /// notebooks folder down, so it works wherever it is pasted, and clicking it opens the
 /// page.
@@ -21890,6 +21929,83 @@ fn typing_goes_on_in_its_line_while_a_change_from_elsewhere_arrives() {
     }
 }
 
+/// A phone's keyboard keeps the word being typed to itself until it is done. Lines arrive above
+/// halfway through a word: the word goes on in its line and is there once.
+#[test]
+fn a_word_a_phone_keyboard_is_composing_goes_on_while_a_change_from_elsewhere_arrives() {
+    for html in [false, true] {
+        let (_t, app, sample) = sample_app("merge-while-composing");
+        let page = if html { &sample.html_page } else { &sample.md_page };
+        let body =
+            |lines: &[&str]| -> String { lines.iter().map(|line| if html { format!("<p>{line}</p>\n") } else { format!("{line}\n\n") }).collect() };
+        notecraft_store::page::save_body(page, &body(&["Milk", "Bread"])).expect("a short page");
+        let mut h = phone_harness(app.with_soft_keyboard(true));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret in the line");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        ask(&mut h, "ui.text", json!({"text": " "})).expect("space");
+        settle(&mut h);
+        let compose = |h: &mut Harness<'static, NoteCraftApp>, text: &str| {
+            h.input_mut().events.push(egui::Event::Ime(egui::ImeEvent::Preedit { text: text.into(), active_range_chars: None }));
+            pump(h);
+        };
+        for word in ["b", "bu", "but"] {
+            compose(&mut h, word);
+        }
+        let disk = notecraft_store::page::load_page(page).expect("page").body;
+        let first = body(&["Milk"]);
+        let first = first.trim_end();
+        notecraft_store::page::save_body(page, &disk.replacen(first, body(&["Eggs", "Milk"]).trim_end(), 1)).expect("elsewhere");
+        h.state_mut().check_page_changes();
+        for word in ["butt", "butte", "butter"] {
+            compose(&mut h, word);
+        }
+        h.input_mut().events.push(egui::Event::Ime(egui::ImeEvent::Commit("butter".into())));
+        pump(&mut h);
+        settle_saved(&mut h);
+        assert!(!h.state().has_page_conflict());
+        let stored = notecraft_store::page::load_page(page).expect("saved").body;
+        assert!(stored.contains("Eggs"), "{stored}");
+        assert_eq!(stored.matches("Bread butter").count(), 1, "{stored}");
+        assert_eq!(stored.matches("but").count(), 1, "the word is there once: {stored}");
+    }
+}
+
+/// The question about two versions of a page is asked between a phone's status bar and navigation
+/// bar, and both answers fit its width.
+#[test]
+fn the_question_about_two_versions_fits_a_phone() {
+    let (_t, app, sample) = sample_app("conflict-on-a-phone");
+    let page = &sample.html_page;
+    let mut h = phone_harness(app.with_soft_keyboard(true));
+    let (top, bottom) = (40.0, 48.0);
+    h.input_mut().safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { left: 0.0, right: 0.0, top, bottom }));
+    h.state_mut().open_path(&page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().set_body("<p>typed here</p>");
+    notecraft_store::page::save_body(page, "<p>written elsewhere</p>").expect("elsewhere");
+    h.state_mut().check_page_changes();
+    assert!(h.state().has_page_conflict());
+    pump(&mut h);
+    pump(&mut h);
+    review(&mut h, "phone_two_versions");
+    let room = egui::Rect::from_min_max(egui::pos2(0.0, top + 24.0), egui::pos2(390.0, 800.0 - bottom));
+    for words in ["This page changed elsewhere", "Keep my edits as a new page", "Discard my edits and reload"] {
+        let at = h.get_by_label(words).rect();
+        assert!(room.contains_rect(at), "{words} at {at:?} is not inside {room:?}");
+    }
+    for button in ["Keep my edits as a new page", "Discard my edits and reload"] {
+        let at = h.get_by_label(button).rect();
+        assert!(at.height() >= 40.0, "{button} is {} high, too low for a finger", at.height());
+    }
+    h.get_by_label("Discard my edits and reload").click();
+    pump(&mut h);
+    assert!(!h.state().has_page_conflict());
+    assert!(h.state().body().is_some_and(|body| body.contains("written elsewhere")));
+}
+
 /// The caret's line moves while the keyboard is in the search box: the search box keeps it.
 #[test]
 fn a_change_from_elsewhere_leaves_the_keyboard_in_the_search_box() {
@@ -25783,6 +25899,109 @@ fn ctrl_shift_t_goes_to_the_title_and_escape_comes_back() {
 /// Issues #561 and #562: Alt+Shift+D, T and F write the ribbon's time stamps at the caret, and
 /// Ctrl+Alt+1 to 6 set the heading styles, with one Undo each. A locked page is left alone, and so
 /// is the page while another text box has the keyboard.
+/// Review of #1308: a tag key leaves a table, a code block and a locked page as they were, rather
+/// than turning the table into a to-do or writing a marker into the code.
+#[test]
+fn tag_keys_leave_tables_code_and_locked_pages_alone() {
+    let (_t, app, s) = sample_app("ui-tag-keys-objects");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Tag Objects", "| Cellword | Other |\n|---|---|\n| one | two |\n\n```\ncode line\n```\n\nAfter words");
+    let original = h.state().body().unwrap_or_default().trim_end().to_string();
+    let cell = h.get_by_label("Cellword").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.center().x, "y": cell.center().y})).expect("caret in the cell");
+    settle(&mut h);
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    assert!(!caret["cell"].is_null(), "the caret is in a cell: {caret}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 in a cell leaves the table");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret in the code");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num2);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+2 in code writes no marker");
+
+    // A locked page takes no tag from the keys.
+    // The caret stays where it was when the page is locked, so the key has a line to act on.
+    ask(&mut h, "ui.caret", json!({"block": 2})).expect("caret");
+    settle(&mut h);
+    let row = h.get_all_by_label("Tag Objects").map(|n| n.rect()).min_by(|a, b| a.min.y.total_cmp(&b.min.y)).expect("page row");
+    h.get_all_by_label("Tag Objects").find(|n| n.rect() == row).expect("row").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Lock read only").click();
+    settle(&mut h);
+    let locked = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert_eq!(locked["writable"], json!(false), "the page is locked: {locked}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 on a locked page changes nothing");
+}
+
+/// Issue #1308: Ctrl+1 to Ctrl+9 do what the ribbon's tags do. Ctrl+1 makes the caret's line a
+/// to-do and takes it off again; each is one step of the editor's history; a selection across
+/// lines tags every line; Ctrl+Alt+1 is still Heading 1; the search box keeps the keys.
+#[test]
+fn tag_keys_act_as_the_ribbon_does() {
+    let (_t, app, s) = sample_app("ui-tag-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Tag Keys", "First paragraph words\n\nSecond paragraph words");
+    let original = h.state().body().unwrap_or_default().trim_end().to_string();
+    let first = h.get_by_label("First paragraph words").rect();
+    let second = h.get_by_label("Second paragraph words").rect();
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "- [ ] First paragraph words"), "Ctrl+1 makes a to-do line:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "one Undo takes it back");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("- [ ] First paragraph words"), "Redo puts it back");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 again takes the to-do off");
+
+    // Ctrl+2 over a selection across both paragraphs: both are Important.
+    ask(&mut h, "ui.press", json!({"x": first.center().x, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.center().x, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.center().x, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null());
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num2);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("#important ").count(), 2, "both lines are Important:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "one Undo takes the tag off both");
+
+    // Ctrl+Alt+1 is still Heading 1, not To Do.
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::Num1);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "# Second paragraph words"), "Heading 1, no to-do:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+
+    // The search box has the keyboard: the page is not changed.
+    ask(&mut h, "ui.key", json!({"key": "F", "ctrl": true})).expect("search");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num3);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "nothing changed while the search box had the keyboard");
+}
+
 #[test]
 fn stamp_and_heading_keys_act_as_the_ribbon_does() {
     let (_t, app, s) = sample_app("ui-stamp-heading-keys");

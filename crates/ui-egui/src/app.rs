@@ -4709,6 +4709,36 @@ impl NoteCraftApp {
             ctx.request_repaint();
         }
     }
+    /// The keys in the shortcut table (`keymap`): each runs what the ribbon runs for the same
+    /// command, on the box that is selected or on the page's lines (issue #1308). Not while a
+    /// dialog, the File screen or another text box (the search box, a rename) has the keyboard.
+    fn keymap_keys(&mut self, ctx: &Context) {
+        if self.dialog.is_some() || self.backstage.is_some() || self.own_modal_open() || self.custom_tags.is_some() || self.edit_styles.is_some() {
+            return;
+        }
+        if !ctx.input(crate::keymap::pressed) {
+            return;
+        }
+        let focused_text_box = ctx.memory(|m| m.focused()).is_some_and(|id| egui::TextEdit::load_state(ctx, id).is_some());
+        if focused_text_box && !self.page_text_has_focus(ctx) {
+            return;
+        }
+        let Some(command) = ctx.input_mut(crate::keymap::take) else { return };
+        // A locked or read-only page takes no edits from the keys either (review of #1308).
+        if self.editor.as_ref().is_some_and(|ed| ed.locked || !ed.writable) {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
+        let act = command.act();
+        let picked = self.editor.as_ref().and_then(|e| crate::containers::selected(ctx, &e.dir));
+        if let Some(i) = picked
+            && self.act_on_box(ctx, i, &act)
+        {
+            return;
+        }
+        self.ribbon_act(act);
+    }
+
     /// Keys for the pens, so a tablet's express keys or a keyboard can change tools without
     /// reaching for the ribbon (issue #44): Alt+1 to Alt+9 pick up that pen on the Draw tab's
     /// rack, and Alt+0 puts the pens down and goes back to typing. On a Mac, where Option and a
@@ -7664,14 +7694,27 @@ impl NoteCraftApp {
         }
         let Some(format) = self.editor.as_ref().map(|e| e.format) else { return };
         let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        // Issue #1268: with the caret in a table cell, a file that is not a picture goes into
+        // that cell, as a link named after it: a cell holds words and links, and cannot show a
+        // file's card or player. A picture, and a file added anywhere else, go in as before.
+        let cell = self
+            .editor
+            .as_ref()
+            .and_then(|ed| ed.caret.as_ref())
+            .filter(|caret| caret.cell.is_some() && notecraft_store::assets::media_kind(&name) != notecraft_store::assets::MediaKind::Image)
+            .map(|caret| (caret.block, caret.cell, caret.selection));
         match how {
             FileChoice::Copy => {
                 log::debug!("file attach requested: name={name:?} page={:?}", dir);
                 match self.run("page.attach", &params(&[("path", &path_str(dir)), ("source", &path_str(file))])) {
                     Some(Output::Text(link)) => {
                         log::debug!("file attach copied: name={name:?} link={link:?}");
-                        let text = snippets::attachment(format, &link, &name);
-                        self.insert_snippet_blocks_with_offset(&text, after_caret);
+                        if let Some((block, cell, range)) = cell {
+                            self.replace_in_caret_line(block, cell, range, &pageedit::file_link_markup(&name, &link));
+                        } else {
+                            let text = snippets::attachment(format, &link, &name);
+                            self.insert_snippet_blocks_with_offset(&text, after_caret);
+                        }
                         self.say(crate::i18n::format_message_id("ui.name_is_now_a_file_in_this_page_s_folder", &[("name", &name)]));
                     }
                     Some(_) => self.complain(crate::tl_id!("ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0")),
@@ -7682,8 +7725,12 @@ impl NoteCraftApp {
                 }
             }
             FileChoice::Link => {
-                let text = snippets::file_link(format, &path_str(file), &name);
-                self.insert_snippet_blocks(&text);
+                if let Some((block, cell, range)) = cell {
+                    self.replace_in_caret_line(block, cell, range, &pageedit::file_link_markup(&name, &snippets::file_url(&path_str(file))));
+                } else {
+                    let text = snippets::file_link(format, &path_str(file), &name);
+                    self.insert_snippet_blocks(&text);
+                }
                 self.say(crate::i18n::format_message_id("ui.linked_name_where_it_is_the_file_was_not_copied", &[("name", &name)]));
             }
             FileChoice::Printout => self.insert_printout(dir, file, format, false),
@@ -10993,16 +11040,15 @@ impl NoteCraftApp {
                 }
             }
             ribbon::Act::Tag(tag) => {
-                // All of them have the tag already: the same button takes it off every one.
-                let has = |b: &Block| pageedit::tag_of(b).0 == Some(*tag);
-                // A to-do line carries no other tag, so it is left out of every tag but its own.
-                let can = |b: &Block| words(b) && (*tag == notecraft_model::Tag::ToDo || !matches!(b, Block::Item { task: Some(_), .. }));
-                let all = range.clone().filter_map(|i| ed.blocks.get(i)).filter(|b| can(b)).all(has);
-                for i in range {
-                    if ed.blocks.get(i).is_some_and(|b| can(b) && (all || !has(b))) {
-                        pageedit::set_tag(&mut ed.blocks, i, *tag);
-                    }
+                // Every line of the box, as for lines picked across the page; one step of the
+                // editor's history (issue #1308).
+                Self::remember_step(ed);
+                if pageedit::set_tag_lines(&mut ed.blocks, range.start..=range.end - 1, *tag) {
+                    ed.rebuild_body();
+                    Self::mark_dirty_from_blocks(ed);
+                    Self::remember_edit(ed);
                 }
+                return true;
             }
             ribbon::Act::Align(align) => {
                 let blocks: Vec<usize> = range.collect();
@@ -15221,23 +15267,52 @@ impl NoteCraftApp {
         );
     }
 
-    /// Puts a tag on the line the caret is in, or takes it off again.
+    /// Puts a tag on the line the caret is in, or on every line a selection across lines covers,
+    /// or takes it off again. The ribbon and the keys (Ctrl+1 to Ctrl+9, see `keymap`) both come
+    /// here. One step of the editor's history, so Undo takes it back (issue #1308).
     fn apply_tag(&mut self, tag: notecraft_model::Tag) {
         let Some(ed) = self.editor.as_mut() else { return };
-        let Some(at) = ed.caret.as_ref().map(|c| c.block) else {
+        let across = ed.across.filter(|a| !a.inside_one_block());
+        let Some(at) = ed.caret.as_ref().map(|c| c.block).or(across.map(|a| a.ends().0.0)) else {
             self.status = crate::tl_id!("ui.click_in_the_page_first_then_use_the_ribbon").into();
             self.status_is_error = false;
             return;
         };
-        if !pageedit::set_tag(&mut ed.blocks, at, tag) {
+        // A tag goes on a line of words: a table (a caret in one of its cells), a code block or an
+        // equation takes none, rather than being turned into a to-do or having a marker written
+        // into its source (review of #1308).
+        let line_of_words = |b: &notecraft_formats::Block| {
+            matches!(
+                b,
+                notecraft_formats::Block::Heading { .. }
+                    | notecraft_formats::Block::Paragraph(..)
+                    | notecraft_formats::Block::Quote(..)
+                    | notecraft_formats::Block::Item { .. }
+            )
+        };
+        if across.is_none() && (ed.caret.as_ref().is_some_and(|c| c.cell.is_some()) || !ed.blocks.get(at).is_some_and(line_of_words)) {
+            self.say(crate::tl_id!("ui.a_tag_goes_on_a_line_of_text"));
+            return;
+        }
+        Self::remember_step(ed);
+        let done = match across {
+            Some(lines) => pageedit::set_tag_lines(&mut ed.blocks, lines.blocks(), tag),
+            None => pageedit::set_tag(&mut ed.blocks, at, tag),
+        };
+        if !done {
             self.say(crate::tl_id!("ui.a_tag_goes_on_a_line_of_text"));
             return;
         }
         ed.rebuild_body();
-        if let (Some(b), Some(c)) = (ed.blocks.get(at), ed.caret.as_mut()) {
+        // A caret in a table cell keeps its words: a tag does not go in a cell (review of #1305).
+        if let Some(c) = ed.caret.as_mut()
+            && c.cell.is_none()
+            && let Some(b) = ed.blocks.get(c.block)
+        {
             c.reload(b);
         }
         Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
         self.say(crate::i18n::format_message_id("ui.tag_tag", &[("tag", crate::tl!(tag.label()))]));
     }
 
@@ -23114,7 +23189,7 @@ impl NoteCraftApp {
             self.check_page_changes();
         }
         if self.page_conflict {
-            self.conflict_screen(ui);
+            self.show_in_safe_area(ui, Self::conflict_screen);
             return;
         }
         ui.push_id(ui.ctx().viewport_id(), |ui| self.show_checked(ui));
@@ -23143,6 +23218,16 @@ impl NoteCraftApp {
 
     fn show_checked(&mut self, ui: &mut Ui) {
         self.preload_dictionary();
+        self.show_in_safe_area(ui, Self::show_in);
+        #[cfg(target_os = "android")]
+        {
+            let ctx = ui.ctx().clone();
+            self.tell_android_drop_page(&ctx);
+            self.take_android_drop(&ctx);
+        }
+    }
+
+    fn show_in_safe_area(&mut self, ui: &mut Ui, show: impl FnOnce(&mut Self, &mut Ui)) {
         // egui's root `Ui` covers the whole window, the parts under a phone's status and
         // navigation bars included. Everything is laid out inside the safe area instead
         // (issue #315); on a desktop the two are the same.
@@ -23151,14 +23236,9 @@ impl NoteCraftApp {
         if content != ctx.viewport_rect() {
             self.paint_system_bars(&ctx);
             let room = ui.max_rect().intersect(content);
-            ui.scope_builder(egui::UiBuilder::new().id_salt("safe-area").max_rect(room), |ui| self.show_in(ui));
+            ui.scope_builder(egui::UiBuilder::new().id_salt("safe-area").max_rect(room), |ui| show(self, ui));
         } else {
-            self.show_in(ui);
-        }
-        #[cfg(target_os = "android")]
-        {
-            self.tell_android_drop_page(&ctx);
-            self.take_android_drop(&ctx);
+            show(self, ui);
         }
     }
 
@@ -23376,6 +23456,7 @@ impl NoteCraftApp {
         self.finish_pending_open(ctx);
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
+        self.keymap_keys(ctx);
         self.page_tab(ctx);
         // egui takes the keyboard from a control on Escape before this runs, so whether one had it is
         // read from the end of the last frame.
@@ -29621,5 +29702,191 @@ impl NoteCraftApp {
         return self.live_captions_state();
         #[cfg(any(target_arch = "wasm32", target_os = "android"))]
         Value::Null
+    }
+}
+
+/// Issue #1268: a file added while the caret is in a table cell goes into that cell as a link
+/// named after the file, in both page formats, whether it is copied in or linked where it is.
+/// A picture still goes below the table, and a file added outside a table goes in as before.
+#[cfg(test)]
+mod cell_attachment_tests {
+    use super::*;
+
+    type H = egui_kittest::Harness<'static, NoteCraftApp>;
+
+    /// A page in `format` holding a two-by-two table and a line after it, open in a window,
+    /// with the caret at the end of the words in `cell`, or on the line after the table.
+    fn table_page(html: bool, name: &str, cell: Option<(usize, usize)>) -> (notecraft_store::testing::TempDir, PathBuf, H) {
+        let t = notecraft_store::testing::TempDir::new(name);
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+        let (page, format) = if html { (sample.html_page.clone(), PageFormat::Html) } else { (sample.md_page.clone(), PageFormat::Cmgfm) };
+        let fixture = notecraft_formats::markdown::parse("| Song | File |\n| --- | --- |\n| Kyrie | Gloria |\n\nAfter the table\n");
+        notecraft_store::page::save_body(&page, &notecraft_formats::boxes::write(format, &fixture, None)).expect("fixture");
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&page.to_string_lossy());
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(vec2(1400.0, 800.0))
+            .with_accessibility_check(false)
+            .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+        for _ in 0..5 {
+            h.step();
+        }
+        {
+            let ed = h.state_mut().editor.as_mut().expect("editor");
+            let table = ed.blocks.iter().position(|b| matches!(b, notecraft_formats::Block::Table { .. })).expect("a table");
+            let (block, text) = match cell {
+                Some(cell) => (table, ed.blocks.get(table).and_then(|b| pageedit::cell_text(b, cell)).expect("the cell")),
+                None => (table + 1, ed.blocks.get(table + 1).map(pageedit::caret_text).expect("the line after")),
+            };
+            let end = text.chars().count();
+            ed.caret = Some(pageedit::Caret { block, text, focus: false, selection: (end, end), place: None, cell, span: None, inline: None });
+        }
+        for _ in 0..3 {
+            h.step();
+        }
+        (t, page, h)
+    }
+
+    /// Adds `file` through the File options dialog, pressing the button named `choice`.
+    fn add_through_the_dialog(h: &mut H, page: &Path, file: &Path, choice: &str) {
+        use egui_kittest::kittest::Queryable as _;
+        h.state_mut().dialog = Some(Dialog::FileOptions { dir: page.to_owned(), files: vec![file.to_owned()] });
+        for _ in 0..3 {
+            h.step();
+        }
+        h.get_by_label(choice).click();
+        for _ in 0..5 {
+            h.step();
+        }
+        assert!(h.state().dialog.is_none(), "the dialog closed");
+    }
+
+    fn table(blocks: &[notecraft_formats::Block]) -> (usize, &notecraft_formats::Block) {
+        blocks.iter().enumerate().find(|(_, b)| matches!(b, notecraft_formats::Block::Table { .. })).expect("a table")
+    }
+
+    /// The spans of `cell` in the page's table: (words, link) for each.
+    fn cell_runs(blocks: &[notecraft_formats::Block], (row, column): (usize, usize)) -> Vec<(String, Option<String>)> {
+        let notecraft_formats::Block::Table { head, rows, .. } = table(blocks).1 else { return Vec::new() };
+        let spans = if row == 0 { &head[column] } else { &rows[row - 1][column] };
+        spans.iter().map(|s| (s.text.clone(), s.link.clone())).collect()
+    }
+
+    /// The page's blocks as the text it would save reads back, so the check covers the format.
+    fn saved_blocks(h: &H, html: bool) -> Vec<notecraft_formats::Block> {
+        let body = h.state().body().expect("a page").to_owned();
+        notecraft_formats::boxes::read(if html { PageFormat::Html } else { PageFormat::Cmgfm }, &body).0
+    }
+
+    #[test]
+    fn a_file_copied_in_from_a_cell_goes_into_the_cell_as_a_named_link() {
+        for html in [false, true] {
+            let (t, page, mut h) = table_page(html, "cell-attach-copy", Some((1, 0)));
+            let before = h.state().editor_blocks().len();
+            let file = t.path().join("song.mp3");
+            std::fs::write(&file, "not really a recording").expect("file");
+            add_through_the_dialog(&mut h, &page, &file, "Insert the recording");
+            let blocks = saved_blocks(&h, html);
+            assert_eq!(blocks.len(), before, "html={html}: nothing new below the table");
+            let runs = cell_runs(&blocks, (1, 0));
+            assert_eq!(runs.first().map(|r| r.0.as_str()), Some("Kyrie"), "html={html}: the cell keeps its words: {runs:?}");
+            let link = runs
+                .iter()
+                .find(|r| r.0 == "song.mp3")
+                .and_then(|r| r.1.clone())
+                .unwrap_or_else(|| panic!("html={html}: a link named after the file: {runs:?}"));
+            assert!(link.starts_with("assets/") && page.join(&link).is_file(), "html={html}: it points at the copy in the page's folder: {link}");
+            assert_eq!(cell_runs(&blocks, (1, 1)), vec![("Gloria".to_string(), None)], "html={html}: the other cell is left alone");
+        }
+    }
+
+    /// A file name with spaces and square brackets still makes one link in the cell: the
+    /// brackets would end the link's words early, so they are left out of them, and the
+    /// address is written so the space does not end it.
+    #[test]
+    fn a_file_whose_name_has_brackets_and_spaces_is_one_link_in_the_cell() {
+        for html in [false, true] {
+            let (t, page, mut h) = table_page(html, "cell-attach-odd-name", Some((1, 0)));
+            let file = t.path().join("my [demo] song.mp3");
+            std::fs::write(&file, "not really a recording").expect("file");
+            add_through_the_dialog(&mut h, &page, &file, "Insert the recording");
+            let runs = cell_runs(&saved_blocks(&h, html), (1, 0));
+            let linked: Vec<_> = runs.iter().filter(|r| r.1.is_some()).collect();
+            assert_eq!(linked.len(), 1, "html={html}: one link: {runs:?}");
+            assert_eq!(linked[0].0, "my demo song.mp3", "html={html}: named after the file, without the brackets");
+            assert!(runs.iter().all(|r| !r.0.contains("](")), "html={html}: no markup left in the words: {runs:?}");
+        }
+    }
+
+    /// Characters that mean something in Markdown stay part of the file's name in the cell:
+    /// `$5$` must not become an equation, nor `` `two` `` code or `_mix_` slanted words. The
+    /// name is one every platform allows; `*` and `\` are covered in `pageedit`'s tests.
+    #[test]
+    fn a_file_whose_name_looks_like_markup_keeps_its_name_in_the_cell() {
+        let name = "$5$ `two` _mix_.mp3";
+        for html in [false, true] {
+            for choice in ["Insert the recording", "Link to the file where it is"] {
+                let (t, page, mut h) = table_page(html, "cell-attach-markup-name", Some((1, 0)));
+                let file = t.path().join(name);
+                std::fs::write(&file, "not really a recording").expect("file");
+                add_through_the_dialog(&mut h, &page, &file, choice);
+                let blocks = saved_blocks(&h, html);
+                let notecraft_formats::Block::Table { rows, .. } = table(&blocks).1 else { panic!("a table") };
+                let linked: Vec<_> = rows[0][0].iter().filter(|s| s.link.is_some()).collect();
+                let words: String = linked.iter().map(|s| s.text.as_str()).collect();
+                assert_eq!(words, name, "html={html} {choice}: the link is named after the whole file: {linked:?}");
+                assert!(linked.iter().all(|s| !s.math && !s.italic && !s.code), "html={html} {choice}: plain words: {linked:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_file_linked_from_a_cell_goes_into_the_cell_and_nothing_is_copied() {
+        for html in [false, true] {
+            let (t, page, mut h) = table_page(html, "cell-attach-link", Some((1, 1)));
+            let before = h.state().editor_blocks().len();
+            let file = t.path().join("song.mp3");
+            std::fs::write(&file, "not really a recording").expect("file");
+            add_through_the_dialog(&mut h, &page, &file, "Link to the file where it is");
+            let blocks = saved_blocks(&h, html);
+            assert_eq!(blocks.len(), before, "html={html}: nothing new below the table");
+            let runs = cell_runs(&blocks, (1, 1));
+            let link = runs
+                .iter()
+                .find(|r| r.0 == "song.mp3")
+                .and_then(|r| r.1.clone())
+                .unwrap_or_else(|| panic!("html={html}: a link named after the file: {runs:?}"));
+            assert!(link.starts_with("file://") && link.ends_with("song.mp3"), "html={html}: it points at the file where it is: {link}");
+            assert!(!page.join("assets").join("song.mp3").exists(), "html={html}: nothing was copied");
+        }
+    }
+
+    #[test]
+    fn a_picture_from_a_cell_and_a_file_outside_a_table_still_go_below() {
+        for html in [false, true] {
+            // A picture cannot be drawn in a cell, so it goes in below the table as before.
+            let (t, page, mut h) = table_page(html, "cell-attach-picture", Some((1, 0)));
+            let before = h.state().editor_blocks().len();
+            let picture = t.path().join("photo.png");
+            std::fs::write(&picture, "not really a picture").expect("file");
+            add_through_the_dialog(&mut h, &page, &picture, "Insert the picture");
+            let blocks = saved_blocks(&h, html);
+            assert!(blocks.len() > before, "html={html}: the picture is a block of its own");
+            assert_eq!(cell_runs(&blocks, (1, 0)), vec![("Kyrie".to_string(), None)], "html={html}: the cell is left alone");
+
+            // Outside a table nothing changes: the file goes in after the caret's line.
+            let (t, page, mut h) = table_page(html, "cell-attach-outside", None);
+            let before = h.state().editor_blocks().len();
+            let file = t.path().join("song.mp3");
+            std::fs::write(&file, "not really a recording").expect("file");
+            add_through_the_dialog(&mut h, &page, &file, "Insert the recording");
+            let blocks = saved_blocks(&h, html);
+            assert!(blocks.len() > before, "html={html}: the file is a block of its own");
+            assert_eq!(cell_runs(&blocks, (1, 0)), vec![("Kyrie".to_string(), None)], "html={html}: the table is left alone");
+            assert_eq!(cell_runs(&blocks, (1, 1)), vec![("Gloria".to_string(), None)]);
+        }
     }
 }

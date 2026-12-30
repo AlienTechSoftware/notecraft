@@ -221,7 +221,7 @@ impl NoteCraftApp {
 
     /// Detect another view's writes before dispatching any input to this view.
     pub fn check_page_changes(&mut self) {
-        if cfg!(any(target_arch = "wasm32", target_os = "android", target_os = "ios")) {
+        if cfg!(any(target_arch = "wasm32", target_os = "ios")) {
             return;
         }
         // This window's own writes under way are not another's: looked at once they are done,
@@ -641,6 +641,11 @@ impl NoteCraftApp {
             self.close_allowed = true;
         }
         ui.vertical_centered(|ui| {
+            if self.soft_keyboard || crate::ribbon::finger_in_hand(&ctx) {
+                // One of these throws words away, so a finger gets room to hit the right one.
+                ui.spacing_mut().interact_size.y = 44.0;
+                ui.spacing_mut().item_spacing.y = 12.0;
+            }
             ui.add_space(24.0);
             ui.heading(crate::tl_id!("ui.window_conflict_title"));
             ui.label(crate::tl_id!("ui.window_conflict_detail"));

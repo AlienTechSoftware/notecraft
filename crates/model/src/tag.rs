@@ -209,22 +209,6 @@ impl Tag {
         }
     }
 
-    /// The keyboard shortcut OneNote gives it, where it has one.
-    pub fn shortcut(self) -> Option<&'static str> {
-        match self {
-            Tag::ToDo => Some("Ctrl+1"),
-            Tag::Important => Some("Ctrl+2"),
-            Tag::Question => Some("Ctrl+3"),
-            Tag::Remember => Some("Ctrl+4"),
-            Tag::Definition => Some("Ctrl+5"),
-            Tag::Highlight => Some("Ctrl+6"),
-            Tag::Contact => Some("Ctrl+7"),
-            Tag::Address => Some("Ctrl+8"),
-            Tag::Phone => Some("Ctrl+9"),
-            _ => None,
-        }
-    }
-
     /// The text written at the start of the line, with its trailing space.
     pub fn marker(self) -> String {
         format!("#{} ", self.id())

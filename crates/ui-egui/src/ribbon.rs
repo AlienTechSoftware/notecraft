@@ -2264,7 +2264,7 @@ pub const STYLES: [(&str, &str); 12] = [
 /// marker word at the start of the line (`notecraft_model::Tag`).
 pub fn tag_label(tag: Tag) -> String {
     let label = crate::tl!(tag.label());
-    match tag.shortcut() {
+    match crate::keymap::tag_keys(tag) {
         Some(keys) => format!("{label} ({keys})"),
         None => label.to_string(),
     }
@@ -3364,7 +3364,7 @@ fn tag_row(ui: &mut Ui, tag: Tag, height: f32, t: &Tokens) -> egui::Response {
     // colour as a menu draws it, so the names line up and the keys can be scanned on their own.
     // A screen reader still hears the name with its keys.
     let name_text = crate::tl!(tag.label());
-    let keys = tag.shortcut();
+    let keys = crate::keymap::tag_keys(tag);
     let keys_w = keys.map_or(0.0, |k| painter.layout_no_wrap(k.to_string(), egui::FontId::proportional(11.5), t.muted).size().x + 8.0);
     let name_room = (rect.width() - 26.0 - keys_w - 4.0).max(20.0);
     painter.with_clip_rect(Rect::from_min_size(egui::pos2(rect.min.x + 26.0, rect.min.y), vec2(name_room, rect.height()))).text(

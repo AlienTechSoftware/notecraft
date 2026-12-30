@@ -140,7 +140,7 @@ pub fn file_link(format: PageFormat, target: &str, name: &str) -> String {
 }
 
 /// A local path as a `file:` URL, so a link stays a link on every system.
-fn file_url(path: &str) -> String {
+pub(crate) fn file_url(path: &str) -> String {
     let slashes = path.replace('\\', "/");
     let encoded: String = slashes
         .chars()
