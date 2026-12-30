@@ -1381,6 +1381,26 @@ pub fn set_tag(blocks: &mut [Block], at: usize, tag: Tag) -> bool {
     true
 }
 
+/// Puts a tag on every line of words in `lines`, or takes it off, for a selection across lines
+/// or a box (issue #1308): when every line that can take the tag has it already, the tag comes
+/// off them all, as it does for one line; otherwise only the lines without it get it, so a mixed
+/// selection ends up all tagged. A to-do line carries no other tag, so it is left out of every tag
+/// but its own; code and equations are left out of all of them. False when no line changed.
+pub fn set_tag_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, tag: Tag) -> bool {
+    let words = |b: &Block| !matches!(b, Block::Code { .. } | Block::MathBlock(_, _)) && is_one_line_of_words(b);
+    let can = |b: &Block| words(b) && (tag == Tag::ToDo || !matches!(b, Block::Item { task: Some(_), .. }));
+    let has = |b: &Block| tag_of(b).0 == Some(tag);
+    let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(can)).collect();
+    let all = targets.iter().all(|i| blocks.get(*i).is_some_and(has));
+    let mut changed = false;
+    for i in targets {
+        if (all || blocks.get(i).is_some_and(|b| !has(b))) && set_tag(blocks, i, tag) {
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Which way the paragraph in block `at` reads: a mark at its start, or `None` to let the
 /// words decide again. False if there is no such block or it holds no words.
 pub fn set_direction(blocks: &mut [Block], at: usize, dir: Option<notecraft_model::Dir>) -> bool {
@@ -7344,6 +7364,28 @@ A note to self.
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_tag_picked_for_several_lines_reaches_every_line() {
+        // Issue #1308: Ctrl+1 to Ctrl+9 and the ribbon tag every selected line.
+        let mut b = blocks("one\n\ntwo\n\n```\ncode\n```\n\nthree\n");
+        assert!(set_tag_lines(&mut b, 0..=3, Tag::Important));
+        let tags: Vec<Option<Tag>> = b.iter().map(|x| tag_of(x).0).collect();
+        assert_eq!(tags, [Some(Tag::Important), Some(Tag::Important), None, Some(Tag::Important)], "code is left alone: {b:?}");
+        // All of them have it: the same tag comes off every one.
+        assert!(set_tag_lines(&mut b, 0..=3, Tag::Important));
+        assert!(b.iter().all(|x| tag_of(x).0.is_none()), "{b:?}");
+        // To Do makes each line a to-do; another tag then leaves those lines alone.
+        assert!(set_tag_lines(&mut b, 0..=1, Tag::ToDo));
+        assert!(b.iter().take(2).all(|x| matches!(x, Block::Item { task: Some(false), .. })), "{b:?}");
+        assert!(!set_tag_lines(&mut b, 0..=1, Tag::Question), "a to-do line carries no other tag");
+        // A mixed selection ends up all tagged rather than swapping each line, words kept.
+        let mut m = blocks("alpha\n\nbeta\n");
+        set_tag(&mut m, 1, Tag::Idea);
+        assert!(set_tag_lines(&mut m, 0..=1, Tag::Idea));
+        assert_eq!(m.iter().map(|x| tag_of(x).0).collect::<Vec<_>>(), [Some(Tag::Idea), Some(Tag::Idea)]);
+        assert_eq!(tag_of(&m[0]).1.trim(), "alpha");
     }
 
     #[test]

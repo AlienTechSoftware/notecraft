@@ -25722,6 +25722,70 @@ fn ctrl_shift_t_goes_to_the_title_and_escape_comes_back() {
 /// Issues #561 and #562: Alt+Shift+D, T and F write the ribbon's time stamps at the caret, and
 /// Ctrl+Alt+1 to 6 set the heading styles, with one Undo each. A locked page is left alone, and so
 /// is the page while another text box has the keyboard.
+/// Issue #1308: Ctrl+1 to Ctrl+9 do what the ribbon's tags do. Ctrl+1 makes the caret's line a
+/// to-do and takes it off again; each is one step of the editor's history; a selection across
+/// lines tags every line; Ctrl+Alt+1 is still Heading 1; the search box keeps the keys.
+#[test]
+fn tag_keys_act_as_the_ribbon_does() {
+    let (_t, app, s) = sample_app("ui-tag-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Tag Keys", "First paragraph words\n\nSecond paragraph words");
+    let original = h.state().body().unwrap_or_default().trim_end().to_string();
+    let first = h.get_by_label("First paragraph words").rect();
+    let second = h.get_by_label("Second paragraph words").rect();
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "- [ ] First paragraph words"), "Ctrl+1 makes a to-do line:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "one Undo takes it back");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("- [ ] First paragraph words"), "Redo puts it back");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 again takes the to-do off");
+
+    // Ctrl+2 over a selection across both paragraphs: both are Important.
+    ask(&mut h, "ui.press", json!({"x": first.center().x, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.center().x, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.center().x, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null());
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num2);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("#important ").count(), 2, "both lines are Important:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "one Undo takes the tag off both");
+
+    // Ctrl+Alt+1 is still Heading 1, not To Do.
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::Num1);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "# Second paragraph words"), "Heading 1, no to-do:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+
+    // The search box has the keyboard: the page is not changed.
+    ask(&mut h, "ui.key", json!({"key": "F", "ctrl": true})).expect("search");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num3);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "nothing changed while the search box had the keyboard");
+}
+
 #[test]
 fn stamp_and_heading_keys_act_as_the_ribbon_does() {
     let (_t, app, s) = sample_app("ui-stamp-heading-keys");

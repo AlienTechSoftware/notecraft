@@ -4709,6 +4709,31 @@ impl NoteCraftApp {
             ctx.request_repaint();
         }
     }
+    /// The keys in the shortcut table (`keymap`): each runs what the ribbon runs for the same
+    /// command, on the box that is selected or on the page's lines (issue #1308). Not while a
+    /// dialog, the File screen or another text box (the search box, a rename) has the keyboard.
+    fn keymap_keys(&mut self, ctx: &Context) {
+        if self.dialog.is_some() || self.backstage.is_some() || self.own_modal_open() || self.custom_tags.is_some() || self.edit_styles.is_some() {
+            return;
+        }
+        if !ctx.input(crate::keymap::pressed) {
+            return;
+        }
+        let focused_text_box = ctx.memory(|m| m.focused()).is_some_and(|id| egui::TextEdit::load_state(ctx, id).is_some());
+        if focused_text_box && !self.page_text_has_focus(ctx) {
+            return;
+        }
+        let Some(command) = ctx.input_mut(crate::keymap::take) else { return };
+        let act = command.act();
+        let picked = self.editor.as_ref().and_then(|e| crate::containers::selected(ctx, &e.dir));
+        if let Some(i) = picked
+            && self.act_on_box(ctx, i, &act)
+        {
+            return;
+        }
+        self.ribbon_act(act);
+    }
+
     /// Keys for the pens, so a tablet's express keys or a keyboard can change tools without
     /// reaching for the ribbon (issue #44): Alt+1 to Alt+9 pick up that pen on the Draw tab's
     /// rack, and Alt+0 puts the pens down and goes back to typing. On a Mac, where Option and a
@@ -10993,16 +11018,15 @@ impl NoteCraftApp {
                 }
             }
             ribbon::Act::Tag(tag) => {
-                // All of them have the tag already: the same button takes it off every one.
-                let has = |b: &Block| pageedit::tag_of(b).0 == Some(*tag);
-                // A to-do line carries no other tag, so it is left out of every tag but its own.
-                let can = |b: &Block| words(b) && (*tag == notecraft_model::Tag::ToDo || !matches!(b, Block::Item { task: Some(_), .. }));
-                let all = range.clone().filter_map(|i| ed.blocks.get(i)).filter(|b| can(b)).all(has);
-                for i in range {
-                    if ed.blocks.get(i).is_some_and(|b| can(b) && (all || !has(b))) {
-                        pageedit::set_tag(&mut ed.blocks, i, *tag);
-                    }
+                // Every line of the box, as for lines picked across the page; one step of the
+                // editor's history (issue #1308).
+                Self::remember_step(ed);
+                if pageedit::set_tag_lines(&mut ed.blocks, range.start..=range.end - 1, *tag) {
+                    ed.rebuild_body();
+                    Self::mark_dirty_from_blocks(ed);
+                    Self::remember_edit(ed);
                 }
+                return true;
             }
             ribbon::Act::Align(align) => {
                 let blocks: Vec<usize> = range.collect();
@@ -15221,23 +15245,36 @@ impl NoteCraftApp {
         );
     }
 
-    /// Puts a tag on the line the caret is in, or takes it off again.
+    /// Puts a tag on the line the caret is in, or on every line a selection across lines covers,
+    /// or takes it off again. The ribbon and the keys (Ctrl+1 to Ctrl+9, see `keymap`) both come
+    /// here. One step of the editor's history, so Undo takes it back (issue #1308).
     fn apply_tag(&mut self, tag: notecraft_model::Tag) {
         let Some(ed) = self.editor.as_mut() else { return };
-        let Some(at) = ed.caret.as_ref().map(|c| c.block) else {
+        let across = ed.across.filter(|a| !a.inside_one_block());
+        let Some(at) = ed.caret.as_ref().map(|c| c.block).or(across.map(|a| a.ends().0.0)) else {
             self.status = crate::tl_id!("ui.click_in_the_page_first_then_use_the_ribbon").into();
             self.status_is_error = false;
             return;
         };
-        if !pageedit::set_tag(&mut ed.blocks, at, tag) {
+        Self::remember_step(ed);
+        let done = match across {
+            Some(lines) => pageedit::set_tag_lines(&mut ed.blocks, lines.blocks(), tag),
+            None => pageedit::set_tag(&mut ed.blocks, at, tag),
+        };
+        if !done {
             self.say(crate::tl_id!("ui.a_tag_goes_on_a_line_of_text"));
             return;
         }
         ed.rebuild_body();
-        if let (Some(b), Some(c)) = (ed.blocks.get(at), ed.caret.as_mut()) {
+        // A caret in a table cell keeps its words: a tag does not go in a cell (review of #1305).
+        if let Some(c) = ed.caret.as_mut()
+            && c.cell.is_none()
+            && let Some(b) = ed.blocks.get(c.block)
+        {
             c.reload(b);
         }
         Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
         self.say(crate::i18n::format_message_id("ui.tag_tag", &[("tag", crate::tl!(tag.label()))]));
     }
 
@@ -23376,6 +23413,7 @@ impl NoteCraftApp {
         self.finish_pending_open(ctx);
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
+        self.keymap_keys(ctx);
         self.page_tab(ctx);
         // egui takes the keyboard from a control on Escape before this runs, so whether one had it is
         // read from the end of the last frame.
