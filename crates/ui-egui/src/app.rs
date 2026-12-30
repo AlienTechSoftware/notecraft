@@ -15091,6 +15091,26 @@ impl NoteCraftApp {
             log::info!("ui_action: action=block_kind.apply kind={kind} outcome=no_page");
             return;
         };
+        // A selection across lines styles every line in it (issue #1305), as Bullets, alignment
+        // and indent already do; one step of the history.
+        if let Some(across) = ed.across.filter(|a| !a.inside_one_block()) {
+            let lines = across.blocks();
+            Self::remember_step(ed);
+            if !pageedit::set_kind_lines(&mut ed.blocks, lines.clone(), kind) {
+                log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=refused");
+                return;
+            }
+            ed.rebuild_body();
+            if let Some(c) = ed.caret.as_mut()
+                && let Some(b) = ed.blocks.get(c.block)
+            {
+                c.reload(b);
+            }
+            Self::mark_dirty_from_blocks(ed);
+            Self::remember_edit(ed);
+            log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=applied");
+            return;
+        }
         let Some(caret) = ed.caret.as_ref() else {
             self.status = crate::tl_id!("ui.click_in_the_page_first_then_use_the_ribbon").into();
             self.status_is_error = false;
@@ -15114,6 +15134,9 @@ impl NoteCraftApp {
             "ui_action: action=block_kind.apply kind={kind} target={} selection={selection_shape} chars={low}..{high} caret_line={caret_line} lines={first_line}..={last_line} selected_lines={selected_line_count} outcome=attempted",
             if in_code { "code" } else { "other" }
         );
+        // The page as it was, so Undo takes the new style back off (the change is one step of
+        // the editor's history, as every change to a page's content is).
+        Self::remember_step(ed);
         if code {
             if !pageedit::split_code_selection(&mut ed.blocks, at, source_selection, kind) {
                 log::info!(
@@ -15148,6 +15171,7 @@ impl NoteCraftApp {
             ed.restore_format_selection = Some((caret_block, 0, 0));
         }
         Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
         log::info!(
             "ui_action: action=block_kind.apply kind={kind} target={} selection={selection_shape} chars={low}..{high} caret_line={caret_line} lines={first_line}..={last_line} selected_lines={selected_line_count} result_block={caret_block} outcome=applied",
             if in_code { "code" } else { "other" }
