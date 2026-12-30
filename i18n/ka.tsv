@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	სისტემის ღია ან ბნელი რეჟიმის მიყოლა
 @id	ui.format	ფორმატი
 @id	ui.format_background_2	ფონის\nფორმატირება
+@id	ui.apply_to_current_block_only	მხოლოდ მიმდინარე ბლოკზე გამოყენება
+@id	ui.put_the_caret_in_a_block_first	ჯერ კურსორი ბლოკში მოათავსეთ
+@id	ui.clear_block_background	ბლოკის ფონის გასუფთავება
+@id	ui.block_background_changed	ბლოკის ფონი შეიცვალა
 @id	ui.format_for_this_page	ამ გვერდის ფორმატი
 @id	ui.format_painter	ფორმატის ფუნჯი
 @id	ui.click_in_the_words_whose_formatting_to_copy	დაწკაპეთ სიტყვებზე, რომელთა ფორმატირებაც უნდა დაკოპირდეს
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	პროექტის მიმოხილვა
 @id	ui.template_to_do_list	გასაკეთებელი საქმეების სია
 @id	ui.template_weekly_planner	კვირის გეგმა
+@id	ui.template_category_calendars	კალენდრები
+@id	ui.template_monthly_calendar	თვიური კალენდარი
+@id	ui.template_monthly_notes	თვიური ჩანაწერებით
+@id	ui.template_yearly_calendar	წლიური კალენდარი
+@id	ui.template_yearly_grid	წლიური ბადე
+@id	ui.template_quarterly_calendar	კვარტლები
+@id	ui.template_fiscal_year	ფინანსური წელი
+@id	ui.calendar_month	თვე
+@id	ui.calendar_year	წელი
+@id	ui.calendar_week_starts_on	კვირა იწყება
+@id	ui.calendar_colours	ფერები
+@id	ui.calendar_fiscal_start	ფინანსური წელი იწყება
+@id	ui.month_calendar	თვის კალენდარი
+@id	ui.month_calendar_tip	თვის კალენდრის ჩასმა ამ გვერდზე კურსორის ხაზის შემდეგ
+@id	ui.year_calendar	წლის კალენდარი
+@id	ui.year_calendar_tip	თორმეტთვიანი წლის კალენდრის ჩასმა ამ გვერდზე კურსორის ხაზის შემდეგ
+@id	ui.insert_month_calendar_title	თვის კალენდრის ჩასმა
+@id	ui.insert_year_calendar_title	წლის კალენდრის ჩასმა
+@id	ui.calendar_year_starts_in	წელი იწყება
+@id	ui.calendar_style_classic	კლასიკური
+@id	ui.calendar_style_meadow	მდელო
+@id	ui.calendar_style_sunset	მზის ჩასვლა
+@id	ui.calendar_style_berry	კენკრა
+@id	ui.calendar_style_plain	მარტივი
+@id	ui.calendar_notes	შენიშვნები
+@id	ui.calendar_notes_hint	აქ ჩაწერეთ შენიშვნები
+@id	ui.calendar_fiscal_year	ფინანსური წელი {years}
+@id	ui.calendar_quarter	კვარტალი {n}: {from} - {to}
+@id	ui.previous_year	წინა წელი
+@id	ui.next_year	შემდეგი წელი
+@id	ui.resize_the_template_list	შაბლონების სიის ზომის შეცვლა
+@id	ui.weekday_long_0	კვირა
+@id	ui.weekday_long_1	ორშაბათი
+@id	ui.weekday_long_2	სამშაბათი
+@id	ui.weekday_long_3	ოთხშაბათი
+@id	ui.weekday_long_4	ხუთშაბათი
+@id	ui.weekday_long_5	პარასკევი
+@id	ui.weekday_long_6	შაბათი
 @id	ui.insert_space_tip	ადგილის დასამატებლად გადაათრიეთ გვერდზე ქვემოთ, მოსაშორებლად კი ზემოთ
 @id	ui.insert_space_how	გადაათრიეთ ქვემოთ იქ, სადაც მეტი ადგილი გჭირდებათ, ან ზემოთ, ადგილის მოსაშორებლად. Esc ხელსაწყოს გამორთავს.
 @id	ui.pen_keys_typing	აკრეფა (Alt+0)

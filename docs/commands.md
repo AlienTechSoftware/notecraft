@@ -134,6 +134,27 @@ Parameters:
 
 - parent (required): the section (or page, for a subpage) the new page goes in, last
 - template (required): the template's id, as page.templates lists it (builtin:meeting-notes, saved:lab-report)
+- year, month (optional, calendars): the month the calendar is for; default: this month
+- week_start (optional, calendars): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+- style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
+- layout (optional, calendars): stacked, or side for boxes side by side; default: the template's own
+- first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)
+- size (optional, calendars): small, medium or large, how wide the days are drawn; default medium
+
+## `page.insert_calendar`
+
+Put a month or a year calendar into a page that is already there.
+
+Parameters:
+
+- path (required): the page
+- kind (required): month, for one month under its heading, or year, for its title and twelve months
+- after (optional): the block the calendar goes after, counted from 0; default: the end of the page
+- year, month (optional): the month, or the year a year calendar starts in; default: this month
+- week_start (optional): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+- style (optional): classic, meadow, sunset, berry or plain; default classic
+- first_month (optional, year): the month the year starts in, 1 to 12; default 1
+- size (optional): small, medium or large, how wide the days are drawn; default medium
 
 ## `page.save_template`
 
@@ -362,6 +383,17 @@ Parameters:
 
 - path (required): the page
 - boxes (optional): x,y,width,blocks per container, separated by semicolons. The counts must add up to the page's blocks. They are written into the page's text as elements around the blocks; empty puts the page back in one column. Without it, the current arrangement is reported
+
+## `page.box_background`
+
+One box's own paper and colour, drawn behind its words over the page's.
+
+Parameters:
+
+- path (required): the page
+- box (required): the box, counted from 0 in reading order
+- paper (optional): narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, dots-small, dots-medium, dots-large, dots-triangle, lines, grid, or none to show the page's paper
+- color (optional): purple, blue, teal, green, yellow, orange, red, magenta, gray, #RRGGBB, or none to show the page's colour. At least one of paper and color is given
 
 ## `page.paper`
 

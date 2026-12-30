@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Systeeminstelling voor lichte of donkere modus volgen
 @id	ui.format	Opmaak
 @id	ui.format_background_2	Achtergrond\nopmaken
+@id	ui.apply_to_current_block_only	Alleen op huidig blok toepassen
+@id	ui.put_the_caret_in_a_block_first	Plaats eerst de cursor in een blok
+@id	ui.clear_block_background	Blokachtergrond wissen
+@id	ui.block_background_changed	Blokachtergrond gewijzigd
 @id	ui.format_for_this_page	Opmaak voor deze pagina
 @id	ui.format_painter	Opmaak kopiëren
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klik in de tekst waarvan je de opmaak wilt kopiëren
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Projectoverzicht
 @id	ui.template_to_do_list	Takenlijst
 @id	ui.template_weekly_planner	Weekplanner
+@id	ui.template_category_calendars	Kalenders
+@id	ui.template_monthly_calendar	Maandkalender
+@id	ui.template_monthly_notes	Maand met notities
+@id	ui.template_yearly_calendar	Jaarkalender
+@id	ui.template_yearly_grid	Jaarraster
+@id	ui.template_quarterly_calendar	Kwartalen
+@id	ui.template_fiscal_year	Boekjaar
+@id	ui.calendar_month	Maand
+@id	ui.calendar_year	Jaar
+@id	ui.calendar_week_starts_on	Week begint op
+@id	ui.calendar_colours	Kleuren
+@id	ui.calendar_fiscal_start	Boekjaar begint in
+@id	ui.month_calendar	Maandkalender
+@id	ui.month_calendar_tip	Zet een maandkalender in deze pagina, na de regel met de cursor
+@id	ui.year_calendar	Jaarkalender
+@id	ui.year_calendar_tip	Zet een jaarkalender van twaalf maanden in deze pagina, na de regel met de cursor
+@id	ui.insert_month_calendar_title	Maandkalender invoegen
+@id	ui.insert_year_calendar_title	Jaarkalender invoegen
+@id	ui.calendar_year_starts_in	Jaar begint in
+@id	ui.calendar_style_classic	Klassiek
+@id	ui.calendar_style_meadow	Weide
+@id	ui.calendar_style_sunset	Zonsondergang
+@id	ui.calendar_style_berry	Bes
+@id	ui.calendar_style_plain	Eenvoudig
+@id	ui.calendar_notes	Notities
+@id	ui.calendar_notes_hint	Schrijf hier je notities
+@id	ui.calendar_fiscal_year	Boekjaar {years}
+@id	ui.calendar_quarter	K{n}: {from} tot {to}
+@id	ui.previous_year	Vorig jaar
+@id	ui.next_year	Volgend jaar
+@id	ui.resize_the_template_list	Grootte van de sjabloonlijst wijzigen
+@id	ui.weekday_long_0	zondag
+@id	ui.weekday_long_1	maandag
+@id	ui.weekday_long_2	dinsdag
+@id	ui.weekday_long_3	woensdag
+@id	ui.weekday_long_4	donderdag
+@id	ui.weekday_long_5	vrijdag
+@id	ui.weekday_long_6	zaterdag
 @id	ui.insert_space_tip	Sleep omlaag op de pagina om ruimte toe te voegen, of omhoog om ruimte weg te halen
 @id	ui.insert_space_how	Sleep omlaag op de plek waar je meer ruimte wilt, of omhoog om ruimte weg te halen. Druk op Esc om het hulpmiddel neer te leggen.
 @id	ui.pen_keys_typing	Typen (Alt+0)

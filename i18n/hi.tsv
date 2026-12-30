@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	सिस्टम की लाइट या डार्क सेटिंग का पालन करें
 @id	ui.format	प्रारूप
 @id	ui.format_background_2	\n पृष्ठभूमि के लिए प्रारूप
+@id	ui.apply_to_current_block_only	केवल वर्तमान ब्लॉक पर लागू करें
+@id	ui.put_the_caret_in_a_block_first	पहले कर्सर को किसी ब्लॉक में रखें
+@id	ui.clear_block_background	ब्लॉक पृष्ठभूमि साफ़ करें
+@id	ui.block_background_changed	ब्लॉक पृष्ठभूमि बदली गई
 @id	ui.format_for_this_page	इस पृष्ठ के लिए प्रारूप
 @id	ui.format_painter	फॉर्मेट पेन्टर
 @id	ui.click_in_the_words_whose_formatting_to_copy	उन शब्दों में क्लिक करें जिनका प्रारूपण कॉपी करना है
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	परियोजना अवलोकन
 @id	ui.template_college_ruled	रूल्ड
 @id	ui.template_weekly_planner	साप्ताहिक योजनाकार
+@id	ui.template_category_calendars	कैलेंडर
+@id	ui.template_monthly_calendar	मासिक कैलेंडर
+@id	ui.template_monthly_notes	नोट्स के साथ मासिक
+@id	ui.template_yearly_calendar	वार्षिक कैलेंडर
+@id	ui.template_yearly_grid	वार्षिक ग्रिड
+@id	ui.template_quarterly_calendar	तिमाहियाँ
+@id	ui.template_fiscal_year	वित्तीय वर्ष
+@id	ui.calendar_month	महीना
+@id	ui.calendar_year	वर्ष
+@id	ui.calendar_week_starts_on	सप्ताह शुरू होता है
+@id	ui.calendar_colours	रंग
+@id	ui.calendar_fiscal_start	वित्तीय वर्ष शुरू होता है
+@id	ui.month_calendar	मासिक कैलेंडर
+@id	ui.month_calendar_tip	कर्सर वाली पंक्ति के बाद इस पेज में एक महीने का कैलेंडर डालें
+@id	ui.year_calendar	वार्षिक कैलेंडर
+@id	ui.year_calendar_tip	कर्सर वाली पंक्ति के बाद इस पेज में बारह महीनों का कैलेंडर डालें
+@id	ui.insert_month_calendar_title	मासिक कैलेंडर डालें
+@id	ui.insert_year_calendar_title	वार्षिक कैलेंडर डालें
+@id	ui.calendar_year_starts_in	वर्ष शुरू होता है
+@id	ui.calendar_style_classic	क्लासिक
+@id	ui.calendar_style_meadow	घास का मैदान
+@id	ui.calendar_style_sunset	सूर्यास्त
+@id	ui.calendar_style_berry	बेरी
+@id	ui.calendar_style_plain	सादा
+@id	ui.calendar_notes	नोट्स
+@id	ui.calendar_notes_hint	अपने नोट्स यहाँ लिखें
+@id	ui.calendar_fiscal_year	वित्तीय वर्ष {years}
+@id	ui.calendar_quarter	तिमाही {n}: {from} से {to}
+@id	ui.previous_year	पिछला वर्ष
+@id	ui.next_year	अगला वर्ष
+@id	ui.resize_the_template_list	टेम्पलेट सूची का आकार बदलें
+@id	ui.weekday_long_0	रविवार
+@id	ui.weekday_long_1	सोमवार
+@id	ui.weekday_long_2	मंगलवार
+@id	ui.weekday_long_3	बुधवार
+@id	ui.weekday_long_4	गुरुवार
+@id	ui.weekday_long_5	शुक्रवार
+@id	ui.weekday_long_6	शनिवार
 @id	ui.insert_space_tip	जगह बढ़ाने के लिए पृष्ठ पर नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर
 @id	ui.insert_space_how	जहाँ अधिक जगह चाहिए वहाँ नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर। Esc उपकरण को रख देता है।
 @id	ui.pen_keys_typing	टाइपिंग (Alt+0)

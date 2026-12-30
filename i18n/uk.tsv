@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Дотримуватися системної світлої або темної теми
 @id	ui.format	Формат
 @id	ui.format_background_2	Формат\nфону
+@id	ui.apply_to_current_block_only	Застосувати лише до поточного блоку
+@id	ui.put_the_caret_in_a_block_first	Спершу поставте курсор у блок
+@id	ui.clear_block_background	Очистити тло блоку
+@id	ui.block_background_changed	Тло блоку змінено
 @id	ui.format_for_this_page	Формат для цієї сторінки
 @id	ui.format_painter	Форматування за зразком
 @id	ui.click_in_the_words_whose_formatting_to_copy	Натисніть на слова, форматування яких потрібно скопіювати
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Огляд проєкту
 @id	ui.template_to_do_list	Список завдань
 @id	ui.template_weekly_planner	Тижневий планер
+@id	ui.template_category_calendars	Календарі
+@id	ui.template_monthly_calendar	Календар на місяць
+@id	ui.template_monthly_notes	Місяць із нотатками
+@id	ui.template_yearly_calendar	Календар на рік
+@id	ui.template_yearly_grid	Сітка року
+@id	ui.template_quarterly_calendar	Квартали
+@id	ui.template_fiscal_year	Фінансовий рік
+@id	ui.calendar_month	Місяць
+@id	ui.calendar_year	Рік
+@id	ui.calendar_week_starts_on	Тиждень починається з
+@id	ui.calendar_colours	Кольори
+@id	ui.calendar_fiscal_start	Фінансовий рік починається з
+@id	ui.month_calendar	Календар на місяць
+@id	ui.month_calendar_tip	Вставити календар на місяць на цю сторінку після рядка з курсором
+@id	ui.year_calendar	Календар на рік
+@id	ui.year_calendar_tip	Вставити календар на рік, дванадцять місяців, на цю сторінку після рядка з курсором
+@id	ui.insert_month_calendar_title	Вставлення календаря на місяць
+@id	ui.insert_year_calendar_title	Вставлення календаря на рік
+@id	ui.calendar_year_starts_in	Рік починається з
+@id	ui.calendar_style_classic	Класика
+@id	ui.calendar_style_meadow	Луг
+@id	ui.calendar_style_sunset	Захід сонця
+@id	ui.calendar_style_berry	Ягода
+@id	ui.calendar_style_plain	Простий
+@id	ui.calendar_notes	Нотатки
+@id	ui.calendar_notes_hint	Пишіть нотатки тут
+@id	ui.calendar_fiscal_year	Фінансовий рік {years}
+@id	ui.calendar_quarter	{n} квартал: {from} - {to}
+@id	ui.previous_year	Попередній рік
+@id	ui.next_year	Наступний рік
+@id	ui.resize_the_template_list	Змінити розмір списку шаблонів
+@id	ui.weekday_long_0	неділя
+@id	ui.weekday_long_1	понеділок
+@id	ui.weekday_long_2	вівторок
+@id	ui.weekday_long_3	середа
+@id	ui.weekday_long_4	четвер
+@id	ui.weekday_long_5	пʼятниця
+@id	ui.weekday_long_6	субота
 @id	ui.insert_space_tip	Перетягніть униз сторінки, щоб додати місце, або вгору, щоб прибрати
 @id	ui.insert_space_how	Перетягніть униз там, де потрібно більше місця, або вгору, щоб прибрати місце. Esc прибирає інструмент.
 @id	ui.pen_keys_typing	Введення (Alt+0)

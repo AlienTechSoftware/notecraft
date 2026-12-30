@@ -297,9 +297,61 @@ fn page_from_template(s: &mut Session, p: &Params) -> Result<Output, EngineError
     let id = req(p, "template")?;
     let template =
         page_templates::find(s.root(), id).ok_or_else(|| EngineError::BadParam(format!("there is no template {id}; page.templates lists them")))?;
-    let page = page_templates::new_page(&template, &parent, &s.settings)?;
+    let calendar = calendar_options(p)?;
+    let page = page_templates::new_page_with(&template, &parent, &s.settings, calendar.as_ref())?;
     s.touched(&parent, Reread::Children);
     Ok(Output::Path(page))
+}
+
+/// The month, week start, colours and layout a calendar template is asked for, over this month
+/// in the default style. `None` when none of them is given.
+fn calendar_options(p: &Params) -> Result<Option<page_templates::CalendarOptions>, EngineError> {
+    let given = |key: &str| p.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
+    if ["year", "month", "week_start", "first_month", "style", "layout", "size"].iter().all(|k| given(k).is_none()) {
+        return Ok(None);
+    }
+    let bad = |key: &str, value: &str| EngineError::BadParam(format!("{key} cannot be {value}"));
+    let mut options = page_templates::CalendarOptions::now();
+    if let Some(v) = given("year") {
+        options.year = v.parse().ok().filter(|y| (1..=9999).contains(y)).ok_or_else(|| bad("year", v))?;
+    }
+    if let Some(v) = given("month") {
+        options.month = v.parse().ok().filter(|m| (1..=12).contains(m)).ok_or_else(|| bad("month", v))?;
+    }
+    if let Some(v) = given("week_start") {
+        options.week_start = v.parse().ok().filter(|d| *d < 7).ok_or_else(|| bad("week_start", v))?;
+    }
+    if let Some(v) = given("style") {
+        options.style = page_templates::CalendarStyle::parse(v).ok_or_else(|| bad("style", v))?;
+    }
+    if let Some(v) = given("layout") {
+        options.layout = Some(page_templates::CalendarLayout::parse(v).ok_or_else(|| bad("layout", v))?);
+    }
+    if let Some(v) = given("size") {
+        options.size = page_templates::CalendarSize::parse(v).ok_or_else(|| bad("size", v))?;
+    }
+    if let Some(v) = given("first_month") {
+        options.first_month = Some(v.parse().ok().filter(|m| (1..=12).contains(m)).ok_or_else(|| bad("first_month", v))?);
+    }
+    Ok(Some(options))
+}
+
+/// Insert > Month Calendar and Year Calendar (owner, 2026-12-29): a calendar put into a page that
+/// is already there, after the block `after` or at its end.
+fn page_insert_calendar(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let path = s.resolve(req(p, "path")?)?;
+    let kind = match req(p, "kind")?.trim() {
+        "month" => page_templates::CalendarInsert::Month,
+        "year" => page_templates::CalendarInsert::Year,
+        other => return Err(EngineError::BadParam(format!("kind cannot be {other}; give month or year"))),
+    };
+    let after = match p.get("after").map(|v| v.trim()).filter(|v| !v.is_empty()) {
+        None => None,
+        Some(v) => Some(v.parse::<usize>().map_err(|_| EngineError::BadParam(format!("after cannot be {v}")))?),
+    };
+    let options = calendar_options(p)?.unwrap_or_else(page_templates::CalendarOptions::now);
+    let first = page_templates::calendar_insert_into(&path, after, kind, &options, &page_templates::CalendarNames::default())?;
+    Ok(Output::Text(format!("calendar at block {first}")))
 }
 
 fn page_save_template(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -1193,6 +1245,30 @@ fn page_paper_size(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     Ok(Output::Text(page::paper_size(&path)?.map_or_else(|| "auto".to_string(), notecraft_model::paper::Paper::write)))
 }
 
+/// One box's own paper and colour, over the page's (owner, 2026-12-28). Only what is given
+/// changes; `none` clears it.
+fn page_box_background(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let path = s.resolve(req(p, "path")?)?;
+    let which = req(p, "box")?;
+    let index: usize = which.trim().parse().map_err(|_| EngineError::BadParam(format!("'{which}' is not a box number")))?;
+    let given = |key: &str| p.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
+    let paper = match given("paper") {
+        None => None,
+        Some("none") => Some(None),
+        Some(v) => Some(Some(notecraft_model::container::paper_id(v).ok_or_else(|| EngineError::BadParam(format!("'{v}' is not a paper")))?)),
+    };
+    let colour = match given("color") {
+        None => None,
+        Some("none") => Some(None),
+        Some(v) => Some(Some(notecraft_model::container::parse_colour(v).ok_or_else(|| EngineError::BadParam(format!("'{v}' is not a colour")))?)),
+    };
+    if paper.is_none() && colour.is_none() {
+        return Err(EngineError::BadParam("give paper, color or both".to_string()));
+    }
+    page::set_box_backdrop(&path, index, paper, colour)?;
+    Ok(Output::Path(path))
+}
+
 fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let path = s.resolve(req(p, "path")?)?;
     let (paper, colour, rules) = (p.get("paper"), p.get("color"), p.get("rules"));
@@ -1442,9 +1518,29 @@ Returns JSON: `into`, and `moved`, each page as [its folder name before, its fol
         id: "page.from_template",
         label: "A new page started from a template",
         params: "parent (required): the section (or page, for a subpage) the new page goes in, last
-template (required): the template's id, as page.templates lists it (builtin:meeting-notes, saved:lab-report)",
+template (required): the template's id, as page.templates lists it (builtin:meeting-notes, saved:lab-report)
+year, month (optional, calendars): the month the calendar is for; default: this month
+week_start (optional, calendars): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+style (optional, calendars): classic, meadow, sunset, berry or plain; default classic
+layout (optional, calendars): stacked, or side for boxes side by side; default: the template's own
+first_month (optional, yearly calendars): the month the year starts in, 1 to 12; default: the template's own (7 for builtin:fiscal-year)
+size (optional, calendars): small, medium or large, how wide the days are drawn; default medium",
         changes_tree: true,
         run: page_from_template,
+    },
+    CommandSpec {
+        id: "page.insert_calendar",
+        label: "Put a month or a year calendar into a page that is already there",
+        params: "path (required): the page
+kind (required): month, for one month under its heading, or year, for its title and twelve months
+after (optional): the block the calendar goes after, counted from 0; default: the end of the page
+year, month (optional): the month, or the year a year calendar starts in; default: this month
+week_start (optional): the day weeks start on, 0 (Sunday) to 6 (Saturday); default 0
+style (optional): classic, meadow, sunset, berry or plain; default classic
+first_month (optional, year): the month the year starts in, 1 to 12; default 1
+size (optional): small, medium or large, how wide the days are drawn; default medium",
+        changes_tree: false,
+        run: page_insert_calendar,
     },
     CommandSpec {
         id: "page.save_template",
@@ -1612,6 +1708,16 @@ dir (optional): rtl, ltr, or auto to let every line decide; without it the curre
 boxes (optional): x,y,width,blocks per container, separated by semicolons. The counts must add up to the page's blocks. They are written into the page's text as elements around the blocks; empty puts the page back in one column. Without it, the current arrangement is reported",
         changes_tree: false,
         run: page_containers,
+    },
+    CommandSpec {
+        id: "page.box_background",
+        label: "One box's own paper and colour, drawn behind its words over the page's",
+        params: "path (required): the page
+box (required): the box, counted from 0 in reading order
+paper (optional): narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, dots-small, dots-medium, dots-large, dots-triangle, lines, grid, or none to show the page's paper
+color (optional): purple, blue, teal, green, yellow, orange, red, magenta, gray, #RRGGBB, or none to show the page's colour. At least one of paper and color is given",
+        changes_tree: false,
+        run: page_box_background,
     },
     CommandSpec {
         id: "page.paper",

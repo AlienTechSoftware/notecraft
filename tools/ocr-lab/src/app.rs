@@ -644,6 +644,7 @@ impl Lab {
             docked: false,
             full_page: false,
             rules: self.rules,
+            box_at_caret: None,
             hide_title: false,
             snap: false,
             zoom_percent: 100,

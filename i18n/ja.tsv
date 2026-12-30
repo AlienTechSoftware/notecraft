@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	システムのライトモードまたはダークモードの設定に従う
 @id	ui.format	書式
 @id	ui.format_background_2	\nの背景
+@id	ui.apply_to_current_block_only	現在のブロックにのみ適用
+@id	ui.put_the_caret_in_a_block_first	先にカーソルをブロック内に置いてください
+@id	ui.clear_block_background	ブロックの背景をクリア
+@id	ui.block_background_changed	ブロックの背景を変更しました
 @id	ui.format_for_this_page	このページの書式設定
 @id	ui.format_painter	書式のコピー
 @id	ui.click_in_the_words_whose_formatting_to_copy	書式をコピーする文字列内をクリックしてください
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	プロジェクト概要
 @id	ui.template_college_ruled	罫線
 @id	ui.template_weekly_planner	週間プランナー
+@id	ui.template_category_calendars	カレンダー
+@id	ui.template_monthly_calendar	月間カレンダー
+@id	ui.template_monthly_notes	月間とメモ
+@id	ui.template_yearly_calendar	年間カレンダー
+@id	ui.template_yearly_grid	年間グリッド
+@id	ui.template_quarterly_calendar	四半期
+@id	ui.template_fiscal_year	会計年度
+@id	ui.calendar_month	月
+@id	ui.calendar_year	年
+@id	ui.calendar_week_starts_on	週の開始日
+@id	ui.calendar_colours	色
+@id	ui.calendar_fiscal_start	会計年度の開始月
+@id	ui.month_calendar	月間カレンダー
+@id	ui.month_calendar_tip	カーソルのある行の後に、このページへ月のカレンダーを入れます
+@id	ui.year_calendar	年間カレンダー
+@id	ui.year_calendar_tip	カーソルのある行の後に、このページへ 12 か月の年間カレンダーを入れます
+@id	ui.insert_month_calendar_title	月間カレンダーの挿入
+@id	ui.insert_year_calendar_title	年間カレンダーの挿入
+@id	ui.calendar_year_starts_in	年の開始月
+@id	ui.calendar_style_classic	クラシック
+@id	ui.calendar_style_meadow	草原
+@id	ui.calendar_style_sunset	夕焼け
+@id	ui.calendar_style_berry	ベリー
+@id	ui.calendar_style_plain	プレーン
+@id	ui.calendar_notes	メモ
+@id	ui.calendar_notes_hint	ここにメモを書く
+@id	ui.calendar_fiscal_year	会計年度 {years}
+@id	ui.calendar_quarter	第{n}四半期: {from}〜{to}
+@id	ui.previous_year	前の年
+@id	ui.next_year	次の年
+@id	ui.resize_the_template_list	テンプレート一覧のサイズを変更
+@id	ui.weekday_long_0	日曜日
+@id	ui.weekday_long_1	月曜日
+@id	ui.weekday_long_2	火曜日
+@id	ui.weekday_long_3	水曜日
+@id	ui.weekday_long_4	木曜日
+@id	ui.weekday_long_5	金曜日
+@id	ui.weekday_long_6	土曜日
 @id	ui.insert_space_tip	ページを下へドラッグするとスペースが追加され、上へドラッグするとスペースが削除されます
 @id	ui.insert_space_how	スペースを広げたい位置で下へドラッグするか、上へドラッグしてスペースを詰めます。Esc でツールを終了します。
 @id	ui.pen_keys_typing	入力（Alt+0）

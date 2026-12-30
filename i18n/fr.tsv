@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Suivre le paramètre clair ou sombre du système
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nArrière-plan
+@id	ui.apply_to_current_block_only	Appliquer au bloc actuel uniquement
+@id	ui.put_the_caret_in_a_block_first	Placez d'abord le curseur dans un bloc
+@id	ui.clear_block_background	Effacer l'arrière-plan du bloc
+@id	ui.block_background_changed	Arrière-plan du bloc modifié
 @id	ui.format_for_this_page	Format pour cette page
 @id	ui.format_painter	Reproduire la mise en forme
 @id	ui.click_in_the_words_whose_formatting_to_copy	Cliquez dans le texte dont vous voulez copier la mise en forme
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	Vue d'ensemble du projet
 @id	ui.template_college_ruled	Ligné
 @id	ui.template_weekly_planner	Planificateur hebdomadaire
+@id	ui.template_category_calendars	Calendriers
+@id	ui.template_monthly_calendar	Calendrier mensuel
+@id	ui.template_monthly_notes	Mensuel avec notes
+@id	ui.template_yearly_calendar	Calendrier annuel
+@id	ui.template_yearly_grid	Grille annuelle
+@id	ui.template_quarterly_calendar	Trimestres
+@id	ui.template_fiscal_year	Exercice fiscal
+@id	ui.calendar_month	Mois
+@id	ui.calendar_year	Année
+@id	ui.calendar_week_starts_on	La semaine commence le
+@id	ui.calendar_colours	Couleurs
+@id	ui.calendar_fiscal_start	L'exercice commence en
+@id	ui.month_calendar	Calendrier mensuel
+@id	ui.month_calendar_tip	Placer un calendrier du mois dans cette page, après la ligne du curseur
+@id	ui.year_calendar	Calendrier annuel
+@id	ui.year_calendar_tip	Placer un calendrier de douze mois dans cette page, après la ligne du curseur
+@id	ui.insert_month_calendar_title	Insérer un calendrier mensuel
+@id	ui.insert_year_calendar_title	Insérer un calendrier annuel
+@id	ui.calendar_year_starts_in	L'année commence en
+@id	ui.calendar_style_classic	Classique
+@id	ui.calendar_style_meadow	Prairie
+@id	ui.calendar_style_sunset	Coucher de soleil
+@id	ui.calendar_style_berry	Baie
+@id	ui.calendar_style_plain	Sobre
+@id	ui.calendar_notes	Notes
+@id	ui.calendar_notes_hint	Écrivez vos notes ici
+@id	ui.calendar_fiscal_year	Exercice {years}
+@id	ui.calendar_quarter	T{n} : de {from} à {to}
+@id	ui.previous_year	Année précédente
+@id	ui.next_year	Année suivante
+@id	ui.resize_the_template_list	Redimensionner la liste des modèles
+@id	ui.weekday_long_0	dimanche
+@id	ui.weekday_long_1	lundi
+@id	ui.weekday_long_2	mardi
+@id	ui.weekday_long_3	mercredi
+@id	ui.weekday_long_4	jeudi
+@id	ui.weekday_long_5	vendredi
+@id	ui.weekday_long_6	samedi
 @id	ui.insert_space_tip	Faites glisser vers le bas pour ajouter de l'espace, ou vers le haut pour en retirer
 @id	ui.insert_space_how	Faites glisser vers le bas là où vous voulez plus d'espace, ou vers le haut pour en retirer. Échap repose l'outil.
 @id	ui.pen_keys_typing	Saisie (Alt+0)

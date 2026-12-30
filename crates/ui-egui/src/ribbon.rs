@@ -308,6 +308,13 @@ pub enum Act {
     OpenThemes,
     /// Lines or squares behind the page, as on paper.
     RuleLines(RuleLines),
+    /// Format Background with "Apply to current block only": the paper of one box (owner,
+    /// 2026-12-28), `None` taking it off so the page's shows through.
+    BoxPaper(usize, RuleLines),
+    /// The same for one box's colour.
+    BoxColour(usize, Option<notecraft_model::NodeColor>),
+    /// Clear block background: the box's own paper and colour both taken off.
+    ClearBoxBackground(usize),
     /// Show or hide the page's title line.
     ToggleTitle,
     /// Snap boxes to the page's grid when they are moved or resized, or stop.
@@ -806,17 +813,36 @@ pub fn paint_paper_canvas(
     line: egui::Color32,
     strong: egui::Color32,
 ) {
-    if !rules.on() {
-        return;
-    }
     // Allow strokes on the clip edge to keep their antialiased fringe.
     let area = area.intersect(painter.clip_rect().expand(1.0));
-    if !area.is_positive() {
-        return;
+    painter.extend(paper_shapes(area, rules, scale, anchor, line, strong));
+}
+
+/// A paper's lines, squares or dots inside `area`, one through `anchor`, as shapes: the page and a
+/// box with a paper of its own draw the same paper the same way.
+pub fn paper_shapes(
+    area: egui::Rect,
+    rules: RuleLines,
+    scale: f32,
+    anchor: egui::Pos2,
+    line: egui::Color32,
+    strong: egui::Color32,
+) -> Vec<egui::Shape> {
+    let mut out = Vec::new();
+    if !rules.on() || !area.is_positive() {
+        return out;
     }
     if rules.dots() {
-        paint_dots(painter, &paper_dots(area, rules, scale, anchor), scale, strong);
-        return;
+        let dots = paper_dots(area, rules, scale, anchor);
+        let radius = (0.8 + 0.35 * scale).clamp(0.8, 2.2);
+        for d in &dots {
+            if dots.len() > 20_000 {
+                out.push(egui::Shape::rect_filled(egui::Rect::from_center_size(*d, egui::vec2(radius * 2.0, radius * 2.0)), 0.0, strong));
+            } else {
+                out.push(egui::Shape::circle_filled(*d, radius, strong));
+            }
+        }
+        return out;
     }
     let step = (rules.step() * scale).max(4.0);
     let index = |screen: f32, anchor: f32| {
@@ -827,19 +853,25 @@ pub fn paint_paper_canvas(
         }
     };
     let colour = |n: i64| if rules.fives() && n.rem_euclid(5) == 0 { strong } else { line };
-
     let mut y = first_grid_line(area.min.y, anchor.y, step);
     while y < area.max.y {
-        painter.line_segment([egui::pos2(area.min.x, y), egui::pos2(area.max.x, y)], egui::Stroke::new(1.0, colour(index(y, anchor.y))));
+        out.push(egui::Shape::line_segment(
+            [egui::pos2(area.min.x, y), egui::pos2(area.max.x, y)],
+            egui::Stroke::new(1.0, colour(index(y, anchor.y))),
+        ));
         y += step;
     }
     if rules.squares() {
         let mut x = first_grid_line(area.min.x, anchor.x, step);
         while x < area.max.x {
-            painter.line_segment([egui::pos2(x, area.min.y), egui::pos2(x, area.max.y)], egui::Stroke::new(1.0, colour(index(x, anchor.x))));
+            out.push(egui::Shape::line_segment(
+                [egui::pos2(x, area.min.y), egui::pos2(x, area.max.y)],
+                egui::Stroke::new(1.0, colour(index(x, anchor.x))),
+            ));
             x += step;
         }
     }
+    out
 }
 
 /// Where the dots of a dotted paper fall inside `area`: on the crossings of a square grid, or
@@ -903,6 +935,9 @@ pub struct View<'a> {
     pub docked: bool,
     pub full_page: bool,
     pub rules: RuleLines,
+    /// The box the caret is in, counted in reading order, for Format Background's "Apply to
+    /// current block only"; none when the caret is in no box.
+    pub box_at_caret: Option<usize>,
     pub hide_title: bool,
     /// Whether boxes snap to the page's grid when they are moved or resized.
     pub snap: bool,
@@ -3821,6 +3856,16 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
                 acts.push(Act::Insert("datetime"));
             }
         });
+        // A calendar put into the page being written (owner, 2026-12-29). Each asks for its
+        // month or year, week start, colours and size first.
+        rows(ui, |ui| {
+            if small_labeled_icon(ui, Icon::MonthCalendar, crate::tl_id!("ui.month_calendar"), crate::tl_id!("ui.month_calendar_tip"), t).clicked() {
+                acts.push(Act::Insert("month-calendar"));
+            }
+            if small_labeled_icon(ui, Icon::YearCalendar, crate::tl_id!("ui.year_calendar"), crate::tl_id!("ui.year_calendar_tip"), t).clicked() {
+                acts.push(Act::Insert("year-calendar"));
+            }
+        });
     });
     group(ui, crate::tl_id!("ui.pages"), t, |ui| {
         // It opens the list of templates beside the page, so it carries the chevron of every
@@ -4372,7 +4417,7 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
     let mut open = ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false));
     let resp = big_inner(
         ui,
-        Icon::Ruler,
+        Icon::PageBackground,
         crate::tl_id!("ui.format_background_2"),
         crate::tl_id!("ui.lines_or_squares_behind_the_page_as_on_paper"),
         true,
@@ -4392,6 +4437,13 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(10)).show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(8.0, 5.0);
+                    // Off by default: the paper and colour are the page's, as they always were.
+                    // Ticked (at the foot of the list), they go to the box the caret is in or the
+                    // box picked by its strip, over the page's own.
+                    let only_id = egui::Id::new("ribbon-background-block-only");
+                    let mut only = ui.data(|d| d.get_temp::<bool>(only_id).unwrap_or(false));
+                    let target = view.box_at_caret.filter(|_| only);
+                    let first_act = acts.len();
                     let shelf = |ui: &mut Ui, title: &str, papers: &[RuleLines], acts: &mut Vec<Act>, picked: &mut bool| {
                         ui.label(egui::RichText::new(title).strong().color(t.text));
                         ui.horizontal(|ui| {
@@ -4414,6 +4466,28 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
                     picked |= page_colour_palette(ui, view, t, acts);
                     ui.separator();
                     picked |= rule_colour_palette(ui, view, t, acts);
+                    ui.separator();
+                    ui.add_enabled_ui(view.box_at_caret.is_some(), |ui| {
+                        ui.checkbox(&mut only, crate::tl_id!("ui.apply_to_current_block_only"))
+                            .on_disabled_hover_text(crate::tl_id!("ui.put_the_caret_in_a_block_first"));
+                        if ui.add_enabled(only, egui::Button::new(crate::tl_id!("ui.clear_block_background"))).clicked()
+                            && let Some(i) = view.box_at_caret
+                        {
+                            acts.push(Act::ClearBoxBackground(i));
+                            picked = true;
+                        }
+                    });
+                    ui.data_mut(|d| d.insert_temp(only_id, only));
+                    // For one block, the paper and colour picked are that box's.
+                    if let Some(i) = target {
+                        for act in &mut acts[first_act..] {
+                            *act = match std::mem::replace(act, Act::NewWindow) {
+                                Act::RuleLines(r) => Act::BoxPaper(i, r),
+                                Act::PageColour(c) => Act::BoxColour(i, c),
+                                other => other,
+                            };
+                        }
+                    }
                 });
             })
             .response;

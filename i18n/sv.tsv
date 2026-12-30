@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Följ systemets ljusa eller mörka inställning
 @id	ui.format	Format
 @id	ui.format_background_2	Formatera\nbakgrund
+@id	ui.apply_to_current_block_only	Använd endast på aktuellt block
+@id	ui.put_the_caret_in_a_block_first	Placera först markören i ett block
+@id	ui.clear_block_background	Rensa blockets bakgrund
+@id	ui.block_background_changed	Blockets bakgrund ändrad
 @id	ui.format_for_this_page	Format för den här sidan
 @id	ui.format_painter	Hämta format
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klicka i orden vars formatering ska kopieras
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Projektöversikt
 @id	ui.template_to_do_list	Att göra-lista
 @id	ui.template_weekly_planner	Veckoplanerare
+@id	ui.template_category_calendars	Kalendrar
+@id	ui.template_monthly_calendar	Månadskalender
+@id	ui.template_monthly_notes	Månad med anteckningar
+@id	ui.template_yearly_calendar	Årskalender
+@id	ui.template_yearly_grid	Årsrutnät
+@id	ui.template_quarterly_calendar	Kvartal
+@id	ui.template_fiscal_year	Räkenskapsår
+@id	ui.calendar_month	Månad
+@id	ui.calendar_year	År
+@id	ui.calendar_week_starts_on	Veckan börjar på
+@id	ui.calendar_colours	Färger
+@id	ui.calendar_fiscal_start	Räkenskapsåret börjar i
+@id	ui.month_calendar	Månadskalender
+@id	ui.month_calendar_tip	Lägg in en månadskalender på sidan, efter raden med markören
+@id	ui.year_calendar	Årskalender
+@id	ui.year_calendar_tip	Lägg in en årskalender med tolv månader på sidan, efter raden med markören
+@id	ui.insert_month_calendar_title	Infoga månadskalender
+@id	ui.insert_year_calendar_title	Infoga årskalender
+@id	ui.calendar_year_starts_in	Året börjar i
+@id	ui.calendar_style_classic	Klassisk
+@id	ui.calendar_style_meadow	Äng
+@id	ui.calendar_style_sunset	Solnedgång
+@id	ui.calendar_style_berry	Bär
+@id	ui.calendar_style_plain	Enkel
+@id	ui.calendar_notes	Anteckningar
+@id	ui.calendar_notes_hint	Skriv dina anteckningar här
+@id	ui.calendar_fiscal_year	Räkenskapsår {years}
+@id	ui.calendar_quarter	K{n}: {from} till {to}
+@id	ui.previous_year	Föregående år
+@id	ui.next_year	Nästa år
+@id	ui.resize_the_template_list	Ändra storlek på mallistan
+@id	ui.weekday_long_0	söndag
+@id	ui.weekday_long_1	måndag
+@id	ui.weekday_long_2	tisdag
+@id	ui.weekday_long_3	onsdag
+@id	ui.weekday_long_4	torsdag
+@id	ui.weekday_long_5	fredag
+@id	ui.weekday_long_6	lördag
 @id	ui.insert_space_tip	Dra nedåt på sidan för att lägga till utrymme, eller uppåt för att ta bort det
 @id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
 @id	ui.pen_keys_typing	Skriva (Alt+0)

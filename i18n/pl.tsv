@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Używaj systemowego trybu jasnego lub ciemnego
 @id	ui.format	Format
 @id	ui.format_background_2	Formatuj\ntło
+@id	ui.apply_to_current_block_only	Zastosuj tylko do bieżącego bloku
+@id	ui.put_the_caret_in_a_block_first	Najpierw umieść kursor w bloku
+@id	ui.clear_block_background	Wyczyść tło bloku
+@id	ui.block_background_changed	Zmieniono tło bloku
 @id	ui.format_for_this_page	Format tej strony
 @id	ui.format_painter	Malarz formatów
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kliknij słowa, których formatowanie chcesz skopiować
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Przegląd projektu
 @id	ui.template_to_do_list	Lista zadań
 @id	ui.template_weekly_planner	Planer tygodniowy
+@id	ui.template_category_calendars	Kalendarze
+@id	ui.template_monthly_calendar	Kalendarz miesięczny
+@id	ui.template_monthly_notes	Miesiąc z notatkami
+@id	ui.template_yearly_calendar	Kalendarz roczny
+@id	ui.template_yearly_grid	Siatka roczna
+@id	ui.template_quarterly_calendar	Kwartały
+@id	ui.template_fiscal_year	Rok obrotowy
+@id	ui.calendar_month	Miesiąc
+@id	ui.calendar_year	Rok
+@id	ui.calendar_week_starts_on	Tydzień zaczyna się w
+@id	ui.calendar_colours	Kolory
+@id	ui.calendar_fiscal_start	Rok obrotowy zaczyna się w
+@id	ui.month_calendar	Kalendarz miesięczny
+@id	ui.month_calendar_tip	Wstaw kalendarz miesiąca na tę stronę, po wierszu z kursorem
+@id	ui.year_calendar	Kalendarz roczny
+@id	ui.year_calendar_tip	Wstaw kalendarz roku, dwanaście miesięcy, na tę stronę, po wierszu z kursorem
+@id	ui.insert_month_calendar_title	Wstaw kalendarz miesięczny
+@id	ui.insert_year_calendar_title	Wstaw kalendarz roczny
+@id	ui.calendar_year_starts_in	Rok zaczyna się w
+@id	ui.calendar_style_classic	Klasyczny
+@id	ui.calendar_style_meadow	Łąka
+@id	ui.calendar_style_sunset	Zachód słońca
+@id	ui.calendar_style_berry	Jagoda
+@id	ui.calendar_style_plain	Prosty
+@id	ui.calendar_notes	Notatki
+@id	ui.calendar_notes_hint	Tu wpisz notatki
+@id	ui.calendar_fiscal_year	Rok obrotowy {years}
+@id	ui.calendar_quarter	Kw. {n}: od {from} do {to}
+@id	ui.previous_year	Poprzedni rok
+@id	ui.next_year	Następny rok
+@id	ui.resize_the_template_list	Zmień rozmiar listy szablonów
+@id	ui.weekday_long_0	niedziela
+@id	ui.weekday_long_1	poniedziałek
+@id	ui.weekday_long_2	wtorek
+@id	ui.weekday_long_3	środa
+@id	ui.weekday_long_4	czwartek
+@id	ui.weekday_long_5	piątek
+@id	ui.weekday_long_6	sobota
 @id	ui.insert_space_tip	Przeciągnij w dół strony, aby dodać miejsce, lub w górę, aby je zmniejszyć
 @id	ui.insert_space_how	Przeciągnij w dół w miejscu, gdzie potrzebujesz więcej miejsca, lub w górę, aby je zmniejszyć. Klawisz Esc wyłącza narzędzie.
 @id	ui.pen_keys_typing	Pisanie (Alt+0)

@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Follow the system light or dark setting
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nBackground
+@id	ui.apply_to_current_block_only	Apply to current block only
+@id	ui.put_the_caret_in_a_block_first	Put the caret in a block first
+@id	ui.clear_block_background	Clear block background
+@id	ui.block_background_changed	Block background changed
 @id	ui.format_for_this_page	Format for this page
 @id	ui.format_painter	Format Painter
 @id	ui.click_in_the_words_whose_formatting_to_copy	Click in the words whose formatting to copy
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Project Overview
 @id	ui.template_to_do_list	To Do List
 @id	ui.template_weekly_planner	Weekly Planner
+@id	ui.template_category_calendars	Calendars
+@id	ui.template_monthly_calendar	Monthly Calendar
+@id	ui.template_monthly_notes	Monthly with Notes
+@id	ui.template_yearly_calendar	Yearly Calendar
+@id	ui.template_yearly_grid	Yearly Grid
+@id	ui.template_quarterly_calendar	Quarters
+@id	ui.template_fiscal_year	Fiscal Year
+@id	ui.calendar_month	Month
+@id	ui.calendar_year	Year
+@id	ui.calendar_week_starts_on	Week starts on
+@id	ui.calendar_colours	Colours
+@id	ui.calendar_fiscal_start	Fiscal year starts in
+@id	ui.month_calendar	Month Calendar
+@id	ui.month_calendar_tip	Put a month calendar into this page, after the line the cursor is in
+@id	ui.year_calendar	Year Calendar
+@id	ui.year_calendar_tip	Put a year's calendar, twelve months, into this page, after the line the cursor is in
+@id	ui.insert_month_calendar_title	Insert Month Calendar
+@id	ui.insert_year_calendar_title	Insert Year Calendar
+@id	ui.calendar_year_starts_in	Year starts in
+@id	ui.calendar_style_classic	Classic
+@id	ui.calendar_style_meadow	Meadow
+@id	ui.calendar_style_sunset	Sunset
+@id	ui.calendar_style_berry	Berry
+@id	ui.calendar_style_plain	Plain
+@id	ui.calendar_notes	Notes
+@id	ui.calendar_notes_hint	Write your notes here
+@id	ui.calendar_fiscal_year	Fiscal year {years}
+@id	ui.calendar_quarter	Q{n}: {from} to {to}
+@id	ui.previous_year	Previous year
+@id	ui.next_year	Next year
+@id	ui.resize_the_template_list	Resize the template list
+@id	ui.weekday_long_0	Sunday
+@id	ui.weekday_long_1	Monday
+@id	ui.weekday_long_2	Tuesday
+@id	ui.weekday_long_3	Wednesday
+@id	ui.weekday_long_4	Thursday
+@id	ui.weekday_long_5	Friday
+@id	ui.weekday_long_6	Saturday
 @id	ui.insert_space_tip	Drag down the page to add room, or up to take it away
 @id	ui.insert_space_how	Drag down where you want more room, or up to take room away. Esc puts the tool down.
 @id	ui.pen_keys_typing	Typing (Alt+0)

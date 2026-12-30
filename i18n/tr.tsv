@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Sistemin açık veya koyu ayarını izle
 @id	ui.format	Biçim
 @id	ui.format_background_2	Arka Planı\nBiçimlendir
+@id	ui.apply_to_current_block_only	Yalnızca geçerli bloğa uygula
+@id	ui.put_the_caret_in_a_block_first	Önce imleci bir bloğa yerleştirin
+@id	ui.clear_block_background	Blok arka planını temizle
+@id	ui.block_background_changed	Blok arka planı değişti
 @id	ui.format_for_this_page	Bu sayfanın biçimi
 @id	ui.format_painter	Biçim Boyacısı
 @id	ui.click_in_the_words_whose_formatting_to_copy	Biçimini kopyalamak istediğiniz sözcüklere tıklayın
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Proje Genel Bakışı
 @id	ui.template_to_do_list	Yapılacaklar Listesi
 @id	ui.template_weekly_planner	Haftalık Planlayıcı
+@id	ui.template_category_calendars	Takvimler
+@id	ui.template_monthly_calendar	Aylık takvim
+@id	ui.template_monthly_notes	Notlu aylık
+@id	ui.template_yearly_calendar	Yıllık takvim
+@id	ui.template_yearly_grid	Yıllık ızgara
+@id	ui.template_quarterly_calendar	Çeyrekler
+@id	ui.template_fiscal_year	Mali yıl
+@id	ui.calendar_month	Ay
+@id	ui.calendar_year	Yıl
+@id	ui.calendar_week_starts_on	Hafta başlangıcı
+@id	ui.calendar_colours	Renkler
+@id	ui.calendar_fiscal_start	Mali yıl başlangıcı
+@id	ui.month_calendar	Aylık takvim
+@id	ui.month_calendar_tip	İmlecin bulunduğu satırdan sonra bu sayfaya bir aylık takvim koy
+@id	ui.year_calendar	Yıllık takvim
+@id	ui.year_calendar_tip	İmlecin bulunduğu satırdan sonra bu sayfaya on iki aylık bir takvim koy
+@id	ui.insert_month_calendar_title	Aylık takvim ekle
+@id	ui.insert_year_calendar_title	Yıllık takvim ekle
+@id	ui.calendar_year_starts_in	Yıl başlangıcı
+@id	ui.calendar_style_classic	Klasik
+@id	ui.calendar_style_meadow	Çayır
+@id	ui.calendar_style_sunset	Gün batımı
+@id	ui.calendar_style_berry	Böğürtlen
+@id	ui.calendar_style_plain	Sade
+@id	ui.calendar_notes	Notlar
+@id	ui.calendar_notes_hint	Notlarınızı buraya yazın
+@id	ui.calendar_fiscal_year	Mali yıl {years}
+@id	ui.calendar_quarter	{n}. çeyrek: {from} - {to}
+@id	ui.previous_year	Önceki yıl
+@id	ui.next_year	Sonraki yıl
+@id	ui.resize_the_template_list	Şablon listesini yeniden boyutlandır
+@id	ui.weekday_long_0	Pazar
+@id	ui.weekday_long_1	Pazartesi
+@id	ui.weekday_long_2	Salı
+@id	ui.weekday_long_3	Çarşamba
+@id	ui.weekday_long_4	Perşembe
+@id	ui.weekday_long_5	Cuma
+@id	ui.weekday_long_6	Cumartesi
 @id	ui.insert_space_tip	Alan eklemek için sayfayı aşağı, azaltmak için yukarı sürükleyin
 @id	ui.insert_space_how	Daha fazla alan istediğiniz yerde aşağı, alanı azaltmak için yukarı sürükleyin. Esc aracı bırakır.
 @id	ui.pen_keys_typing	Yazma (Alt+0)

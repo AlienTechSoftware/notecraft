@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	اتبع إعداد النظام الفاتح أو الداكن
 @id	ui.format	التنسيق
 @id	ui.format_background_2	تنسيق\nالخلفية
+@id	ui.apply_to_current_block_only	تطبيق على الكتلة الحالية فقط
+@id	ui.put_the_caret_in_a_block_first	ضع المؤشر في كتلة أولاً
+@id	ui.clear_block_background	مسح خلفية الكتلة
+@id	ui.block_background_changed	تم تغيير خلفية الكتلة
 @id	ui.format_for_this_page	تنسيق لهذه الصفحة
 @id	ui.format_painter	فرشاة التنسيق
 @id	ui.click_in_the_words_whose_formatting_to_copy	انقر في الكلمات التي تريد نسخ تنسيقها
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	نظرة عامة على المشروع
 @id	ui.template_college_ruled	ورق بأسطر
 @id	ui.template_weekly_planner	المخطط الأسبوعي
+@id	ui.template_category_calendars	التقويمات
+@id	ui.template_monthly_calendar	التقويم الشهري
+@id	ui.template_monthly_notes	شهري مع ملاحظات
+@id	ui.template_yearly_calendar	التقويم السنوي
+@id	ui.template_yearly_grid	شبكة سنوية
+@id	ui.template_quarterly_calendar	الأرباع
+@id	ui.template_fiscal_year	السنة المالية
+@id	ui.calendar_month	الشهر
+@id	ui.calendar_year	السنة
+@id	ui.calendar_week_starts_on	يبدأ الأسبوع يوم
+@id	ui.calendar_colours	الألوان
+@id	ui.calendar_fiscal_start	تبدأ السنة المالية في
+@id	ui.month_calendar	تقويم شهري
+@id	ui.month_calendar_tip	ضع تقويم شهر في هذه الصفحة بعد السطر الذي فيه المؤشر
+@id	ui.year_calendar	تقويم سنوي
+@id	ui.year_calendar_tip	ضع تقويم سنة من اثني عشر شهرا في هذه الصفحة بعد السطر الذي فيه المؤشر
+@id	ui.insert_month_calendar_title	إدراج تقويم شهري
+@id	ui.insert_year_calendar_title	إدراج تقويم سنوي
+@id	ui.calendar_year_starts_in	تبدأ السنة في
+@id	ui.calendar_style_classic	كلاسيكي
+@id	ui.calendar_style_meadow	مرج
+@id	ui.calendar_style_sunset	غروب
+@id	ui.calendar_style_berry	توت
+@id	ui.calendar_style_plain	بسيط
+@id	ui.calendar_notes	ملاحظات
+@id	ui.calendar_notes_hint	اكتب ملاحظاتك هنا
+@id	ui.calendar_fiscal_year	السنة المالية {years}
+@id	ui.calendar_quarter	الربع {n}: من {from} إلى {to}
+@id	ui.previous_year	السنة السابقة
+@id	ui.next_year	السنة التالية
+@id	ui.resize_the_template_list	تغيير حجم قائمة القوالب
+@id	ui.weekday_long_0	الأحد
+@id	ui.weekday_long_1	الاثنين
+@id	ui.weekday_long_2	الثلاثاء
+@id	ui.weekday_long_3	الأربعاء
+@id	ui.weekday_long_4	الخميس
+@id	ui.weekday_long_5	الجمعة
+@id	ui.weekday_long_6	السبت
 @id	ui.insert_space_tip	اسحب لأسفل الصفحة لإضافة مساحة، أو لأعلى لإزالتها
 @id	ui.insert_space_how	اسحب لأسفل حيث تريد مساحة أكبر، أو لأعلى لإزالة المساحة. يضع Esc الأداة جانبًا.
 @id	ui.pen_keys_typing	الكتابة (Alt+0)

@@ -1016,6 +1016,57 @@ fn selection_bands(galley: &egui::Galley, a: usize, b: usize) -> Vec<egui::Rect>
     out
 }
 
+/// The link of the letter under `at`, a point in the galley's own frame, when `galley` was laid
+/// out from `spans` by [`job`]. Only a letter itself counts: the room beside the words and
+/// between the rows is not a link (issue #1268).
+pub fn link_at_letter(galley: &egui::Galley, spans: &[Span], at: egui::Vec2) -> Option<String> {
+    // A letter is matched to its character by counting, which needs one letter for each
+    // character. The text layout gives a right-to-left word of several letters more letters
+    // than that, and a wrong link is worse than none: such a row answers with no link.
+    let laid: usize = galley.rows.iter().map(|placed| placed.char_count_including_newline().0).sum();
+    if laid != galley.job.text.chars().count() {
+        return None;
+    }
+    let mut before = 0usize;
+    let mut letter = None;
+    for placed in &galley.rows {
+        let (top, bottom) = (placed.pos.y, placed.pos.y + placed.row.size.y);
+        if at.y >= top && at.y < bottom {
+            // A letter reaches to where the next one to its right starts: the letters are placed
+            // on whole pixels, so a letter's own width can stop short of its neighbour. The next
+            // one is found by where it is drawn, not by its place in the row, because a right-to-
+            // left run is moved along the row without its letters being put in order.
+            let glyphs = &placed.row.glyphs;
+            let mut starts: Vec<f32> = glyphs.iter().map(|g| g.pos.x).collect();
+            starts.sort_by(f32::total_cmp);
+            letter = glyphs.iter().position(|g| {
+                let right = starts.iter().copied().find(|&start| start > g.pos.x).unwrap_or(g.pos.x + g.advance_width);
+                at.x >= placed.pos.x + g.pos.x && at.x < placed.pos.x + right
+            });
+            if let Some(n) = letter {
+                letter = Some(before + n);
+                break;
+            }
+        }
+        before += placed.char_count_including_newline().0;
+    }
+    let letter = letter?;
+    // The characters [`job`] wrote for each span, in order: maths between its dollars, and
+    // nothing for a picture.
+    let mut start = 0usize;
+    for s in spans {
+        if s.image.is_some() {
+            continue;
+        }
+        let count = s.text.chars().count() + if s.math { 2 } else { 0 };
+        if letter < start + count {
+            return s.link.clone();
+        }
+        start += count;
+    }
+    None
+}
+
 /// Which way a block's words read, given the direction of the page they are on.
 pub fn dir_of(spans: &[Span], page: Option<Dir>) -> Dir {
     notecraft_model::direction_in(&text_of(spans), page)
@@ -2199,6 +2250,154 @@ mod tests {
         let big = super::Span { font_size: Some(22), ..plain.clone() };
         assert!((super::math_size(&plain, 14.5) - 14.5 * 1.05).abs() < f32::EPSILON);
         assert!((super::math_size(&big, 14.5) - 14.5 * 2.0 * 1.05).abs() < f32::EPSILON);
+    }
+
+    /// Issue #1268: each letter of a laid-out run answers with its own span's link, past a
+    /// maths span's dollars and a picture the run leaves out, and the room after the words
+    /// answers with none.
+    #[test]
+    fn each_letter_answers_with_the_link_of_its_own_span() {
+        let span = |text: &str, link: Option<&str>| super::Span { text: text.into(), link: link.map(Into::into), ..Default::default() };
+        let spans = vec![
+            span("Kyrie ", None),
+            super::Span { text: "x".into(), math: true, ..Default::default() },
+            super::Span { image: Some("assets/a.png".into()), link: Some("assets/a.png".into()), ..Default::default() },
+            span(" here", Some("../format-ideas/")),
+            span(" end", None),
+        ];
+        // What each written character belongs to: "Kyrie ", "$x$", " here", " end".
+        let expected: Vec<Option<&str>> =
+            std::iter::repeat_n(None, 6 + 3).chain(std::iter::repeat_n(Some("../format-ideas/"), 5)).chain(std::iter::repeat_n(None, 4)).collect();
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let job = super::job(ui, &spans, 14.5, egui::Color32::BLACK, &tokens, None);
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let row = &galley.rows[0];
+            assert_eq!(row.row.glyphs.len(), expected.len(), "one letter for each written character");
+            for (glyph, want) in row.row.glyphs.iter().zip(&expected) {
+                let at = egui::vec2(row.pos.x + glyph.pos.x + glyph.advance_width / 2.0, row.pos.y + row.row.size.y / 2.0);
+                assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), *want, "{:?}", glyph.chr);
+            }
+            // Letters sit on whole pixels, so one's width can stop short of the next: the gap
+            // between them still belongs to the letter before it.
+            for (pair, want) in row.row.glyphs.windows(2).zip(&expected) {
+                let at = egui::vec2(row.pos.x + pair[1].pos.x - 0.1, row.pos.y + row.row.size.y / 2.0);
+                assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), *want, "just before {:?}", pair[1].chr);
+            }
+            let past = egui::vec2(row.pos.x + row.row.size.x + 20.0, row.pos.y + row.row.size.y / 2.0);
+            assert_eq!(super::link_at_letter(&galley, &spans, past), None, "the room after the words is no link");
+        });
+        frame.textures_delta.clear();
+    }
+
+    /// Issue #1268: a run wrapped over several rows. A letter on a later row is counted past the
+    /// rows above it, so it still answers with its own span's link; above the first row and
+    /// below the last there is no letter and no link.
+    #[test]
+    fn a_letter_on_a_wrapped_row_answers_with_the_link_of_its_own_span() {
+        let span = |text: &str, link: Option<&str>| super::Span { text: text.into(), link: link.map(Into::into), ..Default::default() };
+        let spans = vec![span("one two three ", None), span("four five six", Some("../six/")), span(" seven eight", None)];
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let mut job = super::job(ui, &spans, 14.5, egui::Color32::BLACK, &tokens, None);
+            job.wrap.max_width = 60.0;
+            let text: Vec<char> = job.text.chars().collect();
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            assert!(galley.rows.len() >= 3, "the run wraps: {} rows", galley.rows.len());
+            // Which span each written character is in: the link covers "four five six".
+            let link_of = |at: usize| (14..27).contains(&at).then_some("../six/");
+            let mut before = 0;
+            for row in &galley.rows {
+                for (n, glyph) in row.row.glyphs.iter().enumerate() {
+                    assert_eq!(text.get(before + n), Some(&glyph.chr), "rows count the characters in order");
+                    let at = egui::vec2(row.pos.x + glyph.pos.x + glyph.advance_width / 2.0, row.pos.y + row.row.size.y / 2.0);
+                    assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), link_of(before + n), "{:?} at {}", glyph.chr, before + n);
+                }
+                before += row.char_count_including_newline().0;
+            }
+            let x = galley.rows[0].pos.x + 2.0;
+            assert_eq!(super::link_at_letter(&galley, &spans, egui::vec2(x, -1.0)), None, "above the first row");
+            assert_eq!(super::link_at_letter(&galley, &spans, egui::vec2(x, galley.rect.max.y + 1.0)), None, "below the last row");
+        });
+        frame.textures_delta.clear();
+    }
+
+    /// The NoteCraft fonts, as the window has them, in a fresh context.
+    fn context_with_our_fonts() -> egui::Context {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(crate::fonts::definitions());
+        ctx.run_ui(egui::RawInput::default(), |_| {}).textures_delta.clear();
+        ctx
+    }
+
+    /// Issue #1268 (CodeRabbit on #1298): a row that reads right to left has its words moved
+    /// along it without its letters being put in order, so the letter drawn next to one is not
+    /// always the next one in the row. Each letter, and the room up to the letter drawn to its
+    /// right, still answers with its own span's link. Hebrew alef and bet, each a word and a
+    /// link of its own, then " X".
+    #[test]
+    fn a_letter_in_a_right_to_left_row_answers_with_the_link_of_its_own_span() {
+        let span = |text: &str, link: Option<&str>| super::Span { text: text.into(), link: link.map(Into::into), ..Default::default() };
+        let spans = vec![span("\u{5d0}", Some("../a/")), span(" ", None), span("\u{5d1}", Some("../b/")), span(" X", None)];
+        let link_of = |at: usize| match at {
+            0 => Some("../a/"),
+            2 => Some("../b/"),
+            _ => None,
+        };
+        let ctx = context_with_our_fonts();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let job = super::job(ui, &spans, 14.5, egui::Color32::BLACK, &tokens, None);
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let row = &galley.rows[0];
+            let glyphs = &row.row.glyphs;
+            assert_eq!(glyphs.len(), 5, "one letter for each written character");
+            let mut drawn: Vec<usize> = (0..glyphs.len()).collect();
+            drawn.sort_by(|a, b| glyphs[*a].pos.x.total_cmp(&glyphs[*b].pos.x));
+            assert_ne!(drawn, (0..glyphs.len()).collect::<Vec<_>>(), "the row is drawn out of its order");
+            let y = row.pos.y + row.row.size.y / 2.0;
+            for (n, glyph) in glyphs.iter().enumerate() {
+                let at = egui::vec2(row.pos.x + glyph.pos.x + glyph.advance_width / 2.0, y);
+                assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), link_of(n), "{:?}", glyph.chr);
+            }
+            for pair in drawn.windows(2) {
+                let at = egui::vec2(row.pos.x + glyphs[pair[1]].pos.x - 0.1, y);
+                assert_eq!(super::link_at_letter(&galley, &spans, at).as_deref(), link_of(pair[0]), "just left of {:?}", glyphs[pair[1]].chr);
+            }
+        });
+        frame.textures_delta.clear();
+    }
+
+    /// A galley whose letters do not match its characters one for one (the text layout gives a
+    /// right-to-left word of several letters more letters than characters) cannot say which
+    /// character is under the pointer, so it answers with no link rather than a wrong one. The
+    /// click then puts the caret in the cell, as before.
+    #[test]
+    fn a_row_whose_letters_do_not_match_its_characters_answers_with_no_link() {
+        let span = |text: &str, link: Option<&str>| super::Span { text: text.into(), link: link.map(Into::into), ..Default::default() };
+        // "shalom" as a link, then " X".
+        let spans = vec![span("\u{5e9}\u{5dc}\u{5d5}\u{5dd}", Some("../a/")), span(" X", Some("../x/"))];
+        let ctx = context_with_our_fonts();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let job = super::job(ui, &spans, 14.5, egui::Color32::BLACK, &tokens, None);
+            let chars = job.text.chars().count();
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let row = &galley.rows[0];
+            if row.row.glyphs.len() == chars {
+                // The layout has been fixed: nothing left to guard here.
+                return;
+            }
+            let y = row.pos.y + row.row.size.y / 2.0;
+            let mut x = row.pos.x - 2.0;
+            while x < row.pos.x + row.row.size.x + 2.0 {
+                assert_eq!(super::link_at_letter(&galley, &spans, egui::vec2(x, y)), None, "at {x}");
+                x += 0.5;
+            }
+        });
+        frame.textures_delta.clear();
     }
 
     #[test]

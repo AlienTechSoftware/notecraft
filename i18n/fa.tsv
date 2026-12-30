@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	پیروی از تنظیمات روشن یا تاریک سیستم
 @id	ui.format	قالب
 @id	ui.format_background_2	پس‌زمینه قالب\n
+@id	ui.apply_to_current_block_only	فقط روی بلوک فعلی اعمال شود
+@id	ui.put_the_caret_in_a_block_first	ابتدا مکان‌نما را در یک بلوک بگذارید
+@id	ui.clear_block_background	پاک کردن پس‌زمینهٔ بلوک
+@id	ui.block_background_changed	پس‌زمینهٔ بلوک تغییر کرد
 @id	ui.format_for_this_page	قالب این صفحه
 @id	ui.format_painter	قلم‌گیر قالب
 @id	ui.click_in_the_words_whose_formatting_to_copy	روی کلماتی که می‌خواهید قالب‌بندی‌شان کپی شود کلیک کنید
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	مرور پروژه
 @id	ui.template_college_ruled	خط‌دار
 @id	ui.template_weekly_planner	برنامه هفتگی
+@id	ui.template_category_calendars	تقویم‌ها
+@id	ui.template_monthly_calendar	تقویم ماهانه
+@id	ui.template_monthly_notes	ماهانه با یادداشت
+@id	ui.template_yearly_calendar	تقویم سالانه
+@id	ui.template_yearly_grid	شبکهٔ سالانه
+@id	ui.template_quarterly_calendar	سه‌ماهه‌ها
+@id	ui.template_fiscal_year	سال مالی
+@id	ui.calendar_month	ماه
+@id	ui.calendar_year	سال
+@id	ui.calendar_week_starts_on	آغاز هفته
+@id	ui.calendar_colours	رنگ‌ها
+@id	ui.calendar_fiscal_start	آغاز سال مالی
+@id	ui.month_calendar	تقویم ماهانه
+@id	ui.month_calendar_tip	یک تقویم ماه را پس از خط مکان‌نما در این صفحه بگذارید
+@id	ui.year_calendar	تقویم سالانه
+@id	ui.year_calendar_tip	تقویم دوازده ماه یک سال را پس از خط مکان‌نما در این صفحه بگذارید
+@id	ui.insert_month_calendar_title	درج تقویم ماهانه
+@id	ui.insert_year_calendar_title	درج تقویم سالانه
+@id	ui.calendar_year_starts_in	آغاز سال
+@id	ui.calendar_style_classic	کلاسیک
+@id	ui.calendar_style_meadow	چمنزار
+@id	ui.calendar_style_sunset	غروب
+@id	ui.calendar_style_berry	توت
+@id	ui.calendar_style_plain	ساده
+@id	ui.calendar_notes	یادداشت‌ها
+@id	ui.calendar_notes_hint	یادداشت‌هایتان را اینجا بنویسید
+@id	ui.calendar_fiscal_year	سال مالی {years}
+@id	ui.calendar_quarter	سه‌ماههٔ {n}: {from} تا {to}
+@id	ui.previous_year	سال قبل
+@id	ui.next_year	سال بعد
+@id	ui.resize_the_template_list	تغییر اندازهٔ فهرست الگوها
+@id	ui.weekday_long_0	یکشنبه
+@id	ui.weekday_long_1	دوشنبه
+@id	ui.weekday_long_2	سه‌شنبه
+@id	ui.weekday_long_3	چهارشنبه
+@id	ui.weekday_long_4	پنجشنبه
+@id	ui.weekday_long_5	جمعه
+@id	ui.weekday_long_6	شنبه
 @id	ui.insert_space_tip	برای افزودن فضا صفحه را به پایین بکشید، یا برای برداشتن آن به بالا
 @id	ui.insert_space_how	هر جا فضای بیشتری می‌خواهید به پایین بکشید، یا برای برداشتن فضا به بالا. Esc ابزار را کنار می‌گذارد.
 @id	ui.pen_keys_typing	تایپ (Alt+0)

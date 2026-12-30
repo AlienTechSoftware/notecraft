@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Systemeinstellung für helles oder dunkles Design übernehmen
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nHintergrund
+@id	ui.apply_to_current_block_only	Nur auf aktuellen Block anwenden
+@id	ui.put_the_caret_in_a_block_first	Setzen Sie den Cursor zuerst in einen Block
+@id	ui.clear_block_background	Blockhintergrund löschen
+@id	ui.block_background_changed	Blockhintergrund geändert
 @id	ui.format_for_this_page	Format für diese Seite
 @id	ui.format_painter	Formatübernahme
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klicken Sie in die Wörter, deren Formatierung kopiert werden soll
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	Projektübersicht
 @id	ui.template_college_ruled	Liniert
 @id	ui.template_weekly_planner	Wochenplaner
+@id	ui.template_category_calendars	Kalender
+@id	ui.template_monthly_calendar	Monatskalender
+@id	ui.template_monthly_notes	Monat mit Notizen
+@id	ui.template_yearly_calendar	Jahreskalender
+@id	ui.template_yearly_grid	Jahresraster
+@id	ui.template_quarterly_calendar	Quartale
+@id	ui.template_fiscal_year	Geschäftsjahr
+@id	ui.calendar_month	Monat
+@id	ui.calendar_year	Jahr
+@id	ui.calendar_week_starts_on	Woche beginnt am
+@id	ui.calendar_colours	Farben
+@id	ui.calendar_fiscal_start	Geschäftsjahr beginnt im
+@id	ui.month_calendar	Monatskalender
+@id	ui.month_calendar_tip	Einen Monatskalender nach der Zeile mit dem Cursor in diese Seite einfügen
+@id	ui.year_calendar	Jahreskalender
+@id	ui.year_calendar_tip	Einen Jahreskalender mit zwölf Monaten nach der Zeile mit dem Cursor in diese Seite einfügen
+@id	ui.insert_month_calendar_title	Monatskalender einfügen
+@id	ui.insert_year_calendar_title	Jahreskalender einfügen
+@id	ui.calendar_year_starts_in	Jahr beginnt im
+@id	ui.calendar_style_classic	Klassisch
+@id	ui.calendar_style_meadow	Wiese
+@id	ui.calendar_style_sunset	Sonnenuntergang
+@id	ui.calendar_style_berry	Beere
+@id	ui.calendar_style_plain	Schlicht
+@id	ui.calendar_notes	Notizen
+@id	ui.calendar_notes_hint	Hier Notizen schreiben
+@id	ui.calendar_fiscal_year	Geschäftsjahr {years}
+@id	ui.calendar_quarter	Q{n}: {from} bis {to}
+@id	ui.previous_year	Vorheriges Jahr
+@id	ui.next_year	Nächstes Jahr
+@id	ui.resize_the_template_list	Vorlagenliste in der Größe ändern
+@id	ui.weekday_long_0	Sonntag
+@id	ui.weekday_long_1	Montag
+@id	ui.weekday_long_2	Dienstag
+@id	ui.weekday_long_3	Mittwoch
+@id	ui.weekday_long_4	Donnerstag
+@id	ui.weekday_long_5	Freitag
+@id	ui.weekday_long_6	Samstag
 @id	ui.insert_space_tip	Auf der Seite nach unten ziehen, um Platz hinzuzufügen, oder nach oben, um ihn zu entfernen
 @id	ui.insert_space_how	Ziehen Sie dort nach unten, wo Sie mehr Platz möchten, oder nach oben, um Platz zu entfernen. Esc legt das Werkzeug ab.
 @id	ui.pen_keys_typing	Tippen (Alt+0)

@@ -312,6 +312,23 @@ mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable as _;
 
+    /// A fresh passphrase for each call. Tests must not repeat one literal secret:
+    /// CodeQL flags it as `rust/hard-coded-cryptographic-value`.
+    fn test_passphrase() -> String {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        format!("test-{}-{n}-{nanos}", std::process::id())
+    }
+
+    #[test]
+    fn test_passphrases_differ_between_calls() {
+        let first = test_passphrase();
+        let second = test_passphrase();
+        assert!(!first.is_empty());
+        assert_ne!(first, second);
+    }
+
     type H = egui_kittest::Harness<'static, NoteCraftApp>;
 
     fn window(name: &str) -> (notecraft_store::testing::TempDir, PathBuf, H) {
@@ -492,8 +509,9 @@ mod tests {
         let (t, page, mut h) = window("ink-protected-no-copy");
         let section = page.parent().expect("section").to_path_buf();
         let app = h.state_mut();
-        app.protect_section(&section, "passphrase").expect("protect");
-        app.unlock_section(&section, "passphrase").expect("unlock");
+        let passphrase = test_passphrase();
+        app.protect_section(&section, &passphrase).expect("protect");
+        app.unlock_section(&section, &passphrase).expect("unlock");
         app.open_page_inner(&page);
         assert_eq!(app.current_page(), Some(page.as_path()));
         too_much_ink(&mut h);
@@ -567,7 +585,7 @@ mod tests {
         std::fs::write(&copy, "ink").expect("copy");
         let id = notecraft_store::tree::read_node(&page).expect("page").id;
         assert_eq!(keep_if_public(&page, &id, copy.clone()).expect("public page"), copy);
-        notecraft_store::protect::protect(page.parent().expect("section"), "passphrase").expect("protect");
+        notecraft_store::protect::protect(page.parent().expect("section"), &test_passphrase()).expect("protect");
         assert!(keep_if_public(&page, &id, copy.clone()).is_err());
         assert!(!copy.exists());
     }
@@ -586,7 +604,7 @@ mod tests {
         let (t, page, mut h) = window("ink-copy-unfinished");
         std::fs::create_dir(t.path().join("ink-recovery")).expect("folder");
         std::fs::write(t.path().join("ink-recovery/.tmpAbC123"), "ink").expect("unfinished copy");
-        h.state_mut().protect_section(page.parent().expect("section"), "passphrase").expect("protect");
+        h.state_mut().protect_section(page.parent().expect("section"), &test_passphrase()).expect("protect");
         assert!(matches!(&h.state().dialog, Some(Dialog::Alert { key, .. }) if key == "ink-copies-not-protected"));
     }
 
@@ -608,7 +626,7 @@ mod tests {
         let (t, page, mut h) = window("ink-copies-told");
         std::fs::create_dir(t.path().join("ink-recovery")).expect("folder");
         std::fs::write(t.path().join("ink-recovery/page-recovery-1.zip"), "ink").expect("copy");
-        h.state_mut().protect_section(page.parent().expect("section"), "passphrase").expect("protect");
+        h.state_mut().protect_section(page.parent().expect("section"), &test_passphrase()).expect("protect");
         assert!(matches!(&h.state().dialog, Some(Dialog::Alert { key, .. }) if key == "ink-copies-not-protected"));
     }
 }

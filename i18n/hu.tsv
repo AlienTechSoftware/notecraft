@@ -397,6 +397,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	A rendszer világos vagy sötét beállításának követése
 @id	ui.format	Formátum
 @id	ui.format_background_2	Háttér\nformázása
+@id	ui.apply_to_current_block_only	Csak az aktuális blokkra
+@id	ui.put_the_caret_in_a_block_first	Először tegye a kurzort egy blokkba
+@id	ui.clear_block_background	Blokk hátterének törlése
+@id	ui.block_background_changed	A blokk háttere megváltozott
 @id	ui.format_for_this_page	Az oldal formátuma
 @id	ui.format_painter	Formátummásoló
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kattints azokba a szavakba, amelyek formázását másolnád
@@ -1057,6 +1061,44 @@
 @id	ui.template_project_overview	Projektáttekintés
 @id	ui.template_to_do_list	Teendőlista
 @id	ui.template_weekly_planner	Heti tervező
+@id	ui.template_category_calendars	Naptárak
+@id	ui.template_monthly_calendar	Havi naptár
+@id	ui.template_monthly_notes	Havi jegyzetekkel
+@id	ui.template_yearly_calendar	Éves naptár
+@id	ui.template_yearly_grid	Éves rács
+@id	ui.template_quarterly_calendar	Negyedévek
+@id	ui.template_fiscal_year	Pénzügyi év
+@id	ui.calendar_month	Hónap
+@id	ui.calendar_year	Év
+@id	ui.calendar_week_starts_on	A hét kezdőnapja
+@id	ui.calendar_colours	Színek
+@id	ui.calendar_fiscal_start	A pénzügyi év kezdete
+@id	ui.month_calendar	Havi naptár
+@id	ui.month_calendar_tip	Havi naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.year_calendar	Éves naptár
+@id	ui.year_calendar_tip	Tizenkét hónapos éves naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.insert_month_calendar_title	Havi naptár beszúrása
+@id	ui.insert_year_calendar_title	Éves naptár beszúrása
+@id	ui.calendar_year_starts_in	Az év kezdete
+@id	ui.calendar_style_classic	Klasszikus
+@id	ui.calendar_style_meadow	Rét
+@id	ui.calendar_style_sunset	Naplemente
+@id	ui.calendar_style_berry	Bogyó
+@id	ui.calendar_style_plain	Egyszerű
+@id	ui.calendar_notes	Jegyzetek
+@id	ui.calendar_notes_hint	Ide írja a jegyzeteit
+@id	ui.calendar_fiscal_year	Pénzügyi év {years}
+@id	ui.calendar_quarter	{n}. negyedév: {from}-{to}
+@id	ui.previous_year	Előző év
+@id	ui.next_year	Következő év
+@id	ui.resize_the_template_list	A sablonlista átméretezése
+@id	ui.weekday_long_0	vasárnap
+@id	ui.weekday_long_1	hétfő
+@id	ui.weekday_long_2	kedd
+@id	ui.weekday_long_3	szerda
+@id	ui.weekday_long_4	csütörtök
+@id	ui.weekday_long_5	péntek
+@id	ui.weekday_long_6	szombat
 @id	ui.insert_space_tip	Húzd lefelé az oldalon, hogy helyet adj hozzá, vagy felfelé, hogy elvegyél
 @id	ui.insert_space_how	Húzd lefelé ott, ahol több helyet szeretnél, vagy felfelé, hogy elvegyél. Az Esc leteszi az eszközt.
 @id	ui.pen_keys_typing	Gépelés (Alt+0)

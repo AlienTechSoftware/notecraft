@@ -749,7 +749,7 @@ fn versions_to_drop(page_sizes: &[u64], names: &[Vec<String>], blob_size: impl F
 
 /// The editable part of a page's file: the inside of the HTML body, or the Markdown after the
 /// front matter.
-fn body_of(format: PageFormat, text: &str) -> String {
+pub(crate) fn body_of(format: PageFormat, text: &str) -> String {
     match format {
         PageFormat::Html => html::inner(text),
         PageFormat::Cmgfm => frontmatter::split_front(text).1.trim_start_matches('\n').to_string(),
@@ -821,6 +821,26 @@ pub fn containers(dir: &Path) -> Result<Vec<Container>> {
         return Ok(in_the_text);
     }
     Ok(Head::of(format, &text).legacy_containers())
+}
+
+/// Gives the box at `index` its own paper and colour, drawn behind its words. `None` leaves one as
+/// it is; `Some(None)` clears it, so the page's own shows through again.
+pub fn set_box_backdrop(
+    dir: &Path,
+    index: usize,
+    paper: Option<Option<&'static str>>,
+    colour: Option<Option<notecraft_model::container::BoxColour>>,
+) -> Result<()> {
+    let mut boxes = containers(dir)?;
+    let count = boxes.len();
+    let b = boxes.get_mut(index).ok_or_else(|| StoreError::invalid(format!("the page has {count} boxes, so there is no box {index}")))?;
+    if let Some(paper) = paper {
+        b.paper = paper;
+    }
+    if let Some(colour) = colour {
+        b.colour = colour;
+    }
+    set_containers(dir, &boxes)
 }
 
 /// Arranges the page's blocks in these boxes, by writing them into the page's own text as

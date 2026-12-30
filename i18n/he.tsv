@@ -602,6 +602,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	התאם להגדרת המערכת (בהיר/כהה)
 @id	ui.format	פורמט
 @id	ui.format_background_2	עיצוב\nהרקע
+@id	ui.apply_to_current_block_only	החל על הבלוק הנוכחי בלבד
+@id	ui.put_the_caret_in_a_block_first	הצב תחילה את הסמן בבלוק
+@id	ui.clear_block_background	נקה את רקע הבלוק
+@id	ui.block_background_changed	רקע הבלוק שונה
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
 @id	ui.click_in_the_words_whose_formatting_to_copy	מקמו את סמן הכתיבה בטקסט שממנו תרצו להעתיק את העיצוב
@@ -1538,6 +1542,44 @@
 @id	ui.template_project_overview	סקירת פרויקט
 @id	ui.template_college_ruled	דף עם שורות בריווח בינוני
 @id	ui.template_weekly_planner	תכנון שבועי
+@id	ui.template_category_calendars	לוחות שנה
+@id	ui.template_monthly_calendar	לוח שנה חודשי
+@id	ui.template_monthly_notes	חודשי עם הערות
+@id	ui.template_yearly_calendar	לוח שנה שנתי
+@id	ui.template_yearly_grid	רשת שנתית
+@id	ui.template_quarterly_calendar	רבעונים
+@id	ui.template_fiscal_year	שנת כספים
+@id	ui.calendar_month	חודש
+@id	ui.calendar_year	שנה
+@id	ui.calendar_week_starts_on	השבוע מתחיל ביום
+@id	ui.calendar_colours	צבעים
+@id	ui.calendar_fiscal_start	שנת הכספים מתחילה ב
+@id	ui.month_calendar	לוח חודשי
+@id	ui.month_calendar_tip	הוסף לוח שנה של חודש לדף זה, אחרי השורה שבה הסמן
+@id	ui.year_calendar	לוח שנתי
+@id	ui.year_calendar_tip	הוסף לוח של שנה, שנים עשר חודשים, לדף זה, אחרי השורה שבה הסמן
+@id	ui.insert_month_calendar_title	הוספת לוח חודשי
+@id	ui.insert_year_calendar_title	הוספת לוח שנתי
+@id	ui.calendar_year_starts_in	השנה מתחילה ב
+@id	ui.calendar_style_classic	קלאסי
+@id	ui.calendar_style_meadow	אחו
+@id	ui.calendar_style_sunset	שקיעה
+@id	ui.calendar_style_berry	פרי יער
+@id	ui.calendar_style_plain	פשוט
+@id	ui.calendar_notes	הערות
+@id	ui.calendar_notes_hint	כתבו כאן את ההערות
+@id	ui.calendar_fiscal_year	שנת כספים {years}
+@id	ui.calendar_quarter	רבעון {n}: {from} עד {to}
+@id	ui.previous_year	השנה הקודמת
+@id	ui.next_year	השנה הבאה
+@id	ui.resize_the_template_list	שנה את גודל רשימת התבניות
+@id	ui.weekday_long_0	ראשון
+@id	ui.weekday_long_1	שני
+@id	ui.weekday_long_2	שלישי
+@id	ui.weekday_long_3	רביעי
+@id	ui.weekday_long_4	חמישי
+@id	ui.weekday_long_5	שישי
+@id	ui.weekday_long_6	שבת
 @id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
 @id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
 @id	ui.pen_keys_typing	הקלדה (Alt+0)

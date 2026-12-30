@@ -74,6 +74,34 @@ pub fn reveal_caret(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(id, true));
 }
 
+/// Tells the page that the caret's line has another number than when it was last drawn, though
+/// nobody moved the caret: lines came or went above it. Its text box is another one to egui.
+pub(crate) fn caret_line_moved(ctx: &egui::Context) {
+    let id = caret_line_moved_id(ctx);
+    ctx.data_mut(|d| d.insert_temp(id, true));
+}
+
+fn caret_line_moved_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("caret-line-moved", ctx.viewport_id()))
+}
+
+/// Hands the keyboard and the cursor from the text box the caret's line had to `id`, the one it has
+/// now. Called before that box reads this frame's keys, so a letter typed in this frame is not lost.
+/// A search box or another control that has the keyboard keeps it.
+fn keep_typing_in(ctx: &egui::Context, id: egui::Id) {
+    let moved = caret_line_moved_id(ctx);
+    if !ctx.data_mut(|d| d.remove_temp::<bool>(moved)).unwrap_or(false) {
+        return;
+    }
+    let Some(old) = caret_widget(ctx).filter(|old| *old != id) else { return };
+    if let Some(state) = egui::TextEdit::load_state(ctx, old) {
+        state.store(ctx, id);
+    }
+    if ctx.memory(|m| m.has_focus(old)) {
+        ctx.memory_mut(|m| m.request_focus(id));
+    }
+}
+
 fn reveal_caret_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("reveal-caret", ctx.viewport_id()))
 }
@@ -1301,6 +1329,24 @@ pub fn set_kind(blocks: &mut [Block], at: usize, kind: &str) -> bool {
     true
 }
 
+/// Gives every line of words in `lines` the style `kind`, for a selection across lines (issue
+/// #1305). When every one of them has it already, the same style turns them all back into
+/// ordinary text, as it does for one line; otherwise only the lines without it change, so a
+/// mixed selection ends up all one style. Code and equations are left as they are. False when
+/// no line changed.
+pub fn set_kind_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, kind: &str) -> bool {
+    let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
+    let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(words)).collect();
+    let all = targets.iter().all(|i| blocks.get(*i).is_some_and(|b| block_kind(b) == kind));
+    let mut changed = false;
+    for i in targets {
+        if (all || blocks.get(i).is_some_and(|b| block_kind(b) != kind)) && set_kind(blocks, i, kind) {
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Puts a tag on the line the caret is in, or takes it off. To Do is a task list item;
 /// every other tag is a marker word at the start of the line ([`notecraft_model::Tag`]).
 /// Asking for the tag that is already there removes it, the way OneNote toggles a tag.
@@ -1755,6 +1801,8 @@ fn table(
     // Borders belong to the table, not to the app: this one is told, the others are not (issue #161).
     let borders = !cols.borders_hidden(i);
     let mut action = None;
+    // A click that followed a link in a cell is not also a click into that cell.
+    let mut followed = false;
     let here = caret.as_ref().filter(|c| c.block == i).and_then(|c| c.cell);
     // Read before any cell is drawn: a text box takes Tab for itself as it is shown, so
     // asking afterwards never sees it, and Tab did nothing in a table at all.
@@ -1814,6 +1862,14 @@ fn table(
         })
         .collect();
     let screen_widths: Vec<f32> = widths.iter().map(|w| w * zoom).collect();
+    // A table that reads right to left starts at its top right (owner, 2026-12-29): its first
+    // column is the rightmost and the columns run leftwards, as the page's own lines do. The
+    // file is not changed; only where the columns are drawn.
+    let header: String = head.iter().flatten().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
+    let rtl = notecraft_model::direction_in(&header, page).is_rtl();
+    // The column in each place across the screen, left to right.
+    let slot = |c: usize| if rtl { columns - 1 - c } else { c };
+    let table_width: f32 = screen_widths.iter().sum();
 
     // Laid out by hand rather than with a grid, because a grid gives every column the
     // same width and these are each their own. Rows butt up against each other, and the
@@ -1829,7 +1885,7 @@ fn table(
         ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
         for r in 0..=rows.len() {
             tops.push(ui.cursor().min.y);
-            ui.horizontal_top(|ui| {
+            let mut row = |ui: &mut Ui| {
                 ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                 for (c, &w) in screen_widths.iter().enumerate() {
                     let cell = (r, c);
@@ -1850,7 +1906,10 @@ fn table(
                     let halign = match cols.align(i, cell) {
                         Some(notecraft_model::tablecols::Align::Center) => egui::Align::Center,
                         Some(notecraft_model::tablecols::Align::Right) => egui::Align::RIGHT,
-                        Some(notecraft_model::tablecols::Align::Left) | None => egui::Align::LEFT,
+                        Some(notecraft_model::tablecols::Align::Left) => egui::Align::LEFT,
+                        // Words start where the table's lines do: at the right on a right-to-left table.
+                        None if rtl => egui::Align::RIGHT,
+                        None => egui::Align::LEFT,
                     };
                     ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(egui::Align::LEFT), |ui| {
                         ui.set_min_width(w);
@@ -1868,6 +1927,7 @@ fn table(
                                 let Some(caret) = caret.as_mut() else { return };
                                 caret.ensure_inline(block);
                                 let id = ui.make_persistent_id(("table-cell", i, r, c));
+                                keep_typing_in(ui.ctx(), id);
                                 changed.mark = formatting_key(ui, id);
                                 // The cell's words are drawn with their formatting, the way
                                 // the finished cell beside them is; the buffer stays the
@@ -1937,22 +1997,51 @@ fn table(
                                 // The whole cell's width, so the words can sit at either end of it
                                 // or in its middle.
                                 let sense = if live { Sense::click() } else { Sense::hover() };
-                                let resp = ui
+                                // Laid out here, as the label would lay it out, so the letter
+                                // under the pointer can be found: a link in a cell is followed
+                                // with a click, as one in a line of text is (issue #1268).
+                                let (resp, link) = ui
                                     .with_layout(egui::Layout::top_down(halign), |ui| {
-                                        ui.add(egui::Label::new(job).halign(halign).sense(sense).selectable(false).wrap())
+                                        let mut job = job;
+                                        job.wrap.max_width = ui.available_width();
+                                        job.halign = halign;
+                                        job.justify = ui.layout().horizontal_justify();
+                                        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+                                        let resp = ui.add(egui::Label::new(galley.clone()).sense(sense).selectable(false));
+                                        let origin = match galley.job.halign {
+                                            egui::Align::LEFT => resp.rect.left_top(),
+                                            egui::Align::Center => resp.rect.center_top(),
+                                            egui::Align::RIGHT => resp.rect.right_top(),
+                                        };
+                                        let link = resp
+                                            .hover_pos()
+                                            .or(resp.interact_pointer_pos())
+                                            .and_then(|p| preview::link_at_letter(&galley, spans, p - origin));
+                                        (resp, link)
                                     })
                                     .inner;
                                 if live && resp.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+                                    ui.ctx().set_cursor_icon(if link.is_some() { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
                                 }
                                 if live && resp.clicked() {
-                                    action = Some(Action::EnterCell(i, cell));
+                                    match link {
+                                        Some(href) => {
+                                            changed.link = Some(href);
+                                            followed = true;
+                                        }
+                                        None => action = Some(Action::EnterCell(i, cell)),
+                                    }
                                 }
                             }
                         });
                     });
                 }
-            });
+            };
+            if rtl {
+                ui.allocate_ui_with_layout(vec2(table_width, 0.0), egui::Layout::right_to_left(egui::Align::Min), |ui| row(ui));
+            } else {
+                ui.horizontal_top(|ui| row(ui));
+            }
         }
         bottom = ui.cursor().min.y;
         let used = egui::Rect::from_min_max(egui::pos2(left, tops[0]), egui::pos2(left + screen_widths.iter().sum::<f32>(), bottom));
@@ -1961,10 +2050,12 @@ fn table(
     ui.advance_cursor_after_rect(egui::Rect::from_min_max(egui::pos2(left, tops[0]), egui::pos2(left + screen_widths.iter().sum::<f32>(), bottom)));
 
     // The lines of the table, which are also where a cell begins and ends.
-    let edge_x: Vec<f32> = (0..=columns).map(|c| left + screen_widths.iter().take(c).sum::<f32>()).collect();
+    // In screen order, left to right: a right-to-left table's last column first.
+    let across: Vec<f32> = (0..columns).map(|s| screen_widths[slot(s)]).collect();
+    let edge_x: Vec<f32> = (0..=columns).map(|s| left + across.iter().take(s).sum::<f32>()).collect();
     let mut edge_y: Vec<f32> = tops.clone();
     edge_y.push(bottom);
-    let cell_rect = |r: usize, c: usize| match (edge_x.get(c), edge_x.get(c + 1), edge_y.get(r), edge_y.get(r + 1)) {
+    let cell_rect = |r: usize, c: usize| match (edge_x.get(slot(c)), edge_x.get(slot(c) + 1), edge_y.get(r), edge_y.get(r + 1)) {
         (Some(x0), Some(x1), Some(y0), Some(y1)) => Some(egui::Rect::from_min_max(egui::pos2(*x0, *y0), egui::pos2(*x1, *y1))),
         _ => None,
     };
@@ -2002,7 +2093,7 @@ fn table(
 
     if !live {
         if borders {
-            table_borders(ui, &edge_x, &edge_y, t, zoom, cols.spans(i));
+            table_borders(ui, &edge_x, &edge_y, t, zoom, &screen_spans(cols.spans(i), columns, rtl));
         }
         ui.add_space(6.0);
         return None;
@@ -2012,8 +2103,12 @@ fn table(
     // started in is remembered across frames, because the pointer may be over any cell by
     // the time it is let go, and a press on its own is still only a click.
     let anchor_id = ui.make_persistent_id(("table-drag", i));
-    let on_border =
-        ui.ctx().pointer_latest_pos().is_some_and(|p| edge_x.iter().skip(1).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom);
+    let on_border = ui.ctx().pointer_latest_pos().is_some_and(|p| {
+        // The handles are each column's trailing edge: all but the first line, or all but the
+        // last on a right-to-left table.
+        let handles = edge_x.iter().enumerate().filter(|(k, _)| if rtl { *k < columns } else { *k > 0 });
+        handles.map(|(_, x)| x).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom
+    });
     let (pressed, down, at) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.interact_pos()));
     let over = at.and_then(|p| where_.iter().find(|(_, r)| r.contains(p)).map(|(c, _)| *c));
     if ui.input(|input| input.pointer.secondary_clicked())
@@ -2071,7 +2166,7 @@ fn table(
     }
 
     if borders {
-        table_borders(ui, &edge_x, &edge_y, t, zoom, cols.spans(i));
+        table_borders(ui, &edge_x, &edge_y, t, zoom, &screen_spans(cols.spans(i), columns, rtl));
     }
 
     // The borders are handles as well as lines: a drag on one changes the width of the
@@ -2079,7 +2174,9 @@ fn table(
     // the cells so the few pixels round a line answer to the drag and not to the words.
     let mut on_handle = false;
     for c in 0..columns {
-        let Some(&x) = edge_x.get(c + 1) else { continue };
+        // A column's handle is its trailing edge: its right edge, or its left on a right-to-left
+        // table, where a drag to the left makes it wider.
+        let Some(&x) = edge_x.get(if rtl { slot(c) } else { c + 1 }) else { continue };
         let handle = egui::Rect::from_min_max(egui::pos2(x - GRAB * zoom, edge_y[0]), egui::pos2(x + GRAB * zoom, bottom));
         let grip = ui.interact(handle, ui.make_persistent_id(("table-column", i, c)), Sense::drag());
         if grip.hovered() || grip.dragged() {
@@ -2087,7 +2184,8 @@ fn table(
             ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
         }
         if grip.dragged() {
-            let want = widths[c] + grip.drag_delta().x / zoom;
+            let moved = if rtl { -grip.drag_delta().x } else { grip.drag_delta().x };
+            let want = widths[c] + moved / zoom;
             cols.set(i, c, want, &widths);
             changed.columns = true;
         }
@@ -2109,6 +2207,7 @@ fn table(
     let clicked = ui.input(|i| i.pointer.primary_clicked());
     if action.is_none()
         && clicked
+        && !followed
         && !on_border
         && !on_handle
         && let (Some(p), Some(cell)) = (at, over)
@@ -2121,6 +2220,12 @@ fn table(
 
     ui.add_space(6.0);
     action
+}
+
+/// A table's merged cells by where they are on the screen: mirrored on a right-to-left table,
+/// whose first column is drawn rightmost.
+fn screen_spans(spans: &[((usize, usize), (usize, usize))], columns: usize, rtl: bool) -> Vec<((usize, usize), (usize, usize))> {
+    spans.iter().map(|&((r, c), (h, w))| if rtl { ((r, columns.saturating_sub(c + w)), (h, w)) } else { ((r, c), (h, w)) }).collect()
 }
 
 /// The borders of a table, which it has unless they are turned off: OneNote draws a plain grey
@@ -3234,6 +3339,7 @@ pub fn show_blocks(
             let mut live = inline.clone();
             let colour = if is_page_stamp(blocks, i) { t.muted } else { style_colour };
             let id = ui.make_persistent_id(("page-block", i));
+            keep_typing_in(ui.ctx(), id);
             let picked = c.selection;
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
@@ -7263,6 +7369,26 @@ A note to self.
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_style_picked_for_several_lines_reaches_every_line() {
+        // Issue #1305: only the last selected line took the style.
+        let mut b = blocks("one\n\ntwo\n\n```\ncode\n```\n\nthree\n");
+        assert!(set_kind_lines(&mut b, 0..=3, "h1"));
+        let kinds: Vec<&str> = b.iter().map(block_kind).collect();
+        assert_eq!(kinds, ["h1", "h1", "codeblock", "h1"], "every line of words, and the code left alone: {b:?}");
+        // All of them have it: the same style takes it off every one, as for one line.
+        assert!(set_kind_lines(&mut b, 0..=3, "h1"));
+        assert_eq!(b.iter().map(block_kind).collect::<Vec<_>>(), ["p", "p", "codeblock", "p"]);
+        // A mixed selection ends up all one style rather than swapping each line.
+        set_kind(&mut b, 1, "quote");
+        assert!(set_kind_lines(&mut b, 0..=1, "quote"));
+        assert_eq!(b.iter().take(2).map(block_kind).collect::<Vec<_>>(), ["quote", "quote"]);
+        // The words themselves are kept.
+        assert_eq!(block_text(&b[3]), "three");
+        // Nothing to style: nothing changes.
+        assert!(!set_kind_lines(&mut b, 2..=2, "h1"));
     }
 
     #[test]

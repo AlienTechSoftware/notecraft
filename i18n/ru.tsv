@@ -553,6 +553,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Следовать системной теме (светлой или тёмной)
 @id	ui.format	Формат
 @id	ui.format_background_2	Фон\n
+@id	ui.apply_to_current_block_only	Применить только к текущему блоку
+@id	ui.put_the_caret_in_a_block_first	Сначала поместите курсор в блок
+@id	ui.clear_block_background	Очистить фон блока
+@id	ui.block_background_changed	Фон блока изменён
 @id	ui.format_for_this_page	Формат для этой страницы
 @id	ui.format_painter	Кисть форматирования
 @id	ui.click_in_the_words_whose_formatting_to_copy	Нажмите на слова, форматирование которых нужно скопировать
@@ -1948,6 +1952,44 @@
 @id	ui.template_project_overview	Обзор проекта
 @id	ui.template_college_ruled	В линейку
 @id	ui.template_weekly_planner	Недельный планировщик
+@id	ui.template_category_calendars	Календари
+@id	ui.template_monthly_calendar	Календарь на месяц
+@id	ui.template_monthly_notes	Месяц с заметками
+@id	ui.template_yearly_calendar	Календарь на год
+@id	ui.template_yearly_grid	Сетка года
+@id	ui.template_quarterly_calendar	Кварталы
+@id	ui.template_fiscal_year	Финансовый год
+@id	ui.calendar_month	Месяц
+@id	ui.calendar_year	Год
+@id	ui.calendar_week_starts_on	Неделя начинается с
+@id	ui.calendar_colours	Цвета
+@id	ui.calendar_fiscal_start	Финансовый год начинается в
+@id	ui.month_calendar	Календарь на месяц
+@id	ui.month_calendar_tip	Вставить календарь на месяц на эту страницу после строки с курсором
+@id	ui.year_calendar	Календарь на год
+@id	ui.year_calendar_tip	Вставить календарь на год, двенадцать месяцев, на эту страницу после строки с курсором
+@id	ui.insert_month_calendar_title	Вставка календаря на месяц
+@id	ui.insert_year_calendar_title	Вставка календаря на год
+@id	ui.calendar_year_starts_in	Год начинается в
+@id	ui.calendar_style_classic	Классика
+@id	ui.calendar_style_meadow	Луг
+@id	ui.calendar_style_sunset	Закат
+@id	ui.calendar_style_berry	Ягода
+@id	ui.calendar_style_plain	Простой
+@id	ui.calendar_notes	Заметки
+@id	ui.calendar_notes_hint	Пишите заметки здесь
+@id	ui.calendar_fiscal_year	Финансовый год {years}
+@id	ui.calendar_quarter	{n} квартал: {from} - {to}
+@id	ui.previous_year	Предыдущий год
+@id	ui.next_year	Следующий год
+@id	ui.resize_the_template_list	Изменить размер списка шаблонов
+@id	ui.weekday_long_0	воскресенье
+@id	ui.weekday_long_1	понедельник
+@id	ui.weekday_long_2	вторник
+@id	ui.weekday_long_3	среда
+@id	ui.weekday_long_4	четверг
+@id	ui.weekday_long_5	пятница
+@id	ui.weekday_long_6	суббота
 @id	ui.insert_space_tip	Перетащите вниз по странице, чтобы добавить место, или вверх, чтобы убрать его
 @id	ui.insert_space_how	Перетащите вниз в том месте, где нужно больше места, или вверх, чтобы убрать место. Esc отключает инструмент.
 @id	ui.pen_keys_typing	Ввод текста (Alt+0)
