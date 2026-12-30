@@ -152,6 +152,10 @@ pub enum Icon {
     Sticker,
     /// Format Background: a ruled page and a paint bucket.
     PageBackground,
+    /// Insert > Month Calendar: a calendar page with a grid of days.
+    MonthCalendar,
+    /// Insert > Year Calendar: two calendar pages, one behind the other.
+    YearCalendar,
     /// An omega: a symbol from outside the keyboard.
     Symbol,
     /// A table with one row picked out.
@@ -455,6 +459,20 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             path(&[(19.0, 14.5), (19.0, 19.0), (14.5, 19.0)]),
             path(&[(9.5, 19.0), (5.0, 19.0), (5.0, 14.5)]),
         ],
+        // A calendar page with its days in a grid.
+        Icon::MonthCalendar => vec![
+            closed(&[(4.0, 5.0), (20.0, 5.0), (20.0, 20.0), (4.0, 20.0)]),
+            line((4.0, 9.0), (20.0, 9.0)),
+            line((4.0, 14.5), (20.0, 14.5)),
+            line((9.5, 9.0), (9.5, 20.0)),
+            line((14.5, 9.0), (14.5, 20.0)),
+        ],
+        // Two calendar pages, one behind the other: many months.
+        Icon::YearCalendar => vec![
+            path(&[(8.0, 6.0), (8.0, 3.0), (21.0, 3.0), (21.0, 16.0), (18.0, 16.0)]),
+            closed(&[(3.0, 7.0), (17.0, 7.0), (17.0, 21.0), (3.0, 21.0)]),
+            line((3.0, 11.0), (17.0, 11.0)),
+        ],
         // A ruled page with a drop of paint by it.
         Icon::PageBackground => vec![
             closed(&[(3.0, 3.0), (16.0, 3.0), (16.0, 20.0), (3.0, 20.0)]),
@@ -751,6 +769,8 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Diagram => ("diagram", include_bytes!("../assets/notecraft-color/diagram.svg")),
         Icon::Sticker => ("sticker", include_bytes!("../assets/notecraft-color/sticker.svg")),
         Icon::PageBackground => ("page_background", include_bytes!("../assets/notecraft-color/page_background.svg")),
+        Icon::MonthCalendar => ("month_calendar", include_bytes!("../assets/notecraft-color/month_calendar.svg")),
+        Icon::YearCalendar => ("year_calendar", include_bytes!("../assets/notecraft-color/year_calendar.svg")),
         Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
         Icon::ClearFormat => ("clear_format", include_bytes!("../assets/notecraft-color/clear_format.svg")),
         Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
@@ -793,7 +813,7 @@ pub fn paint_moon(painter: &Painter, rect: Rect, color: Color32, behind: Color32
 mod tests {
     use super::*;
 
-    pub const ALL: [Icon; 77] = [
+    pub const ALL: [Icon; 79] = [
         Icon::Notebook,
         Icon::SectionGroup,
         Icon::SectionGroupOpen,
@@ -863,6 +883,8 @@ mod tests {
         Icon::Clip,
         Icon::Sticker,
         Icon::PageBackground,
+        Icon::MonthCalendar,
+        Icon::YearCalendar,
         Icon::Symbol,
         Icon::TableRow,
         Icon::TableColumn,
@@ -872,6 +894,17 @@ mod tests {
         Icon::Thesaurus,
         Icon::Language,
     ];
+
+    #[test]
+    fn the_calendar_icons_are_drawn_in_colour() {
+        for (icon, want) in [(Icon::MonthCalendar, "month_calendar"), (Icon::YearCalendar, "year_calendar")] {
+            let (name, svg) = fluent_color_asset(icon).expect("a colour version");
+            assert_eq!(name, want);
+            let text = std::str::from_utf8(svg).expect("an SVG");
+            let colours: std::collections::BTreeSet<&str> = text.split('"').filter(|v| v.starts_with('#')).collect();
+            assert!(colours.len() >= 3, "{want}: a page, its top and its days, in colour: {colours:?}");
+        }
+    }
 
     #[test]
     fn the_page_background_icon_is_drawn_in_colour() {

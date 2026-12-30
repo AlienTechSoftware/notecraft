@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	सप्ताह शुरू होता है
 @id	ui.calendar_colours	रंग
 @id	ui.calendar_fiscal_start	वित्तीय वर्ष शुरू होता है
+@id	ui.month_calendar	मासिक कैलेंडर
+@id	ui.month_calendar_tip	कर्सर वाली पंक्ति के बाद इस पेज में एक महीने का कैलेंडर डालें
+@id	ui.year_calendar	वार्षिक कैलेंडर
+@id	ui.year_calendar_tip	कर्सर वाली पंक्ति के बाद इस पेज में बारह महीनों का कैलेंडर डालें
+@id	ui.insert_month_calendar_title	मासिक कैलेंडर डालें
+@id	ui.insert_year_calendar_title	वार्षिक कैलेंडर डालें
+@id	ui.calendar_year_starts_in	वर्ष शुरू होता है
 @id	ui.calendar_style_classic	क्लासिक
 @id	ui.calendar_style_meadow	घास का मैदान
 @id	ui.calendar_style_sunset	सूर्यास्त

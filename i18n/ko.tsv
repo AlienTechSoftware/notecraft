@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	주 시작 요일
 @id	ui.calendar_colours	색상
 @id	ui.calendar_fiscal_start	회계 연도 시작 월
+@id	ui.month_calendar	월간 달력
+@id	ui.month_calendar_tip	커서가 있는 줄 다음에 이 페이지에 한 달 달력을 넣습니다
+@id	ui.year_calendar	연간 달력
+@id	ui.year_calendar_tip	커서가 있는 줄 다음에 이 페이지에 열두 달 연간 달력을 넣습니다
+@id	ui.insert_month_calendar_title	월간 달력 삽입
+@id	ui.insert_year_calendar_title	연간 달력 삽입
+@id	ui.calendar_year_starts_in	연도 시작 월
 @id	ui.calendar_style_classic	클래식
 @id	ui.calendar_style_meadow	초원
 @id	ui.calendar_style_sunset	노을

@@ -1964,6 +1964,13 @@
 @id	ui.calendar_week_starts_on	يبدأ الأسبوع يوم
 @id	ui.calendar_colours	الألوان
 @id	ui.calendar_fiscal_start	تبدأ السنة المالية في
+@id	ui.month_calendar	تقويم شهري
+@id	ui.month_calendar_tip	ضع تقويم شهر في هذه الصفحة بعد السطر الذي فيه المؤشر
+@id	ui.year_calendar	تقويم سنوي
+@id	ui.year_calendar_tip	ضع تقويم سنة من اثني عشر شهرا في هذه الصفحة بعد السطر الذي فيه المؤشر
+@id	ui.insert_month_calendar_title	إدراج تقويم شهري
+@id	ui.insert_year_calendar_title	إدراج تقويم سنوي
+@id	ui.calendar_year_starts_in	تبدأ السنة في
 @id	ui.calendar_style_classic	كلاسيكي
 @id	ui.calendar_style_meadow	مرج
 @id	ui.calendar_style_sunset	غروب
