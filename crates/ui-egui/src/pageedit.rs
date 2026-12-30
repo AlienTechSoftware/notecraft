@@ -2832,6 +2832,20 @@ pub fn link_markup(text: &str, address: &str) -> String {
     format!("[{words}]({address})")
 }
 
+/// [`link_markup`] for a link named after a file (#1268). A file's name is words, not markup,
+/// so its other marks (`$`, `*`, `` ` ``, `_`, `\`) are quoted and `$5$.mp3` stays `$5$.mp3`
+/// rather than an equation; the brackets are still left out of the words.
+pub fn file_link_markup(name: &str, address: &str) -> String {
+    let mut words = String::with_capacity(name.len());
+    for c in name.chars().filter(|c| !matches!(c, '[' | ']')) {
+        if c.is_ascii_punctuation() {
+            words.push('\\');
+        }
+        words.push(c);
+    }
+    link_markup(&words, address)
+}
+
 /// The destination stored for a link, independent of how its display label is written.
 pub(crate) fn link_destination(address: &str) -> String {
     use std::fmt::Write as _;
@@ -6259,6 +6273,17 @@ mod tests {
         for bad in ["", "  ", "javascript:alert(1)", "JavaScript:x", "data:text/html,x", "vbscript:x", "a\nb"] {
             assert!(!linkable_address(bad), "{bad:?}");
         }
+    }
+
+    /// Issue #1268: a file's name keeps every mark as words, including ones a file system may
+    /// not allow (`*`, `\`), which the dialog tests cannot create on every platform.
+    #[test]
+    fn a_file_link_keeps_the_name_as_words() {
+        let spans = parse_inline(&file_link_markup("$5$ *take* `two` _mix_ \\ a [b].mp3", "assets/x.mp3"));
+        assert_eq!(spans.len(), 1, "one run of words: {spans:?}");
+        assert_eq!(spans[0].text, "$5$ *take* `two` _mix_ \\ a b.mp3", "every mark kept, the brackets left out");
+        assert!(!spans[0].math && !spans[0].italic && !spans[0].code, "plain words: {spans:?}");
+        assert_eq!(spans[0].link.as_deref(), Some("assets/x.mp3"));
     }
 
     /// Issue #540: a web address typed then followed by a space becomes a link, its display
