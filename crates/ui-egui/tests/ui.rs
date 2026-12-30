@@ -21868,6 +21868,83 @@ fn typing_goes_on_in_its_line_while_a_change_from_elsewhere_arrives() {
     }
 }
 
+/// A phone's keyboard keeps the word being typed to itself until it is done. Lines arrive above
+/// halfway through a word: the word goes on in its line and is there once.
+#[test]
+fn a_word_a_phone_keyboard_is_composing_goes_on_while_a_change_from_elsewhere_arrives() {
+    for html in [false, true] {
+        let (_t, app, sample) = sample_app("merge-while-composing");
+        let page = if html { &sample.html_page } else { &sample.md_page };
+        let body =
+            |lines: &[&str]| -> String { lines.iter().map(|line| if html { format!("<p>{line}</p>\n") } else { format!("{line}\n\n") }).collect() };
+        notecraft_store::page::save_body(page, &body(&["Milk", "Bread"])).expect("a short page");
+        let mut h = phone_harness(app.with_soft_keyboard(true));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret in the line");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        ask(&mut h, "ui.text", json!({"text": " "})).expect("space");
+        settle(&mut h);
+        let compose = |h: &mut Harness<'static, NoteCraftApp>, text: &str| {
+            h.input_mut().events.push(egui::Event::Ime(egui::ImeEvent::Preedit { text: text.into(), active_range_chars: None }));
+            pump(h);
+        };
+        for word in ["b", "bu", "but"] {
+            compose(&mut h, word);
+        }
+        let disk = notecraft_store::page::load_page(page).expect("page").body;
+        let first = body(&["Milk"]);
+        let first = first.trim_end();
+        notecraft_store::page::save_body(page, &disk.replacen(first, body(&["Eggs", "Milk"]).trim_end(), 1)).expect("elsewhere");
+        h.state_mut().check_page_changes();
+        for word in ["butt", "butte", "butter"] {
+            compose(&mut h, word);
+        }
+        h.input_mut().events.push(egui::Event::Ime(egui::ImeEvent::Commit("butter".into())));
+        pump(&mut h);
+        settle_saved(&mut h);
+        assert!(!h.state().has_page_conflict());
+        let stored = notecraft_store::page::load_page(page).expect("saved").body;
+        assert!(stored.contains("Eggs"), "{stored}");
+        assert_eq!(stored.matches("Bread butter").count(), 1, "{stored}");
+        assert_eq!(stored.matches("but").count(), 1, "the word is there once: {stored}");
+    }
+}
+
+/// The question about two versions of a page is asked between a phone's status bar and navigation
+/// bar, and both answers fit its width.
+#[test]
+fn the_question_about_two_versions_fits_a_phone() {
+    let (_t, app, sample) = sample_app("conflict-on-a-phone");
+    let page = &sample.html_page;
+    let mut h = phone_harness(app.with_soft_keyboard(true));
+    let (top, bottom) = (40.0, 48.0);
+    h.input_mut().safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { left: 0.0, right: 0.0, top, bottom }));
+    h.state_mut().open_path(&page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().set_body("<p>typed here</p>");
+    notecraft_store::page::save_body(page, "<p>written elsewhere</p>").expect("elsewhere");
+    h.state_mut().check_page_changes();
+    assert!(h.state().has_page_conflict());
+    pump(&mut h);
+    pump(&mut h);
+    review(&mut h, "phone_two_versions");
+    let room = egui::Rect::from_min_max(egui::pos2(0.0, top + 24.0), egui::pos2(390.0, 800.0 - bottom));
+    for words in ["This page changed elsewhere", "Keep my edits as a new page", "Discard my edits and reload"] {
+        let at = h.get_by_label(words).rect();
+        assert!(room.contains_rect(at), "{words} at {at:?} is not inside {room:?}");
+    }
+    for button in ["Keep my edits as a new page", "Discard my edits and reload"] {
+        let at = h.get_by_label(button).rect();
+        assert!(at.height() >= 40.0, "{button} is {} high, too low for a finger", at.height());
+    }
+    h.get_by_label("Discard my edits and reload").click();
+    pump(&mut h);
+    assert!(!h.state().has_page_conflict());
+    assert!(h.state().body().is_some_and(|body| body.contains("written elsewhere")));
+}
+
 /// The caret's line moves while the keyboard is in the search box: the search box keeps it.
 #[test]
 fn a_change_from_elsewhere_leaves_the_keyboard_in_the_search_box() {
