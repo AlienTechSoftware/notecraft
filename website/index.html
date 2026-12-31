@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,31 @@
 <meta name="twitter:title" content="NoteCraft: open-source note-taking and organization app">
 <meta name="twitter:description" content="NoteCraft is an open-source note-taking and organization app that keeps your notebooks, sections and pages tidy and easy to find, built to be user-friendly and to work the same across platforms.">
 <meta name="twitter:image" content="https://notecraft.cloud/assets/social-light.png">
+<link rel="canonical" href="https://notecraft.cloud/">
+<link rel="alternate" hreflang="en" href="https://notecraft.cloud/en/">
+<link rel="alternate" hreflang="ar" href="https://notecraft.cloud/ar/">
+<link rel="alternate" hreflang="de" href="https://notecraft.cloud/de/">
+<link rel="alternate" hreflang="es" href="https://notecraft.cloud/es/">
+<link rel="alternate" hreflang="fa" href="https://notecraft.cloud/fa/">
+<link rel="alternate" hreflang="fi" href="https://notecraft.cloud/fi/">
+<link rel="alternate" hreflang="fr" href="https://notecraft.cloud/fr/">
+<link rel="alternate" hreflang="he" href="https://notecraft.cloud/he/">
+<link rel="alternate" hreflang="hi" href="https://notecraft.cloud/hi/">
+<link rel="alternate" hreflang="hu" href="https://notecraft.cloud/hu/">
+<link rel="alternate" hreflang="it" href="https://notecraft.cloud/it/">
+<link rel="alternate" hreflang="ja" href="https://notecraft.cloud/ja/">
+<link rel="alternate" hreflang="ka" href="https://notecraft.cloud/ka/">
+<link rel="alternate" hreflang="ko" href="https://notecraft.cloud/ko/">
+<link rel="alternate" hreflang="nl" href="https://notecraft.cloud/nl/">
+<link rel="alternate" hreflang="pl" href="https://notecraft.cloud/pl/">
+<link rel="alternate" hreflang="pt-BR" href="https://notecraft.cloud/pt-BR/">
+<link rel="alternate" hreflang="ru" href="https://notecraft.cloud/ru/">
+<link rel="alternate" hreflang="sv" href="https://notecraft.cloud/sv/">
+<link rel="alternate" hreflang="tr" href="https://notecraft.cloud/tr/">
+<link rel="alternate" hreflang="uk" href="https://notecraft.cloud/uk/">
+<link rel="alternate" hreflang="ur" href="https://notecraft.cloud/ur/">
+<link rel="alternate" hreflang="zh" href="https://notecraft.cloud/zh/">
+<link rel="alternate" hreflang="x-default" href="https://notecraft.cloud/">
 <link rel="stylesheet" href="styles.css">
 <script>
 // Default is dark (one of the app's real 12 themes), not whatever the OS prefers —
@@ -62,16 +87,45 @@
     </a>
     <a href="https://github.com/AlienTechSoftware/notecraft#readme">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3.5 1A1.5 1.5 0 0 0 2 2.5v11A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V5.41a1.5 1.5 0 0 0-.44-1.06L10.65 1.44A1.5 1.5 0 0 0 9.59 1H3.5zM9.5 2l3.5 3.5H10a.5.5 0 0 1-.5-.5V2zM4.5 7.5h7v1h-7v-1zm0 2.5h7v1h-7v-1zm0 2.5h4.5v1H4.5v-1z"/></svg>
-      Docs
+      <span data-i18n="docs">Docs</span>
     </a>
+    <details class="language-picker">
+      <summary aria-label="Language: en"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg><span>EN</span></summary>
+      <nav class="language-menu" aria-label="Language">
+        <a class="language-auto" href="?lang=auto">Automatic: <span data-auto-language>English</span></a>
+        <a href="en/" lang="en" hreflang="en" aria-current="true"><span class="language-badge" aria-hidden="true">EN</span><span dir="ltr">English</span></a>
+        <a href="ar/" lang="ar" hreflang="ar"><span class="language-badge" aria-hidden="true">AR</span><span dir="rtl">العربية</span></a>
+        <a href="de/" lang="de" hreflang="de"><span class="language-badge" aria-hidden="true">DE</span><span dir="ltr">Deutsch</span></a>
+        <a href="es/" lang="es" hreflang="es"><span class="language-badge" aria-hidden="true">ES</span><span dir="ltr">Español</span></a>
+        <a href="fa/" lang="fa" hreflang="fa"><span class="language-badge" aria-hidden="true">FA</span><span dir="rtl">فارسی</span></a>
+        <a href="fi/" lang="fi" hreflang="fi"><span class="language-badge" aria-hidden="true">FI</span><span dir="ltr">Suomi</span></a>
+        <a href="fr/" lang="fr" hreflang="fr"><span class="language-badge" aria-hidden="true">FR</span><span dir="ltr">Français</span></a>
+        <a href="he/" lang="he" hreflang="he"><span class="language-badge" aria-hidden="true">HE</span><span dir="rtl">עברית</span></a>
+        <a href="hi/" lang="hi" hreflang="hi"><span class="language-badge" aria-hidden="true">HI</span><span dir="ltr">हिन्दी</span></a>
+        <a href="hu/" lang="hu" hreflang="hu"><span class="language-badge" aria-hidden="true">HU</span><span dir="ltr">Magyar</span></a>
+        <a href="it/" lang="it" hreflang="it"><span class="language-badge" aria-hidden="true">IT</span><span dir="ltr">Italiano</span></a>
+        <a href="ja/" lang="ja" hreflang="ja"><span class="language-badge" aria-hidden="true">JA</span><span dir="ltr">日本語</span></a>
+        <a href="ka/" lang="ka" hreflang="ka"><span class="language-badge" aria-hidden="true">KA</span><span dir="ltr">ქართული</span></a>
+        <a href="ko/" lang="ko" hreflang="ko"><span class="language-badge" aria-hidden="true">KO</span><span dir="ltr">한국어</span></a>
+        <a href="nl/" lang="nl" hreflang="nl"><span class="language-badge" aria-hidden="true">NL</span><span dir="ltr">Nederlands</span></a>
+        <a href="pl/" lang="pl" hreflang="pl"><span class="language-badge" aria-hidden="true">PL</span><span dir="ltr">Polski</span></a>
+        <a href="pt-BR/" lang="pt-BR" hreflang="pt-BR"><span class="language-badge" aria-hidden="true">PT</span><span dir="ltr">Português (Brasil)</span></a>
+        <a href="ru/" lang="ru" hreflang="ru"><span class="language-badge" aria-hidden="true">RU</span><span dir="ltr">Русский</span></a>
+        <a href="sv/" lang="sv" hreflang="sv"><span class="language-badge" aria-hidden="true">SV</span><span dir="ltr">Svenska</span></a>
+        <a href="tr/" lang="tr" hreflang="tr"><span class="language-badge" aria-hidden="true">TR</span><span dir="ltr">Türkçe</span></a>
+        <a href="uk/" lang="uk" hreflang="uk"><span class="language-badge" aria-hidden="true">UK</span><span dir="ltr">Українська</span></a>
+        <a href="ur/" lang="ur" hreflang="ur"><span class="language-badge" aria-hidden="true">UR</span><span dir="rtl">اردو</span></a>
+        <a href="zh/" lang="zh" hreflang="zh"><span class="language-badge" aria-hidden="true">ZH</span><span dir="ltr">中文（简体）</span></a>
+      </nav>
+    </details>
     <div class="theme-picker">
       <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themes">
         <span class="swatch" aria-hidden="true"></span>
-        Theme
+        <span data-i18n="theme">Theme</span>
       </button>
       <div class="theme-popover" id="themes" role="group" aria-label="Choose a theme"></div>
     </div>
-    <a href="demo/" class="cta-small">Open demo</a>
+    <a href="demo/" class="cta-small" data-i18n="openDemo">Open demo</a>
   </div>
 </header>
 
@@ -79,13 +133,13 @@
   <section class="hero">
     <img class="hero-icon" src="assets/icon-256.png" alt="NoteCraft koala logo" width="140" height="140">
     <h1>NoteCraft</h1>
-    <p class="tagline">An open-source note-taking and organization app, built to be user-friendly and cross-platform.</p>
-    <p class="subtitle">NoteCraft is an open-source note-taking and organization app that keeps your notebooks, sections and pages tidy and easy to find, built to be user-friendly and to work the same across platforms.</p>
+    <p class="tagline" data-i18n="tagline">An open-source note-taking and organization app, built to be user-friendly and cross-platform.</p>
+    <p class="subtitle" data-i18n="subtitle">NoteCraft is an open-source note-taking and organization app that keeps your notebooks, sections and pages tidy and easy to find, built to be user-friendly and to work the same across platforms.</p>
 
     <ul class="pills">
       <li>Rust</li>
       <li>HTML + Markdown</li>
-      <li>No server</li>
+      <li data-i18n="pillNoServer">No server</li>
       <li>Windows, macOS, Linux</li>
     </ul>
 
@@ -94,43 +148,43 @@
     <div class="actions">
       <a class="btn btn-primary" href="demo/">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
-        Open the live demo
+        <span data-i18n="openLiveDemo">Open the live demo</span>
       </a>
       <a class="btn btn-secondary" href="https://github.com/AlienTechSoftware/notecraft">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-        Star on GitHub
+        <span data-i18n="star">Star on GitHub</span>
       </a>
-      <a class="btn btn-secondary" href="https://github.com/AlienTechSoftware/notecraft/issues/new/choose">Report an issue</a>
+      <a class="btn btn-secondary" href="https://github.com/AlienTechSoftware/notecraft/issues/new/choose" data-i18n="reportIssue">Report an issue</a>
     </div>
-    <p class="demo-note">This demo keeps notes in this tab only. Export your work before reloading or closing it.
+    <p class="demo-note" data-i18n="demoNote">This demo keeps notes in this tab only. Export your work before reloading or closing it.
       On Playground, check for a session-only notice. With Files connected, look in Files under NoteCraft.</p>
   </section>
 
   <section class="celebration" aria-labelledby="celebration-title">
-    <h2 id="celebration-title">We're in the Community Apps!</h2>
-    <p>NoteCraft is now officially a community app in the ArtCraft Launcher. Thank you to the NoteCraft team and the ArtCraft team.</p>
+    <h2 id="celebration-title" data-i18n="celebrationTitle">We're in the Community Apps!</h2>
+    <p data-i18n="celebrationText">NoteCraft is now officially a community app in the ArtCraft Launcher. Thank you to the NoteCraft team and the ArtCraft team.</p>
     <img class="celebration-banner" src="assets/community-celebration.png" alt="NoteCraft celebration banner: We're in the Community Apps! NoteCraft is now officially a community app in the ArtCraft Launcher. Thank you to the NoteCraft team and the ArtCraft team. Try it in the Craft Launcher, or at notecraft.cloud." width="1600" height="900" loading="lazy">
-    <p class="celebration-cta">Try it in the Craft Launcher, or <a href="demo/">try the live demo here</a> and <a href="https://github.com/AlienTechSoftware/notecraft/releases">get a release on GitHub</a>.</p>
+    <p class="celebration-cta"><span data-i18n="tryLauncher">Try it in the Craft Launcher, or</span> <a href="demo/" data-i18n="tryLiveDemoHere">try the live demo here</a> <a href="https://github.com/AlienTechSoftware/notecraft/releases" data-i18n="andGetRelease">and get a release on GitHub</a>.</p>
   </section>
 
   <img class="wordmark-banner" src="assets/notecraft-wordmark-bubble.png" alt="NoteCraft" width="420">
 
   <section class="features">
     <div class="feature">
-      <h3>Your files stay yours</h3>
-      <p>Every notebook, section and page is a plain folder on disk. Point any sync tool — Dropbox, OneDrive, Syncthing, git — at the folder and you have backup and multi-device sync, with no NoteCraft server involved.</p>
+      <h3 data-i18n="feature1Title">Your files stay yours</h3>
+      <p data-i18n="feature1Text">Every notebook, section and page is a plain folder on disk. Point any sync tool — Dropbox, OneDrive, Syncthing, git — at the folder and you have backup and multi-device sync, with no NoteCraft server involved.</p>
     </div>
     <div class="feature">
-      <h3>Nest without limits</h3>
-      <p>Notebooks, section groups, sections and pages can all hold sub-pages, to any depth.</p>
+      <h3 data-i18n="feature2Title">Nest without limits</h3>
+      <p data-i18n="feature2Text">Notebooks, section groups, sections and pages can all hold sub-pages, to any depth.</p>
     </div>
     <div class="feature">
-      <h3>HTML or Markdown, your call</h3>
-      <p>Pages are stored as clean HTML or CommonMark+GFM (<code>index.md</code>), configurable per page, section, notebook or globally. Open a page in any editor and it still makes sense.</p>
+      <h3 data-i18n="feature3Title">HTML or Markdown, your call</h3>
+      <p data-i18n="feature3Text">Pages are stored as clean HTML or CommonMark+GFM (<code>index.md</code>), configurable per page, section, notebook or globally. Open a page in any editor and it still makes sense.</p>
     </div>
     <div class="feature">
-      <h3>Clean-room, cross-platform</h3>
-      <p>Built from public requirements and documentation only, never from another app's code or decompiled binaries. One Rust codebase, native on Windows, macOS and Linux.</p>
+      <h3 data-i18n="feature4Title">Clean-room, cross-platform</h3>
+      <p data-i18n="feature4Text">Built from public requirements and documentation only, never from another app's code or decompiled binaries. One Rust codebase, native on Windows, macOS and Linux.</p>
     </div>
   </section>
 
@@ -138,23 +192,16 @@
 </main>
 
 <footer>
-  <p class="about-note">NoteCraft is a pure-Rust project developed in the open from original, independently written code and public documentation. Its goal is to pair a familiar notebook organization with local, portable files that you can inspect, back up, and sync with the services and tools you choose.</p>
-  <p>
-    NoteCraft is open source under <abbr title="MIT OR Apache-2.0">MIT OR Apache-2.0</abbr>.
-    Copyright © 2026 AlienTech Software and the NoteCraft contributors.
-  </p>
-  <p>
-    The in-browser demo is built by our own CI from a recipe adapted from
-    <a href="https://github.com/daijro/openplayground">OpenPlayground</a>, created by
-    <a href="https://github.com/daijro">daijro</a> — thank you for showing it's possible to run
-    native Rust apps like this one in a browser with nothing to install.
-  </p>
-  <p class="trademark">
+  <p class="about-note" data-i18n="aboutNote">NoteCraft is a pure-Rust project developed in the open from original, independently written code and public documentation. Its goal is to pair a familiar notebook organization with local, portable files that you can inspect, back up, and sync with the services and tools you choose.</p>
+  <p data-i18n="openSource">NoteCraft is open source under MIT OR Apache-2.0. Copyright © 2026 AlienTech Software and the NoteCraft contributors.</p>
+  <p data-i18n="demoBuiltBy">The in-browser demo is built by our own CI from a recipe adapted from OpenPlayground, created by daijro — thank you for showing it's possible to run native Rust apps like this one in a browser with nothing to install.</p>
+  <p class="trademark" data-i18n="trademark">
     NoteCraft is not affiliated with, endorsed by or sponsored by Microsoft. OneNote is a trademark of
     Microsoft Corporation. NoteCraft can import OneNote section files (.one).
   </p>
 </footer>
 
+<script src="i18n.js"></script>
 <script src="theme.js"></script>
 </body>
 </html>
