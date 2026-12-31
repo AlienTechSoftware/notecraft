@@ -101,7 +101,7 @@ fn markdown_pieces(text: &str, out: &mut Vec<(std::ops::Range<usize>, Style)>) {
             inline(text, start + indent + len, end, out);
             continue;
         }
-        if trimmed.starts_with("```") {
+        if notecraft_formats::markdown::backtick_fence(trimmed).is_some() {
             fenced = !fenced;
             out.push((start..end, Style::Code));
             continue;

@@ -993,7 +993,7 @@ pub(crate) fn list_marker(line: &str) -> Option<(bool, usize, usize, &str)> {
 
 fn starts_block(line: &str) -> bool {
     let t = line.trim_start();
-    t.starts_with('#') || t.starts_with("```") || t.starts_with('>') || t.starts_with("$$") || list_marker(line).is_some()
+    t.starts_with('#') || backtick_fence(t).is_some() || t.starts_with('>') || t.starts_with("$$") || list_marker(line).is_some()
 }
 
 fn parse_attr(tag: &str, name: &str) -> Option<String> {
@@ -1029,6 +1029,15 @@ fn try_parse_img_block(line: &str) -> Option<Block> {
 /// How many backticks `text` starts with.
 pub(crate) fn backtick_run(text: &str) -> usize {
     text.bytes().take_while(|&b| b == b'`').count()
+}
+
+/// The backticks of the fence that `line` opens or closes, or `None` when it is no fence. As
+/// CommonMark has it, no backtick comes after them on the line: one that starts with inline code
+/// written with three backticks or more is a paragraph (issue #1331).
+pub fn backtick_fence(line: &str) -> Option<usize> {
+    let line = line.trim_start();
+    let run = backtick_run(line);
+    (run >= 3 && !line[run..].contains('`')).then_some(run)
 }
 
 /// The fence to write round `code`: three backticks, or one more than the longest run that
@@ -1117,10 +1126,9 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
         } else if t.is_empty() {
             // Keep allowing arbitrary whitespace between a marker and its next block.
             i += 1;
-        } else if t.starts_with("```") {
+        } else if let Some(open) = backtick_fence(t) {
             // The fence is as long as its run of backticks, and only a run at least as long,
             // with nothing after it, closes it: a shorter fence inside is part of the code.
-            let open = backtick_run(t);
             let lang = t[open..].trim().to_string();
             let closes = |l: &str| {
                 let l = l.trim();

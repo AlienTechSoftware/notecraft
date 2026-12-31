@@ -876,7 +876,7 @@ impl Writer {
             .lines()
             .map(|l| {
                 let trimmed = l.trim_start();
-                if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+                if crate::markdown::backtick_fence(trimmed).is_some() || trimmed.starts_with("~~~") {
                     in_fence = !in_fence;
                     return l.to_string();
                 }

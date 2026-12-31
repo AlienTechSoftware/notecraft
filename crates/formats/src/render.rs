@@ -62,7 +62,8 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
             Block::Code { lang, text, .. } => {
                 let fence = crate::markdown::code_fence(text);
                 out.push_str(&fence);
-                out.push_str(lang);
+                // A backtick after the fence would make the line a paragraph.
+                out.push_str(&lang.replace('`', ""));
                 out.push('\n');
                 out.push_str(text);
                 if !text.ends_with('\n') {
@@ -822,6 +823,34 @@ mod tests {
                     let page = blocks_to_html(&blocks);
                     assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
                 }
+            }
+        }
+    }
+
+    /// Issue #1331: code written with three backticks or more at the start of a line opens no code
+    /// block, so what comes after it stays as it was.
+    #[test]
+    fn a_line_that_starts_with_long_inline_code_is_not_a_fence() {
+        let word = |text: &str| Span { text: text.into(), ..Span::default() };
+        let code = Span { code: true, ..word("x") };
+        let keep = || Block::Paragraph(vec![word("KEEP THIS")], Vec::new());
+        for beside in [
+            Span { math: true, ..word("a``b") },
+            Span { math: true, ..word("a`b``c") },
+            Span { link: Some("a``b".into()), ..word("two") },
+            Span { code: true, bold: true, ..word("a``b") },
+        ] {
+            let line = Block::Paragraph(vec![code.clone(), beside], Vec::new());
+            for blocks in [vec![line.clone(), keep()], vec![keep(), line.clone(), keep()]] {
+                let markdown = blocks_to_markdown(&blocks);
+                assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+                let page = blocks_to_html(&blocks);
+                assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
+                // In a note container, whose end is looked for outside code blocks.
+                let boxed = format!("<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"600\">\n\n{markdown}\n</div>\n\nafter\n");
+                let (read, boxes) = crate::boxes::read(notecraft_model::PageFormat::Cmgfm, &boxed);
+                assert_eq!(read.get(..blocks.len()), Some(blocks.as_slice()), "in a container:\n{boxed}");
+                assert!(boxes.is_some() && blocks_to_text(&read).contains("after"), "in a container:\n{boxed}");
             }
         }
     }

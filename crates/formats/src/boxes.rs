@@ -290,7 +290,7 @@ fn html_pieces(body: &str) -> Vec<Piece> {
 
 fn fence(line: &str) -> bool {
     let t = line.trim_start();
-    t.starts_with("```") || t.starts_with("~~~")
+    crate::markdown::backtick_fence(t).is_some() || t.starts_with("~~~")
 }
 
 fn markdown_pieces(body: &str) -> Vec<Piece> {
