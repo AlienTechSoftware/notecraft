@@ -135,6 +135,7 @@ jobs:
         run: |
           set -eu
           python3 .github/web-build/test_production_verification.py
+          python3 .github/web-build/test_localized_pages.py
           python3 .github/web-build/apply-web-diff.py . .github/web-build/web.diff
           python3 .github/web-build/apply-web-patches.py . .github/web-build/patches.yaml
       - name: Test the browser host code
