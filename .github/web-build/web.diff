@@ -48,7 +48,7 @@ new file mode 100644
 index 0000000..a88777c
 --- /dev/null
 +++ b/apps/notecraft-web/index.html
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,68 @@
 +<!DOCTYPE html>
 +<html lang="en">
 +<head>
@@ -78,6 +78,34 @@ index 0000000..a88777c
 +    <div id="notecraft_wait" role="status" aria-atomic="true"></div>
 +    <button id="notecraft_retry" type="button" hidden>Retry</button>
 +  </div>
++  <script>
++    // Before the wasm app starts: the demo draws with WebGL2 or WebGPU. A browser with graphics
++    // acceleration off has neither, so say what to change instead of showing a raw error.
++    (async function () {
++      var gl = null;
++      var adapter = null;
++      try {
++        var probe = document.createElement("canvas");
++        gl = probe.getContext("webgl2") || probe.getContext("webgl");
++      } catch (e) {}
++      try {
++        if (navigator.gpu) adapter = await navigator.gpu.requestAdapter();
++      } catch (e) {}
++      if (gl || adapter) return;
++      document.getElementById("notecraft_canvas").hidden = true;
++      var box = document.getElementById("notecraft_loading");
++      box.textContent = "";
++      [
++        "This browser cannot draw the NoteCraft demo: WebGL and WebGPU are both unavailable.",
++        "In Chrome, open chrome://settings/system, turn on \"Use graphics acceleration when available\", then relaunch the browser. Or open this page in another browser, such as Firefox.",
++        "You can also download the desktop app from GitHub: https://github.com/AlienTechSoftware/notecraft/releases"
++      ].forEach(function (text) {
++        var p = document.createElement("p");
++        p.textContent = text;
++        box.appendChild(p);
++      });
++    })();
++  </script>
 +  <script>
 +    const retry = document.getElementById("notecraft_retry");
 +    retry.addEventListener("click", () => location.reload());

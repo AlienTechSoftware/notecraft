@@ -1,9 +1,10 @@
 // Website languages: the same codes the app offers
 // (en ar de es fa fi fr he hi hu it ja ka ko nl pl pt-BR ru sv tr uk ur zh).
 // Static pages live at /<code>/; the picker is plain links to them, with
-// "Automatic" first, like the app. Page text that has not had human review
-// yet falls back to English rather than shipping unreviewed translations.
-// Images stay in English.
+// "Automatic" first, like the app. Each locale page is generated from the
+// English page by .github/web-build/localize_pages.py, which fails if any
+// string is missing for a language. Translations are machine-made until
+// native review (see .github/web-build/page-strings.json). Images stay in English.
 (function () {
   var codes = ["en","ar","de","es","fa","fi","fr","he","hi","hu","it","ja","ka","ko","nl","pl","pt-BR","ru","sv","tr","uk","ur","zh"];
   var names = {"en":"English","ar":"العربية","de":"Deutsch","es":"Español","fa":"فارسی","fi":"Suomi","fr":"Français","he":"עברית","hi":"हिन्दी","hu":"Magyar","it":"Italiano","ja":"日本語","ka":"ქართული","ko":"한국어","nl":"Nederlands","pl":"Polski","pt-BR":"Português (Brasil)","ru":"Русский","sv":"Svenska","tr":"Türkçe","uk":"Українська","ur":"اردو","zh":"中文（简体）"};
