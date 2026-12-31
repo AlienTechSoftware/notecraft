@@ -8,11 +8,18 @@ you look at it, and nothing is sent anywhere.
 
 ## See one, and change it
 
-1. Put a diagram in a page. Insert, then **Diagram**, adds a starter one; or write your own.
-2. It is drawn in the page, where it stands. A diagram that cannot be drawn shows its source, and
-   says why.
-3. **Click the drawing** to put the caret in it. Its source opens to edit, with the drawing still
-   above it, and the drawing follows what you type. Click away and it is the drawing again.
+1. Put a diagram in a page. Insert, then **Object**, lists the kinds: code, diagrams (flowchart,
+   sequence, state, class, entity relationship, Gantt, mind map), charts (pie, Sankey) and an
+   equation. Each goes in after the line the cursor is in, from a small example; or write your own.
+2. It is drawn in the page, where it stands, in a box with a row along its top: the language,
+   a **Diagram | Source** switch, and **Copy**. A diagram that cannot be drawn shows its source,
+   and says why.
+3. **Source**, or a double-click on the drawing, shows its source in the box to change. **Diagram**,
+   or a click elsewhere on the page, draws what you typed. A single click picks the drawing, as a
+   picture is picked.
+
+An equation has the same box and the same switch: **Equation | Source**. Code has only its source,
+so its box has no switch.
 
 The **`< >`** button opens the page's files in the code view, which shows the page's text as it is,
 with no drawing: the place to fix a page by hand.

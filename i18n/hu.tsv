@@ -19,7 +19,6 @@
 @id	ui.a_link	Hivatkozás
 @id	ui.a_link_to_a_page_or_an_address	Hivatkozás egy oldalra vagy címre
 @id	ui.a_link_to_paste_into_another_page	Másik oldalba beilleszthető hivatkozás
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-diagram, forrásként megőrizve
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Az új jegyzetfüzet egy mappa itt: {folder}, benne egy szakasszal és egy oldallal.
 @id	ui.a_new_page_in_this_section	Új oldal ebben a szakaszban
 @id	ui.a_new_section_in_the_chosen_notebook	Új szakasz a kiválasztott jegyzetfüzetben
@@ -581,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Új GridCraft-táblázat (nincs telepítve)
 @id	ui.new_notebook	Új jegyzetfüzet
 @id	ui.new_notebook_2	Új jegyzetfüzet...
+@id	ui.new_section_menu	Új szakasz...
+@id	ui.new_section_group_menu	Új szakaszcsoport...
 @id	ui.new_page	Új oldal
 @id	ui.new_section_button	+ Új szakasz
 @id	ui.new_page_button	+ Új oldal
@@ -832,6 +833,27 @@
 @id	ui.triangle_dots	Háromszög pontok
 @id	ui.dot_grids	Pontrácsok
 @id	ui.source	Forrás
+@id	ui.delete_object	Törlés
+@id	ui.object	Objektum
+@id	ui.objects	Objektumok
+@id	ui.object_tip	Kód, diagram vagy egyenlet, forrásként tárolva és az oldalon megrajzolva
+@id	ui.object_heading_code	Kód
+@id	ui.object_heading_diagrams	Ábrák
+@id	ui.object_heading_charts	Diagramok
+@id	ui.object_heading_math	Matematika
+@id	ui.object_code_block	Kódblokk
+@id	ui.object_flowchart	Folyamatábra
+@id	ui.object_sequence	Szekvenciadiagram
+@id	ui.object_state	Állapotdiagram
+@id	ui.object_class	Osztálydiagram
+@id	ui.object_entity	Egyed-kapcsolat diagram
+@id	ui.object_gantt	Gantt-diagram
+@id	ui.object_mindmap	Gondolattérkép
+@id	ui.object_pie	Kördiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Egyenlet
+@id	ui.show_the_drawing	A rajz megjelenítése
+@id	ui.show_the_source_to_change_it	A forrás megjelenítése a módosításhoz
 @id	ui.split	Felosztás
 @id	ui.spreadsheet	Táblázat
 @id	ui.square	Négyzet

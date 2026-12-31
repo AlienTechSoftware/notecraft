@@ -96,3 +96,26 @@ fn a_calendar_goes_into_a_page_that_is_already_there() {
         assert!(s.run("page.insert_calendar", &params(&p)).is_err(), "{bad:?} is refused");
     }
 }
+
+/// Insert > Object's command: code, a diagram, a chart or an equation, into a page that is there.
+#[test]
+fn an_object_goes_into_a_page_that_is_already_there() {
+    let t = TempDir::new("engine-object-insert");
+    let (mut s, sec) = section(&t);
+    let parent = sec.to_string_lossy().into_owned();
+    let Ok(Output::Path(made)) = s.run("node.create", &params(&[("parent", &parent), ("kind", "page"), ("title", "Objects")])) else {
+        panic!("a page")
+    };
+    let path = made.to_string_lossy().into_owned();
+    s.run("page.insert_object", &params(&[("path", &path), ("kind", "pie")])).expect("a pie chart");
+    s.run("page.insert_object", &params(&[("path", &path), ("kind", "equation"), ("after", "0")])).expect("an equation");
+    let body = page::load_page(&made).expect("load").body;
+    assert!(body.contains("pie title") && body.contains("\\frac{-b"), "both are in the page: {body}");
+    assert!(body.find("\\frac{-b") < body.find("pie title"), "the equation after the first block: {body}");
+    for bad in [("kind", "picture"), ("after", "many")] {
+        let mut p = vec![("path", path.as_str()), ("kind", "code")];
+        p.retain(|(k, _)| *k != bad.0);
+        p.push(bad);
+        assert!(s.run("page.insert_object", &params(&p)).is_err(), "{bad:?} is refused");
+    }
+}

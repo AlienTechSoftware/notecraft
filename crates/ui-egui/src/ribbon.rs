@@ -1979,6 +1979,91 @@ fn pictures_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
     main.clicked()
 }
 
+/// What Insert > Object lists, in the store's order (`notecraft_store::objects::KINDS`): the
+/// kind's name as the store and the engine know it, and what the row asks for.
+pub(crate) const OBJECT_ROWS: [(&str, &str); 11] = [
+    ("code", "object:code"),
+    ("flowchart", "object:flowchart"),
+    ("sequence", "object:sequence"),
+    ("state", "object:state"),
+    ("class", "object:class"),
+    ("entity", "object:entity"),
+    ("gantt", "object:gantt"),
+    ("mindmap", "object:mindmap"),
+    ("pie", "object:pie"),
+    ("sankey", "object:sankey"),
+    ("equation", "object:equation"),
+];
+
+/// A row's name and icon in Insert > Object.
+fn object_row(id: &str) -> (&'static str, Icon) {
+    match id {
+        "code" => (crate::tl_id!("ui.object_code_block"), Icon::Code),
+        "flowchart" => (crate::tl_id!("ui.object_flowchart"), Icon::Diagram),
+        "sequence" => (crate::tl_id!("ui.object_sequence"), Icon::Diagram),
+        "state" => (crate::tl_id!("ui.object_state"), Icon::Diagram),
+        "class" => (crate::tl_id!("ui.object_class"), Icon::Diagram),
+        "entity" => (crate::tl_id!("ui.object_entity"), Icon::Diagram),
+        "gantt" => (crate::tl_id!("ui.object_gantt"), Icon::Diagram),
+        "mindmap" => (crate::tl_id!("ui.object_mindmap"), Icon::Diagram),
+        "pie" => (crate::tl_id!("ui.object_pie"), Icon::Object),
+        "sankey" => (crate::tl_id!("ui.object_sankey"), Icon::Object),
+        _ => (crate::tl_id!("ui.object_equation"), Icon::Equation),
+    }
+}
+
+/// Insert > Object: one large button, and the list of objects under it, in groups: code,
+/// diagrams, charts and equations (owner, 2026-12-31).
+fn object_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
+    use notecraft_store::objects::Group;
+    let resp = big_menu(ui, Icon::Object, crate::tl_id!("ui.object"), crate::tl_id!("ui.object_tip"), t);
+    let popup_id = egui::Popup::default_response_id(&resp);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+    if opened_by_keys(&resp) && !was_open {
+        ui.data_mut(|d| d.insert_temp(first_choice_id(popup_id), true));
+    }
+    egui::Popup::menu(&resp).show(|ui| {
+        egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+            ui.set_min_width(228.0);
+            // In a short window the list scrolls rather than running off the bottom (CodeRabbit
+            // on #1343).
+            let room = (ui.ctx().content_rect().height() - 180.0).max(120.0);
+            egui::ScrollArea::vertical().id_salt("object-menu").max_height(room).min_scrolled_height(room).show(ui, |ui| {
+                let mut heading = None;
+                for (n, (id, act)) in OBJECT_ROWS.iter().enumerate() {
+                    let (label, icon) = object_row(id);
+                    let group = notecraft_store::objects::kind(id).map(|k| k.group);
+                    if group != heading {
+                        if heading.is_some() {
+                            ui.add_space(4.0);
+                        }
+                        let title = match group {
+                            Some(Group::Code) => crate::tl_id!("ui.object_heading_code"),
+                            Some(Group::Diagram) => crate::tl_id!("ui.object_heading_diagrams"),
+                            Some(Group::Chart) => crate::tl_id!("ui.object_heading_charts"),
+                            Some(Group::Equation) | None => crate::tl_id!("ui.object_heading_math"),
+                        };
+                        picker_title(ui, title, t);
+                        heading = group;
+                    }
+                    let row = picture_menu_row(ui, icon, label, t, true);
+                    if n == 0 {
+                        first_choice(ui, popup_id, &row);
+                    }
+                    if row.clicked() {
+                        acts.push(Act::Insert(act));
+                        ui.close();
+                    }
+                }
+            });
+        });
+    });
+    // Escape closes the list and gives the keyboard back to the button.
+    if was_open && !egui::Popup::is_id_open(ui.ctx(), popup_id) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        resp.request_focus();
+    }
+}
+
 // i18n-ui-text: label
 fn picture_menu_row(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: bool) -> egui::Response {
     let label = crate::tl!(label);
@@ -3805,6 +3890,12 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             }
         }
     });
+    // NoteCraft's own group, between Files and Images (owner, 2026-12-31): code, a diagram, a
+    // chart or an equation, kept as its source, so it can be read and changed in any editor
+    // rather than being a picture of one, and drawn in the page.
+    group(ui, crate::tl_id!("ui.objects"), t, |ui| {
+        object_menu(ui, t, acts);
+    });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {
         if screen_clip_menu(ui, t, acts) {
             acts.push(Act::ScreenClip);
@@ -3883,11 +3974,6 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.more_2"), t, |ui| {
-        // NoteCraft's own addition to OneNote's group: a diagram kept as its source, so it
-        // can be read and changed in any editor rather than being a picture of one.
-        if big(ui, Icon::Diagram, crate::tl_id!("ui.diagram"), crate::tl_id!("ui.a_mermaid_diagram_kept_as_its_source"), t).clicked() {
-            acts.push(Act::Insert("diagram"));
-        }
         sticker_gallery(ui, t, acts);
     });
 }
@@ -6251,6 +6337,18 @@ mod tests {
     }
 
     use super::*;
+
+    /// Insert > Object lists every kind the store can put in a page, in the store's order, and
+    /// each row asks for its own.
+    #[test]
+    fn the_object_menu_lists_every_kind_of_object_in_order() {
+        let ids: Vec<&str> = OBJECT_ROWS.iter().map(|(id, _)| *id).collect();
+        let kinds: Vec<&str> = notecraft_store::objects::KINDS.iter().map(|k| k.id).collect();
+        assert_eq!(ids, kinds);
+        for (id, act) in OBJECT_ROWS {
+            assert_eq!(act, format!("object:{id}"));
+        }
+    }
     use crate::theme::Theme;
 
     #[test]

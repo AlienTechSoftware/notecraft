@@ -19,7 +19,6 @@
 @id	ui.a_link	Een koppeling
 @id	ui.a_link_to_a_page_or_an_address	Een koppeling naar een pagina of adres
 @id	ui.a_link_to_paste_into_another_page	Een koppeling om in een andere pagina te plakken
-@id	ui.a_mermaid_diagram_kept_as_its_source	Een Mermaid-diagram, bewaard als broncode
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Een nieuw notitieblok is een map in {folder}, met één sectie en één pagina erin.
 @id	ui.a_new_page_in_this_section	Een nieuwe pagina in deze sectie
 @id	ui.a_new_section_in_the_chosen_notebook	Een nieuwe sectie in het gekozen notitieblok
@@ -581,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nieuw GridCraft-spreadsheet (niet geïnstalleerd)
 @id	ui.new_notebook	Nieuw notitieblok
 @id	ui.new_notebook_2	Nieuw notitieblok…
+@id	ui.new_section_menu	Nieuwe sectie...
+@id	ui.new_section_group_menu	Nieuwe sectiegroep...
 @id	ui.new_page	Nieuwe pagina
 @id	ui.new_section_button	+ Nieuwe sectie
 @id	ui.new_page_button	+ Nieuwe pagina
@@ -832,6 +833,27 @@
 @id	ui.triangle_dots	Driehoeksstippen
 @id	ui.dot_grids	Stippenroosters
 @id	ui.source	Bron
+@id	ui.delete_object	Verwijderen
+@id	ui.object	Object
+@id	ui.objects	Objecten
+@id	ui.object_tip	Code, een diagram, een grafiek of een vergelijking, bewaard als bron en op de pagina getekend
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagrammen
+@id	ui.object_heading_charts	Grafieken
+@id	ui.object_heading_math	Wiskunde
+@id	ui.object_code_block	Codeblok
+@id	ui.object_flowchart	Stroomdiagram
+@id	ui.object_sequence	Sequentiediagram
+@id	ui.object_state	Toestandsdiagram
+@id	ui.object_class	Klassendiagram
+@id	ui.object_entity	Entiteit-relatiediagram
+@id	ui.object_gantt	Gantt-diagram
+@id	ui.object_mindmap	Mindmap
+@id	ui.object_pie	Cirkeldiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Vergelijking
+@id	ui.show_the_drawing	De tekening tonen
+@id	ui.show_the_source_to_change_it	De bron tonen om die te wijzigen
 @id	ui.split	Splitsen
 @id	ui.spreadsheet	Spreadsheet
 @id	ui.square	Vierkant
