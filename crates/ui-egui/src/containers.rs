@@ -705,7 +705,7 @@ fn show_placed(
         if changed.select_object.is_some() {
             out.changed.select_object = changed.select_object;
         }
-        if let Some((block, kind)) = object_clicked.as_ref().filter(|(block, _)| range.contains(block)) {
+        if let Some((block, kind)) = object_clicked.as_ref().filter(|(block, kind)| range.contains(block) && !click_opens_source(kind)) {
             object_sel = Some((*block, kind.clone()));
             sel = None;
             *caret = None;
@@ -2198,6 +2198,13 @@ fn block_has_image(block: &Block) -> bool {
 
 fn image_can_resize(kind: &str) -> bool {
     kind == "image"
+}
+
+/// A drawn diagram is page text: a click puts the caret in it, which opens its source to edit.
+/// Picking it as an object as well took the caret straight back out in the same frame, so the
+/// source never opened (issue #1326).
+fn click_opens_source(kind: &str) -> bool {
+    kind == "diagram"
 }
 
 /// Keep a date-only new page usable without serializing empty paragraphs into the file.

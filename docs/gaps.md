@@ -205,8 +205,9 @@ browser build has not been tried on a physical phone.
 - **Mermaid diagrams are drawn in the page.** The code view shows their source as text, and a diagram kept as a file of its own (`.mmd`) is listed there and is not drawn by the page. Saving the drawn picture beside the page
   is not built, nor are zoom and pan, nor a double click: a single click opens the source. The renderer (`mermaid-rs-renderer`) is young, with one
   main author, and pinned to one version. Large graphs are refused (150 lines), its pie, Gantt and
-  chart styling is plainer than Mermaid's own, and only what it can read is drawn. Vega-Lite charts
-  from data are not built.
+  chart styling is plainer than Mermaid's own, and only what it can read is drawn. A Sankey is laid out by
+  NoteCraft itself and shows names without their amounts; its Mermaid settings (link colours, node
+  alignment, showing values) are not read. Vega-Lite charts from data are not built.
 - **The page editor has edges.** Both formats are written on in their finished look, block by
   block, and written back to the page's own format. But a page whose markup the writer cannot
   reproduce exactly is opened read-only rather than risking it. Table cells are written in
