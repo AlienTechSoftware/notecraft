@@ -1357,6 +1357,8 @@ fn show_placed(
         object_sel = Some((block, kind.clone()));
         *caret = None;
         out.changed.caret = true;
+        // The press that picked the picture is not also the one that goes on from it (issue #1337).
+        pageedit::take_arrows(ui);
         ui.ctx().request_repaint();
         log::debug!("keyboard selected embedded object: block={block} kind={kind}");
     }
@@ -1407,17 +1409,7 @@ fn show_placed(
                 pageedit::previous_writable_block(blocks, block, shown_title)
             };
             if let Some(target) = target {
-                let text = pageedit::text_for_caret(blocks, target);
-                *caret = Some(pageedit::Caret {
-                    block: target,
-                    text,
-                    focus: true,
-                    selection: (0, 0),
-                    place: down.then_some(0),
-                    cell: None,
-                    span: None,
-                    inline: None,
-                });
+                *caret = pageedit::caret_from_picture(blocks, target, down, cols);
                 object_sel = None;
                 out.changed.caret = true;
                 log::debug!(
@@ -1434,17 +1426,7 @@ fn show_placed(
                 Some(at)
             });
             if let Some(target) = target {
-                let text = pageedit::text_for_caret(blocks, target);
-                *caret = Some(pageedit::Caret {
-                    block: target,
-                    text,
-                    focus: true,
-                    selection: (0, 0),
-                    place: Some(0),
-                    cell: None,
-                    span: None,
-                    inline: None,
-                });
+                *caret = pageedit::caret_from_picture(blocks, target, true, cols);
                 object_sel = None;
                 out.changed.caret = true;
                 log::debug!("keyboard moved after embedded object: image_block={block} caret_block={target}");

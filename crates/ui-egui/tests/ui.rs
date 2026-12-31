@@ -2726,6 +2726,68 @@ fn the_arrow_keys_go_into_through_and_out_of_a_table() {
     ask(&mut h, "ui.key", json!({"key": "ArrowDown", "shift": true})).expect("shift");
     settle(&mut h);
     assert_eq!(caret_place(&mut h).1, json!([0, 0]));
+    assert_eq!(caret_offsets(&mut h), (Some(2), Some(0)), "the cell's words are picked");
+}
+
+/// Issue #1337: an arrow key stops at a picture beside a table, and goes on from it into the table.
+#[test]
+fn the_arrow_keys_stop_at_a_picture_beside_a_table() {
+    let (_t, mut app, s) = sample_app("ui-table-arrows-picture");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let table = |cell: &str| format!("| {cell} | bb |\n| --- | --- |\n| cc | dd |");
+    let body = format!("{}\n\n![the koala](assets/koala.png)\n\n{}\n", table("first"), table("second"));
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md.clone(), "body": body}})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+    settle(&mut h);
+    h.get_by_label("first").click();
+    settle(&mut h);
+    let mut seen = Vec::new();
+    for key in ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"] {
+        ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+        settle(&mut h);
+        let page = look_at(&mut h)["page"].clone();
+        seen.push((page["selectedImage"].clone(), page["caret"]["block"].clone(), page["caret"]["cell"].clone()));
+    }
+    let picture = (json!(1), Value::Null, Value::Null);
+    let in_cell = |block: u64, row: u64| (Value::Null, json!(block), json!([row, 0]));
+    assert_eq!(seen, [in_cell(0, 1), picture.clone(), in_cell(2, 0), picture, in_cell(0, 1)]);
+}
+
+/// Issue #1337: from a line of text too, the press that picks a picture does not go on past it.
+#[test]
+fn the_arrow_keys_stop_at_a_picture_beside_a_line() {
+    let (_t, mut app, s) = sample_app("ui-line-arrows-picture");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    for body in ["above\n\n![the koala](assets/koala.png)\n\nbelow\n", "above\n\n![the koala](assets/koala.png)\n"] {
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md.clone(), "body": body}})).expect("save");
+        ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["page"]["selectedImage"], json!(1), "{body}");
+        if body.contains("below") {
+            ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+            settle(&mut h);
+            assert_eq!(caret_place(&mut h).0, Some(2));
+            ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+            settle(&mut h);
+            assert_eq!(look_at(&mut h)["page"]["selectedImage"], json!(1), "back up: {body}");
+        }
+        ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+        settle(&mut h);
+        assert_eq!(caret_place(&mut h).0, Some(0), "{body}");
+        ask(&mut h, "ui.text", json!({"text": "X"})).expect("type");
+        settle(&mut h);
+        assert!(h.state().body().unwrap_or_default().contains("aboveX"), "{body}");
+    }
 }
 
 /// Issue #1337: a table that ends the page gets a line below it, as a code block does, and one only.

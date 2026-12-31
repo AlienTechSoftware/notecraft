@@ -1260,12 +1260,24 @@ fn plain_arrow(input: &egui::InputState) -> Option<Key> {
 /// same press and pass the caret on (issue #1337).
 fn spend_arrow(ui: &Ui, action: &Action) {
     if matches!(action, Action::Move(_) | Action::MoveStart(_) | Action::ArriveInCell(..) | Action::LineAfter(_)) {
-        ui.input_mut(|input| {
-            input.events.retain(|event| {
-                !matches!(event, egui::Event::Key { key: Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight, pressed: true, .. })
-            });
-        });
+        take_arrows(ui);
     }
+}
+
+/// Leaves no arrow key pressed for whatever is drawn or asked after this in the frame.
+pub(crate) fn take_arrows(ui: &Ui) {
+    ui.input_mut(|input| {
+        input.events.retain(|event| {
+            !matches!(event, egui::Event::Key { key: Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight, pressed: true, .. })
+        });
+    });
+}
+
+/// The caret in block `to`, reached with an arrow key from a picture above it (`down`) or below it.
+pub(crate) fn caret_from_picture(blocks: &mut Vec<Block>, to: usize, down: bool, cols: &notecraft_model::tablecols::Widths) -> Option<Caret> {
+    let mut caret = None;
+    apply(go_into(blocks, to, down, cols), blocks, &mut caret, &mut Changed::default());
+    caret
 }
 
 /// Whether `arrow` goes out of a cell drawn as `galley`, from where its caret was `before` the key
@@ -1281,21 +1293,36 @@ fn arrow_leaves(arrow: Key, galley: &egui::Galley, before: egui::text::CCursorRa
     }
 }
 
-/// The cell an arrow key goes to from `cell`: above or below in the same column, or the one before
-/// or after, as Tab goes. A merged cell is one cell (issue #298). None at the table's edge.
-fn cell_beside(block: &Block, i: usize, cell: (usize, usize), arrow: Key, cols: &notecraft_model::tablecols::Widths) -> Option<(usize, usize)> {
+/// The cell an arrow key goes to from `cell`, and whether the caret arrives at the end of its words:
+/// above or below in the same column, or the one before or after, as Tab goes. A merged cell is one
+/// cell (issue #298). None at the table's edge.
+///
+/// Left and Right follow the screen. The caret goes through a cell's words in the order they are read,
+/// so Right leaves right-to-left words on their left. The next cell is on that side in a right-to-left
+/// table and the one before is in a left-to-right one, and the caret arrives on the side it came from.
+fn cell_beside(
+    block: &Block,
+    i: usize,
+    cell: (usize, usize),
+    arrow: Key,
+    rtl: bool,
+    page: Option<notecraft_model::Dir>,
+    cols: &notecraft_model::tablecols::Widths,
+) -> Option<((usize, usize), bool)> {
     let (rows, _) = table_size(block)?;
     let ((top, column), (tall, _)) = cols.span(i, cell).unwrap_or((cell, (1, 1)));
     match arrow {
-        Key::ArrowUp => Some(cols.owner(i, (top.checked_sub(1)?, column))),
-        Key::ArrowDown => Some(top + tall.max(1)).filter(|row| *row < rows).map(|row| cols.owner(i, (row, column))),
+        Key::ArrowUp => Some((cols.owner(i, (top.checked_sub(1)?, column)), true)),
+        Key::ArrowDown => Some(top + tall.max(1)).filter(|row| *row < rows).map(|row| (cols.owner(i, (row, column)), false)),
         _ => {
-            let back = arrow == Key::ArrowLeft;
+            let reads_rtl = |cell| notecraft_model::direction_in(&cell_text(block, cell).unwrap_or_default(), page).is_rtl();
+            let to_the_left = (arrow == Key::ArrowLeft) != reads_rtl(cell);
+            let back = to_the_left != rtl;
             let mut to = next_cell(block, cell, back)?;
             while cols.covered(i, to) {
                 to = next_cell(block, to, back)?;
             }
-            Some(to)
+            Some((to, to_the_left != reads_rtl(to)))
         }
     }
 }
@@ -2085,9 +2112,10 @@ fn table(
                                 if let (Some(arrow), Some(before)) = (arrow, before)
                                     && arrow_leaves(arrow, &out.galley, before)
                                 {
-                                    action = Some(cell_beside(block, i, cell, arrow, cols).map_or(Action::LeaveTable(i, arrow), |to| {
-                                        Action::ArriveInCell(i, to, matches!(arrow, Key::ArrowUp | Key::ArrowLeft))
-                                    }));
+                                    action = Some(match cell_beside(block, i, cell, arrow, rtl, page, cols) {
+                                        Some((to, end)) => Action::ArriveInCell(i, to, end),
+                                        None => Action::LeaveTable(i, arrow),
+                                    });
                                 }
                                 if caret.focus {
                                     out.response.request_focus();
@@ -7724,6 +7752,24 @@ A note to self.
         assert_eq!(caret.map(|c| (c.block, c.selection)), Some((0, (10, 10))));
     }
 
+    /// Issue #1337: Left and Right go to the cell on the side of the screen the caret leaves by, and
+    /// arrive on the side it comes from, whichever way the words and the table read.
+    #[test]
+    fn left_and_right_go_to_the_cell_on_that_side_of_the_screen() {
+        use egui::Key::{ArrowLeft, ArrowRight};
+        let cols = notecraft_model::tablecols::Widths::default();
+        let b = blocks("| a | b | c |\n| --- | --- | --- |\n| \u{645} | \u{628} | \u{62a} |\n");
+        let to = |cell, arrow, rtl| super::cell_beside(&b[0], 0, cell, arrow, rtl, None, &cols);
+        // Left-to-right words: the end of a cell is its right side.
+        assert_eq!((to((0, 1), ArrowRight, false), to((0, 1), ArrowLeft, false)), (Some(((0, 2), false)), Some(((0, 0), true))));
+        assert_eq!((to((0, 1), ArrowRight, true), to((0, 1), ArrowLeft, true)), (Some(((0, 0), false)), Some(((0, 2), true))));
+        // Right-to-left words: it is the left one.
+        assert_eq!((to((1, 1), ArrowRight, true), to((1, 1), ArrowLeft, true)), (Some(((1, 2), false)), Some(((1, 0), true))));
+        assert_eq!((to((1, 1), ArrowRight, false), to((1, 1), ArrowLeft, false)), (Some(((1, 0), false)), Some(((1, 2), true))));
+        // From one to the other: the right side of left-to-right words is their end.
+        assert_eq!(to((1, 0), ArrowRight, false), Some(((0, 2), true)));
+    }
+
     /// Issue #1337: the arrow keys take a merged cell as one cell, and stop at the table's edges.
     #[test]
     fn the_arrow_keys_step_over_a_merged_cell() {
@@ -7732,7 +7778,7 @@ A note to self.
         let mut cols = notecraft_model::tablecols::Widths::default();
         // a, b, d and e are one cell.
         cols.merge(0, (0, 0), (1, 1)).expect("merge");
-        let to = |cell, arrow| super::cell_beside(&b[0], 0, cell, arrow, &cols);
+        let to = |cell, arrow| super::cell_beside(&b[0], 0, cell, arrow, false, None, &cols).map(|(cell, _)| cell);
         assert_eq!(to((0, 0), Key::ArrowDown), Some((2, 0)));
         assert_eq!(to((2, 1), Key::ArrowUp), Some((0, 0)));
         assert_eq!(to((0, 0), Key::ArrowRight), Some((0, 2)));
