@@ -16675,7 +16675,6 @@ fn formatting_shortcuts_match_existing_table_cell_actions() {
             .expect("fixture");
             h.state_mut().open_path(&page.to_string_lossy());
             settle(&mut h);
-            let before = h.state().body().unwrap_or_default().to_string();
             h.get_by_label("bravo").click();
             settle(&mut h);
             ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
@@ -16684,24 +16683,15 @@ fn formatting_shortcuts_match_existing_table_cell_actions() {
             pump(&mut h);
             ask(&mut h, "ui.key", json!({"key": key, "ctrl": true})).expect("format cell");
             settle(&mut h);
-            if key == "U" {
-                // The existing Underline action does not support table cells yet.
-                // The binding must report that same limitation, without TextEdit deleting text.
-                assert_eq!(h.state().body().unwrap_or_default(), before);
-                let status = h.state().status().to_string();
-                assert!(status.contains("not available"), "shortcut dispatches the existing action: {status}");
-                h.get_by_label("Home").click();
-                settle(&mut h);
-                h.get_by_label("Underline").click();
-                settle(&mut h);
-                assert_eq!(h.state().status(), status, "ribbon has the same existing limitation");
-                assert_eq!(h.state().body().unwrap_or_default(), before);
-                continue;
-            }
             let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
             let notecraft_formats::Block::Table { rows, .. } = &blocks[0] else { panic!("table expected") };
             assert_eq!(rows[0][0].iter().map(|s| s.text.as_str()).collect::<String>(), "bravo");
-            assert!(rows[0][0].iter().all(|s| if key == "B" { s.bold } else { s.italic }), "{key} formats the focused cell");
+            let marked = |s: &notecraft_formats::Span| match key {
+                "B" => s.bold,
+                "I" => s.italic,
+                _ => s.underline,
+            };
+            assert!(rows[0][0].iter().all(marked), "{key} formats the focused cell");
         }
     }
 }
@@ -21904,6 +21894,81 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
         settle(&mut h);
         assert!(h.state().body().unwrap_or_default().contains("#c00000"), "html={html}: undo brings the colour back");
+    }
+}
+
+/// Issue #1331: in a table cell, Font Colour, Text Highlight Colour and Link take the words picked and
+/// no others, come off again, and Undo puts them back.
+#[test]
+fn colours_and_a_link_go_on_the_words_picked_in_a_table_cell() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-cell-colour");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        let table = if html {
+            "<table><tr><th>Head</th></tr><tr><td>colour these words</td></tr></table>"
+        } else {
+            "| Head |\n| --- |\n| colour these words |"
+        };
+        notecraft_store::page::save_body(page, table).expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        h.get_by_label("Home").click();
+        settle(&mut h);
+        // The words of the cell that have what `held` asks for.
+        let words = |h: &Harness<'_, NoteCraftApp>, held: fn(&notecraft_formats::Span) -> bool| {
+            let format = if html { notecraft_model::PageFormat::Html } else { notecraft_model::PageFormat::Cmgfm };
+            let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
+            let Some(notecraft_formats::Block::Table { rows, .. }) = blocks.first() else { panic!("html={html}: a table") };
+            let all: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+            assert_eq!(all, "colour these words", "html={html}: the words stay");
+            rows[0][0].iter().filter(|s| held(s)).map(|s| s.text.as_str()).collect::<String>()
+        };
+        let pick = |h: &mut Harness<'_, NoteCraftApp>| {
+            ask(h, "ui.key", json!({"key": "Home"})).expect("home");
+            pump(h);
+            for at in 0..12 {
+                ask(h, "ui.key", json!({"key": "ArrowRight", "shift": at >= 7})).expect("pick");
+                pump(h);
+            }
+            settle(h);
+        };
+        h.get_by_label("colour these words").click();
+        settle(&mut h);
+        pick(&mut h);
+        for (control, on, off, held) in [
+            ("Font Colour", "Dark Red", "Automatic", (|s| s.colour.is_some()) as fn(&notecraft_formats::Span) -> bool),
+            ("Text Highlight Colour", "Yellow", "No colour", |s| s.highlight.is_some()),
+        ] {
+            for (choice, want) in [(on, "these"), (off, ""), (on, "these")] {
+                h.query_all_by_label(control).next().expect("the control").click();
+                h.run_steps(2);
+                h.query_all_by_label(choice).next().expect("the choice").click();
+                settle(&mut h);
+                assert_eq!(words(&h, held), want, "html={html}: {control}, {choice}");
+            }
+        }
+        review(&mut h, &format!("cell_colours_{html}"));
+
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("Ctrl+K");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "https://example.test/plan"})).expect("type the address");
+        settle(&mut h);
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(&mut h);
+        assert_eq!(words(&h, |s| s.link.as_deref() == Some("https://example.test/plan")), "these", "html={html}");
+        assert_eq!(words(&h, |s| s.colour.is_some() && s.highlight.is_some()), "these", "html={html}: the colours stay");
+        ask(&mut h, "ui.key", json!({"key": "ArrowLeft"})).expect("into the link");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("Ctrl+K");
+        settle(&mut h);
+        h.get_by_label("Remove link").click();
+        settle(&mut h);
+        assert_eq!(words(&h, |s| s.link.is_some()), "", "html={html}: the link comes off");
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert_eq!(words(&h, |s| s.link.is_some()), "these", "html={html}: undo brings the link back");
     }
 }
 
@@ -32725,6 +32790,60 @@ fn script_keys_format_only_the_selected_table_cell_words() {
             assert_eq!(h.ctx.zoom_factor(), zoom, "the window did not zoom");
         }
         h.state_mut().save();
+    }
+}
+
+/// Issue #1331: in a table cell a mark goes on the words picked, some of them or all, the same mark
+/// again takes it off, and one Undo takes back each press.
+#[test]
+fn marks_go_on_and_off_the_words_picked_in_a_table_cell() {
+    use notecraft_model::PageFormat;
+    let (_t, app, s) = sample_app("ui-table-marks");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    for (page, format, body) in [
+        (&s.md_page, PageFormat::Cmgfm, "| Alpha | Neighbor |\n| --- | --- |\n| bravo o\\|a | other |\n"),
+        (&s.html_page, PageFormat::Html, "<table><tr><th>Alpha</th><th>Neighbor</th></tr><tr><td>bravo o|a</td><td>other</td></tr></table>"),
+    ] {
+        for button in ["Bold", "Italic", "Underline", "Strikethrough"] {
+            for (picked, marked) in [(5, "bravo"), (9, "bravo o|a")] {
+                h.state_mut().save();
+                notecraft_store::page::save_body(page, body).expect("fixture");
+                h.state_mut().open_path(&page.to_string_lossy());
+                settle(&mut h);
+                h.get_by_label("bravo o|a").click();
+                settle(&mut h);
+                ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+                pump(&mut h);
+                for _ in 0..picked {
+                    ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+                    pump(&mut h);
+                }
+                let marks = |h: &Harness<'_, NoteCraftApp>| {
+                    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
+                    let notecraft_formats::Block::Table { rows, .. } = &blocks[0] else { panic!("table expected") };
+                    let has = |span: &notecraft_formats::Span| match button {
+                        "Bold" => span.bold,
+                        "Italic" => span.italic,
+                        "Underline" => span.underline,
+                        _ => span.strike,
+                    };
+                    let words = |cell: &[notecraft_formats::Span]| cell.iter().map(|span| span.text.as_str()).collect::<String>();
+                    assert_eq!((words(&rows[0][0]), words(&rows[0][1])), ("bravo o|a".to_string(), "other".to_string()), "{format:?} {button}");
+                    assert!(!rows[0][1].iter().any(has), "the next cell stays as it is");
+                    rows[0][0].iter().filter(|span| has(span)).map(|span| span.text.as_str()).collect::<String>()
+                };
+                for want in [marked, "", marked] {
+                    h.get_by_label(button).click();
+                    settle(&mut h);
+                    assert_eq!(marks(&h), want, "{format:?} {button} on {picked} characters");
+                }
+                for want in ["", marked, ""] {
+                    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+                    settle(&mut h);
+                    assert_eq!(marks(&h), want, "{format:?} {button}: Undo");
+                }
+            }
+        }
     }
 }
 
