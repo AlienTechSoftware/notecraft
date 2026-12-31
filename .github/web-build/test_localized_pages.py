@@ -1,5 +1,5 @@
 """Static localized pages: one per app language code, with hreflang/canonical."""
-import pathlib, sys, xml.etree.ElementTree as ET
+import json, pathlib, sys, xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 CODES = "en ar de es fa fi fr he hi hu it ja ka ko nl pl pt-BR ru sv tr uk ur zh".split()
 RTL = {"ar", "fa", "he", "ur"}
@@ -35,9 +35,12 @@ def main():
             errors.append(f"{code}: canonical")
         if f'<meta property="og:url" content="https://notecraft.cloud/{code}/">' not in html:
             errors.append(f"{code}: og:url must match canonical")
-        # Unreviewed copy stays English: mark it for assistive technology.
-        if code != "en" and ('<main lang="en" dir="ltr">' not in html or '<footer lang="en" dir="ltr">' not in html):
-            errors.append(f"{code}: English fallback lang/dir")
+        # Translated copy: no English fallback, and the title is not the English title.
+        if code != "en":
+            if '<main lang="en"' in html or '<footer lang="en"' in html:
+                errors.append(f"{code}: English fallback marker on main or footer")
+            if "<title>NoteCraft: open-source note-taking and organization app</title>" in html:
+                errors.append(f"{code}: title is still English")
         for other in CODES:
             if f'hreflang="{other}" href="https://notecraft.cloud/{other}/"' not in html:
                 errors.append(f"{code}: hreflang {other}")
@@ -51,9 +54,9 @@ def main():
         # native name per language, plain links (no inline script).
         if "onchange=" in html or "<select" in html:
             errors.append(f"{code}: picker must be plain links")
-        if 'class="language-picker"' not in html or "Automatic:" not in html:
+        if 'class="language-picker"' not in html or 'class="language-auto"' not in html:
             errors.append(f"{code}: picker Automatic")
-        if html.index("Automatic:") > html.index('href="../en/"'):
+        if html.index('class="language-auto"') > html.index('href="../en/"'):
             errors.append(f"{code}: Automatic not first")
         badge = "PT" if code == "pt-BR" else code.upper()
         if f"<span>{badge}</span></summary>" not in html:
@@ -90,6 +93,23 @@ def main():
                 errors.append(f"sitemap alternates for {loc}")
         if got_locs != want_locs:
             errors.append(f"sitemap locations: {got_locs}")
+    # The committed pages must be exactly what the generator produces from the
+    # English master and page-strings.json (no hand edits, no missing strings).
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import localize_pages
+    try:
+        if localize_pages.main(["--check"]) != 0:
+            errors.append("locale pages are out of date with localize_pages.py")
+    except ValueError as e:
+        errors.append(f"localize_pages: {e}")
+    # The demo's loading screen: every language has every message.
+    shell = (pathlib.Path(__file__).resolve().parent / "demo-shell-i18n.js").read_text(encoding="utf-8")
+    texts = json.loads(shell.split("/* texts */")[1].split("/* end texts */")[0])
+    if sorted(texts) != sorted(CODES):
+        errors.append(f"demo shell languages: {sorted(texts)}")
+    for code, messages in texts.items():
+        if set(messages) != set(texts["en"]) or not all(messages.values()):
+            errors.append(f"{code}: demo shell messages are incomplete")
     if errors:
         print("\n".join(errors)); return 1
     print(f"localized pages ok: {len(CODES)} codes")
