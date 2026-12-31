@@ -2729,6 +2729,36 @@ fn the_arrow_keys_go_into_through_and_out_of_a_table() {
     assert_eq!(caret_offsets(&mut h), (Some(2), Some(0)), "the cell's words are picked");
 }
 
+/// Issue #1337: Right goes on through a table's cells and Left back, in cells that read in different
+/// directions and in empty ones.
+#[test]
+fn right_and_left_go_through_cells_of_both_directions() {
+    let (_t, app, s) = sample_app("ui-table-arrows-directions");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    // The heading decides the table's direction.
+    for (n, head) in ["| one | b | c | d |", "| \u{5d0} | b | c | d |"].iter().enumerate() {
+        page_of(&mut h, &s, &format!("Directions {n}"), &format!("first\n\n{head}\n| --- | --- | --- | --- |\n| a | \u{5d0} |  | 1 |"));
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        for _ in 0..2 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+            settle(&mut h);
+        }
+        let mut seen = vec![caret_place(&mut h).1];
+        for key in ["ArrowRight"; 6].iter().chain(["ArrowLeft"; 6].iter()) {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+            settle(&mut h);
+            let cell = caret_place(&mut h).1;
+            if seen.last() != Some(&cell) {
+                seen.push(cell);
+            }
+        }
+        let want = [0, 1, 2, 3, 2, 1, 0].map(|column| json!([1, column]));
+        assert_eq!(seen, want, "page {n}");
+    }
+}
+
 /// Issue #1337: an arrow key stops at a picture beside a table, and goes on from it into the table.
 #[test]
 fn the_arrow_keys_stop_at_a_picture_beside_a_table() {
