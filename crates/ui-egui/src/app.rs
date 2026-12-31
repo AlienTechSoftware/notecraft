@@ -12000,21 +12000,13 @@ impl NoteCraftApp {
         // Browsers, Word and other editors offer a formatted clipboard flavour as well
         // as plain text. Parse it through the same HTML-to-block path as an HTML page, so
         // links, emphasis, lists and tables survive a paste into NoteCraft.
-        if let Some(html) = self.clipboard.html() {
-            let new = pageedit::pasted_blocks(pageedit::pasted(&html));
-            if self.paste_blocks(new) {
-                self.say(crate::tl_id!("ui.pasted_formatted_content"));
-                return;
-            }
+        let new = self.formatted_clipboard();
+        if self.paste_blocks(new) {
+            self.say(crate::tl_id!("ui.pasted_formatted_content"));
+            return;
         }
         match self.clipboard.text() {
-            Some(text) => {
-                let new = pageedit::blocks_to_paste(&text);
-                if !self.paste_blocks(new) {
-                    self.insert_in_page(&text);
-                }
-                self.say(crate::tl_id!("ui.pasted"));
-            }
+            Some(text) => self.paste_words(&text),
             None => self.say(crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste")),
         }
     }
@@ -12059,6 +12051,74 @@ impl NoteCraftApp {
         Self::remember_edit(ed);
         self.say(crate::tl_id!("ui.pasted"));
         true
+    }
+
+    /// The clipboard's formatted flavour as blocks, or none when it has no such flavour.
+    fn formatted_clipboard(&mut self) -> Vec<notecraft_formats::Block> {
+        let Some(html) = self.clipboard.html() else { return Vec::new() };
+        let mut new = pageedit::pasted_blocks(pageedit::pasted(&html));
+        if let Some(text) = self.clipboard.text() {
+            pageedit::keep_outer_spaces(&mut new, &text);
+        }
+        new
+    }
+
+    /// Puts the clipboard's `text` in the page, as blocks when it reads as several.
+    fn paste_words(&mut self, text: &str) {
+        let new = pageedit::blocks_to_paste(text);
+        if !self.paste_blocks(new) {
+            self.insert_in_page(text);
+        }
+        self.say(crate::tl_id!("ui.pasted"));
+    }
+
+    /// Ctrl+V and Shift+Insert on the page keep the formatting, as the menu's Paste does (issue
+    /// #1324).
+    ///
+    /// With text on the clipboard, egui-winit hands the window that text alone, as egui's own paste
+    /// event, and the page pasted it as plain words. The event is taken here, before the page is
+    /// drawn, when the clipboard has the same words with formatting. It is left as it is for any
+    /// other text box, for a code block or an equation, which hold plain text, and for blocks copied
+    /// in this window, which the page puts back whole.
+    fn paste_event_with_formatting(&mut self, ctx: &Context) {
+        let Some(text) = ctx.input(|i| {
+            i.events.iter().find_map(|e| match e {
+                egui::Event::Paste(text) => Some(text.clone()),
+                _ => None,
+            })
+        }) else {
+            return;
+        };
+        let focused = ctx.memory(|m| m.focused());
+        let text_box_elsewhere = focused.is_some_and(|id| egui::TextEdit::load_state(ctx, id).is_some()) && focused != pageedit::caret_widget(ctx);
+        if self.dialog.is_some() || self.show_source || text_box_elsewhere {
+            return;
+        }
+        let Some(ed) = self.editor.as_ref().filter(|ed| ed.writable && !ed.locked) else { return };
+        let no_caret = ed.caret.is_none();
+        let in_cell = ed.caret.as_ref().is_some_and(|c| c.cell.is_some());
+        let source = ed.caret.as_ref().is_some_and(|c| {
+            matches!(ed.blocks.get(c.block), Some(notecraft_formats::Block::Code { .. } | notecraft_formats::Block::MathBlock(_, _)))
+        });
+        // A paste sent by a control request brings words of its own, not the clipboard's.
+        let same = |held: &str| held.replace("\r\n", "\n") == text.replace("\r\n", "\n");
+        if source || pageedit::is_copied(&text) || !self.clipboard.text().is_some_and(|held| same(&held)) {
+            return;
+        }
+        let new = self.formatted_clipboard();
+        // A cell holds words, not blocks: what is more than one line stays in it as plain text.
+        if in_cell && !matches!(new.as_slice(), [notecraft_formats::Block::Paragraph(..)]) {
+            return;
+        }
+        if self.paste_blocks(new) {
+            self.say(crate::tl_id!("ui.pasted_formatted_content"));
+        } else if no_caret {
+            // No text box is there to take the event.
+            self.paste_words(&text);
+        } else {
+            return;
+        }
+        ctx.input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Paste(_))));
     }
 
     /// Paste > Merge Formatting (issue #564): a formatted clipboard item comes in with its
@@ -15698,7 +15758,7 @@ impl NoteCraftApp {
             }
             let Some(copied) = pageedit::copied_span(&ed.blocks, open) else { return };
             let text = notecraft_formats::render::blocks_to_text(&copied);
-            // Ctrl+V hands the page the plain text alone, so list lines are remembered whole (#1107).
+            // Remembered whole, so list lines paste back as they were copied (#1107).
             if copied.iter().any(|b| matches!(b, notecraft_formats::Block::Item { .. })) {
                 pageedit::remember_copied(&text, &copied);
             }
@@ -23532,6 +23592,8 @@ impl NoteCraftApp {
         } else if queued_paste {
             log::debug!("queued keyboard paste dispatched to paste_here");
             self.paste_here();
+        } else {
+            self.paste_event_with_formatting(ctx);
         }
         // A button whose file dialog Android cannot show says so (filepicker.android.rs), in a
         // dialog: the status line is cut short on a phone, and the button looked dead (#657).
@@ -27499,7 +27561,7 @@ mod literal_formatting_tests {
         app.clipboard("copy");
         // Copied without their parent, the sub-lines start at the margin.
         let copied = vec![line(false, 0, "pear"), line(true, 1, "apple")];
-        // The Paste button reads the HTML; Ctrl+V hands the page the plain text.
+        // The Paste button reads the HTML; Ctrl+V takes the lines remembered for the plain text.
         let html = app.pending_copy_html.as_deref().expect("html");
         assert_eq!(pageedit::pasted_blocks(pageedit::pasted(html)), copied);
         assert_eq!(pageedit::blocks_to_paste(app.pending_copy.as_deref().expect("text")), copied);

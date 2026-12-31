@@ -15748,6 +15748,135 @@ fn shift_delete_cuts_ctrl_insert_copies_and_shift_insert_pastes() {
     assert!(body(&h).contains("ordinary text"), "Shift+Insert put them back:\n{}", body(&h));
 }
 
+/// Pastes as the desktop window does with text on the clipboard: Ctrl+V reaches the app as egui's
+/// paste event with the text alone, and Shift+Insert as the key.
+fn paste_natively(h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard, shift_insert: bool) {
+    if shift_insert {
+        press_natively(h, board, egui::Key::Insert, egui::Modifiers::SHIFT);
+    } else {
+        h.event(egui::Event::Paste(board.read_text()));
+    }
+    settle(h);
+}
+
+/// Issue #1324: Ctrl+V and Shift+Insert pasted the words without their formatting, which the menu's
+/// Paste keeps.
+#[test]
+fn a_paste_from_the_keyboard_keeps_the_formatting() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-keys-formatted");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.run();
+    for shift_insert in [false, true] {
+        let named = |what: &str| format!("{what} {shift_insert}");
+        let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+
+        // Into a line, in place of the words picked, and one Undo takes it back.
+        page_of(&mut h, &s, &named("Line"), "start old end");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 6})).expect("caret");
+        settle(&mut h);
+        for _ in 0..3 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+            settle(&mut h);
+        }
+        board.clone().set_html("<p>some <b>bold</b> words</p>", "some bold words").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("start some **bold** words end"), "shift+insert {shift_insert}:\n{}", body(&h));
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert!(body(&h).contains("start old end"), "one Undo, shift+insert {shift_insert}:\n{}", body(&h));
+
+        // The space at the end of the words copied stays.
+        page_of(&mut h, &s, &named("Space"), "end");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        board.clone().set_html("<span>one <b>two</b> </span>", "one two ").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("one **two** end"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        // Several paragraphs, and a list.
+        page_of(&mut h, &s, &named("Blocks"), "first");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        board.clone().set_html("<h2>Head</h2><ul><li>an <i>item</i></li></ul>", "Head\nan item").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("## Head") && body(&h).contains("- an *item*"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        // A table's cell.
+        page_of(&mut h, &s, &named("Cell"), "| A | B |\n| --- | --- |\n| cell | d |");
+        h.get_by_label("cell").click();
+        settle(&mut h);
+        board.clone().set_html("<p>x <b>y</b></p>", "x y").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("**y**") && body(&h).contains("| d |"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        // More than one line stays in the cell, as plain text.
+        page_of(&mut h, &s, &named("Lines in a cell"), "| A | B |\n| --- | --- |\n| cell | d |\n\nafter");
+        h.get_by_label("cell").click();
+        settle(&mut h);
+        board.clone().set_html("<p>x</p><p><b>y</b></p>", "x\ny").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        let cell = body(&h);
+        assert!(cell.contains("x<br>y") && cell.contains("| d |\n\nafter"), "shift+insert {shift_insert}:\n{cell}");
+
+        // A spreadsheet puts a picture of the cells beside them: the cells are what Ctrl+V pastes.
+        page_of(&mut h, &s, &named("Sheet"), "first");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        board
+            .clone()
+            .set_html("<table><tr><td>a1</td><td><b>b1</b></td></tr><tr><td>a2</td><td>b2</td></tr></table>", "a1\tb1\na2\tb2")
+            .expect("clipboard");
+        board.put_picture(LOGO_PNG.to_vec(), 1, 1);
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("**b1**") && !body(&h).contains("!["), "shift+insert {shift_insert}:\n{}", body(&h));
+    }
+}
+
+/// Issue #1324: only the page's own words take the formatting. A code block and the title hold
+/// plain text, and a paste sent by a control request brings its own words.
+#[test]
+fn a_paste_from_the_keyboard_stays_plain_where_text_is_plain() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-keys-formatted-plain");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.run();
+    let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+    board.clone().set_html("<b>bold</b>", "bold").expect("clipboard");
+    for shift_insert in [false, true] {
+        page_of(&mut h, &s, &format!("Code {shift_insert}"), "```\nlet a;\n```");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("bold") && !body(&h).contains("**"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        page_of(&mut h, &s, &format!("Title {shift_insert}"), "words");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        let before = body(&h);
+        #[allow(deprecated)]
+        let title = egui::Id::new(("page-title-box", h.ctx.viewport_id()));
+        h.ctx.memory_mut(|m| m.request_focus(title));
+        settle(&mut h);
+        paste_natively(&mut h, &board, shift_insert);
+        assert_eq!(body(&h), before, "shift+insert {shift_insert}: the page stays as it was");
+        let titled = h
+            .get_all_by_role(egui::accesskit::Role::MultilineTextInput)
+            .filter_map(|n| n.value())
+            .filter(|v| v.contains("Title"))
+            .collect::<String>();
+        assert_eq!(titled.matches("bold").count(), 1, "shift+insert {shift_insert}: {titled}");
+    }
+    page_of(&mut h, &s, "Request", "first");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.paste", json!({"text": "other words"})).expect("paste");
+    settle(&mut h);
+    assert!(body(&h).contains("other words") && !body(&h).contains("bold"), "{}", body(&h));
+}
+
 /// Shift+Insert with a picture on the clipboard goes on as Ctrl+V, which reads pictures. Delete
 /// and Insert alone or with other modifiers stay as they are.
 #[test]

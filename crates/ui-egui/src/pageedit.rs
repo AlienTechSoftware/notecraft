@@ -4924,11 +4924,19 @@ pub fn forget_copied() {
 /// of HTML.
 /// Nothing when it is one line of words, which goes into the line the caret is in.
 pub fn blocks_to_paste(text: &str) -> Vec<Block> {
+    copied_blocks_for(text).unwrap_or_else(|| pasted_blocks(pasted(text)))
+}
+
+/// Whether `text` is what the blocks last copied in this window put on the clipboard.
+pub fn is_copied(text: &str) -> bool {
+    copied_blocks_for(text).is_some()
+}
+
+fn copied_blocks_for(text: &str) -> Option<Vec<Block>> {
     let want = same_clipboard_text(text);
     // A copied box is remembered by its Markdown, but its plain text is what the clipboard holds.
     let is_plain = |b: &[Block]| want.contains('\n') && same_clipboard_text(&notecraft_formats::render::blocks_to_text(b)) == want;
-    let copied = COPIED.with(|c| c.borrow().as_ref().filter(|(t, b)| *t == want || is_plain(b)).map(|(_, b)| b.clone()));
-    copied.unwrap_or_else(|| pasted_blocks(pasted(text)))
+    COPIED.with(|c| c.borrow().as_ref().filter(|(t, b)| *t == want || is_plain(b)).map(|(_, b)| b.clone()))
 }
 
 /// Puts `new` into the page after block `at`, or in place of it if it is empty, with the caret after
@@ -4991,6 +4999,26 @@ pub fn without_final_break<'a>(text: &'a str, html: Option<&str>) -> &'a str {
     }
     let line = text.strip_suffix('\n').unwrap_or(text);
     line.strip_suffix('\r').unwrap_or(line)
+}
+
+/// Words copied from within a line keep the space before or after them, which the page reader drops
+/// at the ends of a paragraph. `text` is the clipboard's plain text for the same words.
+pub fn keep_outer_spaces(pasted: &mut [Block], text: &str) {
+    let [Block::Paragraph(spans, _)] = pasted else { return };
+    let words = spans.iter().map(|span| span.text.as_str()).collect::<String>();
+    let line = text.trim_matches(['\r', '\n']);
+    if words.trim().is_empty() || !words.split_whitespace().eq(line.split_whitespace()) {
+        return;
+    }
+    let spaces = |n: usize| Span { text: " ".repeat(n), ..Default::default() };
+    let before = line.len() - line.trim_start_matches(' ').len();
+    let after = line.len() - line.trim_end_matches(' ').len();
+    if before > 0 && !words.starts_with(char::is_whitespace) {
+        spans.insert(0, spaces(before));
+    }
+    if after > 0 && !words.ends_with(char::is_whitespace) {
+        spans.push(spaces(after));
+    }
 }
 
 pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
