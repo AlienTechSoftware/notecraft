@@ -62,6 +62,7 @@ ribbon button they stand for, so Undo takes them back the same way. The tag keys
 | Heading 1 to Heading 6 | `Ctrl+Alt+1` to `Ctrl+Alt+6` | `Option+Cmd+1` to `Option+Cmd+6` |
 | Tag the line, or every line picked, or take the tag off again: To Do, Important, Question, Remember for later, Definition, Highlight, Contact, Address, Phone number | `Ctrl+1` to `Ctrl+9` | `Cmd+1` to `Cmd+9` |
 | Move the paragraph (or the paragraphs picked) up or down in its box | `Alt+Shift+Up` / `Alt+Shift+Down` | `Option+Shift+Up` / `Option+Shift+Down` |
+| Paste with its formatting | `Ctrl+V` or `Shift+Insert` | `Cmd+V` |
 | Paste the text only, without its formatting | `Ctrl+Shift+V` | `Cmd+Shift+V` |
 | Superscript, on or off | `Ctrl+Shift+=` | `Cmd+Shift+=` |
 | Subscript, on or off | `Ctrl+=` | `Cmd+=` |
