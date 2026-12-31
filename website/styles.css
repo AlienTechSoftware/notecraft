@@ -427,7 +427,7 @@ footer p { margin: 6px 0; }
 .language-picker summary:focus-visible { outline: 2px solid var(--band-text); outline-offset: 2px; }
 .language-menu {
   position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 50;
-  min-width: 240px; max-height: min(70vh, 560px); overflow-y: auto;
+  min-width: min(240px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: min(70vh, 560px); overflow-y: auto;
   background: #6e3fa6; color: #ffffff; border-radius: 10px;
   padding: 6px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }

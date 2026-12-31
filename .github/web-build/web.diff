@@ -667,7 +667,7 @@ index 0000000..f4394fb
 +/// error must not run the creator twice.
 +#[cfg(any(target_arch = "wasm32", test))]
 +fn is_graphics_start_error(error: &str) -> bool {
-+    error.contains("failed to create wgpu surface") || error.contains("canvas.getContext() returned null") || error.contains("webgl2 not available")
++    error.contains("failed to create wgpu surface") || error.contains("canvas.getContext() returned null") || error.contains("webgl2 not available") || error.contains("WebGL isn't supported")
 +}
 +
 +/// What the loading page says when the editor cannot start, in words a visitor can act on.
@@ -687,6 +687,8 @@ index 0000000..f4394fb
 +        let wgpu = "JsValue(\"failed to create wgpu surface: Failed to create surface for any enabled backend: {Gl: InstanceError { message: \\\"canvas.getContext() returned null; webgl2 not available or canvas already in use\\\", source: None }}\")";
 +        assert!(super::is_graphics_start_error(wgpu));
 +        assert!(super::start_error_message(wgpu).contains("Enable hardware acceleration"));
++        // Glow, when neither WebGL2 nor WebGL1 is available.
++        assert!(super::start_error_message("WebGL isn't supported").contains("Enable hardware acceleration"));
 +        assert!(!super::is_graphics_start_error("the Welcome notebook could not be downloaded"));
 +    }
 +}

@@ -19,12 +19,23 @@
   }
   var query = new URLSearchParams(location.search).get("lang");
   if (query === "auto") {
-    location.replace("/" + automatic() + "/");
+    location.replace("/" + automatic() + "/" + location.hash);
     return;
   }
   if (query && codes.indexOf(query) !== -1 && !location.pathname.startsWith("/" + query + "/")) {
-    location.replace("/" + codes[codes.indexOf(query)] + "/");
+    location.replace("/" + codes[codes.indexOf(query)] + "/" + location.hash);
     return;
+  }
+  // Root page, no explicit language: restore the saved choice instead of
+  // overwriting it with English. Explicit locale URLs stay authoritative.
+  if (!query && (location.pathname === "/" || location.pathname === "/index.html")) {
+    try {
+      var saved = localStorage.getItem("notecraft-language");
+      if (saved && saved !== "en" && codes.indexOf(saved) !== -1) {
+        location.replace("/" + codes[codes.indexOf(saved)] + "/" + location.hash);
+        return;
+      }
+    } catch (e) {}
   }
   var label = document.querySelector("[data-auto-language]");
   if (label) label.textContent = names[automatic()];
