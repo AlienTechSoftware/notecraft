@@ -705,19 +705,38 @@ fn show_placed(
         if changed.select_object.is_some() {
             out.changed.select_object = changed.select_object;
         }
-        if let Some((block, kind)) = object_clicked.as_ref().filter(|(block, kind)| range.contains(block) && !click_opens_source(kind)) {
+        // A double-click on a diagram or an equation opens its source (pageedit.rs): picking it in
+        // the same frame would take the caret straight back out, so the source never opened
+        // (issue #1326).
+        let opening = |block: &usize, kind: &str| source_on_double_click(kind) && object_double_clicked.as_ref().is_some_and(|(b, _)| b == block);
+        if let Some((block, kind)) = object_clicked.as_ref().filter(|(block, kind)| range.contains(block) && !opening(block, kind)) {
             object_sel = Some((*block, kind.clone()));
             sel = None;
             *caret = None;
             out.changed.caret = true;
             log::debug!("embedded object selected: container={i} block={block} kind={kind}");
-            if kind == "image" {
+            // The second click of a double-click lands on the object the first one picked, which
+            // egui does not count as a double-click, so the two are timed here.
+            if kind == "image" || source_on_double_click(kind) {
                 let now = ui.input(|input| input.time);
                 let prior = ui.data(|data| data.get_temp::<(usize, f64)>(crate::preview::object_click_state_id()));
                 let is_double = prior.is_some_and(|(previous, at)| previous == *block && now - at <= 0.75);
                 if is_double {
                     ui.data_mut(|data| data.remove::<(usize, f64)>(crate::preview::object_click_state_id()));
-                    if let Some(href) = blocks.get(*block).and_then(|block| crate::preview::object_link(block, page_dir)) {
+                    if source_on_double_click(kind) {
+                        // Its source opens: the caret goes in, and it is no longer picked.
+                        object_sel = None;
+                        *caret = blocks.get(*block).map(|b| crate::pageedit::Caret {
+                            block: *block,
+                            text: crate::pageedit::caret_text(b),
+                            focus: true,
+                            selection: (0, 0),
+                            place: None,
+                            cell: None,
+                            span: None,
+                            inline: None,
+                        });
+                    } else if let Some(href) = blocks.get(*block).and_then(|block| crate::preview::object_link(block, page_dir)) {
                         out.changed.link = Some(href);
                     }
                 } else {
@@ -1507,6 +1526,22 @@ fn show_placed(
         delete_object = Some(block);
         object_sel = None;
     }
+    // Delete, from an object's language list (objectview.rs): the same as Delete on a picked one.
+    if delete_object.is_none()
+        && let Some(block) = ui.data_mut(|d| d.remove_temp::<usize>(delete_object_request_id()))
+    {
+        delete_object = Some(block);
+        object_sel = None;
+        *caret = None;
+        // The box goes with its only block, so nothing in it stays selected: the next box would
+        // take its place and be picked (CodeRabbit on #1343).
+        if let Some((at, _)) = container::place(boxes, block)
+            && boxes.get(at).is_some_and(|c| c.blocks <= 1)
+        {
+            sel = None;
+            group.clear();
+        }
+    }
     ui.data_mut(|d| {
         if let Some((block, kind)) = object_sel {
             d.insert_temp(selected_object_id(), (block, kind.clone(), page_key.clone()));
@@ -1597,6 +1632,9 @@ fn show_placed(
         && let Some((container_at, _)) = container::place(boxes, block)
         && block < blocks.len()
     {
+        // What is kept for the blocks after it (table widths, justified lines) moves up with them.
+        out.changed.columns |= cols.remove_blocks(block..block + 1);
+        out.justified |= justified.remove_blocks(block..block + 1);
         // Check if this block is the only one in its container.
         if let Some(container) = boxes.get(container_at) {
             if container.blocks <= 1 {
@@ -2200,11 +2238,15 @@ fn image_can_resize(kind: &str) -> bool {
     kind == "image"
 }
 
-/// A drawn diagram is page text: a click puts the caret in it, which opens its source to edit.
-/// Picking it as an object as well took the caret straight back out in the same frame, so the
-/// source never opened (issue #1326).
-fn click_opens_source(kind: &str) -> bool {
-    kind == "diagram"
+/// A diagram or an equation is shown as its drawing: a click picks it, as a picture is picked,
+/// and a double-click or the switch in its header opens its source (objectview.rs).
+/// Where an object's language list asks for its block to be taken out of the page.
+pub(crate) fn delete_object_request_id() -> egui::Id {
+    egui::Id::new("delete-object-request")
+}
+
+fn source_on_double_click(kind: &str) -> bool {
+    matches!(kind, "diagram" | "math")
 }
 
 /// Keep a date-only new page usable without serializing empty paragraphs into the file.

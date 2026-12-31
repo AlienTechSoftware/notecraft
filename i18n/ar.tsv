@@ -19,7 +19,6 @@
 @id	ui.a_link	رابط
 @id	ui.a_link_to_a_page_or_an_address	رابط إلى صفحة أو عنوان
 @id	ui.a_link_to_paste_into_another_page	رابط للصق في صفحة أخرى
-@id	ui.a_mermaid_diagram_kept_as_its_source	مخطط Mermaid، يُحفظ كمصدره
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	دفتر جديد هو مجلد في {folder}، يحتوي على قسم واحد وصفحة واحدة.
 @id	ui.a_new_page_in_this_section	صفحة جديدة في هذا القسم
 @id	ui.a_new_section_in_the_chosen_notebook	قسم جديد في الدفتر المختار
@@ -737,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	جدول GridCraft جديد (غير مثبت)
 @id	ui.new_notebook	دفتر جديد
 @id	ui.new_notebook_2	دفتر جديد...
+@id	ui.new_section_menu	قسم جديد...
+@id	ui.new_section_group_menu	مجموعة أقسام جديدة...
 @id	ui.new_page	صفحة جديدة
 @id	ui.new_section_button	+ قسم جديد
 @id	ui.new_page_button	+ صفحة جديدة
@@ -988,6 +989,27 @@
 @id	ui.triangle_dots	نقاط مثلثة
 @id	ui.dot_grids	شبكات نقطية
 @id	ui.source	المصدر
+@id	ui.delete_object	حذف
+@id	ui.object	كائن
+@id	ui.objects	كائنات
+@id	ui.object_tip	تعليمات برمجية أو مخطط أو رسم بياني أو معادلة، محفوظة كمصدرها ومرسومة في الصفحة
+@id	ui.object_heading_code	تعليمات برمجية
+@id	ui.object_heading_diagrams	مخططات
+@id	ui.object_heading_charts	رسوم بيانية
+@id	ui.object_heading_math	رياضيات
+@id	ui.object_code_block	كتلة تعليمات برمجية
+@id	ui.object_flowchart	مخطط انسيابي
+@id	ui.object_sequence	مخطط تسلسل
+@id	ui.object_state	مخطط حالات
+@id	ui.object_class	مخطط فئات
+@id	ui.object_entity	مخطط الكيانات والعلاقات
+@id	ui.object_gantt	مخطط جانت
+@id	ui.object_mindmap	خريطة ذهنية
+@id	ui.object_pie	مخطط دائري
+@id	ui.object_sankey	مخطط سانكي
+@id	ui.object_equation	معادلة
+@id	ui.show_the_drawing	إظهار الرسم
+@id	ui.show_the_source_to_change_it	إظهار المصدر لتغييره
 @id	ui.split	تقسيم
 @id	ui.spreadsheet	جدول بيانات
 @id	ui.square	مربع

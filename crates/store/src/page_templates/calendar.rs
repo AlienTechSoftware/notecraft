@@ -178,41 +178,8 @@ pub fn insert_words(kind: Insert, options: &Options, names: &Names) -> String {
 /// it move down with them, and a page in boxes counts the new blocks in the box they follow.
 /// Returns the first block the calendar took.
 pub fn insert_into(page: &Path, after: Option<usize>, kind: Insert, options: &Options, names: &Names) -> Result<usize> {
-    use crate::error::StoreError;
-    let (format, file) = page_file(page).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", page.display())))?;
-    let text = std::fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let body = crate::page::body_of(format, &text);
-    if format == notecraft_model::PageFormat::Html && notecraft_formats::html::unsupported_tag(&body).is_some() {
-        return Err(StoreError::invalid("this page has markup the block editor would lose, so a calendar cannot be put into it"));
-    }
-    let (mut blocks, boxes) = notecraft_formats::boxes::read(format, &body);
-    // An older page keeps its boxes on a line of its own; they are written into its text now,
-    // which drops that line, so the new blocks are counted in them either way.
-    let mut boxes = match boxes {
-        Some(boxes) => Some(boxes),
-        None => Some(crate::page::containers(page)?).filter(|b| !b.is_empty()),
-    };
-    let at = after.map_or(blocks.len(), |b| b.saturating_add(1)).min(blocks.len());
     let new = notecraft_formats::markdown::parse(&insert_words(kind, options, names));
-    let count = new.len();
-    blocks.splice(at..at, new);
-    if let Some(boxes) = boxes.as_mut().filter(|b| !b.is_empty()) {
-        let owner = if at == 0 { Some(0) } else { notecraft_model::container::place(boxes, at - 1).map(|(i, _)| i) };
-        if let Some(i) = owner {
-            boxes[i].blocks += count;
-        }
-    }
-    let (mut widths, mut justified) = (crate::page::table_columns(page)?, crate::page::justified(page)?);
-    for offset in 0..count {
-        widths.insert_block(at + offset);
-        justified.insert_block(at + offset);
-    }
-    insert_layout(kind, options, at, &mut widths);
-    // One save, refused if the page changed since it was read, so the words and the layout that
-    // goes with them land together or not at all.
-    let new_body = notecraft_formats::boxes::write(format, &blocks, boxes.as_deref());
-    crate::page::save_body_with_layout(page, &new_body, Some(&body), None, Some(&widths), Some(&justified))?;
-    Ok(at)
+    crate::page::insert_blocks(page, after, new, "a calendar", |at, widths| insert_layout(kind, options, at, widths))
 }
 
 /// The widths and colours of the tables Insert puts in, its first block at `at`, set in `widths`.

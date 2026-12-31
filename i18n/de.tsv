@@ -19,7 +19,6 @@
 @id	ui.a_link	Ein Link
 @id	ui.a_link_to_a_page_or_an_address	Ein Link zu einer Seite oder Adresse
 @id	ui.a_link_to_paste_into_another_page	Ein Link zum Einfügen in eine andere Seite
-@id	ui.a_mermaid_diagram_kept_as_its_source	Ein Mermaid-Diagramm, gespeichert als Quellcode
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Ein neues Notizbuch ist ein Ordner in {folder} mit einem Abschnitt und einer Seite darin.
 @id	ui.a_new_page_in_this_section	Eine neue Seite in diesem Abschnitt
 @id	ui.a_new_section_in_the_chosen_notebook	Ein neuer Abschnitt im gewählten Notizbuch
@@ -737,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Neues GridCraft-Tabellenkalkül (nicht installiert)
 @id	ui.new_notebook	Neues Notizbuch
 @id	ui.new_notebook_2	Neues Notizbuch...
+@id	ui.new_section_menu	Neuer Abschnitt...
+@id	ui.new_section_group_menu	Neue Abschnittsgruppe...
 @id	ui.new_page	Neue Seite
 @id	ui.new_section_button	+ Neuer Abschnitt
 @id	ui.new_page_button	+ Neue Seite
@@ -988,6 +989,27 @@
 @id	ui.triangle_dots	Dreieckspunkte
 @id	ui.dot_grids	Punktraster
 @id	ui.source	Quelle
+@id	ui.delete_object	Löschen
+@id	ui.object	Objekt
+@id	ui.objects	Objekte
+@id	ui.object_tip	Code, ein Diagramm oder eine Formel, als Quelltext gespeichert und auf der Seite gezeichnet
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagramme
+@id	ui.object_heading_charts	Schaubilder
+@id	ui.object_heading_math	Mathematik
+@id	ui.object_code_block	Codeblock
+@id	ui.object_flowchart	Flussdiagramm
+@id	ui.object_sequence	Sequenzdiagramm
+@id	ui.object_state	Zustandsdiagramm
+@id	ui.object_class	Klassendiagramm
+@id	ui.object_entity	Entity-Relationship-Diagramm
+@id	ui.object_gantt	Gantt-Diagramm
+@id	ui.object_mindmap	Mindmap
+@id	ui.object_pie	Kreisdiagramm
+@id	ui.object_sankey	Sankey-Diagramm
+@id	ui.object_equation	Formel
+@id	ui.show_the_drawing	Zeichnung anzeigen
+@id	ui.show_the_source_to_change_it	Quelltext anzeigen, um ihn zu ändern
 @id	ui.split	Aufteilen
 @id	ui.spreadsheet	Tabelle
 @id	ui.square	Quadrat

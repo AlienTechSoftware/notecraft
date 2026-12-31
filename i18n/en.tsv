@@ -19,7 +19,6 @@
 @id	ui.a_link	A link
 @id	ui.a_link_to_a_page_or_an_address	A link to a page or an address
 @id	ui.a_link_to_paste_into_another_page	A link to paste into another page
-@id	ui.a_mermaid_diagram_kept_as_its_source	A Mermaid diagram, kept as its source
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	A new notebook is a folder in {folder}, with one section and one page inside it.
 @id	ui.a_new_page_in_this_section	A new page in this section
 @id	ui.a_new_section_in_the_chosen_notebook	A new section in the chosen notebook
@@ -581,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	New GridCraft Spreadsheet (not installed)
 @id	ui.new_notebook	New notebook
 @id	ui.new_notebook_2	New notebook...
+@id	ui.new_section_menu	New section...
+@id	ui.new_section_group_menu	New section group...
 @id	ui.new_page	New page
 @id	ui.new_section_button	+ New section
 @id	ui.new_page_button	+ New page
@@ -832,6 +833,27 @@
 @id	ui.triangle_dots	Triangle dots
 @id	ui.dot_grids	Dot grids
 @id	ui.source	Source
+@id	ui.delete_object	Delete
+@id	ui.object	Object
+@id	ui.objects	Objects
+@id	ui.object_tip	Code, a diagram, a chart or an equation, kept as its source and drawn in the page
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagrams
+@id	ui.object_heading_charts	Charts
+@id	ui.object_heading_math	Math
+@id	ui.object_code_block	Code block
+@id	ui.object_flowchart	Flowchart
+@id	ui.object_sequence	Sequence diagram
+@id	ui.object_state	State diagram
+@id	ui.object_class	Class diagram
+@id	ui.object_entity	Entity relationship diagram
+@id	ui.object_gantt	Gantt chart
+@id	ui.object_mindmap	Mind map
+@id	ui.object_pie	Pie chart
+@id	ui.object_sankey	Sankey chart
+@id	ui.object_equation	Equation
+@id	ui.show_the_drawing	Show the drawing
+@id	ui.show_the_source_to_change_it	Show the source, to change it
 @id	ui.split	Split
 @id	ui.spreadsheet	Spreadsheet
 @id	ui.square	Square

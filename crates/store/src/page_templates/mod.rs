@@ -570,7 +570,7 @@ pub fn describe(templates: &[Template]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::testing::TempDir;
 
@@ -614,7 +614,7 @@ mod tests {
         assert_eq!(list(&root).len(), BUILT_IN.len() + 2);
     }
 
-    pub(super) fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
+    pub(crate) fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
         let root = t.path().join("notebooks");
         fs::create_dir_all(&root).expect("root");
         let settings = Settings::at(t.path().join("settings.toml"));
