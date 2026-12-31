@@ -252,14 +252,20 @@ pub fn editable_spans(spans: &[Span]) -> (String, Vec<bool>) {
 
 /// The marks in the order they are opened: bold outermost, so `***x***` reads back the same way.
 const MARKS: [(&str, fn(&Span) -> bool, fn(&mut Span)); 3] = [
-    ("**", |s| s.bold && plain_text(s), |s| s.bold = false),
-    ("*", |s| s.italic && plain_text(s), |s| s.italic = false),
-    ("~~", |s| s.strike && plain_text(s), |s| s.strike = false),
+    ("**", |s| s.bold && takes_emphasis(s), |s| s.bold = false),
+    ("*", |s| s.italic && takes_emphasis(s), |s| s.italic = false),
+    ("~~", |s| s.strike && takes_emphasis(s), |s| s.strike = false),
 ];
 
-/// Pictures, maths and code carry no emphasis of their own.
+/// Pictures and maths carry no emphasis of their own. Code does, with the marks outside its
+/// backticks (issue #1331).
+fn takes_emphasis(s: &Span) -> bool {
+    s.image.is_none() && !s.math
+}
+
+/// Words written as they are, where a mark's own character may need quoting.
 fn plain_text(s: &Span) -> bool {
-    s.image.is_none() && !s.math && !s.code
+    takes_emphasis(s) && !s.code
 }
 
 /// Writes `spans` with the marks from `level` on. Neighbours that share a mark are written under one
@@ -388,8 +394,8 @@ impl Literal {
     fn for_spans(spans: &[Span]) -> Literal {
         let words = || spans.iter().filter(|s| plain_text(s)).flat_map(|s| s.text.chars());
         let count = |c: char| words().filter(|&x| x == c).count();
-        let emphasis = spans.iter().any(|s| plain_text(s) && (s.bold || s.italic));
-        let strike = spans.iter().any(|s| plain_text(s) && s.strike);
+        let emphasis = spans.iter().any(|s| takes_emphasis(s) && (s.bold || s.italic));
+        let strike = spans.iter().any(|s| takes_emphasis(s) && s.strike);
         let brackets = count('[') + count(']');
         let linked = spans.iter().any(|s| s.link.is_some() || s.image.is_some());
         // A bracket only starts a link when a `](` follows it; marks never fall between the two.
@@ -731,16 +737,15 @@ fn spans_to_html_with_breaks(spans: &[Span], cell: bool) -> String {
             } else {
                 format!("<code>{text}</code>")
             };
-        } else {
-            if s.strike {
-                text = format!("<s>{text}</s>");
-            }
-            if s.italic {
-                text = format!("<i>{text}</i>");
-            }
-            if s.bold {
-                text = format!("<b>{text}</b>");
-            }
+        }
+        if s.strike {
+            text = format!("<s>{text}</s>");
+        }
+        if s.italic {
+            text = format!("<i>{text}</i>");
+        }
+        if s.bold {
+            text = format!("<b>{text}</b>");
         }
         let text = match &s.link {
             Some(target) => format!("<a href=\"{}\">{text}</a>", escape(target)),
@@ -766,6 +771,32 @@ mod tests {
             spans_to_html(&spans),
             "<a href=\"assets/brief.docx\"><img src=\"assets/brief.docx.png\" alt=\"brief.docx\"></a><a href=\"assets/brief.docx\"> brief.docx</a>"
         );
+    }
+
+    /// Issue #1331: bold, italic and strikethrough on inline code, alone and beside other words, are
+    /// kept in both formats, in a line and in a table cell.
+    #[test]
+    fn emphasis_on_inline_code_is_kept_in_both_formats() {
+        let word = |text: &str| Span { text: text.into(), ..Span::default() };
+        for marks in 1..8 {
+            let marked = |text: &str, code| Span { bold: marks & 1 != 0, italic: marks & 2 != 0, strike: marks & 4 != 0, code, ..word(text) };
+            for spans in [
+                vec![word("one "), marked("two", true), word(" three")],
+                vec![word("one"), marked("t|w`o* ** ~~", true), word("three * ~")],
+                vec![marked("one", false), marked("two", true), marked("three", false)],
+                vec![Span { link: Some("https://example.com/".into()), ..marked("two", true) }, word(" three")],
+                vec![Span { underline: true, colour: Some("#c00000".into()), ..marked("two", true) }],
+            ] {
+                let cell = Block::Table { head: vec![vec![word("Head")]], rows: vec![vec![spans.clone()]], emoji: Vec::new() };
+                for block in [Block::Paragraph(spans, Vec::new()), cell] {
+                    let blocks = vec![block];
+                    let markdown = blocks_to_markdown(&blocks);
+                    assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+                    let page = blocks_to_html(&blocks);
+                    assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
+                }
+            }
+        }
     }
 
     /// A code block whose lines are numbered says so in its language, in both formats, and keeps its words.

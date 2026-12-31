@@ -174,10 +174,37 @@ fn find(chars: &[char], from: usize, pat: &[char]) -> Option<usize> {
     None
 }
 
+/// The backtick runs of a line, as [`tick_runs`] lists them.
+type Ticks = std::collections::HashMap<usize, Vec<usize>>;
+
+/// The end of the code that opens with the `run` backticks at `at`, if it closes.
+fn code_end(ticks: &Ticks, at: usize, run: usize) -> Option<usize> {
+    ticks.get(&run).and_then(|starts| starts.get(starts.partition_point(|&start| start < at + run))).copied()
+}
+
+/// Where the emphasis mark `pat` closes. One inside inline code is a character of the code, as
+/// CommonMark has it, and closes nothing (issue #1331).
+fn find_mark(chars: &[char], from: usize, pat: &[char], ticks: &Ticks) -> Option<usize> {
+    let mut at = from;
+    while at + pat.len() <= chars.len() {
+        if escapes(chars, at) {
+            at += 2;
+        } else if chars.get(at) == Some(&'`') {
+            let run = chars.iter().skip(at).take_while(|&&c| c == '`').count();
+            at = code_end(ticks, at, run).unwrap_or(at) + run;
+        } else if chars.get(at..at + pat.len()) == Some(pat) {
+            return Some(at);
+        } else {
+            at += 1;
+        }
+    }
+    None
+}
+
 /// Index whole run starts by length. A closing delimiter must have exactly the
 /// opener's length; repeated unmatched runs must not scan the rest of the input.
-fn tick_runs(chars: &[char]) -> std::collections::HashMap<usize, Vec<usize>> {
-    let mut runs = std::collections::HashMap::<usize, Vec<usize>>::new();
+fn tick_runs(chars: &[char]) -> Ticks {
+    let mut runs = Ticks::new();
     let mut i = 0;
     while i < chars.len() {
         if chars[i] == '`' {
@@ -501,7 +528,7 @@ fn inline(
                 // exactly as many, so a backtick inside it is code (issue #107). A run with no
                 // partner is literal text.
                 let run = chars[i..].iter().take_while(|&&c| c == '`').count();
-                if let Some(end) = ticks.get(&run).and_then(|starts| starts.get(starts.partition_point(|&at| at < i + run))).copied() {
+                if let Some(end) = code_end(&ticks, i, run) {
                     push_text(&mut out, &mut buf, &st, &link);
                     let code: String = slice(chars, i + run, end).iter().collect();
                     // One space each side is padding when both are there, as CommonMark has it,
@@ -535,9 +562,9 @@ fn inline(
             '*' if next == Some('*')
                 && chars.get(i + 2) == Some(&'*')
                 && depth < MAX_DEPTH
-                && find(chars, i + 3, &['*', '*', '*']).is_some_and(|end| end > i + 3) =>
+                && find_mark(chars, i + 3, &['*', '*', '*'], &ticks).is_some_and(|end| end > i + 3) =>
             {
-                if let Some(end) = find(chars, i + 3, &['*', '*', '*']) {
+                if let Some(end) = find_mark(chars, i + 3, &['*', '*', '*'], &ticks) {
                     push_text(&mut out, &mut buf, &st, &link);
                     let inner = Style { bold: true, italic: true, ..st.clone() };
                     out.extend(inline(slice(chars, i + 3, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 3, trace.as_deref_mut()));
@@ -546,7 +573,7 @@ fn inline(
             }
             '*' | '~' if next == Some(c) && depth < MAX_DEPTH => {
                 let pat = [c, c];
-                match find(chars, i + 2, &pat) {
+                match find_mark(chars, i + 2, &pat, &ticks) {
                     Some(end) if end > i + 2 => {
                         push_text(&mut out, &mut buf, &st, &link);
                         let mut inner = st.clone();
@@ -572,7 +599,7 @@ fn inline(
                     }
                 }
             }
-            '*' if depth < MAX_DEPTH && next.is_some_and(|n| !n.is_whitespace()) => match find(chars, i + 1, &['*']) {
+            '*' if depth < MAX_DEPTH && next.is_some_and(|n| !n.is_whitespace()) => match find_mark(chars, i + 1, &['*'], &ticks) {
                 Some(end) if end > i + 1 => {
                     push_text(&mut out, &mut buf, &st, &link);
                     let mut inner = st.clone();
