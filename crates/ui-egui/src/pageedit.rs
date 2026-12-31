@@ -1260,12 +1260,24 @@ fn plain_arrow(input: &egui::InputState) -> Option<Key> {
 /// same press and pass the caret on (issue #1337).
 fn spend_arrow(ui: &Ui, action: &Action) {
     if matches!(action, Action::Move(_) | Action::MoveStart(_) | Action::ArriveInCell(..) | Action::LineAfter(_)) {
-        ui.input_mut(|input| {
-            input.events.retain(|event| {
-                !matches!(event, egui::Event::Key { key: Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight, pressed: true, .. })
-            });
-        });
+        take_arrows(ui);
     }
+}
+
+/// Leaves no arrow key pressed for whatever is drawn or asked after this in the frame.
+pub(crate) fn take_arrows(ui: &Ui) {
+    ui.input_mut(|input| {
+        input.events.retain(|event| {
+            !matches!(event, egui::Event::Key { key: Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight, pressed: true, .. })
+        });
+    });
+}
+
+/// The caret in block `to`, reached with an arrow key from a picture above it (`down`) or below it.
+pub(crate) fn caret_from_picture(blocks: &mut Vec<Block>, to: usize, down: bool, cols: &notecraft_model::tablecols::Widths) -> Option<Caret> {
+    let mut caret = None;
+    apply(go_into(blocks, to, down, cols), blocks, &mut caret, &mut Changed::default());
+    caret
 }
 
 /// Whether `arrow` goes out of a cell drawn as `galley`, from where its caret was `before` the key
@@ -1281,8 +1293,10 @@ fn arrow_leaves(arrow: Key, galley: &egui::Galley, before: egui::text::CCursorRa
     }
 }
 
-/// The cell an arrow key goes to from `cell`: above or below in the same column, or the one before
-/// or after, as Tab goes. A merged cell is one cell (issue #298). None at the table's edge.
+/// The cell an arrow key goes to from `cell`: above or below in the same column, or for Right and
+/// Left the next or the previous one in reading order, as Tab goes. The caret goes through a cell's
+/// words in that order too, so one key held down goes through every cell, whichever way each of them
+/// reads. A merged cell is one cell (issue #298). None at the table's edge.
 fn cell_beside(block: &Block, i: usize, cell: (usize, usize), arrow: Key, cols: &notecraft_model::tablecols::Widths) -> Option<(usize, usize)> {
     let (rows, _) = table_size(block)?;
     let ((top, column), (tall, _)) = cols.span(i, cell).unwrap_or((cell, (1, 1)));
@@ -2124,9 +2138,10 @@ fn table(
                                 if let (Some(arrow), Some(before)) = (arrow, before)
                                     && arrow_leaves(arrow, &out.galley, before)
                                 {
-                                    action = Some(cell_beside(block, i, cell, arrow, cols).map_or(Action::LeaveTable(i, arrow), |to| {
-                                        Action::ArriveInCell(i, to, matches!(arrow, Key::ArrowUp | Key::ArrowLeft))
-                                    }));
+                                    action = Some(match cell_beside(block, i, cell, arrow, cols) {
+                                        Some(to) => Action::ArriveInCell(i, to, matches!(arrow, Key::ArrowUp | Key::ArrowLeft)),
+                                        None => Action::LeaveTable(i, arrow),
+                                    });
                                 }
                                 if caret.focus {
                                     out.response.request_focus();
