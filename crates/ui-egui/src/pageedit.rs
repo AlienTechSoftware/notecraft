@@ -1429,6 +1429,45 @@ pub fn set_kind(blocks: &mut [Block], at: usize, kind: &str) -> bool {
 /// ordinary text, as it does for one line; otherwise only the lines without it change, so a
 /// mixed selection ends up all one style. Code and equations are left as they are. False when
 /// no line changed.
+/// Code picked for several lines makes them one code block, a line of code for each, not a
+/// block for each line (owner, 2026-12-31). Lines of words, empty lines and code already there
+/// are taken in; with anything else among them (a table, a picture, a diagram), or when they
+/// are all code already, nothing is done here and `None` comes back. Otherwise the block they
+/// became is at the first line's place, and the count of blocks taken out after it comes back.
+pub fn merge_lines_into_code(blocks: &mut Vec<Block>, lines: std::ops::RangeInclusive<usize>, kind: &str) -> Option<(usize, usize)> {
+    if !matches!(kind, "codeblock" | "codenumbers") {
+        return None;
+    }
+    let (first, last) = (*lines.start(), (*lines.end()).min(blocks.len().checked_sub(1)?));
+    if last <= first {
+        return None;
+    }
+    let taken = &blocks[first..=last];
+    let code = |b: &Block| matches!(b, Block::Code { lang, .. } if !crate::preview::is_diagram(lang));
+    let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
+    if !taken.iter().all(|b| code(b) || words(b)) || taken.iter().all(code) {
+        return None;
+    }
+    let mut rows: Vec<String> = taken
+        .iter()
+        .map(|b| match b {
+            Block::Code { text, .. } => text.trim_end_matches('\n').to_string(),
+            other => block_text(other),
+        })
+        .collect();
+    // Empty lines at either end are not part of the code.
+    while rows.first().is_some_and(|r| r.trim().is_empty()) {
+        rows.remove(0);
+    }
+    while rows.last().is_some_and(|r| r.trim().is_empty()) {
+        rows.pop();
+    }
+    let merged = Block::Code { lang: notecraft_formats::markdown::NUMBERED.to_string(), text: rows.join("\n"), emoji: Vec::new() };
+    blocks.splice(first..=last, [merged]);
+    renumber(blocks);
+    Some((first, last - first))
+}
+
 pub fn set_kind_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, kind: &str) -> bool {
     let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
     let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(words)).collect();
@@ -2698,7 +2737,20 @@ pub fn code_newline(text: &str, sel: (usize, usize), lang: &str) -> (String, usi
 
 /// What a change from a code block's header row does. Wrapping is a setting of this device,
 /// not of the page: it goes to the frame's data, where the window keeps it from (#898).
+/// A diagram or an equation: shown as its drawing, its source opened from the switch in its
+/// header or by a double-click, not by a single click, which picks it.
+fn opens_source_on_double_click(block: &Block) -> bool {
+    crate::objectview::Kind::of(block).is_some_and(|k| k.views().len() > 1)
+}
+
 fn code_edit_action(ui: &Ui, block: usize, edit: crate::preview::CodeEdit) -> Option<Action> {
+    if edit == crate::preview::CodeEdit::Delete {
+        // Taken out by the page's boxes, as a picked object is, so the box it is in and the
+        // layout saved for the blocks after it stay in step (containers.rs).
+        ui.data_mut(|d| d.insert_temp(crate::containers::delete_object_request_id(), block));
+        ui.ctx().request_repaint();
+        return None;
+    }
     if let crate::preview::CodeEdit::Wrap(on) = edit {
         ui.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), on));
         ui.ctx().request_repaint();
@@ -3360,7 +3412,9 @@ pub fn show_blocks(
     // Resolving the viewport ID also locks the context. Do it before reading egui memory.
     let search = search_id(ui.ctx());
     let search_has_keys = ui.memory(|memory| memory.has_focus(search));
-    if let Some(at) = caret.as_ref().map(|c| c.block).filter(|_| !search_has_keys) {
+    // In code or an equation's source the text box takes a paste as typed text, at the caret.
+    let in_source = |at: &usize| matches!(blocks.get(*at), Some(Block::Code { .. } | Block::MathBlock(..)));
+    if let Some(at) = caret.as_ref().filter(|c| c.cell.is_none()).map(|c| c.block).filter(|at| !search_has_keys && !in_source(at)) {
         let pastes: Vec<String> = ui.input(|i| {
             i.events
                 .iter()
@@ -3599,21 +3653,11 @@ pub fn show_blocks(
                 }
                 continue;
             }
-            // A diagram being edited stays drawn above its source, and follows what is typed. Its
-            // header row stays above it, where the finished block has it (#898).
-            let diagram = matches!(&block, Block::Code { lang, .. } if crate::preview::is_diagram(lang));
-            let diagram_numbered = matches!(&block, Block::Code { lang, .. } if notecraft_formats::markdown::code_lang(lang).0);
-            if diagram {
-                egui::Frame::new().fill(t.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", diagram_numbered, &c.text, t, zoom, rtl, true) {
-                        code_edit = Some(edit);
-                    }
-                    crate::diagramview::show_zoomed(ui, &c.text, t, zoom);
-                });
-                ui.add_space(4.0);
-            }
+            // Code, a diagram or an equation being written in shows its source, in the same object
+            // box the finished block is drawn in (objectview.rs), header row and all (#898). The
+            // switch in a diagram's or an equation's header goes back to the drawing, which leaves
+            // the block.
+            let mut back_to_drawing = false;
             let resp = ui
                 .with_layout(row, |ui| {
                     if let Some(done) = lead(ui, &block, t) {
@@ -3679,24 +3723,21 @@ pub fn show_blocks(
                             Block::Code { lang, .. } => Some(notecraft_formats::markdown::code_lang(lang).1.to_string()),
                             _ => None,
                         };
-                        let numbered = matches!(&block, Block::Code { lang, .. } if notecraft_formats::markdown::code_lang(lang).0);
-                        let card = if language.is_some() {
-                            crate::codeview::code_card(t)
-                        } else {
-                            egui::Frame::new().fill(t.code_bg).corner_radius(6.0).inner_margin(8.0)
+                        // Copy copies what the box holds when it is drawn; the field below changes it.
+                        let source = c.text.clone();
+                        let kind = crate::objectview::Kind::of(&block).unwrap_or(crate::objectview::Kind::Math);
+                        let numbered = matches!(kind, crate::objectview::Kind::Code { numbered: true, .. } | crate::objectview::Kind::Diagram { numbered: true });
+                        let object = crate::objectview::ObjectBox {
+                            block: i,
+                            kind,
+                            text: &source,
+                            view: kind.view(true),
+                            tokens: t,
+                            zoom,
+                            rtl: page.is_some_and(notecraft_model::Dir::is_rtl),
+                            editable: true,
                         };
-                        // Top to bottom from the left, the header over the code, as in the finished
-                        // block: in the row's own layout the header would sit beside the code and push
-                        // it along.
-                        card.show(ui, |ui| {
-                            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                                ui.set_width(ui.available_width());
-                                if let Some(language) = language.as_ref().filter(|_| !diagram) {
-                                    let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                                    if let (Some(edit), _) = crate::preview::code_header(ui, i, language, numbered, &c.text, t, zoom, rtl, true) {
-                                        code_edit = Some(edit);
-                                    }
-                                }
+                        let shown = object.show(ui, |ui| {
                                 let at = (i, c.text.clone(), c.selection);
                                 // Long lines wrap or scroll as in the finished block (#898).
                                 let wrap_lines = crate::preview::code_wrap(ui.ctx());
@@ -3758,10 +3799,14 @@ pub fn show_blocks(
                                         edit.show(ui)
                                     }
                                 })
-                            })
-                            .inner
-                        })
-                        .inner
+                        });
+                        if let Some(edit) = shown.edit {
+                            code_edit = Some(edit);
+                        }
+                        // Escape in a diagram's or an equation's source goes back to the drawing too.
+                        let escaped = kind.views().len() > 1 && ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Escape));
+                        back_to_drawing = escaped || shown.switch_to == Some(crate::objectview::View::Drawn);
+                        shown.inner
                     } else {
                         if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
                             && let Some(range) = state.cursor.char_range()
@@ -4000,6 +4045,9 @@ pub fn show_blocks(
             }
             if let Some(edit) = code_edit {
                 action = code_edit_action(ui, i, edit);
+            }
+            if back_to_drawing {
+                action = Some(Action::Leave);
             }
             if resp.changed() || code_keyed {
                 // What was typed goes into the block at once, so the page and the file
@@ -4266,10 +4314,16 @@ pub fn show_blocks(
                 action = Some(Action::SetTask(i, done));
             } else if let Some(edit) = out.code_edit.clone() {
                 action = code_edit_action(ui, i, edit);
+            } else if out.open_source || (!out.header_hit && resp.double_clicked() && opens_source_on_double_click(&block)) {
+                // The switch, or a double-click on the drawing: the caret goes in, which shows the
+                // diagram's or the equation's source to change.
+                action = Some(Action::MoveTo(i, None));
             } else if out.header_hit {
                 // The chip or Copy took the press; the caret stays where it was.
-            } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) {
-                // A click on a link follows it; anywhere else it puts the caret there.
+            } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) && !opens_source_on_double_click(&block) {
+                // A click on a link follows it; anywhere else it puts the caret there. A diagram or
+                // an equation is shown as its drawing: a click picks it, as a picture is picked, and
+                // its source opens from the switch or a double-click.
                 let link = (!contains_inline_image(&block)).then(|| resp.interact_pointer_pos().and_then(|p| link_at(ui, p))).flatten();
                 match link {
                     Some(href) => changed.link = Some(href),
@@ -5536,7 +5590,7 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                     crate::preview::CodeEdit::Language(_) => None,
                     crate::preview::CodeEdit::Numbered(on) => Some((on, language.to_string())),
                     // Kept by the window, from the frame's data (see `code_edit_action`).
-                    crate::preview::CodeEdit::Wrap(_) => None,
+                    crate::preview::CodeEdit::Wrap(_) | crate::preview::CodeEdit::Delete => None,
                 };
                 if let Some((numbered, language)) = new {
                     *lang = if numbered { format!("{NUMBERED}{language}") } else { language };
@@ -7539,6 +7593,26 @@ A note to self.
         assert!(set_tag_lines(&mut m, 0..=1, Tag::Idea));
         assert_eq!(m.iter().map(|x| tag_of(x).0).collect::<Vec<_>>(), [Some(Tag::Idea), Some(Tag::Idea)]);
         assert_eq!(tag_of(&m[0]).1.trim(), "alpha");
+    }
+
+    #[test]
+    fn code_picked_for_several_lines_makes_one_code_block() {
+        let mut b = blocks("before\n\nfn main() {\n\nprintln!(\"Hello\");\n\n}\n\nafter\n");
+        let lines = b.len();
+        assert_eq!(merge_lines_into_code(&mut b, 1..=3, "codeblock"), Some((1, 2)));
+        assert_eq!(b.len(), lines - 2);
+        assert_eq!(block_kind(&b[1]), "codenumbers", "numbered, as code made from a line is");
+        assert_eq!(block_text(&b[0]), "before");
+        assert_eq!(block_text(&b[2]), "after");
+        let Block::Code { text, .. } = &b[1] else { panic!("code: {b:?}") };
+        assert_eq!(text, "fn main() {\nprintln!(\"Hello\");\n}", "a line of code for each line");
+        // All code already: nothing here, so the style turns it back as for one line.
+        assert_eq!(merge_lines_into_code(&mut b, 1..=1, "codeblock"), None);
+        // A table among the lines: nothing here.
+        let mut t = blocks("one\n\n| a |\n|---|\n| 1 |\n\ntwo\n");
+        assert_eq!(merge_lines_into_code(&mut t, 0..=2, "codeblock"), None);
+        // Another style: nothing here.
+        assert_eq!(merge_lines_into_code(&mut b, 0..=2, "h1"), None);
     }
 
     #[test]

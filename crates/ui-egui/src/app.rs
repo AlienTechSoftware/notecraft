@@ -8638,11 +8638,11 @@ impl NoteCraftApp {
         // page takes sub-pages.
         for kind in node.info.kind.may_contain() {
             let label = match kind {
-                NodeKind::SectionGroup => "New section group...",
-                NodeKind::Section => "New section...",
+                NodeKind::SectionGroup => crate::tl_id!("ui.new_section_group_menu"),
+                NodeKind::Section => crate::tl_id!("ui.new_section_menu"),
                 NodeKind::Page if node.info.kind == NodeKind::Page => crate::tl_id!("ui.add_a_sub_page"),
                 NodeKind::Page => crate::tl_id!("ui.add_page"),
-                NodeKind::Notebook => "New notebook...",
+                NodeKind::Notebook => crate::tl_id!("ui.new_notebook_2"),
             };
             let icon = match kind {
                 NodeKind::SectionGroup => Icon::SectionGroup,
@@ -8653,6 +8653,22 @@ impl NoteCraftApp {
             if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
                 acts.push(Act::AddKind(node.path.clone(), node.info.kind, *kind));
                 ui.close();
+            }
+        }
+        // A section offers a section and a section group beside it, in the notebook or group it
+        // is in (owner, 2026-12-31), so neither needs the notebook's own menu. Not a page: its
+        // menu is long already, and a page's place is in its section.
+        if node.info.kind == NodeKind::Section
+            && let Some((parent, parent_kind)) = self.section_parent_of(Some(node.path.clone()))
+        {
+            for (what, icon, label) in [
+                (NodeKind::Section, Icon::Section, crate::tl_id!("ui.new_section_menu")),
+                (NodeKind::SectionGroup, Icon::SectionGroup, crate::tl_id!("ui.new_section_group_menu")),
+            ] {
+                if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
+                    acts.push(Act::AddKind(parent.clone(), parent_kind, what));
+                    ui.close();
+                }
             }
         }
         // Cut, Copy and Paste for pages, as OneNote's page rows have them (issue #532). Paste on a
@@ -11294,6 +11310,7 @@ impl NoteCraftApp {
                 "online-video" => self.open_online_video_dialog(),
                 "month-calendar" | "year-calendar" => self.open_calendar_dialog(what == "year-calendar"),
                 "equation" => self.insert_in_page("$E = mc^2$"),
+                other if other.starts_with("object:") => self.insert_object(&other["object:".len()..]),
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
                     let stamp = crate::date_formats::at(&self.date_formats, &now, what != "time", what != "date");
@@ -11973,6 +11990,9 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
+        if self.paste_into_source() {
+            return;
+        }
         if let Some(raw) = self.clipboard.picture_raw() {
             self.paste_raw_picture(&dir, raw);
             return;
@@ -11999,6 +12019,48 @@ impl NoteCraftApp {
         }
     }
 
+    /// A paste with the caret in code or in an equation's source: the clipboard's text goes in at
+    /// the caret, as typed, in place of what is selected. Not as blocks of its own, which took an
+    /// empty block's place or went in under it (owner, 2026-12-31). False, and nothing done, when
+    /// the caret is elsewhere.
+    fn paste_into_source(&mut self) -> bool {
+        let in_source = self.editor.as_ref().is_some_and(|ed| {
+            ed.caret.as_ref().is_some_and(|c| {
+                c.cell.is_none()
+                    && matches!(ed.blocks.get(c.block), Some(notecraft_formats::Block::Code { .. } | notecraft_formats::Block::MathBlock(..)))
+            })
+        });
+        if !in_source {
+            return false;
+        }
+        if self.editor.as_ref().is_some_and(|ed| ed.locked || !ed.writable) {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return true;
+        }
+        let Some(text) = self.clipboard.text().filter(|t| !t.is_empty()) else {
+            self.say(crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
+            return true;
+        };
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
+        let Some(ed) = self.editor.as_mut() else { return true };
+        Self::remember_step(ed);
+        if let Some(caret) = ed.caret.as_mut() {
+            let (new_text, at) = pageedit::insert_at_caret(&caret.text, caret.selection, &text);
+            caret.text = new_text;
+            caret.selection = (at, at);
+            caret.place = Some(at);
+            caret.focus = true;
+            if let Some(b) = ed.blocks.get_mut(caret.block) {
+                caret.write(b);
+            }
+        }
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.say(crate::tl_id!("ui.pasted"));
+        true
+    }
+
     /// Paste > Merge Formatting (issue #564): a formatted clipboard item comes in with its
     /// structure and emphasis but in the page's own fonts, sizes and colours. A clipboard with no
     /// formatted flavour pastes as usual, which already takes the page's typography. One Undo
@@ -12006,6 +12068,9 @@ impl NoteCraftApp {
     fn paste_merged(&mut self) {
         if self.editor.is_none() {
             self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        }
+        if self.paste_into_source() {
             return;
         }
         match self.clipboard.html() {
@@ -12026,6 +12091,9 @@ impl NoteCraftApp {
     /// (each a paragraph), and what the source had for fonts, colours and links stays behind,
     /// since only the text flavour goes in. One Undo takes it back.
     fn paste_plain(&mut self) {
+        if self.paste_into_source() {
+            return;
+        }
         if self.editor.as_ref().is_some_and(|ed| !ed.locked && ed.writable) {
             let mut text = self.clipboard.text();
             if self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).is_some_and(|c| c.cell.is_some()) {
@@ -15182,6 +15250,27 @@ impl NoteCraftApp {
         if let Some(across) = ed.across.filter(|a| !a.inside_one_block()) {
             let lines = across.blocks();
             Self::remember_step(ed);
+            // Code for several lines makes them one code block, not one block a line.
+            if let Some((first, removed)) = pageedit::merge_lines_into_code(&mut ed.blocks, lines.clone(), kind) {
+                let marks = ed.blocks_removed(first + 1..first + 1 + removed);
+                ed.across = None;
+                ed.caret = ed.blocks.get(first).map(|b| pageedit::Caret {
+                    block: first,
+                    text: pageedit::caret_text(b),
+                    focus: true,
+                    selection: (0, 0),
+                    place: None,
+                    cell: None,
+                    span: None,
+                    inline: None,
+                });
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+                Self::remember_edit(ed);
+                self.save_block_marks(marks);
+                log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=merged_code");
+                return;
+            }
             if !pageedit::set_kind_lines(&mut ed.blocks, lines.clone(), kind) {
                 log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=refused");
                 return;
@@ -15826,16 +15915,19 @@ impl NoteCraftApp {
         let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
         // On an empty line the calendar takes its place: an empty line is not kept in the page's
         // text, and the widths saved for the calendar would then name the block after it.
-        let mut removed = (false, false);
-        if let Some(line) = at.checked_sub(1).filter(|&b| {
+        // In first and the empty line out after, so the calendar is counted in the empty line's
+        // box (CodeRabbit on #1343).
+        let empty = at.checked_sub(1).filter(|&b| {
             matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
-        }) {
+        });
+        ed.blocks.splice(at..at, new);
+        let (_, justified) = ed.blocks_inserted(at, count);
+        let mut removed = (false, false);
+        if let Some(line) = empty {
             ed.blocks.remove(line);
             removed = ed.blocks_removed(line..line + 1);
             at = line;
         }
-        ed.blocks.splice(at..at, new);
-        let (_, justified) = ed.blocks_inserted(at, count);
         let justified = justified || removed.1;
         notecraft_store::page_templates::calendar_insert_layout(kind, &options, at, &mut ed.columns);
         ed.rebuild_body();
@@ -15856,6 +15948,54 @@ impl NoteCraftApp {
         if let Some(pane) = self.templates_pane.as_mut() {
             pane.calendar = notecraft_store::page_templates::CalendarOptions { first_month: pane.calendar.first_month, ..options };
         }
+    }
+
+    /// Insert > Object: code, a diagram, a chart or an equation goes in after the caret's line,
+    /// from a small working example, so Undo takes it back. A diagram, a chart or an equation is
+    /// shown as its drawing, to open with its Source switch; code has nothing to draw, so the
+    /// caret goes into it to write.
+    pub fn insert_object(&mut self, id: &str) {
+        let Some(kind) = notecraft_store::objects::kind(id) else {
+            self.say(crate::tl_id!("ui.that_is_not_something_a_page_can_hold"));
+            return;
+        };
+        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable) else {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        };
+        Self::remember_step(ed);
+        // A selection across lines ends here, so Delete cannot take the lines it covered.
+        ed.across = None;
+        let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
+        // On an empty line the object takes its place, as a calendar does. It goes in first and
+        // the empty line comes out after, so it is counted in the empty line's box, not the box
+        // before it when the empty line was alone in its own (CodeRabbit on #1343).
+        let empty = at.checked_sub(1).filter(|&b| {
+            matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
+        });
+        ed.blocks.insert(at, notecraft_store::objects::block(kind));
+        let (columns, justified) = ed.blocks_inserted(at, 1);
+        let mut removed = (false, false);
+        if let Some(line) = empty {
+            ed.blocks.remove(line);
+            removed = ed.blocks_removed(line..line + 1);
+            at = line;
+        }
+        ed.rebuild_body();
+        let writes_in = kind.group == notecraft_store::objects::Group::Code;
+        ed.caret = ed.blocks.get(at).filter(|_| writes_in).map(|b| pageedit::Caret {
+            block: at,
+            text: pageedit::caret_text(b),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        });
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.save_block_marks((columns || removed.0, justified || removed.1));
     }
 
     /// Opens Insert > Online Video (issue #284): the video goes in at the caret, in place of
@@ -17808,6 +17948,19 @@ impl NoteCraftApp {
                         acts.push(Act::NewNotebook);
                         ui.close();
                     }
+                    // A section or a section group in the chosen notebook, or the group chosen
+                    // (owner, 2026-12-31), as + New section picks where it goes.
+                    if let Some((parent, kind)) = self.new_section_parent() {
+                        for (what, icon, label) in [
+                            (NodeKind::Section, Icon::Section, crate::tl_id!("ui.new_section_menu")),
+                            (NodeKind::SectionGroup, Icon::SectionGroup, crate::tl_id!("ui.new_section_group_menu")),
+                        ] {
+                            if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
+                                acts.push(Act::AddKind(parent.clone(), kind, what));
+                                ui.close();
+                            }
+                        }
+                    }
                     floating::menu_separator(ui, t);
                     if floating::menu_row(ui, Some(floating::Glyph::Icon(Icon::Folder)), crate::tl_id!("ui.open_a_folder"), t).clicked() {
                         choose = true;
@@ -17883,6 +18036,13 @@ impl NoteCraftApp {
     /// Where a new section goes: the notebook or section group the chosen section or page is in,
     /// a section group that is itself chosen, or else the first notebook. `None` with no notebook.
     fn new_section_parent(&self) -> Option<(PathBuf, NodeKind)> {
+        let start = self.selected.clone().or_else(|| self.editor.as_ref().map(|e| e.dir.clone()));
+        self.section_parent_of(start)
+    }
+
+    /// The notebook or section group `start` is in, or is: where a section or a section group
+    /// made beside it goes. The first notebook when there is no such place.
+    fn section_parent_of(&self, start: Option<PathBuf>) -> Option<(PathBuf, NodeKind)> {
         // Asked every frame the side panel is drawn, so it reads the tree the window holds,
         // not the folders: read from disk it was the page and every folder above it, a frame,
         // which on a synced folder held each frame up.
@@ -17891,7 +18051,7 @@ impl NoteCraftApp {
             if node.path == path { Some(node.info.kind) } else { kind_in(&node.children, path) }
         }
         let tree = self.session.tree();
-        let mut at = self.selected.clone().or_else(|| self.editor.as_ref().map(|e| e.dir.clone()));
+        let mut at = start;
         while let Some(path) = at {
             match kind_in(tree, &path) {
                 Some(kind @ (NodeKind::Notebook | NodeKind::SectionGroup)) => return Some((path, kind)),
@@ -17907,7 +18067,10 @@ impl NoteCraftApp {
     /// right-click menu (issue #139). It opens the same dialog those do.
     fn new_section_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let target = self.new_section_parent();
-        let button = egui::Button::new(crate::tl_id!("ui.new_section_button")).stroke(egui::Stroke::new(1.0, self.tokens.container_border));
+        // The primary button's colours, the theme's band and the words on it, as Open Quick Notes
+        // has, so it is seen at once (owner, 2026-12-31). At the height of + New page beside it.
+        let t = &self.tokens;
+        let button = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.new_section_button")).color(t.band_text)).fill(t.band);
         let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_section_in_the_chosen_notebook"));
         if resp.clicked()
             && let Some((parent, kind)) = target
@@ -17937,7 +18100,9 @@ impl NoteCraftApp {
     /// press at best.
     fn new_page_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let target = self.new_page_parent();
-        let button = egui::Button::new(crate::tl_id!("ui.new_page_button")).stroke(egui::Stroke::new(1.0, self.tokens.container_border));
+        // In the theme's accent, words and edge, so it is seen at once (owner, 2026-12-31).
+        let accent = self.tokens.accent;
+        let button = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.new_page_button")).color(accent)).stroke(egui::Stroke::new(1.0, accent));
         let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_page_in_this_section"));
         if resp.clicked()
             && let Some(section) = target
@@ -18061,6 +18226,14 @@ impl NoteCraftApp {
                         if ui.button(crate::tl_id!("ui.collapse_all")).clicked() {
                             self.open.clear();
                             ui.close();
+                        }
+                        // A section group where + New section puts a section (owner, 2026-12-31).
+                        if let Some((parent, kind)) = self.new_section_parent() {
+                            ui.separator();
+                            if ui.button(crate::tl_id!("ui.new_section_group_menu")).clicked() {
+                                acts.push(Act::AddKind(parent, kind, NodeKind::SectionGroup));
+                                ui.close();
+                            }
                         }
                     });
                 });

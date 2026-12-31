@@ -19,7 +19,6 @@
 @id	ui.a_link	एक लिंक
 @id	ui.a_link_to_a_page_or_an_address	एक पृष्ठ या पते का लिंक
 @id	ui.a_link_to_paste_into_another_page	दूसरे पृष्ठ में पेस्ट करने के लिए एक लिंक
-@id	ui.a_mermaid_diagram_kept_as_its_source	एक Mermaid आरेख, अपने स्रोत के रूप में संरक्षित
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	एक नई नोटबुक {folder} में एक फ़ोल्डर है, जिसके अंदर एक खंड और एक पृष्ठ है।
 @id	ui.a_new_page_in_this_section	इस खंड में एक नया पृष्ठ
 @id	ui.a_new_section_in_the_chosen_notebook	चुनी गई नोटबुक में एक नया खंड
@@ -737,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	नया GridCraft स्प्रेडशीट (स्थापित नहीं)
 @id	ui.new_notebook	नई नोटबुक
 @id	ui.new_notebook_2	नई नोटबुक...
+@id	ui.new_section_menu	नया अनुभाग...
+@id	ui.new_section_group_menu	नया अनुभाग समूह...
 @id	ui.new_page	नया पृष्ठ
 @id	ui.new_section_button	+ नया खंड
 @id	ui.new_page_button	+ नया पृष्ठ
@@ -988,6 +989,27 @@
 @id	ui.triangle_dots	त्रिकोणीय बिंदु
 @id	ui.dot_grids	बिंदु ग्रिड
 @id	ui.source	स्रोत
+@id	ui.delete_object	हटाएँ
+@id	ui.object	ऑब्जेक्ट
+@id	ui.objects	ऑब्जेक्ट
+@id	ui.object_tip	कोड, आरेख, चार्ट या समीकरण, जो अपने स्रोत के रूप में रखा जाता है और पेज पर बनाया जाता है
+@id	ui.object_heading_code	कोड
+@id	ui.object_heading_diagrams	आरेख
+@id	ui.object_heading_charts	चार्ट
+@id	ui.object_heading_math	गणित
+@id	ui.object_code_block	कोड ब्लॉक
+@id	ui.object_flowchart	फ़्लोचार्ट
+@id	ui.object_sequence	अनुक्रम आरेख
+@id	ui.object_state	अवस्था आरेख
+@id	ui.object_class	क्लास आरेख
+@id	ui.object_entity	एंटिटी-रिलेशनशिप आरेख
+@id	ui.object_gantt	गैंट चार्ट
+@id	ui.object_mindmap	माइंड मैप
+@id	ui.object_pie	पाई चार्ट
+@id	ui.object_sankey	सैंकी चार्ट
+@id	ui.object_equation	समीकरण
+@id	ui.show_the_drawing	चित्र दिखाएँ
+@id	ui.show_the_source_to_change_it	बदलने के लिए स्रोत दिखाएँ
 @id	ui.split	विभाजित करें
 @id	ui.spreadsheet	स्प्रेडशीट
 @id	ui.square	वर्ग

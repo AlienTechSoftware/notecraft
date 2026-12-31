@@ -19,7 +19,6 @@
 @id	ui.a_link	链接
 @id	ui.a_link_to_a_page_or_an_address	指向页面或地址的链接
 @id	ui.a_link_to_paste_into_another_page	可粘贴到其他页面的链接
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid 图表，保留其源代码
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	新笔记本是 {folder} 中的一个文件夹，内含一个章节和一个页面。
 @id	ui.a_new_page_in_this_section	在此章节中新建页面
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	在页面旁新建电子表格，在 GridCraft 中打开
@@ -434,6 +433,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	新建 GridCraft 电子表格（未安装）
 @id	ui.new_notebook	新建笔记本
 @id	ui.new_notebook_2	新建笔记本...
+@id	ui.new_section_menu	新建分区...
+@id	ui.new_section_group_menu	新建分区组...
 @id	ui.new_page	新建页面
 @id	ui.new_page_2	新建页面...
 @id	ui.new_page_cmd_n	新建页面 (Cmd+N)
@@ -669,6 +670,27 @@
 @id	ui.triangle_dots	三角形圆点
 @id	ui.dot_grids	点阵
 @id	ui.source	来源
+@id	ui.delete_object	删除
+@id	ui.object	对象
+@id	ui.objects	对象
+@id	ui.object_tip	代码、图示、图表或公式，以源文本保存并在页面中绘制
+@id	ui.object_heading_code	代码
+@id	ui.object_heading_diagrams	图示
+@id	ui.object_heading_charts	图表
+@id	ui.object_heading_math	数学
+@id	ui.object_code_block	代码块
+@id	ui.object_flowchart	流程图
+@id	ui.object_sequence	时序图
+@id	ui.object_state	状态图
+@id	ui.object_class	类图
+@id	ui.object_entity	实体关系图
+@id	ui.object_gantt	甘特图
+@id	ui.object_mindmap	思维导图
+@id	ui.object_pie	饼图
+@id	ui.object_sankey	桑基图
+@id	ui.object_equation	公式
+@id	ui.show_the_drawing	显示图形
+@id	ui.show_the_source_to_change_it	显示源文本以便修改
 @id	ui.split	拆分
 @id	ui.spreadsheet	电子表格
 @id	ui.square	方形

@@ -1223,6 +1223,53 @@ pub fn save_body_by(dir: &Path, body: &str, author: Option<&str>) -> Result<Stri
     save_body_with_layout(dir, body, None, author, None, None)
 }
 
+/// Puts `new` blocks into a page that is already there, after block `after` (the end when
+/// `None`, or when `after` is past it), and gives back where the first one went. The box the
+/// blocks land in grows to hold them, and the saved table widths and justified lines after
+/// them move down with their blocks. `layout` may set widths for the new blocks themselves.
+/// One save, refused if the page changed since it was read, so the words and the layout that
+/// goes with them land together or not at all. `what` names the blocks in the refusal when
+/// the page holds markup the block editor would lose.
+pub fn insert_blocks(
+    page: &Path,
+    after: Option<usize>,
+    new: Vec<notecraft_formats::Block>,
+    what: &str,
+    layout: impl FnOnce(usize, &mut tablecols::Widths),
+) -> Result<usize> {
+    let (format, file) = page_file(page).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", page.display())))?;
+    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
+    let body = body_of(format, &text);
+    if format == PageFormat::Html && html::unsupported_tag(&body).is_some() {
+        return Err(StoreError::invalid(format!("this page has markup the block editor would lose, so {what} cannot be put into it")));
+    }
+    let (mut blocks, boxes) = boxes::read(format, &body);
+    // An older page keeps its boxes on a line of its own; they are written into its text now,
+    // which drops that line, so the new blocks are counted in them either way.
+    let mut boxes = match boxes {
+        Some(boxes) => Some(boxes),
+        None => Some(containers(page)?).filter(|b| !b.is_empty()),
+    };
+    let at = after.map_or(blocks.len(), |b| b.saturating_add(1)).min(blocks.len());
+    let count = new.len();
+    blocks.splice(at..at, new);
+    if let Some(boxes) = boxes.as_mut().filter(|b| !b.is_empty()) {
+        let owner = if at == 0 { Some(0) } else { container::place(boxes, at - 1).map(|(i, _)| i) };
+        if let Some(i) = owner {
+            boxes[i].blocks += count;
+        }
+    }
+    let (mut widths, mut justified) = (table_columns(page)?, self::justified(page)?);
+    for offset in 0..count {
+        widths.insert_block(at + offset);
+        justified.insert_block(at + offset);
+    }
+    layout(at, &mut widths);
+    let new_body = boxes::write(format, &blocks, boxes.as_deref());
+    save_body_with_layout(page, &new_body, Some(&body), None, Some(&widths), Some(&justified))?;
+    Ok(at)
+}
+
 /// Writes the body and any changed block-indexed layout in one atomic replacement. With no
 /// layout value the existing metadata is left alone; an empty value clears those marks.
 /// When given, the expected body is checked under the same writer lock.

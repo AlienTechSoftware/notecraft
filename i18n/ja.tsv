@@ -19,7 +19,6 @@
 @id	ui.a_link	リンク
 @id	ui.a_link_to_a_page_or_an_address	ページまたはアドレスへのリンク
 @id	ui.a_link_to_paste_into_another_page	他のページに貼り付けるためのリンク
-@id	ui.a_mermaid_diagram_kept_as_its_source	ソースとして保持されるMermaidダイアグラム
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	新しいノートブックは{folder}内のフォルダで、その中にセクションとページが1つずつ含まれます。
 @id	ui.a_new_page_in_this_section	このセクションに新しいページ
 @id	ui.a_new_section_in_the_chosen_notebook	選択したノートブックに新しいセクション
@@ -737,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	新しい GridCraft スプレッドシート（インストールされていません）
 @id	ui.new_notebook	新しいノートブック
 @id	ui.new_notebook_2	新しいノートブック...
+@id	ui.new_section_menu	新しいセクション...
+@id	ui.new_section_group_menu	新しいセクション グループ...
 @id	ui.new_page	新しいページ
 @id	ui.new_section_button	+ 新しいセクション
 @id	ui.new_page_button	+ 新しいページ
@@ -988,6 +989,27 @@
 @id	ui.triangle_dots	三角形のドット
 @id	ui.dot_grids	ドットグリッド
 @id	ui.source	ソース
+@id	ui.delete_object	削除
+@id	ui.object	オブジェクト
+@id	ui.objects	オブジェクト
+@id	ui.object_tip	ソースとして保存され、ページに描かれるコード、図、グラフ、数式
+@id	ui.object_heading_code	コード
+@id	ui.object_heading_diagrams	図
+@id	ui.object_heading_charts	グラフ
+@id	ui.object_heading_math	数式
+@id	ui.object_code_block	コード ブロック
+@id	ui.object_flowchart	フローチャート
+@id	ui.object_sequence	シーケンス図
+@id	ui.object_state	状態遷移図
+@id	ui.object_class	クラス図
+@id	ui.object_entity	ER 図
+@id	ui.object_gantt	ガント チャート
+@id	ui.object_mindmap	マインド マップ
+@id	ui.object_pie	円グラフ
+@id	ui.object_sankey	サンキー図
+@id	ui.object_equation	数式
+@id	ui.show_the_drawing	図を表示
+@id	ui.show_the_source_to_change_it	ソースを表示して変更
 @id	ui.split	分割
 @id	ui.spreadsheet	スプレッドシート
 @id	ui.square	四角

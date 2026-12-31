@@ -8437,10 +8437,10 @@ fn the_insert_tab_has_onenotes_groups_and_its_stamps_work() {
     h.get_by_label("Insert").click();
     h.run();
 
-    for group in ["Insert", "Tables", "Files", "Images", "Media", "Links", "Recording", "Time Stamp", "Pages", "Symbols", "More"] {
+    for group in ["Insert", "Tables", "Files", "Objects", "Images", "Media", "Links", "Recording", "Time Stamp", "Pages", "Symbols", "More"] {
         assert!(h.query_all_by_label(group).count() >= 1, "the {group} group is there");
     }
-    for control in ["Table", "File Attachment", "Pictures", "Link", "Date", "Time", "Date & Time", "Equation", "Diagram"] {
+    for control in ["Table", "File Attachment", "Pictures", "Link", "Date", "Time", "Date & Time", "Equation", "Object"] {
         assert!(h.query_all_by_label(control).count() >= 1, "{control} is on the tab");
     }
 
@@ -11242,7 +11242,8 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         }
     }
 
-    // The caret in a drawn diagram shows its source to edit; what is typed is drawn as it goes.
+    // The caret in a drawn diagram shows its source to edit, in place of the drawing; the Diagram
+    // switch goes back to the drawing, drawn from what was typed.
     ask(&mut h, "ui.open", json!({"path": md_dir})).expect("open the Markdown page again");
     settle(&mut h);
     let caret = ask(&mut h, "ui.caret", json!({"block": 1})).expect("put the caret in the first diagram");
@@ -11251,8 +11252,6 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         pump(&mut h);
     }
     assert!(h.query_all_by_label_contains("flowchart TD").count() >= 1, "its source is shown to edit");
-    let d = drawn_in_page(&mut h).expect("still drawn");
-    assert_eq!((d["found"].clone(), d["drawn"].clone()), (json!(2), json!(1)), "the drawing stays while its source is edited: {d}");
     ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
     ask(
         &mut h,
@@ -11264,6 +11263,9 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
     for _ in 0..6 {
         pump(&mut h);
     }
+    switch_object_view(&mut h, "Diagram");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "the Diagram switch leaves the source: {}", v["page"]);
     let d = drawn_in_page(&mut h).expect("drawn again");
     assert_eq!(
         (d["found"].clone(), d["drawn"].clone(), d["failed"].clone()),
@@ -11279,12 +11281,29 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
     );
 }
 
-/// A real click on a drawn diagram, on the demo notebook's own Mermaid page, opens its source and
-/// keeps it open (issue #1326). The test above puts the caret in with `ui.caret`, which never went
-/// through the click: the page's box picked the diagram as an object in the same frame and took
-/// the caret straight back out, so the source never opened.
+/// Presses the Diagram or Source switch in the header of the object box the caret is in, or of
+/// the only one that offers it.
+fn switch_object_view(h: &mut Harness<'_, NoteCraftApp>, name: &str) {
+    use egui_kittest::kittest::NodeT as _;
+    // The switch is named for what it does, as its tip says.
+    let label = if name == "Source" { "Show the source, to change it" } else { "Show the drawing" };
+    let at = h
+        .get_all_by_label(label)
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::RadioButton)
+        .unwrap_or_else(|| panic!("a {name} switch in an object's header"))
+        .rect()
+        .center();
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).unwrap_or_else(|e| panic!("press {name}: {e}"));
+    settle(h);
+}
+
+/// On the demo notebook's own Mermaid page, with real clicks: a click on a drawn diagram picks it,
+/// as a picture is picked, and the page goes on showing the drawing. A double-click, or the Source
+/// switch in its header, opens its source and keeps it open (issue #1326: the page's box once
+/// picked the diagram in the same frame and took the caret straight back out). The Diagram switch
+/// goes back to the drawing, keeping what was typed, and undo takes it back.
 #[test]
-fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open() {
+fn a_drawn_diagram_is_picked_by_a_click_and_its_source_opens_from_a_double_click_or_the_switch() {
     let (_t, mut app, s) = sample_app("ui-diagram-click");
     let page = s.md_page.to_string_lossy().to_string();
     let demo_page = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook/cmgfm/10-en/how-to/mermaid-diagrams/index.md");
@@ -11308,14 +11327,18 @@ fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open(
     ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click the drawn flowchart");
     settle(&mut h);
     let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "a click does not open the source: {}", v["page"]);
+    assert!(v.pointer("/page/selectedObject").is_some_and(|o| !o.is_null()), "it picks the diagram: {}", v["page"]);
+    // A double-click opens the source, and it stays open: no flash open and shut.
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "count": 2})).expect("double-click the drawn flowchart");
+    settle(&mut h);
+    let v = look_at(&mut h);
     let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
     assert!(
         caret["text"].as_str().unwrap_or("").starts_with("flowchart TD"),
-        "the click puts the caret in the flowchart's source: caret={caret} selected={}",
+        "the double-click puts the caret in the flowchart's source: caret={caret} selected={}",
         v.pointer("/page/selectedObject").cloned().unwrap_or(Value::Null)
     );
-    assert_eq!(v.pointer("/page/selectedObject"), Some(&Value::Null), "and does not pick the diagram as an object instead");
-    // It stays open: no flash open and shut.
     for _ in 0..10 {
         pump(&mut h);
     }
@@ -11325,16 +11348,28 @@ fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open(
         .query_all_by_role(egui::accesskit::Role::TextInput)
         .any(|field| field.value().is_some_and(|text| text.starts_with("flowchart TD") && text.contains("Start[Write a note]")));
     assert!(source_open, "the flowchart's source is open in a text field to edit");
-    // What is typed there stays when the click goes elsewhere, and undo takes it back.
+    review(&mut h, "diagram_source_view");
+    // What is typed there stays when the Diagram switch goes back to the drawing.
     ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
     ask(&mut h, "ui.text", json!({"text": "\n  Ready --> Done[Typed here]"})).expect("type a line");
     settle(&mut h);
+    switch_object_view(&mut h, "Diagram");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "the Diagram switch closes the source: {}", v["page"]);
+    assert!(h.state().body().unwrap_or_default().contains("Ready --> Done[Typed here]"), "and keeps what was typed");
+    // The Source switch opens it again.
+    switch_object_view(&mut h, "Source");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret/block"), caret.get("block"), "the Source switch opens the source again: {}", v["page"]);
+    // Escape goes back to the drawing as well, and Source opens it once more.
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "Escape closes the source: {}", v["page"]);
+    switch_object_view(&mut h, "Source");
     let away = h.get_by_label_contains("Write a diagram as Mermaid text").rect().left_center() + egui::vec2(40.0, 0.0);
     ask(&mut h, "ui.click", json!({"x": away.x, "y": away.y})).expect("click on the words above");
     settle(&mut h);
-    let v = look_at(&mut h);
-    assert_ne!(v.pointer("/page/caret/block"), caret.get("block"), "the click away closes the source: {}", v["page"]);
-    assert!(h.state().body().unwrap_or_default().contains("Ready --> Done[Typed here]"), "and keeps what was typed");
     ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
     settle(&mut h);
     assert!(!h.state().body().unwrap_or_default().contains("Typed here"), "undo takes the typed line back");
@@ -18360,7 +18395,9 @@ fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_mo
     }
     let mut app = app;
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    // Tall enough that code added under the sample page's diagram and equation, each with its
+    // header row, is on screen with room below it for its language list.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1800.0));
     settle(&mut h);
     (t, h, file)
 }
@@ -18765,7 +18802,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     settle(&mut h);
     // Named for what it copies, so it is not taken for the ribbon's Copy. The sample page's
     // diagram has its own since #898; this block's is the last.
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "one Copy button for the code block, one for the diagram");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 3, "one Copy button each for the code block, the diagram and the equation");
     let board = MemoryBoard::new();
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
     for _ in 0..3 {
@@ -18779,7 +18816,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     for _ in 0..4 {
         pump(&mut h);
     }
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "the same row while it is written in");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 3, "the same row while it is written in");
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```rust\nfn main() {"), "the page is saved as it was: {file}");
 }
@@ -31763,7 +31800,7 @@ fn the_language_of_a_code_block_is_picked_from_its_header() {
     std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```123|python\nprint(1)\n```\n")).expect("write");
     let mut app = app;
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1800.0));
     settle(&mut h);
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
     ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret into the code");
@@ -33037,4 +33074,283 @@ fn an_inserted_calendar_ends_a_selection_and_takes_the_place_of_an_empty_line() 
             );
         }
     }
+}
+
+/// Insert > Object (owner, 2026-12-31): one large button and a list under it. Each row puts its
+/// object after the caret's line, from a working example, in either format. A diagram, a chart
+/// or an equation is shown as its drawing; code has nothing to draw, so the caret goes into it.
+/// Undo takes each back.
+#[test]
+fn insert_object_puts_code_a_diagram_a_chart_or_an_equation_into_the_page() {
+    let blocks_of = |page: &std::path::Path| {
+        let format = notecraft_store::tree::page_file(page).expect("page").0;
+        notecraft_formats::boxes::read(format, &notecraft_store::page::load_page(page).expect("load").body).0
+    };
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-object");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p>First line</p>\n<p>Last line</p>" } else { "First line\n\nLast line\n" })
+            .expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        for (row, kind) in [("Pie chart", "pie"), ("Equation", "equation"), ("Flowchart", "flowchart"), ("Code block", "code")] {
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+            settle(&mut h);
+            h.get_by_label("Object").click();
+            settle(&mut h);
+            if !html && kind == "pie" {
+                review(&mut h, "insert_object_menu");
+            }
+            // The row in the open list, under the ribbon: the ribbon has an Equation button too.
+            h.get_all_by_label(row).max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap_or_else(|| panic!("{row} in the list")).click();
+            settle(&mut h);
+            h.state_mut().save();
+            let want = notecraft_store::objects::block(notecraft_store::objects::kind(kind).expect("kind"));
+            let read = blocks_of(page);
+            assert_eq!(read.get(1), Some(&want), "html={html}: {row} after the caret's line: {read:?}");
+            let v = look_at(&mut h);
+            let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+            if kind == "code" {
+                assert_eq!(caret["block"], json!(1), "html={html}: the caret goes into new code: {caret}");
+            } else {
+                assert_eq!(caret, Value::Null, "html={html}: {row} is shown as its drawing: {caret}");
+            }
+            if kind == "pie" || kind == "flowchart" {
+                // Drawn, not only finished: none of the page's diagrams failed (CodeRabbit on #1343).
+                let d = drawn_in_page(&mut h).expect("drawn");
+                assert!(d["drawn"].as_u64().unwrap_or(0) >= 1 && d["failed"] == json!(0), "html={html}: {row} is drawn: {d}");
+            }
+            if kind == "equation" {
+                // An equation's box offers its source only once it is drawn as a box of its own.
+                assert!(h.query_all_by_label("Show the source, to change it").count() >= 1, "html={html}: the equation is in its box");
+            }
+            if !html && (kind == "pie" || kind == "equation") {
+                review(&mut h, &format!("insert_object_{kind}"));
+            }
+            ask(&mut h, "ui.undo", json!({})).expect("undo");
+            settle(&mut h);
+            h.state_mut().save();
+            let read = blocks_of(page);
+            assert_eq!(read.len(), 2, "html={html}: Undo takes {row} back: {read:?}");
+        }
+    }
+}
+
+/// Delete, at the foot of an object's language list (owner, 2026-12-31): the block goes, the
+/// line after it stays, and Undo brings it back.
+#[test]
+fn delete_in_an_objects_list_takes_the_block_out_and_undo_brings_it_back() {
+    let (_t, mut h, file) = page_with_code("ui-code-delete", "json", "{\"kept\": false}", None);
+    // A line after the code, so what is around the block is seen to stay (CodeRabbit on #1343).
+    let before = std::fs::read_to_string(&file).expect("read the page");
+    std::fs::write(&file, format!("{before}\nThe line after the code.\n")).expect("write");
+    let page = file.parent().expect("page folder").to_string_lossy().into_owned();
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open again");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    let around: Vec<&str> = ["NoteCraft pages are", "A checklist", "The line after the code."].to_vec();
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    review(&mut h, "object_list_delete");
+    h.get_by_label("Delete").click();
+    settle(&mut h);
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    let after = loop {
+        pump(&mut h);
+        let now = std::fs::read_to_string(&file).expect("read the page");
+        if !now.contains("```json") {
+            break now;
+        }
+        assert!(std::time::Instant::now() < deadline, "the block is taken out:\n{now}");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    for line in &around {
+        assert!(after.contains(line), "the rest of the page stays: {line:?} in\n{after}");
+    }
+    assert_eq!(h.query_all_by_label("Find a language").count(), 0, "the list closes");
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    let back = std::fs::read_to_string(&file).expect("read the page");
+    assert!(back.contains("```json\n{\"kept\": false}\n```\n\nThe line after the code."), "undo puts it back in its place:\n{back}");
+}
+
+/// A paste with the cursor in code goes in at the cursor, as typed text (owner, 2026-12-31). It
+/// took an empty code block's place, or went in under the block as new lines. Both ways in:
+/// Ctrl+V, and Home > Paste.
+#[test]
+fn a_paste_in_code_goes_in_at_the_cursor_not_in_place_of_the_block_or_under_it() {
+    for (case, by_menu) in [("keys", false), ("menu", true)] {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app(&format!("ui-code-paste-{case}"));
+        let file = s.md_page.join("index.md");
+        let md = std::fs::read_to_string(&file).expect("page");
+        std::fs::write(&file, format!("{md}\n```json\n{{\"a\": 1}}\n```\n\nThe line under the code.\n")).expect("write");
+        let mut app = app.with_clipboard(Box::new(board.clone()));
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+        settle(&mut h);
+        let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+        // The code is the block before the line under it; the cursor after its `{`.
+        ask(&mut h, "ui.caret", json!({"block": blocks - 2, "at": 1})).expect("caret in the code");
+        settle(&mut h);
+        board.put_text("\"b\": 2,\n");
+        if by_menu {
+            h.get_by_label("Home").click();
+            settle(&mut h);
+            h.get_all_by_label("Paste").next().expect("Home > Paste").click();
+        } else {
+            ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
+        }
+        settle(&mut h);
+        saved_with(&mut h, &file, "```json\n{\"b\": 2,\n\"a\": 1}\n```\n\nThe line under the code.");
+        if !by_menu {
+            review(&mut h, "paste_in_code");
+        }
+        let blocks_after = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+        assert_eq!(blocks_after, blocks, "{case}: no new blocks");
+    }
+    // An empty code block, as Insert > Object puts one in: the paste fills it.
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-code-paste-empty");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```\n```\n\nThe line under the code.\n")).expect("write");
+    let mut app = app.with_clipboard(Box::new(board.clone()));
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret in the empty code");
+    settle(&mut h);
+    board.put_text("fn main() {}");
+    ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```\nfn main() {}\n```\n\nThe line under the code.");
+}
+
+/// Code picked from the Styles gallery with several lines selected makes them one code block, a
+/// line of code for each, not one block a line (owner, 2026-12-31). One Undo takes it back.
+#[test]
+fn code_style_for_several_lines_makes_one_code_block() {
+    let (_t, app, s) = sample_app("ui-code-style-lines");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Code Lines", "fn main() {\n\nprintln!(\"Hello\");\n\n}");
+    let first = h.get_by_label("fn main() {").rect();
+    let last = h.get_by_label("}").rect();
+    ask(&mut h, "ui.press", json!({"x": first.left() + 2.0, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": last.right() - 1.0, "y": last.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": last.right() - 1.0, "y": last.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null(), "three lines selected");
+    // The Styles gallery's Code, by the command its entry runs: the gallery shows two rows at a time.
+    ask(&mut h, "ui.block", json!({"kind": "codeblock"})).expect("Code style");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("```").count(), 2, "one code block:\n{body}");
+    assert!(body.contains("fn main() {\nprintln!(\"Hello\");\n}\n```"), "a line of code for each line:\n{body}");
+    review(&mut h, "code_from_several_lines");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(!body.contains("```"), "one undo takes it back:\n{body}");
+    assert!(body.contains("fn main() {") && body.contains("println!(\"Hello\");"), "the lines stay:\n{body}");
+}
+
+/// An equation has the same box as a diagram: Equation | Source in its header. Source shows its
+/// TeX to change, Esc goes back to the drawing.
+#[test]
+fn an_equation_has_a_drawing_and_a_source_switch() {
+    // The sample page's display equation: its Source switch is the first on the page.
+    let (_t, mut h, _file) = page_with_code("ui-equation-switch", "json", "{}", None);
+    switch_object_view(&mut h, "Source");
+    let v = look_at(&mut h);
+    assert!(v.pointer("/page/caret/text").and_then(Value::as_str).is_some_and(|t| t.contains("\\int_0^1")), "its TeX is open: {}", v["page"]);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "Esc goes back to the drawing");
+}
+
+/// Where a page is only read, a diagram has no switch: its source cannot be changed there.
+#[test]
+fn a_diagram_on_a_read_only_page_has_no_switch() {
+    let (_t, mut h, file) = page_with_code("ui-diagram-read-only", "mermaid", "flowchart TD\n  A --> B", None);
+    let page = file.parent().expect("page folder").to_path_buf();
+    notecraft_store::page::set_read_only(&page, true).expect("lock page");
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open again");
+    settle(&mut h);
+    drawn_in_page(&mut h).expect("drawn");
+    let switches = h.query_all_by_label("Show the source, to change it").count();
+    assert_eq!(switches, 0, "no Source switch on a page that is only read");
+    assert!(h.query_all_by_label("Copy the code").count() >= 1, "Copy is still there");
+}
+
+/// A section group can be added without finding the notebook's own right-click menu (owner,
+/// 2026-12-31): from More beside + New section, from the right-click menu on the empty space
+/// under the notebooks, and from a section's own right-click menu. Each goes into the notebook
+/// the open page, or the section, is in.
+#[test]
+fn a_section_group_is_added_from_more_the_empty_space_and_a_sections_menu() {
+    for case in ["more", "menu", "row"] {
+        // More is in the split layout's notebooks list; the one-tree list has its buttons in a row.
+        let (_t, app, s) = if case == "more" { split_sample_app("ui-new-group-more") } else { sample_app(&format!("ui-new-group-{case}")) };
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        let notebook = s.notebook.clone();
+        let before = notecraft_store::tree::child_dirs(&notebook).len();
+        if case == "more" {
+            h.get_by_label("More").click();
+            settle(&mut h);
+            review(&mut h, "more_menu_new_group");
+        } else if case == "row" {
+            let section = s.md_page.parent().and_then(notecraft_store::tree::read_node).map(|n| n.title).expect("the section");
+            let row = h.get_all_by_label(&section).next().expect("the section's row").rect().center();
+            ask(&mut h, "ui.click", json!({"x": row.x, "y": row.y, "button": "right"})).expect("right click the section");
+            settle(&mut h);
+            assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+            review(&mut h, "section_menu_new_group");
+        } else {
+            // Low in the notebooks list, under its last row (the window is 760 high, the status
+            // bar under 740).
+            let x = h.get_by_label("+ New section").rect().center().x;
+            ask(&mut h, "ui.click", json!({"x": x, "y": 690.0, "button": "right"})).expect("right click under the notebooks");
+            settle(&mut h);
+            assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+            review(&mut h, "empty_space_menu_new_group");
+        }
+        h.get_by_label("New section group...").click();
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Projects"})).expect("type the name");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("Enter");
+        settle(&mut h);
+        let made = notecraft_store::tree::child_dirs(&notebook)
+            .into_iter()
+            .filter(|d| {
+                notecraft_store::tree::read_node(d).is_some_and(|n| n.title == "Projects" && n.kind == notecraft_model::NodeKind::SectionGroup)
+            })
+            .count();
+        assert_eq!(made, 1, "{case}: one section group named Projects in the notebook");
+        assert_eq!(notecraft_store::tree::child_dirs(&notebook).len(), before + 1, "{case}: and nothing else");
+    }
+}
+
+/// A double-click on a diagram's Copy copies its code and leaves the drawing as it is: the header
+/// row's buttons are not the drawing (CodeRabbit on #1343).
+#[test]
+fn a_double_click_on_a_diagrams_copy_does_not_open_its_source() {
+    let (_t, mut h, _file) = page_with_code("ui-diagram-copy-twice", "mermaid", "flowchart TD\n  A --> B", None);
+    drawn_in_page(&mut h).expect("drawn");
+    let copy = h.get_all_by_label("Copy the code").last().expect("the diagram's Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y, "count": 2})).expect("double-click Copy");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "the source stays closed");
 }

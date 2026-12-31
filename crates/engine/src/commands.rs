@@ -354,6 +354,17 @@ fn page_insert_calendar(s: &mut Session, p: &Params) -> Result<Output, EngineErr
     Ok(Output::Text(format!("calendar at block {first}")))
 }
 
+fn page_insert_object(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let path = s.resolve(req(p, "path")?)?;
+    let kind = req(p, "kind")?.trim().to_string();
+    let after = match p.get("after").map(|v| v.trim()).filter(|v| !v.is_empty()) {
+        None => None,
+        Some(v) => Some(v.parse::<usize>().map_err(|_| EngineError::BadParam(format!("after cannot be {v}")))?),
+    };
+    let at = notecraft_store::objects::insert_into(&path, after, &kind)?;
+    Ok(Output::Text(format!("{kind} at block {at}")))
+}
+
 fn page_save_template(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let page = s.resolve(req(p, "path")?)?;
     Ok(Output::Path(page_templates::save(s.root(), &page, req(p, "name")?)?))
@@ -1541,6 +1552,15 @@ first_month (optional, year): the month the year starts in, 1 to 12; default 1
 size (optional): small, medium or large, how wide the days are drawn; default medium",
         changes_tree: false,
         run: page_insert_calendar,
+    },
+    CommandSpec {
+        id: "page.insert_object",
+        label: "Put an object into a page that is already there: code, a diagram, a chart or an equation",
+        params: "path (required): the page
+kind (required): code, flowchart, sequence, state, class, entity, gantt, mindmap, pie, sankey or equation
+after (optional): the block the object goes after, counted from 0; default: the end of the page",
+        changes_tree: false,
+        run: page_insert_object,
     },
     CommandSpec {
         id: "page.save_template",

@@ -19,7 +19,6 @@
 @id	ui.a_link	Um link
 @id	ui.a_link_to_a_page_or_an_address	Um link para uma página ou um endereço
 @id	ui.a_link_to_paste_into_another_page	Um link para colar em outra página
-@id	ui.a_mermaid_diagram_kept_as_its_source	Um diagrama Mermaid, mantido como seu código-fonte
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Um novo caderno é uma pasta em {folder}, com uma seção e uma página dentro.
 @id	ui.a_new_page_in_this_section	Uma nova página nesta seção
 @id	ui.a_new_section_in_the_chosen_notebook	Uma nova seção no caderno escolhido
@@ -581,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nova planilha do GridCraft (não instalado)
 @id	ui.new_notebook	Novo caderno
 @id	ui.new_notebook_2	Novo caderno...
+@id	ui.new_section_menu	Nova seção...
+@id	ui.new_section_group_menu	Novo grupo de seções...
 @id	ui.new_page	Nova página
 @id	ui.new_section_button	+ Nova seção
 @id	ui.new_page_button	+ Nova página
@@ -832,6 +833,27 @@
 @id	ui.triangle_dots	Pontos triangulares
 @id	ui.dot_grids	Grades de pontos
 @id	ui.source	Origem
+@id	ui.delete_object	Excluir
+@id	ui.object	Objeto
+@id	ui.objects	Objetos
+@id	ui.object_tip	Código, um diagrama, um gráfico ou uma equação, guardado como código-fonte e desenhado na página
+@id	ui.object_heading_code	Código
+@id	ui.object_heading_diagrams	Diagramas
+@id	ui.object_heading_charts	Gráficos
+@id	ui.object_heading_math	Matemática
+@id	ui.object_code_block	Bloco de código
+@id	ui.object_flowchart	Fluxograma
+@id	ui.object_sequence	Diagrama de sequência
+@id	ui.object_state	Diagrama de estados
+@id	ui.object_class	Diagrama de classes
+@id	ui.object_entity	Diagrama entidade-relacionamento
+@id	ui.object_gantt	Gráfico de Gantt
+@id	ui.object_mindmap	Mapa mental
+@id	ui.object_pie	Gráfico de pizza
+@id	ui.object_sankey	Diagrama de Sankey
+@id	ui.object_equation	Equação
+@id	ui.show_the_drawing	Mostrar o desenho
+@id	ui.show_the_source_to_change_it	Mostrar o código-fonte para alterá-lo
 @id	ui.split	Dividir
 @id	ui.spreadsheet	Planilha
 @id	ui.square	Quadrado
