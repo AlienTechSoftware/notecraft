@@ -68,6 +68,7 @@ ribbon button they stand for, so Undo takes them back the same way. The tag keys
 | At the end of a text block, join the immediately following text block in this note container if eligible | `Delete` | `Fn+Delete` |
 | Select the paragraph; again, its note container; again, the whole page | `Ctrl+A` | `Cmd+A` |
 | The caret to the next or the previous note container | `Alt+Down` / `Alt+Up` | `Option+Down` / `Option+Up` |
+| In a table: the cell beside, from the edge of the cell's words; past the first or last row, the line above or below | Arrow keys | Arrow keys |
 
 Each of these that changes the page is one step for Undo. On a locked page they change nothing and
 the status line says the page is locked. Alt+Down and Alt+Up go through the note containers the way

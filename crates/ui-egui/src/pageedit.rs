@@ -1242,6 +1242,101 @@ fn caret_on_edge_row(text: &str, caret: egui::text::CCursor, drawn: Option<&(std
     }
 }
 
+/// The arrow key pressed on its own this frame. With Shift it picks words, and with the others it
+/// is another command.
+fn plain_arrow(input: &egui::InputState) -> Option<Key> {
+    input.events.iter().find_map(|event| match event {
+        egui::Event::Key { key: key @ (Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight), pressed: true, modifiers, .. }
+            if modifiers.is_none() =>
+        {
+            Some(*key)
+        }
+        _ => None,
+    })
+}
+
+/// Takes the arrow keys out of this frame once one has moved the caret to another block. The block it
+/// went to may be drawn later in the same frame, in the next note container, and would answer the
+/// same press and pass the caret on (issue #1337).
+fn spend_arrow(ui: &Ui, action: &Action) {
+    if matches!(action, Action::Move(_) | Action::MoveStart(_) | Action::ArriveInCell(..) | Action::LineAfter(_)) {
+        ui.input_mut(|input| {
+            input.events.retain(|event| {
+                !matches!(event, egui::Event::Key { key: Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight, pressed: true, .. })
+            });
+        });
+    }
+}
+
+/// Whether `arrow` goes out of a cell drawn as `galley`, from where its caret was `before` the key
+/// (issue #1337). Left and Right first let go of the words picked, as they do in any text.
+fn arrow_leaves(arrow: Key, galley: &egui::Galley, before: egui::text::CCursorRange) -> bool {
+    let row = galley.layout_from_cursor(before.primary).row;
+    match arrow {
+        Key::ArrowUp => row == 0,
+        Key::ArrowDown => row + 1 >= galley.rows.len(),
+        Key::ArrowLeft => before.is_empty() && before.primary.index.0 == 0,
+        Key::ArrowRight => before.is_empty() && before.primary.index.0 >= galley.end().index.0,
+        _ => false,
+    }
+}
+
+/// The cell an arrow key goes to from `cell`: above or below in the same column, or the one before
+/// or after, as Tab goes. A merged cell is one cell (issue #298). None at the table's edge.
+fn cell_beside(block: &Block, i: usize, cell: (usize, usize), arrow: Key, cols: &notecraft_model::tablecols::Widths) -> Option<(usize, usize)> {
+    let (rows, _) = table_size(block)?;
+    let ((top, column), (tall, _)) = cols.span(i, cell).unwrap_or((cell, (1, 1)));
+    match arrow {
+        Key::ArrowUp => Some(cols.owner(i, (top.checked_sub(1)?, column))),
+        Key::ArrowDown => Some(top + tall.max(1)).filter(|row| *row < rows).map(|row| cols.owner(i, (row, column))),
+        _ => {
+            let back = arrow == Key::ArrowLeft;
+            let mut to = next_cell(block, cell, back)?;
+            while cols.covered(i, to) {
+                to = next_cell(block, to, back)?;
+            }
+            Some(to)
+        }
+    }
+}
+
+/// Puts the caret in block `to`, which it reaches going `down` the page or up it. A table has no
+/// line of its own: the caret goes in the first cell of its first row, or of its last (issue #1337).
+fn go_into(blocks: &[Block], to: usize, down: bool, cols: &notecraft_model::tablecols::Widths) -> Action {
+    match blocks.get(to).and_then(table_size) {
+        Some((rows, columns)) if rows > 0 && columns > 0 => {
+            let row = if down { 0 } else { rows - 1 };
+            Action::ArriveInCell(to, cols.owner(to, (row, 0)), !down)
+        }
+        _ if down => Action::MoveStart(to),
+        _ => Action::Move(to),
+    }
+}
+
+/// Where Up or Down goes from the edge of the table at `i` (issue #1337): to the picture or the line
+/// beside it, or to a new line under a table that ends the page. Left and Right stay in the table.
+fn leave_table(
+    blocks: &[Block],
+    i: usize,
+    arrow: Key,
+    shown_title: &str,
+    cols: &notecraft_model::tablecols::Widths,
+    changed: &mut Changed,
+) -> Option<Action> {
+    let down = match arrow {
+        Key::ArrowDown => true,
+        Key::ArrowUp => false,
+        _ => return None,
+    };
+    let image = if down { next_whole_block_image(blocks, i, shown_title) } else { previous_whole_block_image(blocks, i, shown_title) };
+    if let Some(image) = image {
+        changed.select_object = Some((image, "image".to_string()));
+        return None;
+    }
+    let beside = adjacent_writable(blocks, i, down, shown_title).map(|to| go_into(blocks, to, down, cols));
+    beside.or_else(|| down.then_some(Action::LineAfter(i)))
+}
+
 /// The caret in the text box `id` before this frame's key presses, with the side of a soft
 /// wrap it was on; at the start when it has none.
 fn caret_cursor(ctx: &egui::Context, id: egui::Id) -> egui::text::CCursor {
@@ -1831,7 +1926,8 @@ fn table(
     // if that widget held the keyboard when the frame began.
     let search_owns_keys = ui.ctx().memory(|memory| memory.has_focus(search_id) || memory.had_focus_last_frame(search_id));
     // A dialog owns Tab, Escape and deletion while the cell waits for focus to return.
-    let (tab, shift, escape, rub) = if live && !search_owns_keys && !crate::app::modal_open(ui.ctx()) {
+    let live_keys = live && !search_owns_keys && !crate::app::modal_open(ui.ctx());
+    let (tab, shift, escape, rub) = if live_keys {
         ui.input(|i| {
             (i.key_pressed(Key::Tab), i.modifiers.shift, i.key_pressed(Key::Escape), i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
         })
@@ -1964,6 +2060,9 @@ fn table(
                                     galley
                                 };
                                 let at = (i, caret.text.clone(), caret.selection);
+                                // Read before the box takes the arrow keys and moves its own caret.
+                                let arrow = if live_keys && ui.memory(|m| m.has_focus(id)) { ui.input(plain_arrow) } else { None };
+                                let before = arrow.and_then(|_| egui::TextEdit::load_state(ui.ctx(), id)).and_then(|state| state.cursor.char_range());
                                 // The cell is part of where the caret is (issue #1026): moving from one
                                 // empty cell to another changes neither the words nor the selection, and
                                 // the blink went on from the old cell, sometimes dark for half a blink.
@@ -1983,8 +2082,18 @@ fn table(
                                 });
                                 // Words put in by a command, a paste say, leave the caret after them.
                                 let restore_range = caret.focus && (caret.place.take().is_some() || caret.selection.0 != caret.selection.1);
+                                if let (Some(arrow), Some(before)) = (arrow, before)
+                                    && arrow_leaves(arrow, &out.galley, before)
+                                {
+                                    action = Some(cell_beside(block, i, cell, arrow, cols).map_or(Action::LeaveTable(i, arrow), |to| {
+                                        Action::ArriveInCell(i, to, matches!(arrow, Key::ArrowUp | Key::ArrowLeft))
+                                    }));
+                                }
                                 if caret.focus {
                                     out.response.request_focus();
+                                    if restore_range {
+                                        out.response.scroll_to_me(None);
+                                    }
                                     caret.focus = false;
                                 }
                                 if restore_range {
@@ -3322,7 +3431,10 @@ pub fn show_blocks(
         }
         if matches!(block, Block::Table { .. }) {
             if let Some(what) = table(ui, &block, i, caret, t, page, cols, &mut changed, zoom, true) {
-                action = Some(what);
+                action = match what {
+                    Action::LeaveTable(i, arrow) => leave_table(blocks, i, arrow, shown_title, cols, &mut changed),
+                    what => Some(what),
+                };
             }
             // A place found in one of its cells is brought into view (issue #526): the table
             // shows the cell itself; this is for one whose cell it could not place.
@@ -3460,13 +3572,13 @@ pub fn show_blocks(
                         if let Some(image) = previous_whole_block_image(blocks, i, shown_title) {
                             changed.select_object = Some((image, "image".to_string()));
                         } else {
-                            action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
+                            action = adjacent_writable(blocks, i, false, shown_title).map(|to| go_into(blocks, to, false, cols));
                         }
                     } else if down && caret_on_last_line(&c.text, caret_char(ui.ctx(), id)) {
                         if let Some(image) = next_whole_block_image(blocks, i, shown_title) {
                             changed.select_object = Some((image, "image".to_string()));
                         } else {
-                            action = adjacent_writable(blocks, i, true, shown_title).map(Action::MoveStart);
+                            action = adjacent_writable(blocks, i, true, shown_title).map(|to| go_into(blocks, to, true, cols));
                         }
                     }
                 }
@@ -3482,6 +3594,7 @@ pub fn show_blocks(
                 room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
+                    spend_arrow(ui, &a);
                     apply_keeping_widths(a, blocks, caret, &mut changed, cols, justified);
                 }
                 continue;
@@ -3939,20 +4052,20 @@ pub fn show_blocks(
                     if let Some(image) = previous_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
-                        action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
+                        action = adjacent_writable(blocks, i, false, shown_title).map(|to| go_into(blocks, to, false, cols));
                     }
                 } else if down && (!multiline || caret_on_edge_row(&c.text, caret_cursor(ui.ctx(), id), drawn_words.as_ref(), true)) {
                     if let Some(image) = next_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
-                        action = adjacent_writable(blocks, i, true, shown_title).map(Action::MoveStart);
+                        action = adjacent_writable(blocks, i, true, shown_title).map(|to| go_into(blocks, to, true, cols));
                         // Code at the end of the page: Down goes on to a new line after it (#898).
                         if action.is_none() && matches!(block, Block::Code { .. }) {
                             action = Some(Action::LineAfter(i));
                         }
                     }
                 } else if multiline && left && selection.is_some_and(|(a, b)| a == 0 && b == 0) {
-                    action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
+                    action = adjacent_writable(blocks, i, false, shown_title).map(|to| go_into(blocks, to, false, cols));
                 } else if right {
                     let at_end = selection.is_some_and(|(a, b)| a == b && a == c.text.chars().count());
                     let boundary = ui.data(|data| data.get_temp::<(usize, usize)>(image_boundary_id()));
@@ -4178,6 +4291,7 @@ pub fn show_blocks(
     // line height left for them; nothing drawn after this is to find it.
     preview::clear_room(ui.ctx());
     if let Some(a) = action {
+        spend_arrow(ui, &a);
         apply_keeping_widths(a, blocks, caret, &mut changed, cols, justified);
     }
     changed
@@ -4563,6 +4677,11 @@ enum Action {
     ClickBelow,
     /// Put the caret in a cell of a table.
     EnterCell(usize, (usize, usize)),
+    /// Put the caret in a cell of a table from an arrow key: at the end of its words or, when
+    /// false, at their start (issue #1337).
+    ArriveInCell(usize, (usize, usize), bool),
+    /// An arrow key past the table's edge (issue #1337): to the block above or below it.
+    LeaveTable(usize, Key),
     /// What was typed in a cell goes into the table.
     SetCell(usize, (usize, usize), String),
     /// Add a row to the end of a table and put the caret in its first cell.
@@ -5661,6 +5780,15 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
             *caret = Some(Caret { block: i, text, focus: true, selection: (0, 0), place: None, cell: Some(cell), span: None, inline: None });
             changed.caret = true;
         }
+        Action::ArriveInCell(i, cell, end) => {
+            let text = blocks.get(i).and_then(|b| cell_text(b, cell)).unwrap_or_default();
+            let at = if end { text.chars().count() } else { 0 };
+            *caret = Some(Caret { block: i, text, focus: true, selection: (at, at), place: Some(at), cell: Some(cell), span: None, inline: None });
+            changed.caret = true;
+        }
+        // The page's own lines answer it where it is made (`leave_table`), as only they know what
+        // is above and below.
+        Action::LeaveTable(..) => {}
         Action::Select(i, from, to) => {
             let text = blocks.get(i).and_then(|b| cell_text(b, from)).unwrap_or_default();
             // No focus asked for: a block of cells is picked, not written in.
@@ -7594,6 +7722,24 @@ A note to self.
             b[0]
         );
         assert_eq!(caret.map(|c| (c.block, c.selection)), Some((0, (10, 10))));
+    }
+
+    /// Issue #1337: the arrow keys take a merged cell as one cell, and stop at the table's edges.
+    #[test]
+    fn the_arrow_keys_step_over_a_merged_cell() {
+        use egui::Key;
+        let b = blocks("| a | b | c |\n| --- | --- | --- |\n| d | e | f |\n| g | h | i |\n");
+        let mut cols = notecraft_model::tablecols::Widths::default();
+        // a, b, d and e are one cell.
+        cols.merge(0, (0, 0), (1, 1)).expect("merge");
+        let to = |cell, arrow| super::cell_beside(&b[0], 0, cell, arrow, &cols);
+        assert_eq!(to((0, 0), Key::ArrowDown), Some((2, 0)));
+        assert_eq!(to((2, 1), Key::ArrowUp), Some((0, 0)));
+        assert_eq!(to((0, 0), Key::ArrowRight), Some((0, 2)));
+        assert_eq!(to((0, 2), Key::ArrowRight), Some((1, 2)));
+        assert_eq!(to((1, 2), Key::ArrowLeft), Some((0, 2)));
+        assert_eq!((to((0, 2), Key::ArrowUp), to((2, 0), Key::ArrowDown)), (None, None));
+        assert_eq!((to((0, 0), Key::ArrowLeft), to((2, 2), Key::ArrowRight)), (None, None));
     }
 
     #[test]
