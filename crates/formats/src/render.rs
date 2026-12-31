@@ -398,13 +398,15 @@ impl Literal {
         let strike = spans.iter().any(|s| takes_emphasis(s) && s.strike);
         let brackets = count('[') + count(']');
         let linked = spans.iter().any(|s| s.link.is_some() || s.image.is_some());
+        // A backtick in an address is a partner for one in the words before it.
+        let ticked = |target: &Option<String>| target.as_ref().is_some_and(|target| target.contains('`'));
         // A bracket only starts a link when a `](` follows it; marks never fall between the two.
         let joined: String = words().collect();
         Literal {
             star: count('*') >= 2 || (count('*') >= 1 && emphasis),
             tilde: count('~') >= 2 || (count('~') >= 1 && strike),
             dollar: count('$') >= 2 || (count('$') >= 1 && spans.iter().any(|s| s.math)),
-            tick: count('`') >= 2 || (count('`') >= 1 && spans.iter().any(|s| s.code)),
+            tick: count('`') >= 2 || (count('`') >= 1 && spans.iter().any(|s| s.code || ticked(&s.link) || ticked(&s.image))),
             editor: false,
             tag: ["<u>", "</u>", "<sub>", "</sub>", "<sup>", "</sup>", "<span ", "</span>"]
                 .iter()
@@ -786,6 +788,7 @@ mod tests {
                 vec![marked("one", false), marked("two", true), marked("three", false)],
                 vec![Span { link: Some("https://example.com/".into()), ..marked("two", true) }, word(" three")],
                 vec![Span { underline: true, colour: Some("#c00000".into()), ..marked("two", true) }],
+                vec![marked("a`b", false), Span { link: Some("a`b*c".into()), ..word("two") }],
             ] {
                 let cell = Block::Table { head: vec![vec![word("Head")]], rows: vec![vec![spans.clone()]], emoji: Vec::new() };
                 for block in [Block::Paragraph(spans, Vec::new()), cell] {
@@ -797,6 +800,49 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Issue #1331: any mix of bold, italic, strikethrough and code on three neighbours, with no space
+    /// between them, is read back as it was written, in a line and in a table cell.
+    #[test]
+    fn every_mix_of_marks_on_neighbours_is_kept_in_both_formats() {
+        let word = |text: &str, marks: usize| Span {
+            text: text.into(),
+            bold: marks & 1 != 0,
+            italic: marks & 2 != 0,
+            strike: marks & 4 != 0,
+            code: marks & 8 != 0,
+            ..Span::default()
+        };
+        let mut wrong = Vec::new();
+        for mix in 0..16 * 16 * 16 {
+            let (a, b, c) = (mix % 16, mix / 16 % 16, mix / 256);
+            // Neighbours with the same marks are one run of words.
+            if a == b || b == c {
+                continue;
+            }
+            let spans = vec![word("a", a), word("b", b), word("c", c)];
+            let cell = Block::Table {
+                head: vec![vec![Span { text: "Head".into(), ..Span::default() }]],
+                rows: vec![vec![spans.clone()]],
+                emoji: Vec::new(),
+            };
+            for blocks in [vec![Block::Paragraph(spans.clone(), Vec::new())], vec![cell]] {
+                let markdown = blocks_to_markdown(&blocks);
+                let page = blocks_to_html(&blocks);
+                for (written, read) in [(&markdown, parse(&markdown)), (&page, parse(&html::to_markdown(&page)))] {
+                    if read != blocks {
+                        wrong.push(written.trim().to_string());
+                    }
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} are read back otherwise, such as:\n{}",
+            wrong.len(),
+            wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n")
+        );
     }
 
     /// A code block whose lines are numbered says so in its language, in both formats, and keeps its words.

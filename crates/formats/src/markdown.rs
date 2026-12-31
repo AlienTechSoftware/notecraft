@@ -182,23 +182,71 @@ fn code_end(ticks: &Ticks, at: usize, run: usize) -> Option<usize> {
     ticks.get(&run).and_then(|starts| starts.get(starts.partition_point(|&start| start < at + run))).copied()
 }
 
-/// Where the emphasis mark `pat` closes. One inside inline code is a character of the code, as
-/// CommonMark has it, and closes nothing (issue #1331).
-fn find_mark(chars: &[char], from: usize, pat: &[char], ticks: &Ticks) -> Option<usize> {
-    let mut at = from;
-    while at + pat.len() <= chars.len() {
-        if escapes(chars, at) {
-            at += 2;
-        } else if chars.get(at) == Some(&'`') {
-            let run = chars.iter().skip(at).take_while(|&&c| c == '`').count();
-            at = code_end(ticks, at, run).unwrap_or(at) + run;
-        } else if chars.get(at..at + pat.len()) == Some(pat) {
-            return Some(at);
-        } else {
-            at += 1;
+/// Finds where the emphasis marks of a line close.
+struct Emphasis<'a> {
+    chars: &'a [char],
+    ticks: &'a Ticks,
+    /// [`bracket_closes`] for `chars`.
+    closes: &'a [Option<usize>],
+}
+
+impl Emphasis<'_> {
+    /// The end of what starts at `at` and is read whole before any mark around it, as CommonMark
+    /// has it: a mark's character in it closes nothing, and a backtick in it opens no code
+    /// (issue #1331). Code, a link or a picture, maths and the tag of a styled span.
+    fn whole(&self, at: usize, mark: char) -> Option<usize> {
+        let chars = self.chars;
+        match chars.get(at)? {
+            '`' => {
+                let run = chars.iter().skip(at).take_while(|&&c| c == '`').count();
+                Some(code_end(self.ticks, at, run).unwrap_or(at) + run)
+            }
+            '[' => {
+                let image = at.checked_sub(1).and_then(|before| chars.get(before)) == Some(&'!');
+                parse_link(chars, at, self.closes, image).map(|(_, _, after, _)| after)
+            }
+            // A price before a mark and one after it (`**$5** or $6`) are not a formula.
+            '$' => find(chars, at + 1, &['$']).filter(|&end| !slice(chars, at, end).iter().any(|c| [mark, '\n'].contains(c))).map(|end| end + 1),
+            '<' => font_style_open(chars, at).map(|(_, content)| content),
+            _ => None,
         }
     }
-    None
+
+    /// The next run of `mark` from `at` on: where it starts and how long it is.
+    fn run(&self, mut at: usize, mark: char) -> Option<(usize, usize)> {
+        while let Some(&c) = self.chars.get(at) {
+            if escapes(self.chars, at) {
+                at += 2;
+            } else if c == mark {
+                return Some((at, self.chars.iter().skip(at).take_while(|&&c| c == mark).count()));
+            } else {
+                at = self.whole(at, mark).unwrap_or(at + 1);
+            }
+        }
+        None
+    }
+
+    /// Where the mark of `width` characters, whose words start at `from`, closes. Italic opened
+    /// inside bold closes before it, so `**a*b***` ends with `*` and then `**`, and `***a*b**` is
+    /// bold with only `a` italic.
+    fn close(&self, from: usize, mark: char, width: usize) -> Option<usize> {
+        let spaced = |at: Option<usize>| at.and_then(|at| self.chars.get(at)).is_none_or(|c| c.is_whitespace());
+        let mut italic = false;
+        let mut at = from;
+        while let Some((start, len)) = self.run(at, mark) {
+            if len >= width {
+                return Some(start + usize::from(italic && len > width));
+            }
+            if mark == '*' && len == 1 {
+                if width == 3 && start > from && !spaced(start.checked_sub(1)) {
+                    return None;
+                }
+                italic = !italic && !spaced(Some(start + 1));
+            }
+            at = start + len;
+        }
+        None
+    }
 }
 
 /// Index whole run starts by length. A closing delimiter must have exactly the
@@ -439,6 +487,7 @@ fn inline(
     // end of the line, so a long run of them took quadratic time.
     let closes = bracket_closes(chars);
     let ticks = tick_runs(chars);
+    let emphasis = Emphasis { chars, ticks: &ticks, closes: &closes };
     let mut out = Vec::new();
     let mut buf = String::new();
     let mut i = 0;
@@ -562,44 +611,33 @@ fn inline(
             '*' if next == Some('*')
                 && chars.get(i + 2) == Some(&'*')
                 && depth < MAX_DEPTH
-                && find_mark(chars, i + 3, &['*', '*', '*'], &ticks).is_some_and(|end| end > i + 3) =>
+                && emphasis.close(i + 3, '*', 3).is_some_and(|end| end > i + 3) =>
             {
-                if let Some(end) = find_mark(chars, i + 3, &['*', '*', '*'], &ticks) {
+                if let Some(end) = emphasis.close(i + 3, '*', 3) {
                     push_text(&mut out, &mut buf, &st, &link);
                     let inner = Style { bold: true, italic: true, ..st.clone() };
                     out.extend(inline(slice(chars, i + 3, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 3, trace.as_deref_mut()));
                     i = end + 3;
                 }
             }
-            '*' | '~' if next == Some(c) && depth < MAX_DEPTH => {
-                let pat = [c, c];
-                match find_mark(chars, i + 2, &pat, &ticks) {
-                    Some(end) if end > i + 2 => {
-                        push_text(&mut out, &mut buf, &st, &link);
-                        let mut inner = st.clone();
-                        if c == '*' {
-                            inner.bold = true;
-                        } else {
-                            inner.strike = true;
-                        }
-                        out.extend(inline(
-                            slice(chars, i + 2, end),
-                            inner,
-                            link.clone(),
-                            depth + 1,
-                            cell_breaks,
-                            offset + i + 2,
-                            trace.as_deref_mut(),
-                        ));
-                        i = end + 2;
+            '*' | '~' if next == Some(c) && depth < MAX_DEPTH => match emphasis.close(i + 2, c, 2) {
+                Some(end) if end > i + 2 => {
+                    push_text(&mut out, &mut buf, &st, &link);
+                    let mut inner = st.clone();
+                    if c == '*' {
+                        inner.bold = true;
+                    } else {
+                        inner.strike = true;
                     }
-                    _ => {
-                        buf.push(c);
-                        i += 1;
-                    }
+                    out.extend(inline(slice(chars, i + 2, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 2, trace.as_deref_mut()));
+                    i = end + 2;
                 }
-            }
-            '*' if depth < MAX_DEPTH && next.is_some_and(|n| !n.is_whitespace()) => match find_mark(chars, i + 1, &['*'], &ticks) {
+                _ => {
+                    buf.push(c);
+                    i += 1;
+                }
+            },
+            '*' if depth < MAX_DEPTH && next.is_some_and(|n| !n.is_whitespace()) => match emphasis.close(i + 1, '*', 1) {
                 Some(end) if end > i + 1 => {
                     push_text(&mut out, &mut buf, &st, &link);
                     let mut inner = st.clone();
@@ -1427,6 +1465,34 @@ mod tests {
         assert_eq!(images.len(), 1);
         assert_eq!(&source[images[0].range.clone()], "![end](assets/end.png)");
         assert_eq!(images[0].target, "assets/end.png");
+    }
+
+    /// Issue #1331: a mark skips what is read whole inside it, so a backtick in a link's address, in
+    /// a formula or in a style opens no code, and a price is not taken for a formula.
+    #[test]
+    fn a_mark_closes_past_code_links_and_maths() {
+        let bold = |source: &str| parse_inline(source).iter().filter(|s| s.bold).map(|s| s.text.clone()).collect::<Vec<_>>().join("|");
+        for (source, want) in [
+            ("**[x](a`b)** and `c`", "x"),
+            ("**[x](a**b)** c", "x"),
+            ("**![x](a`b)** and `c`", "x"),
+            ("**[a`b](u)** and `c`", "a`b"),
+            ("**$a`b$** and `c`", "a`b"),
+            ("**$5** or $6", "$5"),
+            ("**`a**b`** c", "a**b"),
+            ("**a`b** c", "a`b"),
+            ("**a*b*** c", "a|b"),
+            ("***a*b** c", "a|b"),
+            ("**2 * 3** c", "2 * 3"),
+            ("***2 * 3*** c", "2 * 3"),
+        ] {
+            let spans = parse_inline(source);
+            // Maths and pictures carry no emphasis of their own: their words are as they were.
+            let words = bold(source);
+            let held = spans.iter().any(|s| (s.math || s.image.is_some()) && s.text == want);
+            assert!(words == want || held, "{source}: {spans:?}");
+            assert!(!text_of(&spans).starts_with('*'), "{source}: no mark is left in the words: {spans:?}");
+        }
     }
 
     #[test]
