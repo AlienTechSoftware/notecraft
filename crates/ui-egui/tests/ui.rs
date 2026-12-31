@@ -2675,6 +2675,129 @@ fn click_and_settle(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) {
     settle(h);
 }
 
+/// The block the caret is in, its cell, and the character it is at.
+fn caret_place(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, serde_json::Value, Option<u64>) {
+    let caret = ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    (caret["block"].as_u64(), caret["cell"].clone(), caret["at"].as_u64())
+}
+
+/// Issue #1337: Up and Down onto a table left the caret in no cell, with the keyboard lost, and the
+/// arrow keys never left a cell.
+#[test]
+fn the_arrow_keys_go_into_through_and_out_of_a_table() {
+    let (_t, app, s) = sample_app("ui-table-arrows");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let press = |h: &mut Harness<'_, NoteCraftApp>, key: &str| {
+        ask(h, "ui.key", json!({"key": key})).expect("key");
+        settle(h);
+        caret_place(h)
+    };
+    let table = "| aa | bb |\n| --- | --- |\n| cc | dd |";
+    page_of(&mut h, &s, "Around", &format!("above\n\n{table}\n\nbelow"));
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+
+    // Into the first row, down the column, out to the line below, and back up the same way.
+    assert_eq!(press(&mut h, "ArrowDown"), (Some(1), json!([0, 0]), Some(0)));
+    assert_eq!(press(&mut h, "ArrowDown"), (Some(1), json!([1, 0]), Some(0)));
+    assert_eq!(press(&mut h, "ArrowDown").0, Some(2), "out below");
+    assert_eq!(press(&mut h, "ArrowUp"), (Some(1), json!([1, 0]), Some(2)));
+    assert_eq!(press(&mut h, "ArrowUp"), (Some(1), json!([0, 0]), Some(2)));
+
+    // Right and Left move in the words first, then to the cell after or before, as Tab does.
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([0, 1]), Some(0)));
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([0, 1]), Some(1)));
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([0, 1]), Some(2)));
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([1, 0]), Some(0)), "on to the next row");
+    assert_eq!(press(&mut h, "ArrowLeft"), (Some(1), json!([0, 1]), Some(2)), "and back");
+
+    // What is typed goes in the cell the arrows went to.
+    ask(&mut h, "ui.text", json!({"text": "X"})).expect("type");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("| aa | bbX |") && body.contains("above\n") && body.contains("below"), "{body}");
+
+    // Up from the first row goes to the line above.
+    assert_eq!(press(&mut h, "ArrowUp").0, Some(0), "out above");
+
+    // Shift with an arrow picks words, and does not leave the cell.
+    press(&mut h, "ArrowDown");
+    ask(&mut h, "ui.key", json!({"key": "ArrowDown", "shift": true})).expect("shift");
+    settle(&mut h);
+    assert_eq!(caret_place(&mut h).1, json!([0, 0]));
+}
+
+/// Issue #1337: a table that ends the page gets a line below it, as a code block does, and one only.
+#[test]
+fn down_from_a_table_that_ends_the_page_starts_a_line_below_it() {
+    let (_t, app, s) = sample_app("ui-table-arrows-end");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    page_of(&mut h, &s, "End", "above\n\n| aa | bb |\n| --- | --- |\n| cc | dd |");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    for _ in 0..5 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+        settle(&mut h);
+    }
+    assert_eq!(caret_place(&mut h).0, Some(2));
+    ask(&mut h, "ui.text", json!({"text": "after"})).expect("type");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("| cc | dd |\n\nafter\n"), "{body}");
+}
+
+/// Issue #1337: one press of an arrow key goes to the next note container and stops there. The next
+/// one is drawn later in the same frame, and it answered the same press and passed the caret on.
+#[test]
+fn one_arrow_press_goes_through_one_note_container() {
+    let (_t, app, s) = sample_app("ui-arrows-containers");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let table = "| aa | bb |\n| --- | --- |\n| cc | dd |";
+    for (n, bodies) in [["one", "two", "three"], [table, "```\ncode\n```", table], ["one", table, "```\ncode\n```"]].iter().enumerate() {
+        let boxes = bodies
+            .iter()
+            .enumerate()
+            .map(|(i, body)| format!("<div class=\"nc-box\" data-x=\"0\" data-y=\"{}\" data-width=\"400\">\n\n{body}\n\n</div>", i * 200));
+        page_of(&mut h, &s, &format!("Boxes {n}"), &boxes.collect::<Vec<_>>().join("\n\n"));
+        if n == 1 {
+            h.get_all_by_label("cc").next().expect("the first table").click();
+        } else {
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        }
+        settle(&mut h);
+        // A table takes a press for each of its two rows.
+        let mut seen = Vec::new();
+        for key in ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp", "ArrowUp"] {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+            settle(&mut h);
+            seen.push(caret_place(&mut h).0.unwrap_or(99));
+        }
+        let want = [[1, 2, 2, 1, 0, 0], [1, 2, 2, 2, 1, 0], [1, 1, 2, 1, 1, 0]][n];
+        assert_eq!(seen, want, "page {n}: the box after each press");
+    }
+}
+
+/// Issue #1337: Up and Down move between the lines of a cell before they leave it.
+#[test]
+fn up_and_down_move_between_the_lines_of_a_cell_first() {
+    let (_t, app, s) = sample_app("ui-table-arrows-lines");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    page_of(&mut h, &s, "Lines", "| aa | bb |\n| --- | --- |\n| one<br>two | dd |\n| ee | ff |");
+    h.get_by_label("aa").click();
+    settle(&mut h);
+    let mut cells = Vec::new();
+    for _ in 0..3 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+        settle(&mut h);
+        cells.push(caret_place(&mut h).1);
+    }
+    assert_eq!(cells, [json!([1, 0]), json!([1, 0]), json!([2, 0])]);
+}
+
 fn arrow_right(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
     ask(h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
     settle(h);
