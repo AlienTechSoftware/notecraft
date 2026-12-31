@@ -410,3 +410,51 @@ footer p { margin: 6px 0; }
     margin-left: auto;
   }
 }
+
+/* Language picker: same codes, order, badges and native names as the app
+   (en ar de es fa fi fr he hi hu it ja ka ko nl pl pt-BR ru sv tr uk ur zh;
+   badge PT, code pt-BR). Plain links, no inline script. Images stay English. */
+.language-picker { position: relative; flex-shrink: 0; }
+.language-picker summary {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(0, 0, 0, 0.18); color: var(--band-text);
+  padding: 8px 14px; border-radius: 999px;
+  font-size: 0.95rem; font-weight: 600; cursor: pointer;
+  list-style: none; user-select: none;
+}
+.language-picker summary::-webkit-details-marker { display: none; }
+.language-picker summary:hover { background: rgba(0, 0, 0, 0.28); }
+.language-picker summary:focus-visible { outline: 2px solid var(--band-text); outline-offset: 2px; }
+.language-menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 50;
+  min-width: min(240px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: min(70vh, 560px); overflow-y: auto;
+  background: #6e3fa6; color: #ffffff; border-radius: 10px;
+  padding: 6px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 640px) {
+  /* Anchor to the header, not the picker: the picker can wrap to the start
+     of a row, where a right-anchored menu would open off-screen. */
+  .language-picker { position: static; }
+  .language-menu { inset-inline: 12px; min-width: 0; }
+}
+.language-menu a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 7px 10px; border-radius: 6px;
+  color: #ffffff; text-decoration: none; font-size: 1rem; white-space: nowrap;
+}
+.language-menu a:hover, .language-menu a:focus-visible { background: rgba(255, 255, 255, 0.16); outline: none; }
+.language-menu a[aria-current="true"] { background: rgba(255, 255, 255, 0.22); }
+.language-menu .language-auto { font-weight: 600; border-bottom: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px 6px 0 0; margin-bottom: 4px; }
+.language-badge {
+  flex: 0 0 34px; text-align: center;
+  background: rgba(0, 0, 0, 0.35); border-radius: 4px;
+  padding: 2px 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
