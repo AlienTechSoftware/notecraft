@@ -15846,7 +15846,7 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
                 _ => None,
             });
             let others = blocks.iter().filter(|b| !matches!(b, notecraft_formats::Block::Table { .. })).cloned();
-            (tables.collect::<Vec<_>>(), notecraft_formats::render::blocks_to_text(&others.collect::<Vec<_>>()))
+            (tables.collect::<Vec<_>>(), others.collect::<Vec<_>>())
         };
         let plain = |text: &str| (text.to_string(), String::new());
         for (n, html, text, cell) in [
@@ -15872,7 +15872,7 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
             let want = vec![vec![plain("A"), plain("B")], vec![(cell.0.to_string(), cell.1.to_string()), plain("d")]];
             let (tables, others) = table(&h);
             assert_eq!(tables, [want], "shift+insert {shift_insert}: {html}\n{}", body(&h));
-            assert_eq!(others.trim(), "", "nothing beside the table: {html}");
+            assert_eq!(others, [], "nothing beside the table: {html}");
         }
 
         // A spreadsheet puts a picture of the cells beside them: the cells are what Ctrl+V pastes.
@@ -15888,7 +15888,7 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
         let (tables, others) = table(&h);
         let bold = (String::new(), "b1".to_string());
         assert_eq!(tables, [vec![vec![plain("a1"), bold], vec![plain("a2"), plain("b2")]]], "shift+insert {shift_insert}:\n{}", body(&h));
-        assert_eq!(others.trim(), "first", "only the page's own paragraph is beside the table:\n{}", body(&h));
+        assert_eq!(others, notecraft_formats::markdown::parse("first"), "only the page's own paragraph is beside the table:\n{}", body(&h));
     }
 }
 
