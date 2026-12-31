@@ -25,6 +25,7 @@ do what the user expects.
 - **Windows detection.** The installer publisher is AlienTech Software. Detection tests check
   the NoteCraft MSI and exercise the shared catalogue's current and former names with that
   publisher. The card has its own headless test in `update_card/mod.rs`.
+- **Lints.** `Cargo.toml` inherits the workspace lints.
 
 ## Keeping it up to date
 
