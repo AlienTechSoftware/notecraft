@@ -199,26 +199,58 @@ impl Emphasis<'_> {
         match chars.get(at)? {
             '`' => {
                 let run = chars.iter().skip(at).take_while(|&&c| c == '`').count();
-                Some(code_end(self.ticks, at, run).unwrap_or(at) + run)
+                Some(code_end(self.ticks, at, run).filter(|&end| !self.held(at + run, end, mark)).unwrap_or(at) + run)
             }
             '[' => {
                 let image = at.checked_sub(1).and_then(|before| chars.get(before)) == Some(&'!');
                 parse_link(chars, at, self.closes, image).map(|(_, _, after, _)| after)
             }
-            // A price before a mark and one after it (`**$5** or $6`) are not a formula.
-            '$' => find(chars, at + 1, &['$']).filter(|&end| !slice(chars, at, end).iter().any(|c| [mark, '\n'].contains(c))).map(|end| end + 1),
+            '$' => self.formula(at, mark),
             '<' => font_style_open(chars, at).map(|(_, content)| content),
             _ => None,
         }
     }
 
-    /// The next run of `mark` from `at` on: where it starts and how long it is.
+    /// Whether the backticks at `end` are in the address of a link or in a formula that starts after
+    /// `from`: those at `from` are then a character, not code that ends there and hides a `mark`.
+    fn held(&self, from: usize, end: usize, mark: char) -> bool {
+        let words = slice(self.chars, from, end);
+        if !words.contains(&mark) {
+            return false;
+        }
+        let address = |at: usize| {
+            let close = self.closes.get(at).copied().flatten().filter(|&close| close < end && self.chars.get(close + 1) == Some(&'('));
+            close.and_then(|close| destination_end(self.chars, close + 2, true)).is_some_and(|after| after > end)
+        };
+        let formula = |at: usize| find(self.chars, end, &['$']).is_some_and(|after| !slice(self.chars, at, after).contains(&'\n'));
+        words.iter().enumerate().any(|(i, &c)| c == '[' && address(from + i))
+            || words.iter().rposition(|&c| c == '$').is_some_and(|i| formula(from + i))
+    }
+
+    /// The end of a formula at `at` with a backtick in it that would open code over the next `mark`.
+    /// Any other dollar sign is passed by as a letter is: it may be a price, or have its partner in
+    /// inline code.
+    fn formula(&self, at: usize, mark: char) -> Option<usize> {
+        let chars = self.chars;
+        let end = find(chars, at + 1, &['$'])?;
+        let words = slice(chars, at, end);
+        if words.contains(&mark) || words.contains(&'\n') {
+            return None;
+        }
+        let tick = at + words.iter().position(|&c| c == '`')?;
+        let run = chars.iter().skip(tick).take_while(|&&c| c == '`').count();
+        let code = code_end(self.ticks, tick, run)?;
+        slice(chars, end, code).contains(&mark).then_some(end + 1)
+    }
+
+    /// The next run of `mark` from `at` on: where it starts and how long it is, counted to 4, which
+    /// is enough to tell a mark from a longer run without counting a very long one again and again.
     fn run(&self, mut at: usize, mark: char) -> Option<(usize, usize)> {
         while let Some(&c) = self.chars.get(at) {
             if escapes(self.chars, at) {
                 at += 2;
             } else if c == mark {
-                return Some((at, self.chars.iter().skip(at).take_while(|&&c| c == mark).count()));
+                return Some((at, self.chars.iter().skip(at).take(4).take_while(|&&c| c == mark).count()));
             } else {
                 at = self.whole(at, mark).unwrap_or(at + 1);
             }
@@ -1467,6 +1499,18 @@ mod tests {
         assert_eq!(images[0].target, "assets/end.png");
     }
 
+    #[test]
+    fn a_long_run_of_marks_does_not_rescan_the_line() {
+        // Each mark of the run used to count all those after it, so this was quadratic. A letter
+        // first, so the line is not a rule or a fence.
+        let started = std::time::Instant::now();
+        for mark in ["*", "~"] {
+            let line = format!("x{}", mark.repeat(200_000));
+            assert_eq!(text_of(&parse_inline(&line)), line, "the marks are kept as text");
+        }
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "took {:?}", started.elapsed());
+    }
+
     /// Issue #1331: a mark skips what is read whole inside it, so a backtick in a link's address, in
     /// a formula or in a style opens no code, and a price is not taken for a formula.
     #[test]
@@ -1479,6 +1523,10 @@ mod tests {
             ("**[a`b](u)** and `c`", "a`b"),
             ("**$a`b$** and `c`", "a`b"),
             ("**$5** or $6", "$5"),
+            ("**`** $a`b$", "`"),
+            ("**`$a`**`$b`", "$a"),
+            ("**`** [x](a`b)", "`"),
+            ("**~~$~~`$`**`x`", "$|$"),
             ("**`a**b`** c", "a**b"),
             ("**a`b** c", "a`b"),
             ("**a*b*** c", "a|b"),

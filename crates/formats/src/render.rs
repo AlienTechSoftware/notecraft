@@ -398,15 +398,15 @@ impl Literal {
         let strike = spans.iter().any(|s| takes_emphasis(s) && s.strike);
         let brackets = count('[') + count(']');
         let linked = spans.iter().any(|s| s.link.is_some() || s.image.is_some());
-        // A backtick in an address is a partner for one in the words before it.
-        let ticked = |target: &Option<String>| target.as_ref().is_some_and(|target| target.contains('`'));
+        // A delimiter in an address or a formula is a partner for one in the words before it.
+        let held = |s: &Span, c: char| (s.math && s.text.contains(c)) || s.link.iter().chain(&s.image).any(|target| target.contains(c));
         // A bracket only starts a link when a `](` follows it; marks never fall between the two.
         let joined: String = words().collect();
         Literal {
             star: count('*') >= 2 || (count('*') >= 1 && emphasis),
             tilde: count('~') >= 2 || (count('~') >= 1 && strike),
-            dollar: count('$') >= 2 || (count('$') >= 1 && spans.iter().any(|s| s.math)),
-            tick: count('`') >= 2 || (count('`') >= 1 && spans.iter().any(|s| s.code || ticked(&s.link) || ticked(&s.image))),
+            dollar: count('$') >= 2 || (count('$') >= 1 && spans.iter().any(|s| s.math || (s.code && s.text.contains('$')) || held(s, '$'))),
+            tick: count('`') >= 2 || (count('`') >= 1 && spans.iter().any(|s| s.code || held(s, '`'))),
             editor: false,
             tag: ["<u>", "</u>", "<sub>", "</sub>", "<sup>", "</sup>", "<span ", "</span>"]
                 .iter()
@@ -789,6 +789,7 @@ mod tests {
                 vec![Span { link: Some("https://example.com/".into()), ..marked("two", true) }, word(" three")],
                 vec![Span { underline: true, colour: Some("#c00000".into()), ..marked("two", true) }],
                 vec![marked("a`b", false), Span { link: Some("a`b*c".into()), ..word("two") }],
+                vec![word("5 $ and "), marked("$HOME", true), Span { code: true, ..word("x") }],
             ] {
                 let cell = Block::Table { head: vec![vec![word("Head")]], rows: vec![vec![spans.clone()]], emoji: Vec::new() };
                 for block in [Block::Paragraph(spans, Vec::new()), cell] {
