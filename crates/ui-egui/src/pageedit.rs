@@ -1429,6 +1429,45 @@ pub fn set_kind(blocks: &mut [Block], at: usize, kind: &str) -> bool {
 /// ordinary text, as it does for one line; otherwise only the lines without it change, so a
 /// mixed selection ends up all one style. Code and equations are left as they are. False when
 /// no line changed.
+/// Code picked for several lines makes them one code block, a line of code for each, not a
+/// block for each line (owner, 2026-12-31). Lines of words, empty lines and code already there
+/// are taken in; with anything else among them (a table, a picture, a diagram), or when they
+/// are all code already, nothing is done here and `None` comes back. Otherwise the block they
+/// became is at the first line's place, and the count of blocks taken out after it comes back.
+pub fn merge_lines_into_code(blocks: &mut Vec<Block>, lines: std::ops::RangeInclusive<usize>, kind: &str) -> Option<(usize, usize)> {
+    if !matches!(kind, "codeblock" | "codenumbers") {
+        return None;
+    }
+    let (first, last) = (*lines.start(), (*lines.end()).min(blocks.len().checked_sub(1)?));
+    if last <= first {
+        return None;
+    }
+    let taken = &blocks[first..=last];
+    let code = |b: &Block| matches!(b, Block::Code { lang, .. } if !crate::preview::is_diagram(lang));
+    let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
+    if !taken.iter().all(|b| code(b) || words(b)) || taken.iter().all(code) {
+        return None;
+    }
+    let mut rows: Vec<String> = taken
+        .iter()
+        .map(|b| match b {
+            Block::Code { text, .. } => text.trim_end_matches('\n').to_string(),
+            other => block_text(other),
+        })
+        .collect();
+    // Empty lines at either end are not part of the code.
+    while rows.first().is_some_and(|r| r.trim().is_empty()) {
+        rows.remove(0);
+    }
+    while rows.last().is_some_and(|r| r.trim().is_empty()) {
+        rows.pop();
+    }
+    let merged = Block::Code { lang: notecraft_formats::markdown::NUMBERED.to_string(), text: rows.join("\n"), emoji: Vec::new() };
+    blocks.splice(first..=last, [merged]);
+    renumber(blocks);
+    Some((first, last - first))
+}
+
 pub fn set_kind_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, kind: &str) -> bool {
     let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
     let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(words)).collect();
@@ -7554,6 +7593,26 @@ A note to self.
         assert!(set_tag_lines(&mut m, 0..=1, Tag::Idea));
         assert_eq!(m.iter().map(|x| tag_of(x).0).collect::<Vec<_>>(), [Some(Tag::Idea), Some(Tag::Idea)]);
         assert_eq!(tag_of(&m[0]).1.trim(), "alpha");
+    }
+
+    #[test]
+    fn code_picked_for_several_lines_makes_one_code_block() {
+        let mut b = blocks("before\n\nfn main() {\n\nprintln!(\"Hello\");\n\n}\n\nafter\n");
+        let lines = b.len();
+        assert_eq!(merge_lines_into_code(&mut b, 1..=3, "codeblock"), Some((1, 2)));
+        assert_eq!(b.len(), lines - 2);
+        assert_eq!(block_kind(&b[1]), "codenumbers", "numbered, as code made from a line is");
+        assert_eq!(block_text(&b[0]), "before");
+        assert_eq!(block_text(&b[2]), "after");
+        let Block::Code { text, .. } = &b[1] else { panic!("code: {b:?}") };
+        assert_eq!(text, "fn main() {\nprintln!(\"Hello\");\n}", "a line of code for each line");
+        // All code already: nothing here, so the style turns it back as for one line.
+        assert_eq!(merge_lines_into_code(&mut b, 1..=1, "codeblock"), None);
+        // A table among the lines: nothing here.
+        let mut t = blocks("one\n\n| a |\n|---|\n| 1 |\n\ntwo\n");
+        assert_eq!(merge_lines_into_code(&mut t, 0..=2, "codeblock"), None);
+        // Another style: nothing here.
+        assert_eq!(merge_lines_into_code(&mut b, 0..=2, "h1"), None);
     }
 
     #[test]

@@ -8437,10 +8437,10 @@ fn the_insert_tab_has_onenotes_groups_and_its_stamps_work() {
     h.get_by_label("Insert").click();
     h.run();
 
-    for group in ["Insert", "Tables", "Files", "Images", "Media", "Links", "Recording", "Time Stamp", "Pages", "Symbols", "More"] {
+    for group in ["Insert", "Tables", "Files", "Objects", "Images", "Media", "Links", "Recording", "Time Stamp", "Pages", "Symbols", "More"] {
         assert!(h.query_all_by_label(group).count() >= 1, "the {group} group is there");
     }
-    for control in ["Table", "File Attachment", "Pictures", "Link", "Date", "Time", "Date & Time", "Equation", "Diagram"] {
+    for control in ["Table", "File Attachment", "Pictures", "Link", "Date", "Time", "Date & Time", "Equation", "Object"] {
         assert!(h.query_all_by_label(control).count() >= 1, "{control} is on the tab");
     }
 
@@ -11285,8 +11285,10 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
 /// the only one that offers it.
 fn switch_object_view(h: &mut Harness<'_, NoteCraftApp>, name: &str) {
     use egui_kittest::kittest::NodeT as _;
+    // The switch is named for what it does, as its tip says.
+    let label = if name == "Source" { "Show the source, to change it" } else { "Show the drawing" };
     let at = h
-        .get_all_by_label(name)
+        .get_all_by_label(label)
         .find(|n| n.accesskit_node().role() == egui::accesskit::Role::RadioButton)
         .unwrap_or_else(|| panic!("a {name} switch in an object's header"))
         .rect()
@@ -18393,7 +18395,9 @@ fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_mo
     }
     let mut app = app;
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    // Tall enough that code added under the sample page's diagram and equation, each with its
+    // header row, is on screen with room below it for its language list.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1800.0));
     settle(&mut h);
     (t, h, file)
 }
@@ -18798,7 +18802,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     settle(&mut h);
     // Named for what it copies, so it is not taken for the ribbon's Copy. The sample page's
     // diagram has its own since #898; this block's is the last.
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "one Copy button for the code block, one for the diagram");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 3, "one Copy button each for the code block, the diagram and the equation");
     let board = MemoryBoard::new();
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
     for _ in 0..3 {
@@ -18812,7 +18816,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     for _ in 0..4 {
         pump(&mut h);
     }
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "the same row while it is written in");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 3, "the same row while it is written in");
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```rust\nfn main() {"), "the page is saved as it was: {file}");
 }
@@ -31796,7 +31800,7 @@ fn the_language_of_a_code_block_is_picked_from_its_header() {
     std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```123|python\nprint(1)\n```\n")).expect("write");
     let mut app = app;
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1800.0));
     settle(&mut h);
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
     ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret into the code");
@@ -33101,7 +33105,8 @@ fn insert_object_puts_code_a_diagram_a_chart_or_an_equation_into_the_page() {
             if !html && kind == "pie" {
                 review(&mut h, "insert_object_menu");
             }
-            h.get_all_by_label(row).last().unwrap_or_else(|| panic!("{row} in the list")).click();
+            // The row in the open list, under the ribbon: the ribbon has an Equation button too.
+            h.get_all_by_label(row).max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap_or_else(|| panic!("{row} in the list")).click();
             settle(&mut h);
             h.state_mut().save();
             let want = notecraft_store::objects::block(notecraft_store::objects::kind(kind).expect("kind"));
@@ -33203,4 +33208,110 @@ fn a_paste_in_code_goes_in_at_the_cursor_not_in_place_of_the_block_or_under_it()
     ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
     settle(&mut h);
     saved_with(&mut h, &file, "```\nfn main() {}\n```\n\nThe line under the code.");
+}
+
+/// Code picked from the Styles gallery with several lines selected makes them one code block, a
+/// line of code for each, not one block a line (owner, 2026-12-31). One Undo takes it back.
+#[test]
+fn code_style_for_several_lines_makes_one_code_block() {
+    let (_t, app, s) = sample_app("ui-code-style-lines");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Code Lines", "fn main() {\n\nprintln!(\"Hello\");\n\n}");
+    let first = h.get_by_label("fn main() {").rect();
+    let last = h.get_by_label("}").rect();
+    ask(&mut h, "ui.press", json!({"x": first.left() + 2.0, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": last.right() - 1.0, "y": last.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": last.right() - 1.0, "y": last.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null(), "three lines selected");
+    // The Styles gallery's Code, by the command its entry runs: the gallery shows two rows at a time.
+    ask(&mut h, "ui.block", json!({"kind": "codeblock"})).expect("Code style");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("```").count(), 2, "one code block:\n{body}");
+    assert!(body.contains("fn main() {\nprintln!(\"Hello\");\n}\n```"), "a line of code for each line:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(!body.contains("```"), "one undo takes it back:\n{body}");
+    assert!(body.contains("fn main() {") && body.contains("println!(\"Hello\");"), "the lines stay:\n{body}");
+}
+
+/// An equation has the same box as a diagram: Equation | Source in its header. Source shows its
+/// TeX to change, Esc goes back to the drawing.
+#[test]
+fn an_equation_has_a_drawing_and_a_source_switch() {
+    // The sample page's display equation: its Source switch is the first on the page.
+    let (_t, mut h, _file) = page_with_code("ui-equation-switch", "json", "{}", None);
+    switch_object_view(&mut h, "Source");
+    let v = look_at(&mut h);
+    assert!(v.pointer("/page/caret/text").and_then(Value::as_str).is_some_and(|t| t.contains("\\int_0^1")), "its TeX is open: {}", v["page"]);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "Esc goes back to the drawing");
+}
+
+/// Where a page is only read, a diagram has no switch: its source cannot be changed there.
+#[test]
+fn a_diagram_on_a_read_only_page_has_no_switch() {
+    let (_t, mut h, file) = page_with_code("ui-diagram-read-only", "mermaid", "flowchart TD\n  A --> B", None);
+    let page = file.parent().expect("page folder").to_path_buf();
+    notecraft_store::page::set_read_only(&page, true).expect("lock page");
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open again");
+    settle(&mut h);
+    drawn_in_page(&mut h).expect("drawn");
+    let switches = h.query_all_by_label("Show the source, to change it").count();
+    assert_eq!(switches, 0, "no Source switch on a page that is only read");
+    assert!(h.query_all_by_label("Copy the code").count() >= 1, "Copy is still there");
+}
+
+/// A section group can be added without finding the notebook's own right-click menu (owner,
+/// 2026-12-31): from More beside + New section, from the right-click menu on the empty space
+/// under the notebooks, and from a section's own right-click menu. Each goes into the notebook
+/// the open page, or the section, is in.
+#[test]
+fn a_section_group_is_added_from_more_the_empty_space_and_a_sections_menu() {
+    for case in ["more", "menu", "row"] {
+        // More is in the split layout's notebooks list; the one-tree list has its buttons in a row.
+        let (_t, app, s) = if case == "more" { split_sample_app("ui-new-group-more") } else { sample_app(&format!("ui-new-group-{case}")) };
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        let notebook = s.notebook.clone();
+        let before = notecraft_store::tree::child_dirs(&notebook).len();
+        if case == "more" {
+            h.get_by_label("More").click();
+            settle(&mut h);
+        } else if case == "row" {
+            let section = s.md_page.parent().and_then(notecraft_store::tree::read_node).map(|n| n.title).expect("the section");
+            let row = h.get_all_by_label(&section).next().expect("the section's row").rect().center();
+            ask(&mut h, "ui.click", json!({"x": row.x, "y": row.y, "button": "right"})).expect("right click the section");
+            settle(&mut h);
+            assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+        } else {
+            // Low in the notebooks list, under its last row (the window is 760 high, the status
+            // bar under 740).
+            let x = h.get_by_label("+ New section").rect().center().x;
+            ask(&mut h, "ui.click", json!({"x": x, "y": 690.0, "button": "right"})).expect("right click under the notebooks");
+            settle(&mut h);
+            assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+        }
+        h.get_by_label("New section group...").click();
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Projects"})).expect("type the name");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("Enter");
+        settle(&mut h);
+        let made = notecraft_store::tree::child_dirs(&notebook)
+            .into_iter()
+            .filter(|d| {
+                notecraft_store::tree::read_node(d).is_some_and(|n| n.title == "Projects" && n.kind == notecraft_model::NodeKind::SectionGroup)
+            })
+            .count();
+        assert_eq!(made, 1, "{case}: one section group named Projects in the notebook");
+        assert_eq!(notecraft_store::tree::child_dirs(&notebook).len(), before + 1, "{case}: and nothing else");
+    }
 }

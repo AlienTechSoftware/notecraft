@@ -8638,11 +8638,11 @@ impl NoteCraftApp {
         // page takes sub-pages.
         for kind in node.info.kind.may_contain() {
             let label = match kind {
-                NodeKind::SectionGroup => "New section group...",
-                NodeKind::Section => "New section...",
+                NodeKind::SectionGroup => crate::tl_id!("ui.new_section_group_menu"),
+                NodeKind::Section => crate::tl_id!("ui.new_section_menu"),
                 NodeKind::Page if node.info.kind == NodeKind::Page => crate::tl_id!("ui.add_a_sub_page"),
                 NodeKind::Page => crate::tl_id!("ui.add_page"),
-                NodeKind::Notebook => "New notebook...",
+                NodeKind::Notebook => crate::tl_id!("ui.new_notebook_2"),
             };
             let icon = match kind {
                 NodeKind::SectionGroup => Icon::SectionGroup,
@@ -8653,6 +8653,22 @@ impl NoteCraftApp {
             if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
                 acts.push(Act::AddKind(node.path.clone(), node.info.kind, *kind));
                 ui.close();
+            }
+        }
+        // A section offers a section and a section group beside it, in the notebook or group it
+        // is in (owner, 2026-12-31), so neither needs the notebook's own menu. Not a page: its
+        // menu is long already, and a page's place is in its section.
+        if node.info.kind == NodeKind::Section
+            && let Some((parent, parent_kind)) = self.section_parent_of(Some(node.path.clone()))
+        {
+            for (what, icon, label) in [
+                (NodeKind::Section, Icon::Section, crate::tl_id!("ui.new_section_menu")),
+                (NodeKind::SectionGroup, Icon::SectionGroup, crate::tl_id!("ui.new_section_group_menu")),
+            ] {
+                if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
+                    acts.push(Act::AddKind(parent.clone(), parent_kind, what));
+                    ui.close();
+                }
             }
         }
         // Cut, Copy and Paste for pages, as OneNote's page rows have them (issue #532). Paste on a
@@ -15234,6 +15250,27 @@ impl NoteCraftApp {
         if let Some(across) = ed.across.filter(|a| !a.inside_one_block()) {
             let lines = across.blocks();
             Self::remember_step(ed);
+            // Code for several lines makes them one code block, not one block a line.
+            if let Some((first, removed)) = pageedit::merge_lines_into_code(&mut ed.blocks, lines.clone(), kind) {
+                let marks = ed.blocks_removed(first + 1..first + 1 + removed);
+                ed.across = None;
+                ed.caret = ed.blocks.get(first).map(|b| pageedit::Caret {
+                    block: first,
+                    text: pageedit::caret_text(b),
+                    focus: true,
+                    selection: (0, 0),
+                    place: None,
+                    cell: None,
+                    span: None,
+                    inline: None,
+                });
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+                Self::remember_edit(ed);
+                self.save_block_marks(marks);
+                log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=merged_code");
+                return;
+            }
             if !pageedit::set_kind_lines(&mut ed.blocks, lines.clone(), kind) {
                 log::info!("ui_action: action=block_kind.apply kind={kind} target=lines lines={lines:?} outcome=refused");
                 return;
@@ -17905,6 +17942,19 @@ impl NoteCraftApp {
                         acts.push(Act::NewNotebook);
                         ui.close();
                     }
+                    // A section or a section group in the chosen notebook, or the group chosen
+                    // (owner, 2026-12-31), as + New section picks where it goes.
+                    if let Some((parent, kind)) = self.new_section_parent() {
+                        for (what, icon, label) in [
+                            (NodeKind::Section, Icon::Section, crate::tl_id!("ui.new_section_menu")),
+                            (NodeKind::SectionGroup, Icon::SectionGroup, crate::tl_id!("ui.new_section_group_menu")),
+                        ] {
+                            if floating::menu_row(ui, Some(floating::Glyph::Icon(icon)), label, t).clicked() {
+                                acts.push(Act::AddKind(parent.clone(), kind, what));
+                                ui.close();
+                            }
+                        }
+                    }
                     floating::menu_separator(ui, t);
                     if floating::menu_row(ui, Some(floating::Glyph::Icon(Icon::Folder)), crate::tl_id!("ui.open_a_folder"), t).clicked() {
                         choose = true;
@@ -17980,6 +18030,13 @@ impl NoteCraftApp {
     /// Where a new section goes: the notebook or section group the chosen section or page is in,
     /// a section group that is itself chosen, or else the first notebook. `None` with no notebook.
     fn new_section_parent(&self) -> Option<(PathBuf, NodeKind)> {
+        let start = self.selected.clone().or_else(|| self.editor.as_ref().map(|e| e.dir.clone()));
+        self.section_parent_of(start)
+    }
+
+    /// The notebook or section group `start` is in, or is: where a section or a section group
+    /// made beside it goes. The first notebook when there is no such place.
+    fn section_parent_of(&self, start: Option<PathBuf>) -> Option<(PathBuf, NodeKind)> {
         // Asked every frame the side panel is drawn, so it reads the tree the window holds,
         // not the folders: read from disk it was the page and every folder above it, a frame,
         // which on a synced folder held each frame up.
@@ -17988,7 +18045,7 @@ impl NoteCraftApp {
             if node.path == path { Some(node.info.kind) } else { kind_in(&node.children, path) }
         }
         let tree = self.session.tree();
-        let mut at = self.selected.clone().or_else(|| self.editor.as_ref().map(|e| e.dir.clone()));
+        let mut at = start;
         while let Some(path) = at {
             match kind_in(tree, &path) {
                 Some(kind @ (NodeKind::Notebook | NodeKind::SectionGroup)) => return Some((path, kind)),
@@ -18004,10 +18061,10 @@ impl NoteCraftApp {
     /// right-click menu (issue #139). It opens the same dialog those do.
     fn new_section_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let target = self.new_section_parent();
-        // In the theme's accent, words and edge, so it is seen at once (owner, 2026-12-31).
-        let accent = self.tokens.accent;
-        let button =
-            egui::Button::new(egui::RichText::new(crate::tl_id!("ui.new_section_button")).color(accent)).stroke(egui::Stroke::new(1.0, accent));
+        // The primary button's colours, the theme's band and the words on it, as Open Quick Notes
+        // has, so it is seen at once (owner, 2026-12-31). At the height of + New page beside it.
+        let t = &self.tokens;
+        let button = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.new_section_button")).color(t.band_text)).fill(t.band);
         let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_section_in_the_chosen_notebook"));
         if resp.clicked()
             && let Some((parent, kind)) = target
@@ -18163,6 +18220,14 @@ impl NoteCraftApp {
                         if ui.button(crate::tl_id!("ui.collapse_all")).clicked() {
                             self.open.clear();
                             ui.close();
+                        }
+                        // A section group where + New section puts a section (owner, 2026-12-31).
+                        if let Some((parent, kind)) = self.new_section_parent() {
+                            ui.separator();
+                            if ui.button(crate::tl_id!("ui.new_section_group_menu")).clicked() {
+                                acts.push(Act::AddKind(parent, kind, NodeKind::SectionGroup));
+                                ui.close();
+                            }
                         }
                     });
                 });

@@ -215,7 +215,9 @@ fn header(ui: &mut Ui, b: &ObjectBox<'_>) -> (Option<CodeEdit>, bool, Option<Vie
                 let colour = if on { t.text } else { t.muted };
                 let button = egui::Button::new(RichText::new(name).size(12.0 * zoom).color(colour)).frame(on).small();
                 let resp = ui.add(button).on_hover_text(tip);
-                resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name));
+                // Named for what it does, which is also its tip: its words alone ("Equation",
+                // "Source") would be taken for the ribbon's buttons of those names.
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, tip));
                 if (resp.clicked() || pressed_on(ui, resp.rect)) && !on {
                     hit = true;
                     switch_to = Some(*view);
