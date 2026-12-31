@@ -4121,6 +4121,7 @@ dependencies = [
  "rayon",
  "serde_json",
  "sha2",
+ "winsafe",
  "zeroize",
 ]
 
