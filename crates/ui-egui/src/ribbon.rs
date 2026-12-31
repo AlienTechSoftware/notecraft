@@ -2028,7 +2028,7 @@ fn object_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
             // In a short window the list scrolls rather than running off the bottom (CodeRabbit
             // on #1343).
             let room = (ui.ctx().content_rect().height() - 180.0).max(120.0);
-            egui::ScrollArea::vertical().id_salt("object-menu").max_height(room).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("object-menu").max_height(room).min_scrolled_height(room).show(ui, |ui| {
                 let mut heading = None;
                 for (n, (id, act)) in OBJECT_ROWS.iter().enumerate() {
                     let (label, icon) = object_row(id);
