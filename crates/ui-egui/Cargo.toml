@@ -34,6 +34,9 @@ notecraft-engine = { workspace = true }
 notecraft-import = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }
+# A diagram's writing is turned into outlines set in NoteCraft's own faces (`diagramview.rs`). The
+# same usvg egui_extras' SVG loader already builds, so nothing new is compiled.
+usvg = { version = "=0.45.1", default-features = false, features = ["text", "system-fonts"] }
 notecraft-diagram = { workspace = true }
 image = { workspace = true }
 jxl-oxide = { workspace = true }
