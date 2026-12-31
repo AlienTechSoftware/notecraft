@@ -46,7 +46,10 @@
       if (picker.open && !picker.contains(event.target)) picker.open = false;
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") picker.open = false;
+      if (event.key === "Escape" && picker.open) {
+        picker.open = false;
+        picker.querySelector("summary").focus();
+      }
     });
   }
   try {

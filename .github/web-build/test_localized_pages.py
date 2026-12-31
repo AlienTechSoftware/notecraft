@@ -1,9 +1,27 @@
 """Static localized pages: one per app language code, with hreflang/canonical."""
 import pathlib, sys, xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 CODES = "en ar de es fa fi fr he hi hu it ja ka ko nl pl pt-BR ru sv tr uk ur zh".split()
 RTL = {"ar", "fa", "he", "ur"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / ("website" if (ROOT / "website").is_dir() else "site")
+
+class PickerLinks(HTMLParser):
+    """Links inside details.language-picker; comments create no elements."""
+    def __init__(self):
+        super().__init__(); self.depth = 0; self.links = []
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "details" and "language-picker" in a.get("class", ""):
+            self.depth = 1
+        elif self.depth:
+            self.depth += 1
+            if tag == "a":
+                self.links.append(a)
+    def handle_endtag(self, tag):
+        if self.depth:
+            self.depth -= 1
+
 def main():
     errors = []
     for code in CODES:
@@ -42,6 +60,13 @@ def main():
             errors.append(f"{code}: picker badge {badge}")
         if 'href="../pt-BR/" lang="pt-BR"' not in html or ">PT</span>" not in html:
             errors.append(f"{code}: pt-BR link/badge")
+        picker = PickerLinks(); picker.feed(html)
+        hrefs = [a.get("href") for a in picker.links]
+        if hrefs != ["../?lang=auto"] + [f"../{c}/" for c in CODES]:
+            errors.append(f"{code}: picker link targets {hrefs}")
+        current = [a.get("href") for a in picker.links if a.get("aria-current") == "true"]
+        if current != [f"../{code}/"]:
+            errors.append(f"{code}: picker aria-current {current}")
         if "中文（简体）" not in html:
             errors.append(f"{code}: zh native name")
     # Sitemap: every entry's location and alternate mapping, exactly.
