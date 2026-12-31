@@ -151,7 +151,12 @@ notebook is created and the error gives recovery steps. Run it with
   another. A source is cut by size before the
   renderer sees it (150 lines, 20,000 characters), a panic is caught, and a drawing too large for a
   texture is refused, so nothing a page holds can crash the window. `ui-egui/diagramview.rs` draws
-  on a thread of its own, so no frame waits, and keeps each drawing by source and colours. The page
+  on a thread of its own, so no frame waits, and keeps each drawing by source and colours. Before it
+  is shown, its writing is turned into outlines with NoteCraft's bundled faces first in line for any
+  letter the label's own face lacks, so such letters are drawn in the same faces on every computer.
+  A letter the label's own face has, such as Hebrew in a computer's face that covers it, is still
+  drawn in that face (`vendor/usvg` fixes two faults of the SVG reader that drew Hindi and Hebrew
+  wrong). The page
   draws a diagram block as its picture (`preview.rs`); the block under the caret shows its source to
   edit, with the drawing above it; the code view shows the page's text as it is, with no drawing. See
   [how-to/draw-diagrams.md](how-to/draw-diagrams.md) and [`gaps.md`](gaps.md).
