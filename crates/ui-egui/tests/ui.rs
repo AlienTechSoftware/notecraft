@@ -33153,3 +33153,54 @@ fn delete_in_an_objects_list_takes_the_block_out_and_undo_brings_it_back() {
     settle(&mut h);
     saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
 }
+
+/// A paste with the cursor in code goes in at the cursor, as typed text (owner, 2026-12-31). It
+/// took an empty code block's place, or went in under the block as new lines. Both ways in:
+/// Ctrl+V, and Home > Paste.
+#[test]
+fn a_paste_in_code_goes_in_at_the_cursor_not_in_place_of_the_block_or_under_it() {
+    for (case, by_menu) in [("keys", false), ("menu", true)] {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app(&format!("ui-code-paste-{case}"));
+        let file = s.md_page.join("index.md");
+        let md = std::fs::read_to_string(&file).expect("page");
+        std::fs::write(&file, format!("{md}\n```json\n{{\"a\": 1}}\n```\n\nThe line under the code.\n")).expect("write");
+        let mut app = app.with_clipboard(Box::new(board.clone()));
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+        settle(&mut h);
+        let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+        // The code is the block before the line under it; the cursor after its `{`.
+        ask(&mut h, "ui.caret", json!({"block": blocks - 2, "at": 1})).expect("caret in the code");
+        settle(&mut h);
+        board.put_text("\"b\": 2,\n");
+        if by_menu {
+            h.get_by_label("Home").click();
+            settle(&mut h);
+            h.get_all_by_label("Paste").next().expect("Home > Paste").click();
+        } else {
+            ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
+        }
+        settle(&mut h);
+        saved_with(&mut h, &file, "```json\n{\"b\": 2,\n\"a\": 1}\n```\n\nThe line under the code.");
+        let blocks_after = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+        assert_eq!(blocks_after, blocks, "{case}: no new blocks");
+    }
+    // An empty code block, as Insert > Object puts one in: the paste fills it.
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-code-paste-empty");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```\n```\n\nThe line under the code.\n")).expect("write");
+    let mut app = app.with_clipboard(Box::new(board.clone()));
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret in the empty code");
+    settle(&mut h);
+    board.put_text("fn main() {}");
+    ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```\nfn main() {}\n```\n\nThe line under the code.");
+}

@@ -11974,6 +11974,9 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
+        if self.paste_into_source() {
+            return;
+        }
         if let Some(raw) = self.clipboard.picture_raw() {
             self.paste_raw_picture(&dir, raw);
             return;
@@ -12000,6 +12003,48 @@ impl NoteCraftApp {
         }
     }
 
+    /// A paste with the caret in code or in an equation's source: the clipboard's text goes in at
+    /// the caret, as typed, in place of what is selected. Not as blocks of its own, which took an
+    /// empty block's place or went in under it (owner, 2026-12-31). False, and nothing done, when
+    /// the caret is elsewhere.
+    fn paste_into_source(&mut self) -> bool {
+        let in_source = self.editor.as_ref().is_some_and(|ed| {
+            ed.caret.as_ref().is_some_and(|c| {
+                c.cell.is_none()
+                    && matches!(ed.blocks.get(c.block), Some(notecraft_formats::Block::Code { .. } | notecraft_formats::Block::MathBlock(..)))
+            })
+        });
+        if !in_source {
+            return false;
+        }
+        if self.editor.as_ref().is_some_and(|ed| ed.locked || !ed.writable) {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return true;
+        }
+        let Some(text) = self.clipboard.text().filter(|t| !t.is_empty()) else {
+            self.say(crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
+            return true;
+        };
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
+        let Some(ed) = self.editor.as_mut() else { return true };
+        Self::remember_step(ed);
+        if let Some(caret) = ed.caret.as_mut() {
+            let (new_text, at) = pageedit::insert_at_caret(&caret.text, caret.selection, &text);
+            caret.text = new_text;
+            caret.selection = (at, at);
+            caret.place = Some(at);
+            caret.focus = true;
+            if let Some(b) = ed.blocks.get_mut(caret.block) {
+                caret.write(b);
+            }
+        }
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.say(crate::tl_id!("ui.pasted"));
+        true
+    }
+
     /// Paste > Merge Formatting (issue #564): a formatted clipboard item comes in with its
     /// structure and emphasis but in the page's own fonts, sizes and colours. A clipboard with no
     /// formatted flavour pastes as usual, which already takes the page's typography. One Undo
@@ -12007,6 +12052,9 @@ impl NoteCraftApp {
     fn paste_merged(&mut self) {
         if self.editor.is_none() {
             self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        }
+        if self.paste_into_source() {
             return;
         }
         match self.clipboard.html() {
@@ -12027,6 +12075,9 @@ impl NoteCraftApp {
     /// (each a paragraph), and what the source had for fonts, colours and links stays behind,
     /// since only the text flavour goes in. One Undo takes it back.
     fn paste_plain(&mut self) {
+        if self.paste_into_source() {
+            return;
+        }
         if self.editor.as_ref().is_some_and(|ed| !ed.locked && ed.writable) {
             let mut text = self.clipboard.text();
             if self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).is_some_and(|c| c.cell.is_some()) {

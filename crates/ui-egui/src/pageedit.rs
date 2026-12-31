@@ -3373,7 +3373,9 @@ pub fn show_blocks(
     // Resolving the viewport ID also locks the context. Do it before reading egui memory.
     let search = search_id(ui.ctx());
     let search_has_keys = ui.memory(|memory| memory.has_focus(search));
-    if let Some(at) = caret.as_ref().map(|c| c.block).filter(|_| !search_has_keys) {
+    // In code or an equation's source the text box takes a paste as typed text, at the caret.
+    let in_source = |at: &usize| matches!(blocks.get(*at), Some(Block::Code { .. } | Block::MathBlock(..)));
+    if let Some(at) = caret.as_ref().filter(|c| c.cell.is_none()).map(|c| c.block).filter(|at| !search_has_keys && !in_source(at)) {
         let pastes: Vec<String> = ui.input(|i| {
             i.events
                 .iter()
