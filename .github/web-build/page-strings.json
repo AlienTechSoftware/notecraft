@@ -40,7 +40,7 @@
   },
   "de": {
     "docs": "Dokumentation",
-    "theme": "Design",
+    "theme": "Thema",
     "openDemo": "Demo öffnen",
     "tagline": "Eine Open-Source-App für Notizen und Organisation, benutzerfreundlich und plattformübergreifend.",
     "subtitle": "NoteCraft ist eine Open-Source-App für Notizen und Organisation, die Notizbücher, Abschnitte und Seiten übersichtlich hält und leicht auffindbar macht. Sie ist benutzerfreundlich und funktioniert auf allen Plattformen gleich.",
@@ -323,7 +323,7 @@
     "feature1Title": "A fájljaid a tiéd maradnak",
     "feature1Text": "Minden jegyzetfüzet, szakasz és oldal egy egyszerű mappa a lemezen. Irányíts bármilyen szinkronizáló eszközt, például a Dropboxot, a OneDrive-ot, a Syncthinget vagy a gitet, a mappára, és biztonsági mentést és több eszköz közötti szinkronizálást kapsz, NoteCraft-szerver nélkül.",
     "feature2Title": "Korlátlan egymásba ágyazás",
-    "feature2Text": "A jegyzetfüzetek, szakaszcsoportok, szakaszok és oldalak mind tartalmazhatnak almmagokat, tetszőleges mélységig.",
+    "feature2Text": "A jegyzetfüzetek, szakaszcsoportok, szakaszok és oldalak mind tartalmazhatnak aloldalakat, tetszőleges mélységig.",
     "feature3Title": "HTML vagy Markdown, a te döntésed",
     "feature3Text": "Az oldalak tiszta HTML-ként vagy CommonMark+GFM-ként (<code>index.md</code>) mentődnek, beállítható oldalanként, szakaszonként, jegyzetfüzetenként vagy globálisan. Bármelyik szerkesztőben megnyitva is értelmes marad.",
     "feature4Title": "Tiszta felépítés, többplatformos",
@@ -426,7 +426,7 @@
     "subtitle": "NoteCraft არის ღია კოდის შენიშვნების და ორგანიზების აპლიკაცია, რომელიც თქვენს რვეულებს, განყოფილებებს და გვერდებს მოწესრიგებულად და ადვილად საპოვნელად ინახავს. ის მოსახერხებელია და ყველა პლატფორმაზე ერთნაირად მუშაობს.",
     "pillNoServer": "სერვერის გარეშე",
     "openLiveDemo": "ცოცხალი დემოს გახსნა",
-    "star": "GitHub-ზე ვარსკვლავის დაჯილდოება",
+    "star": "GitHub-ზე ვარსკვლავის მინიჭება",
     "reportIssue": "პრობლემის შეტყობინება",
     "demoNote": "ეს დემო შენიშვნებს მხოლოდ ამ ჩანართში ინახავს. გვერდის გადატვირთვამდე ან ჩანართის დახურვამდე ექსპორტი გააკეთეთ. Playground-ზე შეამოწმეთ, არის თუ არა სესიაზე მითითებული შეტყობინება. Files-ის დაკავშირების შემთხვევაში, Files-ში NoteCraft-ის ქვეშ ეძებეთ.",
     "celebrationTitle": "ჩვენ საზოგადოების აპლიკაციებში ვართ!",
@@ -653,7 +653,7 @@
     "tagline": "En app med öppen källkod för anteckningar och organisation, enkel att använda och plattformsoberoende.",
     "subtitle": "NoteCraft är en app med öppen källkod för anteckningar och organisation som håller dina anteckningsböcker, sektioner och sidor snygga och lätta att hitta. Den är enkel att använda och fungerar likadant på alla plattformar.",
     "pillNoServer": "Ingen server",
-    "openLiveDemo": "Öppna den live-demon",
+    "openLiveDemo": "Öppna live-demon",
     "star": "Ge en stjärna på GitHub",
     "reportIssue": "Rapportera ett problem",
     "demoNote": "Den här demon sparar anteckningar bara i den här fliken. Exportera ditt arbete innan du laddar om sidan eller stänger fliken. På Playground, leta efter en notis om att sessionen bara är tillfällig. Med Files anslutet, titta under NoteCraft i Files.",
@@ -682,7 +682,7 @@
     "altLogo": "NoteCrafts koalalogotyp",
     "altTesting": "Behöver testas",
     "altCelebration": "NoteCrafts firandebanner: Vi finns bland communityapparna! NoteCraft är nu officiellt en communityapp i ArtCraft Launcher. Tack till NoteCraft-teamet och ArtCraft-teamet. Prova den i Craft Launcher, eller på notecraft.cloud.",
-    "altCrafting": "En koala som skapar en kollage av naturteckningar"
+    "altCrafting": "En koala som skapar ett kollage av naturteckningar"
   },
   "tr": {
     "docs": "Belgeler",

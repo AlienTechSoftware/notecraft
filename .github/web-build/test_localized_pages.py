@@ -1,5 +1,5 @@
 """Static localized pages: one per app language code, with hreflang/canonical."""
-import pathlib, sys, xml.etree.ElementTree as ET
+import json, pathlib, sys, xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 CODES = "en ar de es fa fi fr he hi hu it ja ka ko nl pl pt-BR ru sv tr uk ur zh".split()
 RTL = {"ar", "fa", "he", "ur"}
@@ -102,6 +102,14 @@ def main():
             errors.append("locale pages are out of date with localize_pages.py")
     except ValueError as e:
         errors.append(f"localize_pages: {e}")
+    # The demo's loading screen: every language has every message.
+    shell = (pathlib.Path(__file__).resolve().parent / "demo-shell-i18n.js").read_text(encoding="utf-8")
+    texts = json.loads(shell.split("/* texts */")[1].split("/* end texts */")[0])
+    if sorted(texts) != sorted(CODES):
+        errors.append(f"demo shell languages: {sorted(texts)}")
+    for code, messages in texts.items():
+        if set(messages) != set(texts["en"]) or not all(messages.values()):
+            errors.append(f"{code}: demo shell messages are incomplete")
     if errors:
         print("\n".join(errors)); return 1
     print(f"localized pages ok: {len(CODES)} codes")
