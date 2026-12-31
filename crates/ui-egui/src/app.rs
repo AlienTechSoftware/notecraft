@@ -2782,6 +2782,8 @@ pub struct NoteCraftApp {
     /// The native window this view was last drawn in, or `None` before its first frame.
     drawn_in: Option<egui::ViewportId>,
     event_frames: std::collections::VecDeque<Vec<egui::Event>>,
+    /// Whether a paste on its way is a control request's, which brings words of its own.
+    paste_requested: bool,
     /// Whether the window was given input that no drawn frame has taken yet.
     events_undrawn: bool,
     show_source: bool,
@@ -3283,6 +3285,7 @@ impl NoteCraftApp {
             logic_since_drawn: false,
             drawn_in: None,
             event_frames: std::collections::VecDeque::new(),
+            paste_requested: false,
             events_undrawn: false,
             show_source,
             code: crate::codeview::State::default(),
@@ -12081,6 +12084,7 @@ impl NoteCraftApp {
     /// other text box, for a code block or an equation, which hold plain text, and for blocks copied
     /// in this window, which the page puts back whole.
     fn paste_event_with_formatting(&mut self, ctx: &Context) {
+        let requested = std::mem::take(&mut self.paste_requested);
         let Some(text) = ctx.input(|i| {
             i.events.iter().find_map(|e| match e {
                 egui::Event::Paste(text) => Some(text.clone()),
@@ -12100,14 +12104,14 @@ impl NoteCraftApp {
         let source = ed.caret.as_ref().is_some_and(|c| {
             matches!(ed.blocks.get(c.block), Some(notecraft_formats::Block::Code { .. } | notecraft_formats::Block::MathBlock(_, _)))
         });
-        // A paste sent by a control request brings words of its own, not the clipboard's.
+        // The clipboard can change between the key and this frame: only the same words count.
         let same = |held: &str| held.replace("\r\n", "\n") == text.replace("\r\n", "\n");
-        if source || pageedit::is_copied(&text) || !self.clipboard.text().is_some_and(|held| same(&held)) {
+        if requested || source || pageedit::is_copied(&text) || !self.clipboard.text().is_some_and(|held| same(&held)) {
             return;
         }
         let new = self.formatted_clipboard();
-        // A cell holds words, not blocks: what is more than one line stays in it as plain text.
-        if in_cell && !matches!(new.as_slice(), [notecraft_formats::Block::Paragraph(..)]) {
+        // What a cell cannot hold as it was copied stays in it as plain text.
+        if in_cell && !pageedit::fits_in_a_cell(&new, &text) {
             return;
         }
         if self.paste_blocks(new) {
@@ -12118,7 +12122,12 @@ impl NoteCraftApp {
         } else {
             return;
         }
-        ctx.input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Paste(_))));
+        // The one paste that was read. Another in the same frame is still to come.
+        ctx.input_mut(|i| {
+            if let Some(at) = i.events.iter().position(|e| matches!(e, egui::Event::Paste(_))) {
+                i.events.remove(at);
+            }
+        });
     }
 
     /// Paste > Merge Formatting (issue #564): a formatted clipboard item comes in with its
@@ -12172,6 +12181,18 @@ impl NoteCraftApp {
         self.insert_literal_text(text, nothing, true);
     }
 
+    /// Takes out the words selected across blocks, as typing over them would, and leaves the caret
+    /// where they began. Returns whether table widths and justified paragraphs moved.
+    fn remove_across(ed: &mut Editor) -> (bool, bool) {
+        let Some(open) = ed.across.take().filter(|a| !a.inside_one_block()) else { return (false, false) };
+        let before = ed.blocks.len();
+        let (block, at) = pageedit::delete_span(&mut ed.blocks, open);
+        let marks = ed.blocks_removed(block + 1..block + 1 + before.saturating_sub(ed.blocks.len()));
+        let text = ed.blocks.get(block).map(pageedit::caret_text).unwrap_or_default();
+        ed.caret = Some(pageedit::Caret { block, text, focus: true, selection: (at, at), place: Some(at), cell: None, span: None, inline: None });
+        marks
+    }
+
     fn insert_literal_text(&mut self, text: Option<String>, nothing: &str, paste: bool) {
         let Some(ed) = self.editor.as_ref() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
@@ -12188,16 +12209,7 @@ impl NoteCraftApp {
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let Some(ed) = self.editor.as_mut() else { return };
         Self::remember_step(ed);
-        // Words selected across blocks are replaced, as typing over them would.
-        let mut marks = (false, false);
-        if let Some(open) = ed.across.filter(|a| !a.inside_one_block()) {
-            let before = ed.blocks.len();
-            let (block, at) = pageedit::delete_span(&mut ed.blocks, open);
-            marks = ed.blocks_removed(block + 1..block + 1 + before.saturating_sub(ed.blocks.len()));
-            let text = ed.blocks.get(block).map(pageedit::caret_text).unwrap_or_default();
-            ed.caret = Some(pageedit::Caret { block, text, focus: true, selection: (at, at), place: Some(at), cell: None, span: None, inline: None });
-        }
-        ed.across = None;
+        let mut marks = Self::remove_across(ed);
         if paste {
             Self::place_caret_for_format(ed);
         }
@@ -12276,6 +12288,7 @@ impl NoteCraftApp {
         }
         // A paste is a step of its own, so one Undo takes it back (issue #564).
         Self::remember_edit(ed);
+        let removed = Self::remove_across(ed);
         let at = ed.caret.as_ref().map_or(ed.blocks.len().saturating_sub(1), |c| c.block);
         if ed.blocks.is_empty() {
             ed.blocks.push(notecraft_formats::markdown::Block::Paragraph(Vec::new(), Vec::new()));
@@ -12286,7 +12299,7 @@ impl NoteCraftApp {
         let marks = ed.blocks_inserted(at + 1, ed.blocks.len().saturating_sub(before));
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
-        self.save_block_marks(marks);
+        self.save_block_marks((marks.0 || removed.0, marks.1 || removed.1));
         true
     }
 
@@ -22688,6 +22701,7 @@ impl NoteCraftApp {
     pub fn take_events(&mut self) -> Vec<egui::Event> {
         let events = self.event_frames.pop_front().unwrap_or_default();
         self.events_undrawn |= !events.is_empty();
+        self.paste_requested |= events.iter().any(|e| matches!(e, egui::Event::Paste(_)));
         events
     }
 

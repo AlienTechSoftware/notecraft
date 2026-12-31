@@ -15803,22 +15803,74 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
         paste_natively(&mut h, &board, shift_insert);
         assert!(body(&h).contains("## Head") && body(&h).contains("- an *item*"), "shift+insert {shift_insert}:\n{}", body(&h));
 
-        // A table's cell.
-        page_of(&mut h, &s, &named("Cell"), "| A | B |\n| --- | --- |\n| cell | d |");
-        h.get_by_label("cell").click();
+        // Words picked, and blocks that cannot go in the line: the words are replaced all the same.
+        page_of(&mut h, &s, &named("Replaced"), "old");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
         settle(&mut h);
-        board.clone().set_html("<p>x <b>y</b></p>", "x y").expect("clipboard");
+        ask(&mut h, "ui.key", json!({"key": "End", "shift": true})).expect("select");
+        settle(&mut h);
+        board.clone().set_html("<h2>new</h2>", "new").expect("clipboard");
         paste_natively(&mut h, &board, shift_insert);
-        assert!(body(&h).contains("**y**") && body(&h).contains("| d |"), "shift+insert {shift_insert}:\n{}", body(&h));
+        assert!(body(&h).contains("## new") && !body(&h).contains("old"), "shift+insert {shift_insert}:\n{}", body(&h));
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert!(body(&h).contains("old") && !body(&h).contains("new"), "one Undo, shift+insert {shift_insert}:\n{}", body(&h));
 
-        // More than one line stays in the cell, as plain text.
-        page_of(&mut h, &s, &named("Lines in a cell"), "| A | B |\n| --- | --- |\n| cell | d |\n\nafter");
-        h.get_by_label("cell").click();
-        settle(&mut h);
-        board.clone().set_html("<p>x</p><p><b>y</b></p>", "x\ny").expect("clipboard");
+        // Words picked across two paragraphs are replaced too.
+        page_of(&mut h, &s, &named("Across"), "first paragraph\n\nsecond paragraph");
+        let (first, second) = (h.get_by_label("first paragraph").rect(), h.get_by_label("second paragraph").rect());
+        for (method, at) in [("ui.press", first.left_center()), ("ui.move", second.right_center()), ("ui.release", second.right_center())] {
+            ask(&mut h, method, json!({"x": at.x, "y": at.y})).expect("drag");
+            settle(&mut h);
+        }
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "the drag picks both paragraphs");
+        board.clone().set_html("<p>a <b>word</b></p>", "a word").expect("clipboard");
         paste_natively(&mut h, &board, shift_insert);
-        let cell = body(&h);
-        assert!(cell.contains("x<br>y") && cell.contains("| d |\n\nafter"), "shift+insert {shift_insert}:\n{cell}");
+        assert!(body(&h).contains("a **word**") && !body(&h).contains("paragraph"), "shift+insert {shift_insert}:\n{}", body(&h));
+        assert!(look_at(&mut h)["page"]["across"].is_null(), "nothing stays picked");
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert!(body(&h).contains("first paragraph\n\nsecond paragraph"), "one Undo, shift+insert {shift_insert}:\n{}", body(&h));
+
+        // A table's cell, with one line and with two.
+        let table = |h: &Harness<'_, NoteCraftApp>| {
+            let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Cmgfm, h.state().body().unwrap_or_default());
+            let words = |cell: &Vec<notecraft_formats::Span>| {
+                let of = |bold: bool| cell.iter().filter(|s| s.bold == bold).map(|s| s.text.as_str()).collect::<String>();
+                (of(false), of(true))
+            };
+            let tables = blocks.iter().filter_map(|b| match b {
+                notecraft_formats::Block::Table { head, rows, .. } => {
+                    Some(std::iter::once(head).chain(rows).map(|row| row.iter().map(words).collect::<Vec<_>>()).collect::<Vec<_>>())
+                }
+                _ => None,
+            });
+            let others = blocks.iter().filter(|b| !matches!(b, notecraft_formats::Block::Table { .. })).cloned();
+            (tables.collect::<Vec<_>>(), notecraft_formats::render::blocks_to_text(&others.collect::<Vec<_>>()))
+        };
+        let plain = |text: &str| (text.to_string(), String::new());
+        for (n, html, text, cell) in [
+            (0, "<p>x <b>y</b></p>", "x y", ("x ", "y")),
+            (1, "<p>x</p><p><b>y</b></p>", "x\n\ny", ("x\n", "y")),
+            // A break within a paragraph, a picture and a list do not fit a cell: the words go in as text.
+            (2, "<p>x<br><b>y</b></p>", "x\ny", ("x\ny", "")),
+            (3, "<p>x<img src=\"p.png\" alt=\"i\"><b>y</b></p>", "xy", ("xy", "")),
+            (4, "<ul><li>x</li><li><b>y</b></li></ul>", "x\ny", ("x\ny", "")),
+        ] {
+            page_of(&mut h, &s, &named(&format!("Cell {n}")), "| A | B |\n| --- | --- |\n| cell | d |");
+            h.get_by_label("cell").click();
+            settle(&mut h);
+            for (key, shift) in [("Home", false), ("End", true)] {
+                ask(&mut h, "ui.key", json!({"key": key, "shift": shift})).expect("select");
+                settle(&mut h);
+            }
+            board.clone().set_html(html, text).expect("clipboard");
+            paste_natively(&mut h, &board, shift_insert);
+            let want = vec![vec![plain("A"), plain("B")], vec![(cell.0.to_string(), cell.1.to_string()), plain("d")]];
+            let (tables, others) = table(&h);
+            assert_eq!(tables, [want], "shift+insert {shift_insert}: {html}\n{}", body(&h));
+            assert!(!others.contains(['x', 'y']), "nothing beside the table: {others}");
+        }
 
         // A spreadsheet puts a picture of the cells beside them: the cells are what Ctrl+V pastes.
         page_of(&mut h, &s, &named("Sheet"), "first");
@@ -15830,7 +15882,10 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
             .expect("clipboard");
         board.put_picture(LOGO_PNG.to_vec(), 1, 1);
         paste_natively(&mut h, &board, shift_insert);
-        assert!(body(&h).contains("**b1**") && !body(&h).contains("!["), "shift+insert {shift_insert}:\n{}", body(&h));
+        let (tables, others) = table(&h);
+        let bold = (String::new(), "b1".to_string());
+        assert_eq!(tables, [vec![vec![plain("a1"), bold], vec![plain("a2"), plain("b2")]]], "shift+insert {shift_insert}:\n{}", body(&h));
+        assert!(others.contains("first") && !others.contains("b1") && !body(&h).contains("!["), "{}", body(&h));
     }
 }
 
@@ -15872,9 +15927,20 @@ fn a_paste_from_the_keyboard_stays_plain_where_text_is_plain() {
     page_of(&mut h, &s, "Request", "first");
     ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
     settle(&mut h);
-    ask(&mut h, "ui.paste", json!({"text": "other words"})).expect("paste");
+    // The same words as the clipboard's too.
+    for text in ["other words ", "bold"] {
+        ask(&mut h, "ui.paste", json!({"text": text})).expect("paste");
+        settle(&mut h);
+    }
+    assert!(body(&h).contains("other words bold") && !body(&h).contains("**"), "{}", body(&h));
+
+    // Two pastes in one frame are both pasted.
+    page_of(&mut h, &s, "Twice", "first");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
     settle(&mut h);
-    assert!(body(&h).contains("other words") && !body(&h).contains("bold"), "{}", body(&h));
+    h.input_mut().events.extend([egui::Event::Paste("bold".into()), egui::Event::Paste("bold".into())]);
+    settle(&mut h);
+    assert_eq!(body(&h).matches("bold").count(), 2, "{}", body(&h));
 }
 
 /// Shift+Insert with a picture on the clipboard goes on as Ctrl+V, which reads pictures. Delete

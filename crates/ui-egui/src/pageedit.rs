@@ -5447,6 +5447,17 @@ fn is_empty_line(block: &Block) -> bool {
     !matches!(block, Block::Table { .. } | Block::Image { .. } | Block::Drawing { .. } | Block::Rule(_)) && block_text(block).trim().is_empty()
 }
 
+/// Whether a table's cell holds all of `pasted`, line for line as in `text`, the plain text of the
+/// same words. A list or a picture goes under the table, and a line break within a paragraph is
+/// read back as a space, so neither fits.
+pub fn fits_in_a_cell(pasted: &[Block], text: &str) -> bool {
+    let holds = |block: &Block| matches!(block, Block::Paragraph(line, emoji) if emoji.is_empty() && line.iter().all(|span| span.image.is_none()));
+    let filled = |b: &&Block| !block_text(b).trim_matches(|c: char| c.is_whitespace() || EMPTY_LINE.contains(c)).is_empty();
+    !pasted.is_empty()
+        && pasted.iter().all(holds)
+        && pasted.iter().filter(filled).count() == text.lines().filter(|line| !line.trim().is_empty()).count()
+}
+
 /// The words a paste puts in at the caret, with how many of the pasted blocks they are, or `None`
 /// when it all goes in as blocks of its own. A table's cell takes the paragraphs up to the first
 /// block it cannot hold, such as a list or a picture, as lines of the cell (issue #1206). That block
@@ -5698,6 +5709,19 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                 if pasted.is_empty() {
                     return;
                 }
+            }
+            // The words picked in the line go first, as they do for words pasted into it.
+            if let Some(c) = caret.as_mut().filter(|c| c.block == at && c.cell.is_none() && c.selection.0 != c.selection.1)
+                && let Some(block) = blocks.get_mut(at).filter(|b| spans_of(b).is_some())
+            {
+                let mut current = c.ensure_inline(block).clone();
+                let _ = current.parse(&c.text);
+                let len = current.text().chars().count();
+                let (from, to) = (c.selection.0.min(c.selection.1).min(len), c.selection.0.max(c.selection.1).min(len));
+                let mut result = current.slice(0..from);
+                result.join(current.slice(to..len));
+                let text = result.text().to_owned();
+                result.write(block, &text);
             }
             // What was pasted goes in after the line the caret is in, unless that line is
             // empty, in which case it takes its place. The caret lands after the last of it.
