@@ -15856,6 +15856,9 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
             (2, "<p>x<br><b>y</b></p>", "x\ny", ("x\ny", "")),
             (3, "<p>x<img src=\"p.png\" alt=\"i\"><b>y</b></p>", "xy", ("xy", "")),
             (4, "<ul><li>x</li><li><b>y</b></li></ul>", "x\ny", ("x\ny", "")),
+            // Nor does an empty line, first in the paragraph or between two.
+            (5, "<p><br><b>x</b></p>", "\nx", ("\nx", "")),
+            (6, "<p>x</p><p><br></p><p><b>y</b></p>", "x\n\ny", ("x\n\ny", "")),
         ] {
             page_of(&mut h, &s, &named(&format!("Cell {n}")), "| A | B |\n| --- | --- |\n| cell | d |");
             h.get_by_label("cell").click();
@@ -15869,7 +15872,7 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
             let want = vec![vec![plain("A"), plain("B")], vec![(cell.0.to_string(), cell.1.to_string()), plain("d")]];
             let (tables, others) = table(&h);
             assert_eq!(tables, [want], "shift+insert {shift_insert}: {html}\n{}", body(&h));
-            assert!(!others.contains(['x', 'y']), "nothing beside the table: {others}");
+            assert_eq!(others.trim(), "", "nothing beside the table: {html}");
         }
 
         // A spreadsheet puts a picture of the cells beside them: the cells are what Ctrl+V pastes.
@@ -15885,7 +15888,7 @@ fn a_paste_from_the_keyboard_keeps_the_formatting() {
         let (tables, others) = table(&h);
         let bold = (String::new(), "b1".to_string());
         assert_eq!(tables, [vec![vec![plain("a1"), bold], vec![plain("a2"), plain("b2")]]], "shift+insert {shift_insert}:\n{}", body(&h));
-        assert!(others.contains("first") && !others.contains("b1") && !body(&h).contains("!["), "{}", body(&h));
+        assert_eq!(others.trim(), "first", "only the page's own paragraph is beside the table:\n{}", body(&h));
     }
 }
 

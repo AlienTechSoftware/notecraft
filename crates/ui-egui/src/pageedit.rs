@@ -5448,14 +5448,60 @@ fn is_empty_line(block: &Block) -> bool {
 }
 
 /// Whether a table's cell holds all of `pasted`, line for line as in `text`, the plain text of the
-/// same words. A list or a picture goes under the table, and a line break within a paragraph is
-/// read back as a space, so neither fits.
-pub fn fits_in_a_cell(pasted: &[Block], text: &str) -> bool {
+/// same words, where `html` is what `pasted` was read from. A list or a picture goes under the
+/// table, and the page reader drops empty lines and the breaks within a paragraph, so none fits.
+pub fn fits_in_a_cell(pasted: &[Block], html: &str, text: &str) -> bool {
     let holds = |block: &Block| matches!(block, Block::Paragraph(line, emoji) if emoji.is_empty() && line.iter().all(|span| span.image.is_none()));
-    let filled = |b: &&Block| !block_text(b).trim_matches(|c: char| c.is_whitespace() || EMPTY_LINE.contains(c)).is_empty();
-    !pasted.is_empty()
+    // The empty lines before the first line with words, between each two, and after the last.
+    let gaps = |lines: &mut dyn Iterator<Item = bool>| {
+        lines.fold(vec![0usize], |mut gaps, filled| {
+            if filled {
+                gaps.push(0);
+            } else if let Some(last) = gaps.last_mut() {
+                *last += 1;
+            }
+            gaps
+        })
+    };
+    let words = |b: &Block| !block_text(b).trim_matches(|c: char| c.is_whitespace() || EMPTY_LINE.contains(c)).is_empty();
+    let (blocks, lines) = (gaps(&mut pasted.iter().map(words)), gaps(&mut text.lines().map(|line| !line.trim().is_empty())));
+    // A browser puts an empty line of its own between two paragraphs.
+    let same = |(at, (&block, &line)): (usize, (&usize, &usize))| line == block || (at > 0 && at + 1 < blocks.len() && line == 2 * block + 1);
+    blocks.len() > 1
         && pasted.iter().all(holds)
-        && pasted.iter().filter(filled).count() == text.lines().filter(|line| !line.trim().is_empty()).count()
+        && blocks.len() == lines.len()
+        && blocks.iter().zip(&lines).enumerate().all(same)
+        && !breaks_a_line(&notecraft_formats::pasted_html::clean(html))
+}
+
+/// Whether `html` has an empty paragraph, or a line break that shows. One break at the end of a
+/// paragraph does not show, nor does the one browsers put after all they copy.
+fn breaks_a_line(html: &str) -> bool {
+    let (mut opened, mut words, mut breaks) = (false, false, 0);
+    let mut rest = html;
+    while !rest.is_empty() {
+        let (text, tail) = rest.split_once('<').unwrap_or((rest, ""));
+        if !text.replace("&nbsp;", " ").trim().is_empty() {
+            if breaks > 0 {
+                return true;
+            }
+            words = true;
+        }
+        let (tag, tail) = tail.split_once('>').unwrap_or((tail, ""));
+        rest = tail;
+        let (close, name) = tag.strip_prefix('/').map_or((false, tag), |name| (true, name));
+        match name.split([' ', '/']).next().unwrap_or_default().to_ascii_lowercase().as_str() {
+            "br" => breaks += 1,
+            "p" | "div" => {
+                if (close && opened && !words) || (words && breaks > 1) {
+                    return true;
+                }
+                (opened, words, breaks) = (!close, false, 0);
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// The words a paste puts in at the caret, with how many of the pasted blocks they are, or `None`
@@ -6352,6 +6398,31 @@ mod code_keys_tests {
 #[cfg(test)]
 mod tests {
     use super::code_tab;
+
+    /// Issue #1324: a cell takes formatted paragraphs only when no line is lost on the way.
+    #[test]
+    fn a_cell_takes_a_formatted_paste_only_with_all_its_lines() {
+        for (html, text, fits) in [
+            ("<p>x <b>y</b></p>", "x y", true),
+            ("<p>x</p><p><b>y</b></p>", "x\n\ny", true),
+            ("<p>x</p>\n<p><b>y</b></p>\n", "x\r\ny\r\n", true),
+            ("<div><div>x</div><div><b>y</b></div></div>", "x\ny", true),
+            // A break that does not show: at the end of a paragraph, and after a browser's copy.
+            ("<p>x<br></p><p><b>y</b></p><br class=\"Apple-interchange-newline\">", "x\n\ny", true),
+            ("<p><br><b>x</b></p>", "\nx", false),
+            ("<p>x<br><b>y</b></p>", "x\ny", false),
+            ("<p>x<br><br></p><p><b>y</b></p>", "x\n\n\ny", false),
+            ("<p>x</p><p><br><b>y</b></p>", "x\n\ny", false),
+            ("<p>x</p><p><br></p><p><b>y</b></p>", "x\n\ny", false),
+            ("<p>x</p><p>&nbsp;</p><p><b>y</b></p>", "x\n\ny", false),
+            ("<p>x</p><p><b>y</b></p>", "x\n\n\ny", false),
+            ("<p><b>x</b></p>", "x\n\n", false),
+            ("<ul><li>x</li></ul>", "x", false),
+            ("", "", false),
+        ] {
+            assert_eq!(fits_in_a_cell(&pasted_blocks(pasted(html)), html, text), fits, "{html} {text:?}");
+        }
+    }
 
     /// Issue #898: Tab and Shift+Tab in a code block, on the text alone.
     #[test]

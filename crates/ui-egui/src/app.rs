@@ -12111,7 +12111,7 @@ impl NoteCraftApp {
         }
         let new = self.formatted_clipboard();
         // What a cell cannot hold as it was copied stays in it as plain text.
-        if in_cell && !pageedit::fits_in_a_cell(&new, &text) {
+        if in_cell && !pageedit::fits_in_a_cell(&new, &self.clipboard.html().unwrap_or_default(), &text) {
             return;
         }
         if self.paste_blocks(new) {
