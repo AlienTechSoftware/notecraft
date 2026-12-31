@@ -191,86 +191,68 @@ struct Emphasis<'a> {
 }
 
 impl Emphasis<'_> {
-    /// The end of what starts at `at` and is read whole before any mark around it, as CommonMark
-    /// has it: a mark's character in it closes nothing, and a backtick in it opens no code
-    /// (issue #1331). Code, a link or a picture, maths and the tag of a styled span.
+    /// Where the mark of `width` characters, whose words start at `from`, closes.
+    ///
+    /// Code, links, pictures and formulas are read whole before any mark around them, as CommonMark
+    /// has it: a mark's character in one closes nothing (issue #1331). When no mark closes that way,
+    /// a backtick before it is a character after all, and the first mark closes.
+    fn close(&self, from: usize, mark: char, width: usize) -> Option<usize> {
+        self.scan(from, mark, width, true).or_else(|| self.scan(from, mark, width, false))
+    }
+
+    /// The end of the code, the link, the picture, the formula or the styled span's tag that starts
+    /// at `at`, inside a `mark`.
     fn whole(&self, at: usize, mark: char) -> Option<usize> {
         let chars = self.chars;
         match chars.get(at)? {
             '`' => {
                 let run = chars.iter().skip(at).take_while(|&&c| c == '`').count();
-                Some(code_end(self.ticks, at, run).filter(|&end| !self.held(at + run, end, mark)).unwrap_or(at) + run)
+                Some(code_end(self.ticks, at, run).unwrap_or(at) + run)
             }
             '[' => {
                 let image = at.checked_sub(1).and_then(|before| chars.get(before)) == Some(&'!');
                 parse_link(chars, at, self.closes, image).map(|(_, _, after, _)| after)
             }
-            '$' => self.formula(at, mark),
+            // A price before the end of a mark and one after it (`**$5** or $6`) are not a formula.
+            '$' => find(chars, at + 1, &['$'])
+                .filter(|&end| end > at + 1 && !slice(chars, at, end).iter().any(|c| [mark, '\n'].contains(c)))
+                .map(|end| end + 1),
             '<' => font_style_open(chars, at).map(|(_, content)| content),
             _ => None,
         }
     }
 
-    /// Whether the backticks at `end` are in the address of a link or in a formula that starts after
-    /// `from`: those at `from` are then a character, not code that ends there and hides a `mark`.
-    fn held(&self, from: usize, end: usize, mark: char) -> bool {
-        let words = slice(self.chars, from, end);
-        if !words.contains(&mark) {
-            return false;
-        }
-        let address = |at: usize| {
-            let close = self.closes.get(at).copied().flatten().filter(|&close| close < end && self.chars.get(close + 1) == Some(&'('));
-            close.and_then(|close| destination_end(self.chars, close + 2, true)).is_some_and(|after| after > end)
-        };
-        let formula = |at: usize| find(self.chars, end, &['$']).is_some_and(|after| !slice(self.chars, at, after).contains(&'\n'));
-        words.iter().enumerate().any(|(i, &c)| c == '[' && address(from + i))
-            || words.iter().rposition(|&c| c == '$').is_some_and(|i| formula(from + i))
-    }
-
-    /// The end of a formula at `at` with a backtick in it that would open code over the next `mark`.
-    /// Any other dollar sign is passed by as a letter is: it may be a price, or have its partner in
-    /// inline code.
-    fn formula(&self, at: usize, mark: char) -> Option<usize> {
-        let chars = self.chars;
-        let end = find(chars, at + 1, &['$'])?;
-        let words = slice(chars, at, end);
-        if words.contains(&mark) || words.contains(&'\n') {
-            return None;
-        }
-        let tick = at + words.iter().position(|&c| c == '`')?;
-        let run = chars.iter().skip(tick).take_while(|&&c| c == '`').count();
-        let code = code_end(self.ticks, tick, run)?;
-        slice(chars, end, code).contains(&mark).then_some(end + 1)
-    }
-
     /// The next run of `mark` from `at` on: where it starts and how long it is, counted to 4, which
     /// is enough to tell a mark from a longer run without counting a very long one again and again.
-    fn run(&self, mut at: usize, mark: char) -> Option<(usize, usize)> {
+    fn run(&self, mut at: usize, mark: char, whole: bool) -> Option<(usize, usize)> {
         while let Some(&c) = self.chars.get(at) {
             if escapes(self.chars, at) {
                 at += 2;
             } else if c == mark {
                 return Some((at, self.chars.iter().skip(at).take(4).take_while(|&&c| c == mark).count()));
             } else {
-                at = self.whole(at, mark).unwrap_or(at + 1);
+                at = if whole { self.whole(at, mark) } else { None }.unwrap_or(at + 1);
             }
         }
         None
     }
 
-    /// Where the mark of `width` characters, whose words start at `from`, closes. Italic opened
-    /// inside bold closes before it, so `**a*b***` ends with `*` and then `**`, and `***a*b**` is
-    /// bold with only `a` italic.
-    fn close(&self, from: usize, mark: char, width: usize) -> Option<usize> {
+    /// [`Self::close`], one way or the other. Italic opened inside bold closes before it, so
+    /// `**a*b***` ends with `*` and then `**`, and `***a*b**` is bold with only `a` italic.
+    fn scan(&self, from: usize, mark: char, width: usize, whole: bool) -> Option<usize> {
         let spaced = |at: Option<usize>| at.and_then(|at| self.chars.get(at)).is_none_or(|c| c.is_whitespace());
         let mut italic = false;
         let mut at = from;
-        while let Some((start, len)) = self.run(at, mark) {
+        while let Some((start, len)) = self.run(at, mark, whole) {
+            let after_space = spaced(start.checked_sub(1));
             if len >= width {
-                return Some(start + usize::from(italic && len > width));
+                // A mark between a space and a word opens another one: the end was passed inside what
+                // was read whole.
+                let opens = after_space && !spaced(Some(start + len));
+                return (!whole || !opens).then_some(start + usize::from(italic && len > width));
             }
             if mark == '*' && len == 1 {
-                if width == 3 && start > from && !spaced(start.checked_sub(1)) {
+                if width == 3 && start > from && !after_space {
                     return None;
                 }
                 italic = !italic && !spaced(Some(start + 1));
@@ -1525,6 +1507,10 @@ mod tests {
             ("**$5** or $6", "$5"),
             ("**`** $a`b$", "`"),
             ("**`$a`**`$b`", "$a"),
+            ("**`a**$b`**$x$", "a**$b"),
+            ("**`a**[x](b`**)", "a**[x](b"),
+            ("**before $a`b`c`d$ after** `z`", "before | after"),
+            ("**$a`b$** and `c` **d**", "d"),
             ("**`** [x](a`b)", "`"),
             ("**~~$~~`$`**`x`", "$|$"),
             ("**`a**b`** c", "a**b"),

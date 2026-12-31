@@ -317,16 +317,21 @@ fn marked(spans: &[Span], level: usize, literal: &Literal) -> String {
 /// backtick more than the longest run inside, and a space pads each side when the code starts
 /// or ends with a backtick, or starts and ends with a space, which the reader takes off again.
 pub(crate) fn code_span(text: &str) -> String {
-    let mut longest = 0;
-    let mut run = 0;
-    for c in text.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
-        longest = longest.max(run);
-    }
-    let ticks = "`".repeat(longest + 1);
+    code_span_beside(text, 0)
+}
+
+/// [`code_span`] in a line that has `beside` backticks in a row in a formula or an address: a longer
+/// delimiter than those, which could be taken for its partner.
+fn code_span_beside(text: &str, beside: usize) -> String {
+    let ticks = "`".repeat(longest_ticks(text).max(beside) + 1);
     let pad = text.starts_with('`') || text.ends_with('`') || (text.starts_with(' ') && text.ends_with(' ') && text.trim() != "");
     let pad = if pad { " " } else { "" };
     format!("{ticks}{pad}{text}{pad}{ticks}")
+}
+
+/// The most backticks in a row in `text`.
+fn longest_ticks(text: &str) -> usize {
+    text.split(|c| c != '`').map(str::len).max().unwrap_or_default()
 }
 
 fn leaf(s: &Span, literal: &Literal) -> String {
@@ -342,7 +347,7 @@ fn leaf(s: &Span, literal: &Literal) -> String {
     if s.math {
         return styled(format!("${}$", s.text));
     }
-    let text = if s.code { code_span(&s.text) } else { literal.escape(&s.text) };
+    let text = if s.code { code_span_beside(&s.text, literal.beside) } else { literal.escape(&s.text) };
     let text = match &s.link {
         Some(target) => format!("[{text}]({})", destination(target)),
         None => text,
@@ -383,12 +388,14 @@ struct Literal {
     bracket: bool,
     tag: bool,
     editor: bool,
+    /// The most backticks in a row in the line's formulas and addresses.
+    beside: usize,
 }
 
 impl Literal {
     /// Quote every delimiter: for text whose neighbours are not known, such as words inserted
     /// into the middle of a line that is written already.
-    const ALL: Literal = Literal { star: true, tilde: true, dollar: true, tick: true, bracket: true, tag: true, editor: false };
+    const ALL: Literal = Literal { star: true, tilde: true, dollar: true, tick: true, bracket: true, tag: true, editor: false, beside: 0 };
 
     /// The quoting needed by `spans` written together as one line.
     fn for_spans(spans: &[Span]) -> Literal {
@@ -398,20 +405,29 @@ impl Literal {
         let strike = spans.iter().any(|s| takes_emphasis(s) && s.strike);
         let brackets = count('[') + count(']');
         let linked = spans.iter().any(|s| s.link.is_some() || s.image.is_some());
-        // A delimiter in an address or a formula is a partner for one in the words before it.
-        let held = |s: &Span, c: char| (s.math && s.text.contains(c)) || s.link.iter().chain(&s.image).any(|target| target.contains(c));
+        // A delimiter in code, in an address or in a formula is a partner for one in the words.
+        let held = |c: char| {
+            spans.iter().any(|s| ((s.math || s.code) && s.text.contains(c)) || s.link.iter().chain(&s.image).any(|target| target.contains(c)))
+        };
         // A bracket only starts a link when a `](` follows it; marks never fall between the two.
         let joined: String = words().collect();
         Literal {
-            star: count('*') >= 2 || (count('*') >= 1 && emphasis),
-            tilde: count('~') >= 2 || (count('~') >= 1 && strike),
-            dollar: count('$') >= 2 || (count('$') >= 1 && spans.iter().any(|s| s.math || (s.code && s.text.contains('$')) || held(s, '$'))),
-            tick: count('`') >= 2 || (count('`') >= 1 && spans.iter().any(|s| s.code || held(s, '`'))),
+            star: count('*') >= 2 || (count('*') >= 1 && (emphasis || held('*'))),
+            tilde: count('~') >= 2 || (count('~') >= 1 && (strike || held('~'))),
+            dollar: count('$') >= 2 || (count('$') >= 1 && (spans.iter().any(|s| s.math) || held('$'))),
+            tick: count('`') >= 2 || (count('`') >= 1 && (spans.iter().any(|s| s.code) || held('`'))),
             editor: false,
+            beside: spans
+                .iter()
+                .flat_map(|s| s.math.then_some(&s.text).into_iter().chain(&s.link).chain(&s.image))
+                .map(|text| longest_ticks(text))
+                .max()
+                .unwrap_or_default(),
             tag: ["<u>", "</u>", "<sub>", "</sub>", "<sup>", "</sup>", "<span ", "</span>"]
                 .iter()
                 .any(|tag| joined.to_ascii_lowercase().contains(tag)),
-            bracket: (count('[') >= 1 && joined.contains("](")) || (brackets >= 1 && linked),
+            bracket: (count('[') >= 1 && (joined.contains("](") || spans.iter().any(|s| (s.code || s.math) && s.text.contains("]("))))
+                || (brackets >= 1 && linked),
         }
     }
 
@@ -789,6 +805,13 @@ mod tests {
                 vec![Span { link: Some("https://example.com/".into()), ..marked("two", true) }, word(" three")],
                 vec![Span { underline: true, colour: Some("#c00000".into()), ..marked("two", true) }],
                 vec![marked("a`b", false), Span { link: Some("a`b*c".into()), ..word("two") }],
+                vec![word("2*3 "), Span { code: true, ..word("a*b") }, marked("c", false)],
+                vec![marked("a**$b", true), Span { math: true, ..word("x") }],
+                vec![marked("a**[x](b", true), word(")")],
+                vec![word("[z"), marked("](", true), word(")")],
+                vec![marked("a**$b", true), Span { math: true, ..word("a`b") }, marked("c", false)],
+                vec![marked("a**[x](b", true), marked(")", false)],
+                vec![marked("a**$b", true), word(" 5 $")],
                 vec![word("5 $ and "), marked("$HOME", true), Span { code: true, ..word("x") }],
             ] {
                 let cell = Block::Table { head: vec![vec![word("Head")]], rows: vec![vec![spans.clone()]], emoji: Vec::new() };
