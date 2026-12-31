@@ -19,7 +19,6 @@
 @id	ui.a_link	Un lien
 @id	ui.a_link_to_a_page_or_an_address	Un lien vers une page ou une adresse
 @id	ui.a_link_to_paste_into_another_page	Un lien à coller dans une autre page
-@id	ui.a_mermaid_diagram_kept_as_its_source	Un diagramme Mermaid, conservé sous forme de code source
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Un nouveau bloc-notes est un dossier dans {folder}, contenant une section et une page.
 @id	ui.a_new_page_in_this_section	Nouvelle page dans cette section
 @id	ui.a_new_section_in_the_chosen_notebook	Une nouvelle section dans le carnet choisi
@@ -988,6 +987,27 @@
 @id	ui.triangle_dots	Points triangulaires
 @id	ui.dot_grids	Grilles de points
 @id	ui.source	Source
+@id	ui.delete_object	Supprimer
+@id	ui.object	Objet
+@id	ui.objects	Objets
+@id	ui.object_tip	Du code, un diagramme, un graphique ou une équation, gardé sous forme de source et dessiné dans la page
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagrammes
+@id	ui.object_heading_charts	Graphiques
+@id	ui.object_heading_math	Maths
+@id	ui.object_code_block	Bloc de code
+@id	ui.object_flowchart	Organigramme
+@id	ui.object_sequence	Diagramme de séquence
+@id	ui.object_state	Diagramme d'états
+@id	ui.object_class	Diagramme de classes
+@id	ui.object_entity	Diagramme entité-association
+@id	ui.object_gantt	Diagramme de Gantt
+@id	ui.object_mindmap	Carte mentale
+@id	ui.object_pie	Graphique en secteurs
+@id	ui.object_sankey	Diagramme de Sankey
+@id	ui.object_equation	Équation
+@id	ui.show_the_drawing	Afficher le dessin
+@id	ui.show_the_source_to_change_it	Afficher la source pour la modifier
 @id	ui.split	Split
 @id	ui.spreadsheet	Tableur
 @id	ui.square	Square

@@ -19,7 +19,6 @@
 @id	ui.a_link	링크
 @id	ui.a_link_to_a_page_or_an_address	페이지 또는 주소로의 링크
 @id	ui.a_link_to_paste_into_another_page	다른 페이지에 붙여넣을 링크
-@id	ui.a_mermaid_diagram_kept_as_its_source	소스 그대로 유지되는 Mermaid 다이어그램
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	새 노트북은 {folder}의 폴더이며, 그 안에 섹션과 페이지가 하나씩 포함됩니다.
 @id	ui.a_new_page_in_this_section	이 섹션에 새 페이지
 @id	ui.a_new_section_in_the_chosen_notebook	선택한 노트북의 새 섹션
@@ -988,6 +987,27 @@
 @id	ui.triangle_dots	삼각형 점
 @id	ui.dot_grids	점 격자
 @id	ui.source	소스
+@id	ui.delete_object	삭제
+@id	ui.object	개체
+@id	ui.objects	개체
+@id	ui.object_tip	소스로 보관되고 페이지에 그려지는 코드, 다이어그램, 차트 또는 수식
+@id	ui.object_heading_code	코드
+@id	ui.object_heading_diagrams	다이어그램
+@id	ui.object_heading_charts	차트
+@id	ui.object_heading_math	수학
+@id	ui.object_code_block	코드 블록
+@id	ui.object_flowchart	순서도
+@id	ui.object_sequence	시퀀스 다이어그램
+@id	ui.object_state	상태 다이어그램
+@id	ui.object_class	클래스 다이어그램
+@id	ui.object_entity	개체-관계 다이어그램
+@id	ui.object_gantt	간트 차트
+@id	ui.object_mindmap	마인드맵
+@id	ui.object_pie	원형 차트
+@id	ui.object_sankey	생키 차트
+@id	ui.object_equation	수식
+@id	ui.show_the_drawing	그림 보기
+@id	ui.show_the_source_to_change_it	소스를 보고 변경하기
 @id	ui.split	분할
 @id	ui.spreadsheet	스프레드시트
 @id	ui.square	사각형

@@ -19,7 +19,6 @@
 @id	ui.a_link	ბმული
 @id	ui.a_link_to_a_page_or_an_address	ბმული გვერდზე ან მისამართზე
 @id	ui.a_link_to_paste_into_another_page	ბმული სხვა გვერდში ჩასასმელად
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid სქემა, შენახული საწყისი კოდის სახით
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	ახალი ბლოკნოტი არის საქაღალდე აქ: {folder}, შიგნით ერთი სექციითა და ერთი გვერდით.
 @id	ui.a_new_page_in_this_section	ახალი გვერდი ამ სექციაში
 @id	ui.a_new_section_in_the_chosen_notebook	ახალი სექცია არჩეულ ბლოკნოტში
@@ -832,6 +831,27 @@
 @id	ui.triangle_dots	წერტილები სამკუთხა ბადეზე
 @id	ui.dot_grids	წერტილოვანი ბადეები
 @id	ui.source	წყარო
+@id	ui.delete_object	წაშლა
+@id	ui.object	ობიექტი
+@id	ui.objects	ობიექტები
+@id	ui.object_tip	კოდი, დიაგრამა, გრაფიკი ან განტოლება, შენახული წყაროდ და დახატული გვერდზე
+@id	ui.object_heading_code	კოდი
+@id	ui.object_heading_diagrams	დიაგრამები
+@id	ui.object_heading_charts	გრაფიკები
+@id	ui.object_heading_math	მათემატიკა
+@id	ui.object_code_block	კოდის ბლოკი
+@id	ui.object_flowchart	ბლოკ-სქემა
+@id	ui.object_sequence	მიმდევრობის დიაგრამა
+@id	ui.object_state	მდგომარეობის დიაგრამა
+@id	ui.object_class	კლასების დიაგრამა
+@id	ui.object_entity	არსი-კავშირის დიაგრამა
+@id	ui.object_gantt	განტის დიაგრამა
+@id	ui.object_mindmap	აზრის რუკა
+@id	ui.object_pie	წრიული დიაგრამა
+@id	ui.object_sankey	სანკის დიაგრამა
+@id	ui.object_equation	განტოლება
+@id	ui.show_the_drawing	ნახატის ჩვენება
+@id	ui.show_the_source_to_change_it	წყაროს ჩვენება, შესაცვლელად
 @id	ui.split	დაყოფა
 @id	ui.spreadsheet	ელცხრილი
 @id	ui.square	კვადრატი

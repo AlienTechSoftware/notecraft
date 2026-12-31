@@ -19,7 +19,6 @@
 @id	ui.a_link	קישור
 @id	ui.a_link_to_a_page_or_an_address	קישור לדף או לכתובת
 @id	ui.a_link_to_paste_into_another_page	קישור להדבקה בדף אחר
-@id	ui.a_mermaid_diagram_kept_as_its_source	תרשים Mermaid, שמור כמקור שלו
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	מחברת חדשה היא תיקייה בתוך {folder}, ובה מקטע אחד ודף אחד.
 @id	ui.a_new_page_in_this_section	דף חדש במקטע זה
 @id	ui.a_new_section_in_the_chosen_notebook	מקטע חדש במחברת שנבחרה
@@ -1037,6 +1036,27 @@
 @id	ui.triangle_dots	רשת משולשת
 @id	ui.dot_grids	רשתות נקודות
 @id	ui.source	מקור
+@id	ui.delete_object	מחיקה
+@id	ui.object	אובייקט
+@id	ui.objects	אובייקטים
+@id	ui.object_tip	קוד, דיאגרמה, תרשים או משוואה, שמורים כמקור ומצוירים בדף
+@id	ui.object_heading_code	קוד
+@id	ui.object_heading_diagrams	דיאגרמות
+@id	ui.object_heading_charts	תרשימים
+@id	ui.object_heading_math	מתמטיקה
+@id	ui.object_code_block	בלוק קוד
+@id	ui.object_flowchart	תרשים זרימה
+@id	ui.object_sequence	דיאגרמת רצף
+@id	ui.object_state	דיאגרמת מצבים
+@id	ui.object_class	דיאגרמת מחלקות
+@id	ui.object_entity	דיאגרמת ישויות וקשרים
+@id	ui.object_gantt	תרשים גאנט
+@id	ui.object_mindmap	מפת חשיבה
+@id	ui.object_pie	תרשים עוגה
+@id	ui.object_sankey	תרשים סנקי
+@id	ui.object_equation	משוואה
+@id	ui.show_the_drawing	הצגת הציור
+@id	ui.show_the_source_to_change_it	הצגת המקור כדי לשנות אותו
 @id	ui.split	פצל
 @id	ui.spreadsheet	גיליון נתונים
 @id	ui.square	ריבוע

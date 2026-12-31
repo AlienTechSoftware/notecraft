@@ -19,7 +19,6 @@
 @id	ui.a_link	Linkki
 @id	ui.a_link_to_a_page_or_an_address	Linkki sivulle tai osoitteeseen
 @id	ui.a_link_to_paste_into_another_page	Linkki liitettäväksi toiselle sivulle
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-kaavio lähdekoodinaan säilytettynä
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Uusi muistikirja on kansio kohteessa {folder}, ja sen sisällä on yksi osio ja yksi sivu.
 @id	ui.a_new_page_in_this_section	Uusi sivu tähän osioon
 @id	ui.a_new_section_in_the_chosen_notebook	Uusi osio valittuun muistikirjaan
@@ -832,6 +831,27 @@
 @id	ui.triangle_dots	Kolmiopisteet
 @id	ui.dot_grids	Pisteruudukot
 @id	ui.source	Lähde
+@id	ui.delete_object	Poista
+@id	ui.object	Objekti
+@id	ui.objects	Objektit
+@id	ui.object_tip	Koodi, kaavio tai yhtälö, tallennettuna lähteenä ja piirrettynä sivulle
+@id	ui.object_heading_code	Koodi
+@id	ui.object_heading_diagrams	Kaaviot
+@id	ui.object_heading_charts	Diagrammit
+@id	ui.object_heading_math	Matematiikka
+@id	ui.object_code_block	Koodilohko
+@id	ui.object_flowchart	Vuokaavio
+@id	ui.object_sequence	Sekvenssikaavio
+@id	ui.object_state	Tilakaavio
+@id	ui.object_class	Luokkakaavio
+@id	ui.object_entity	Kohde-suhdekaavio
+@id	ui.object_gantt	Gantt-kaavio
+@id	ui.object_mindmap	Miellekartta
+@id	ui.object_pie	Ympyräkaavio
+@id	ui.object_sankey	Sankey-kaavio
+@id	ui.object_equation	Yhtälö
+@id	ui.show_the_drawing	Näytä piirros
+@id	ui.show_the_source_to_change_it	Näytä lähde muokattavaksi
 @id	ui.split	Jaa
 @id	ui.spreadsheet	Laskentataulukko
 @id	ui.square	Neliö

@@ -11294,6 +11294,7 @@ impl NoteCraftApp {
                 "online-video" => self.open_online_video_dialog(),
                 "month-calendar" | "year-calendar" => self.open_calendar_dialog(what == "year-calendar"),
                 "equation" => self.insert_in_page("$E = mc^2$"),
+                other if other.starts_with("object:") => self.insert_object(&other["object:".len()..]),
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
                     let stamp = crate::date_formats::at(&self.date_formats, &now, what != "time", what != "date");
@@ -15858,6 +15859,51 @@ impl NoteCraftApp {
         }
     }
 
+    /// Insert > Object: code, a diagram, a chart or an equation goes in after the caret's line,
+    /// from a small working example, so Undo takes it back. A diagram, a chart or an equation is
+    /// shown as its drawing, to open with its Source switch; code has nothing to draw, so the
+    /// caret goes into it to write.
+    pub fn insert_object(&mut self, id: &str) {
+        let Some(kind) = notecraft_store::objects::kind(id) else {
+            self.say(crate::tl_id!("ui.that_is_not_something_a_page_can_hold"));
+            return;
+        };
+        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable) else {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        };
+        Self::remember_step(ed);
+        // A selection across lines ends here, so Delete cannot take the lines it covered.
+        ed.across = None;
+        let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
+        // On an empty line the object takes its place, as a calendar does.
+        let mut removed = (false, false);
+        if let Some(line) = at.checked_sub(1).filter(|&b| {
+            matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
+        }) {
+            ed.blocks.remove(line);
+            removed = ed.blocks_removed(line..line + 1);
+            at = line;
+        }
+        ed.blocks.insert(at, notecraft_store::objects::block(kind));
+        let (columns, justified) = ed.blocks_inserted(at, 1);
+        ed.rebuild_body();
+        let writes_in = kind.group == notecraft_store::objects::Group::Code;
+        ed.caret = ed.blocks.get(at).filter(|_| writes_in).map(|b| pageedit::Caret {
+            block: at,
+            text: pageedit::caret_text(b),
+            focus: true,
+            selection: (0, 0),
+            place: None,
+            cell: None,
+            span: None,
+            inline: None,
+        });
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.save_block_marks((columns || removed.0, justified || removed.1));
+    }
+
     /// Opens Insert > Online Video (issue #284): the video goes in at the caret, in place of
     /// any words selected in one line.
     pub fn open_online_video_dialog(&mut self) {
@@ -17907,7 +17953,10 @@ impl NoteCraftApp {
     /// right-click menu (issue #139). It opens the same dialog those do.
     fn new_section_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let target = self.new_section_parent();
-        let button = egui::Button::new(crate::tl_id!("ui.new_section_button")).stroke(egui::Stroke::new(1.0, self.tokens.container_border));
+        // In the theme's accent, words and edge, so it is seen at once (owner, 2026-12-31).
+        let accent = self.tokens.accent;
+        let button =
+            egui::Button::new(egui::RichText::new(crate::tl_id!("ui.new_section_button")).color(accent)).stroke(egui::Stroke::new(1.0, accent));
         let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_section_in_the_chosen_notebook"));
         if resp.clicked()
             && let Some((parent, kind)) = target
@@ -17937,7 +17986,9 @@ impl NoteCraftApp {
     /// press at best.
     fn new_page_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let target = self.new_page_parent();
-        let button = egui::Button::new(crate::tl_id!("ui.new_page_button")).stroke(egui::Stroke::new(1.0, self.tokens.container_border));
+        // In the theme's accent, words and edge, so it is seen at once (owner, 2026-12-31).
+        let accent = self.tokens.accent;
+        let button = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.new_page_button")).color(accent)).stroke(egui::Stroke::new(1.0, accent));
         let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_page_in_this_section"));
         if resp.clicked()
             && let Some(section) = target

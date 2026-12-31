@@ -156,6 +156,16 @@ Parameters:
 - first_month (optional, year): the month the year starts in, 1 to 12; default 1
 - size (optional): small, medium or large, how wide the days are drawn; default medium
 
+## `page.insert_object`
+
+Put an object into a page that is already there: code, a diagram, a chart or an equation.
+
+Parameters:
+
+- path (required): the page
+- kind (required): code, flowchart, sequence, state, class, entity, gantt, mindmap, pie, sankey or equation
+- after (optional): the block the object goes after, counted from 0; default: the end of the page
+
 ## `page.save_template`
 
 Keep a page as a template.

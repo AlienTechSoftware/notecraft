@@ -19,7 +19,6 @@
 @id	ui.a_link	یک پیوند
 @id	ui.a_link_to_a_page_or_an_address	یک پیوند به یک صفحه یا آدرس
 @id	ui.a_link_to_paste_into_another_page	یک پیوند برای چسباندن در صفحه دیگر
-@id	ui.a_mermaid_diagram_kept_as_its_source	یک نمودار Mermaid، که به عنوان منبع آن حفظ می‌شود
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	یک دفترچه جدید یک پوشه در {folder} است که شامل یک بخش و یک صفحه درون آن می‌باشد.
 @id	ui.a_new_page_in_this_section	یک صفحه جدید در این بخش
 @id	ui.a_new_section_in_the_chosen_notebook	یک بخش جدید در دفترچه انتخاب‌شده
@@ -988,6 +987,27 @@
 @id	ui.triangle_dots	نقطه‌های مثلثی
 @id	ui.dot_grids	شبکه‌های نقطه‌ای
 @id	ui.source	منبع
+@id	ui.delete_object	حذف
+@id	ui.object	شیء
+@id	ui.objects	اشیا
+@id	ui.object_tip	کد، نمودار یا معادله، که به‌صورت منبع نگه داشته و در صفحه کشیده می‌شود
+@id	ui.object_heading_code	کد
+@id	ui.object_heading_diagrams	نمودارها
+@id	ui.object_heading_charts	چارت‌ها
+@id	ui.object_heading_math	ریاضی
+@id	ui.object_code_block	بلوک کد
+@id	ui.object_flowchart	فلوچارت
+@id	ui.object_sequence	نمودار توالی
+@id	ui.object_state	نمودار حالت
+@id	ui.object_class	نمودار کلاس
+@id	ui.object_entity	نمودار موجودیت-رابطه
+@id	ui.object_gantt	نمودار گانت
+@id	ui.object_mindmap	نقشهٔ ذهنی
+@id	ui.object_pie	نمودار دایره‌ای
+@id	ui.object_sankey	نمودار سنکی
+@id	ui.object_equation	معادله
+@id	ui.show_the_drawing	نمایش نقشه
+@id	ui.show_the_source_to_change_it	نمایش منبع برای تغییر آن
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	صفحه‌گسترده
 @id	ui.square	مربع

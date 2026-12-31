@@ -19,7 +19,6 @@
 @id	ui.a_link	Un enlace
 @id	ui.a_link_to_a_page_or_an_address	Un enlace a una página o una dirección
 @id	ui.a_link_to_paste_into_another_page	Un enlace para pegar en otra página
-@id	ui.a_mermaid_diagram_kept_as_its_source	Un diagrama Mermaid, guardado como su código fuente
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Un nuevo cuaderno es una carpeta en {folder}, con una sección y una página dentro.
 @id	ui.a_new_page_in_this_section	Una nueva página en esta sección
 @id	ui.a_new_section_in_the_chosen_notebook	Una nueva sección en el cuaderno elegido
@@ -988,6 +987,27 @@
 @id	ui.triangle_dots	Puntos triangulares
 @id	ui.dot_grids	Cuadrículas de puntos
 @id	ui.source	Fuente
+@id	ui.delete_object	Eliminar
+@id	ui.object	Objeto
+@id	ui.objects	Objetos
+@id	ui.object_tip	Código, un diagrama, un gráfico o una ecuación, guardado como su código fuente y dibujado en la página
+@id	ui.object_heading_code	Código
+@id	ui.object_heading_diagrams	Diagramas
+@id	ui.object_heading_charts	Gráficos
+@id	ui.object_heading_math	Matemáticas
+@id	ui.object_code_block	Bloque de código
+@id	ui.object_flowchart	Diagrama de flujo
+@id	ui.object_sequence	Diagrama de secuencia
+@id	ui.object_state	Diagrama de estados
+@id	ui.object_class	Diagrama de clases
+@id	ui.object_entity	Diagrama entidad-relación
+@id	ui.object_gantt	Diagrama de Gantt
+@id	ui.object_mindmap	Mapa mental
+@id	ui.object_pie	Gráfico circular
+@id	ui.object_sankey	Diagrama de Sankey
+@id	ui.object_equation	Ecuación
+@id	ui.show_the_drawing	Mostrar el dibujo
+@id	ui.show_the_source_to_change_it	Mostrar el código fuente para cambiarlo
 @id	ui.split	Split
 @id	ui.spreadsheet	Hoja de cálculo
 @id	ui.square	Square

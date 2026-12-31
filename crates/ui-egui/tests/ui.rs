@@ -11119,7 +11119,8 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         }
     }
 
-    // The caret in a drawn diagram shows its source to edit; what is typed is drawn as it goes.
+    // The caret in a drawn diagram shows its source to edit, in place of the drawing; the Diagram
+    // switch goes back to the drawing, drawn from what was typed.
     ask(&mut h, "ui.open", json!({"path": md_dir})).expect("open the Markdown page again");
     settle(&mut h);
     let caret = ask(&mut h, "ui.caret", json!({"block": 1})).expect("put the caret in the first diagram");
@@ -11128,8 +11129,6 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         pump(&mut h);
     }
     assert!(h.query_all_by_label_contains("flowchart TD").count() >= 1, "its source is shown to edit");
-    let d = drawn_in_page(&mut h).expect("still drawn");
-    assert_eq!((d["found"].clone(), d["drawn"].clone()), (json!(2), json!(1)), "the drawing stays while its source is edited: {d}");
     ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
     ask(
         &mut h,
@@ -11141,6 +11140,9 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
     for _ in 0..6 {
         pump(&mut h);
     }
+    switch_object_view(&mut h, "Diagram");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "the Diagram switch leaves the source: {}", v["page"]);
     let d = drawn_in_page(&mut h).expect("drawn again");
     assert_eq!(
         (d["found"].clone(), d["drawn"].clone(), d["failed"].clone()),
@@ -11156,12 +11158,27 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
     );
 }
 
-/// A real click on a drawn diagram, on the demo notebook's own Mermaid page, opens its source and
-/// keeps it open (issue #1326). The test above puts the caret in with `ui.caret`, which never went
-/// through the click: the page's box picked the diagram as an object in the same frame and took
-/// the caret straight back out, so the source never opened.
+/// Presses the Diagram or Source switch in the header of the object box the caret is in, or of
+/// the only one that offers it.
+fn switch_object_view(h: &mut Harness<'_, NoteCraftApp>, name: &str) {
+    use egui_kittest::kittest::NodeT as _;
+    let at = h
+        .get_all_by_label(name)
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::RadioButton)
+        .unwrap_or_else(|| panic!("a {name} switch in an object's header"))
+        .rect()
+        .center();
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).unwrap_or_else(|e| panic!("press {name}: {e}"));
+    settle(h);
+}
+
+/// On the demo notebook's own Mermaid page, with real clicks: a click on a drawn diagram picks it,
+/// as a picture is picked, and the page goes on showing the drawing. A double-click, or the Source
+/// switch in its header, opens its source and keeps it open (issue #1326: the page's box once
+/// picked the diagram in the same frame and took the caret straight back out). The Diagram switch
+/// goes back to the drawing, keeping what was typed, and undo takes it back.
 #[test]
-fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open() {
+fn a_drawn_diagram_is_picked_by_a_click_and_its_source_opens_from_a_double_click_or_the_switch() {
     let (_t, mut app, s) = sample_app("ui-diagram-click");
     let page = s.md_page.to_string_lossy().to_string();
     let demo_page = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook/cmgfm/10-en/how-to/mermaid-diagrams/index.md");
@@ -11185,14 +11202,18 @@ fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open(
     ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click the drawn flowchart");
     settle(&mut h);
     let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "a click does not open the source: {}", v["page"]);
+    assert!(v.pointer("/page/selectedObject").is_some_and(|o| !o.is_null()), "it picks the diagram: {}", v["page"]);
+    // A double-click opens the source, and it stays open: no flash open and shut.
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "count": 2})).expect("double-click the drawn flowchart");
+    settle(&mut h);
+    let v = look_at(&mut h);
     let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
     assert!(
         caret["text"].as_str().unwrap_or("").starts_with("flowchart TD"),
-        "the click puts the caret in the flowchart's source: caret={caret} selected={}",
+        "the double-click puts the caret in the flowchart's source: caret={caret} selected={}",
         v.pointer("/page/selectedObject").cloned().unwrap_or(Value::Null)
     );
-    assert_eq!(v.pointer("/page/selectedObject"), Some(&Value::Null), "and does not pick the diagram as an object instead");
-    // It stays open: no flash open and shut.
     for _ in 0..10 {
         pump(&mut h);
     }
@@ -11202,16 +11223,28 @@ fn clicking_a_drawn_diagram_on_the_demo_page_opens_its_source_and_keeps_it_open(
         .query_all_by_role(egui::accesskit::Role::TextInput)
         .any(|field| field.value().is_some_and(|text| text.starts_with("flowchart TD") && text.contains("Start[Write a note]")));
     assert!(source_open, "the flowchart's source is open in a text field to edit");
-    // What is typed there stays when the click goes elsewhere, and undo takes it back.
+    review(&mut h, "diagram_source_view");
+    // What is typed there stays when the Diagram switch goes back to the drawing.
     ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
     ask(&mut h, "ui.text", json!({"text": "\n  Ready --> Done[Typed here]"})).expect("type a line");
     settle(&mut h);
+    switch_object_view(&mut h, "Diagram");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "the Diagram switch closes the source: {}", v["page"]);
+    assert!(h.state().body().unwrap_or_default().contains("Ready --> Done[Typed here]"), "and keeps what was typed");
+    // The Source switch opens it again.
+    switch_object_view(&mut h, "Source");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret/block"), caret.get("block"), "the Source switch opens the source again: {}", v["page"]);
+    // Escape goes back to the drawing as well, and Source opens it once more.
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "Escape closes the source: {}", v["page"]);
+    switch_object_view(&mut h, "Source");
     let away = h.get_by_label_contains("Write a diagram as Mermaid text").rect().left_center() + egui::vec2(40.0, 0.0);
     ask(&mut h, "ui.click", json!({"x": away.x, "y": away.y})).expect("click on the words above");
     settle(&mut h);
-    let v = look_at(&mut h);
-    assert_ne!(v.pointer("/page/caret/block"), caret.get("block"), "the click away closes the source: {}", v["page"]);
-    assert!(h.state().body().unwrap_or_default().contains("Ready --> Done[Typed here]"), "and keeps what was typed");
     ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
     settle(&mut h);
     assert!(!h.state().body().unwrap_or_default().contains("Typed here"), "undo takes the typed line back");
@@ -32914,4 +32947,86 @@ fn an_inserted_calendar_ends_a_selection_and_takes_the_place_of_an_empty_line() 
             );
         }
     }
+}
+
+/// Insert > Object (owner, 2026-12-31): one large button and a list under it. Each row puts its
+/// object after the caret's line, from a working example, in either format. A diagram, a chart
+/// or an equation is shown as its drawing; code has nothing to draw, so the caret goes into it.
+/// Undo takes each back.
+#[test]
+fn insert_object_puts_code_a_diagram_a_chart_or_an_equation_into_the_page() {
+    let blocks_of = |page: &std::path::Path| {
+        let format = notecraft_store::tree::page_file(page).expect("page").0;
+        notecraft_formats::boxes::read(format, &notecraft_store::page::load_page(page).expect("load").body).0
+    };
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-object");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p>First line</p>\n<p>Last line</p>" } else { "First line\n\nLast line\n" })
+            .expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        for (row, kind) in [("Pie chart", "pie"), ("Equation", "equation"), ("Flowchart", "flowchart"), ("Code block", "code")] {
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+            settle(&mut h);
+            h.get_by_label("Object").click();
+            settle(&mut h);
+            if !html && kind == "pie" {
+                review(&mut h, "insert_object_menu");
+            }
+            h.get_all_by_label(row).last().unwrap_or_else(|| panic!("{row} in the list")).click();
+            settle(&mut h);
+            h.state_mut().save();
+            let want = notecraft_store::objects::block(notecraft_store::objects::kind(kind).expect("kind"));
+            let read = blocks_of(page);
+            assert_eq!(read.get(1), Some(&want), "html={html}: {row} after the caret's line: {read:?}");
+            let v = look_at(&mut h);
+            let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+            if kind == "code" {
+                assert_eq!(caret["block"], json!(1), "html={html}: the caret goes into new code: {caret}");
+            } else {
+                assert_eq!(caret, Value::Null, "html={html}: {row} is shown as its drawing: {caret}");
+            }
+            if !html && (kind == "pie" || kind == "equation") {
+                drawn_in_page(&mut h).expect("drawn");
+                review(&mut h, &format!("insert_object_{kind}"));
+            }
+            ask(&mut h, "ui.undo", json!({})).expect("undo");
+            settle(&mut h);
+            h.state_mut().save();
+            let read = blocks_of(page);
+            assert_eq!(read.len(), 2, "html={html}: Undo takes {row} back: {read:?}");
+        }
+    }
+}
+
+/// Delete, at the foot of an object's language list (owner, 2026-12-31): the block goes, the
+/// line after it stays, and Undo brings it back.
+#[test]
+fn delete_in_an_objects_list_takes_the_block_out_and_undo_brings_it_back() {
+    let (_t, mut h, file) = page_with_code("ui-code-delete", "json", "{\"kept\": false}", None);
+    saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    review(&mut h, "object_list_delete");
+    h.get_by_label("Delete").click();
+    settle(&mut h);
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        pump(&mut h);
+        let now = std::fs::read_to_string(&file).unwrap_or_default();
+        if !now.contains("```json") {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "the block is taken out:\n{now}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(h.query_all_by_label("Find a language").count(), 0, "the list closes");
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
 }

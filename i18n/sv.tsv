@@ -19,7 +19,6 @@
 @id	ui.a_link	En länk
 @id	ui.a_link_to_a_page_or_an_address	En länk till en sida eller en adress
 @id	ui.a_link_to_paste_into_another_page	En länk att klistra in på en annan sida
-@id	ui.a_mermaid_diagram_kept_as_its_source	Ett Mermaid-diagram, sparat som källkod
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	En ny anteckningsbok är en mapp i {folder}, med ett avsnitt och en sida i.
 @id	ui.a_new_page_in_this_section	En ny sida i det här avsnittet
 @id	ui.a_new_section_in_the_chosen_notebook	Ett nytt avsnitt i den valda anteckningsboken
@@ -832,6 +831,27 @@
 @id	ui.triangle_dots	Triangelpunkter
 @id	ui.dot_grids	Punktrutnät
 @id	ui.source	Källa
+@id	ui.delete_object	Ta bort
+@id	ui.object	Objekt
+@id	ui.objects	Objekt
+@id	ui.object_tip	Kod, ett diagram eller en ekvation, sparat som källa och ritat på sidan
+@id	ui.object_heading_code	Kod
+@id	ui.object_heading_diagrams	Diagram
+@id	ui.object_heading_charts	Grafer
+@id	ui.object_heading_math	Matematik
+@id	ui.object_code_block	Kodblock
+@id	ui.object_flowchart	Flödesschema
+@id	ui.object_sequence	Sekvensdiagram
+@id	ui.object_state	Tillståndsdiagram
+@id	ui.object_class	Klassdiagram
+@id	ui.object_entity	Entitet-relationsdiagram
+@id	ui.object_gantt	Gantt-schema
+@id	ui.object_mindmap	Tankekarta
+@id	ui.object_pie	Cirkeldiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Ekvation
+@id	ui.show_the_drawing	Visa ritningen
+@id	ui.show_the_source_to_change_it	Visa källan för att ändra den
 @id	ui.split	Dela
 @id	ui.spreadsheet	Kalkylblad
 @id	ui.square	Kvadrat

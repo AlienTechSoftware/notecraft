@@ -19,7 +19,6 @@
 @id	ui.a_link	Un collegamento
 @id	ui.a_link_to_a_page_or_an_address	Un collegamento a una pagina o un indirizzo
 @id	ui.a_link_to_paste_into_another_page	Un collegamento da incollare in un'altra pagina
-@id	ui.a_mermaid_diagram_kept_as_its_source	Un diagramma della sirena, mantenuto come fonte
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Un nuovo taccuino è una cartella in {folder}, con una sezione e una pagina al suo interno.
 @id	ui.a_new_page_in_this_section	Una nuova pagina in questa sezione
 @id	ui.a_new_section_in_the_chosen_notebook	Una nuova sezione nel taccuino scelto
@@ -832,6 +831,27 @@
 @id	ui.triangle_dots	Punti triangolari
 @id	ui.dot_grids	Griglie di punti
 @id	ui.source	Origine
+@id	ui.delete_object	Elimina
+@id	ui.object	Oggetto
+@id	ui.objects	Oggetti
+@id	ui.object_tip	Codice, un diagramma, un grafico o un'equazione, conservato come sorgente e disegnato nella pagina
+@id	ui.object_heading_code	Codice
+@id	ui.object_heading_diagrams	Diagrammi
+@id	ui.object_heading_charts	Grafici
+@id	ui.object_heading_math	Matematica
+@id	ui.object_code_block	Blocco di codice
+@id	ui.object_flowchart	Diagramma di flusso
+@id	ui.object_sequence	Diagramma di sequenza
+@id	ui.object_state	Diagramma degli stati
+@id	ui.object_class	Diagramma delle classi
+@id	ui.object_entity	Diagramma entità-relazione
+@id	ui.object_gantt	Diagramma di Gantt
+@id	ui.object_mindmap	Mappa mentale
+@id	ui.object_pie	Grafico a torta
+@id	ui.object_sankey	Diagramma di Sankey
+@id	ui.object_equation	Equazione
+@id	ui.show_the_drawing	Mostra il disegno
+@id	ui.show_the_source_to_change_it	Mostra la sorgente per modificarla
 @id	ui.split	Dividi
 @id	ui.spreadsheet	Foglio di calcolo
 @id	ui.square	Quadrato

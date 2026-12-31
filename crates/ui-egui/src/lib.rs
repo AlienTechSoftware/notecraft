@@ -96,6 +96,7 @@ pub mod inkpad;
 pub mod mathview;
 pub mod navdrag;
 pub mod navhistory;
+pub mod objectview;
 pub mod onlinevideo;
 pub mod page_background;
 pub mod pageedit;

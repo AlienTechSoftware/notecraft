@@ -1,6 +1,7 @@
 //! Objects: the blocks a page keeps as text and draws as something else. A code block, a
-//! Mermaid diagram or a Mermaid chart. Insert > Object offers each with a small working
-//! example to start from, so what goes in is drawn at once and its source is there to change.
+//! Mermaid diagram or chart, or an equation written in TeX. Insert > Object offers each with a
+//! small working example to start from, so what goes in is drawn at once and its source is
+//! there to change.
 
 use crate::error::{Result, StoreError};
 use notecraft_formats::Block;
@@ -12,6 +13,8 @@ pub enum Group {
     Code,
     Diagram,
     Chart,
+    /// An equation, kept as TeX: a block of its own, not a fence.
+    Equation,
 }
 
 /// One kind of object: what it is called where commands name it, the fence it is written in,
@@ -20,14 +23,14 @@ pub enum Group {
 pub struct Kind {
     pub id: &'static str,
     pub group: Group,
-    /// The fence's language: empty for code that names none yet.
+    /// The fence's language: empty for code that names none yet, and for an equation.
     pub lang: &'static str,
     pub starter: &'static str,
 }
 
 /// Every kind, in the order the menu lists them. Only kinds the page draws are here, so none
 /// of them is a dead end.
-pub const KINDS: [Kind; 10] = [
+pub const KINDS: [Kind; 11] = [
     Kind { id: "code", group: Group::Code, lang: "", starter: "" },
     Kind {
         id: "flowchart",
@@ -48,6 +51,7 @@ pub const KINDS: [Kind; 10] = [
     Kind { id: "mindmap", group: Group::Diagram, lang: "mermaid", starter: "mindmap\n  root((Idea))\n    One\n    Two\n    Three" },
     Kind { id: "pie", group: Group::Chart, lang: "mermaid", starter: "pie title Time\n  \"Work\" : 50\n  \"Rest\" : 30\n  \"Play\" : 20" },
     Kind { id: "sankey", group: Group::Chart, lang: "mermaid", starter: "sankey-beta\n\nIncome,Rent,40\nIncome,Food,25\nIncome,Savings,35" },
+    Kind { id: "equation", group: Group::Equation, lang: "", starter: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" },
 ];
 
 /// The kind called `id`, as commands name it.
@@ -57,7 +61,10 @@ pub fn kind(id: &str) -> Option<Kind> {
 
 /// The block an object of this kind starts as.
 pub fn block(kind: Kind) -> Block {
-    Block::Code { lang: kind.lang.to_string(), text: kind.starter.to_string(), emoji: Vec::new() }
+    match kind.group {
+        Group::Equation => Block::MathBlock(kind.starter.to_string(), Vec::new()),
+        Group::Code | Group::Diagram | Group::Chart => Block::Code { lang: kind.lang.to_string(), text: kind.starter.to_string(), emoji: Vec::new() },
+    }
 }
 
 /// Puts an object of kind `id` into a page that is already there, after block `after` (the end
@@ -85,6 +92,10 @@ mod tests {
         for k in KINDS {
             match k.group {
                 Group::Code => assert_eq!(k.lang, "", "{}: code names no language until one is picked", k.id),
+                Group::Equation => {
+                    assert_eq!(k.lang, "", "{}: not a fence", k.id);
+                    assert!(matches!(block(k), Block::MathBlock(..)), "{}: an equation block", k.id);
+                }
                 Group::Diagram | Group::Chart => {
                     assert_eq!(k.lang, "mermaid", "{}: kept as Mermaid", k.id);
                     assert!(!k.starter.trim().is_empty(), "{}: starts from an example", k.id);

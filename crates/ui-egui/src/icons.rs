@@ -58,6 +58,8 @@ pub enum Icon {
     Equation,
     /// Two boxes and an arrow: a diagram.
     Diagram,
+    /// Insert > Object: a box holding code's angle brackets and a round chart.
+    Object,
     /// Quotation marks: a quote.
     Quote,
     /// Three thin lines, well apart: show or hide the notebooks column.
@@ -334,6 +336,13 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             line((7.0, 9.5), (7.0, 17.0)),
             path(&[(7.0, 17.0), (13.5, 17.0)]),
             path(&[(11.5, 15.5), (13.5, 17.0), (11.5, 18.5)]),
+        ],
+        // A box with code's angle brackets in it and a round chart below them.
+        Icon::Object => vec![
+            closed(&[(3.0, 3.0), (21.0, 3.0), (21.0, 21.0), (3.0, 21.0)]),
+            path(&[(8.5, 6.5), (5.75, 9.25), (8.5, 12.0)]),
+            path(&[(11.0, 6.5), (13.75, 9.25), (11.0, 12.0)]),
+            closed(&[(16.75, 12.75), (19.0, 13.75), (19.75, 15.75), (19.0, 17.75), (16.75, 18.75), (14.5, 17.75), (13.75, 15.75), (14.5, 13.75)]),
         ],
         Icon::Quote => vec![
             path(&[(9.0, 6.0), (5.0, 9.0), (5.0, 13.0), (9.0, 13.0), (9.0, 9.0), (5.0, 9.0)]),
@@ -767,6 +776,7 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Equation => ("equation", include_bytes!("../assets/notecraft-color/equation.svg")),
         Icon::Symbol => ("symbol", include_bytes!("../assets/notecraft-color/symbol.svg")),
         Icon::Diagram => ("diagram", include_bytes!("../assets/notecraft-color/diagram.svg")),
+        Icon::Object => ("object", include_bytes!("../assets/notecraft-color/object.svg")),
         Icon::Sticker => ("sticker", include_bytes!("../assets/notecraft-color/sticker.svg")),
         Icon::PageBackground => ("page_background", include_bytes!("../assets/notecraft-color/page_background.svg")),
         Icon::MonthCalendar => ("month_calendar", include_bytes!("../assets/notecraft-color/month_calendar.svg")),
@@ -813,7 +823,7 @@ pub fn paint_moon(painter: &Painter, rect: Rect, color: Color32, behind: Color32
 mod tests {
     use super::*;
 
-    pub const ALL: [Icon; 79] = [
+    pub const ALL: [Icon; 80] = [
         Icon::Notebook,
         Icon::SectionGroup,
         Icon::SectionGroupOpen,
@@ -840,6 +850,7 @@ mod tests {
         Icon::Link,
         Icon::Equation,
         Icon::Diagram,
+        Icon::Object,
         Icon::Quote,
         Icon::DirLtr,
         Icon::DirRtl,
@@ -894,6 +905,15 @@ mod tests {
         Icon::Thesaurus,
         Icon::Language,
     ];
+
+    #[test]
+    fn the_object_icon_is_drawn_in_colour() {
+        let (name, svg) = fluent_color_asset(Icon::Object).expect("a colour version");
+        assert_eq!(name, "object");
+        let text = std::str::from_utf8(svg).expect("an SVG");
+        let colours: std::collections::BTreeSet<&str> = text.split('"').filter(|v| v.starts_with('#')).collect();
+        assert!(colours.len() >= 4, "a box, code, a chart and a diagram, in colour: {colours:?}");
+    }
 
     #[test]
     fn the_calendar_icons_are_drawn_in_colour() {

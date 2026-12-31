@@ -19,7 +19,6 @@
 @id	ui.a_link	ایک لنک
 @id	ui.a_link_to_a_page_or_an_address	صفحے یا پتے کا لنک
 @id	ui.a_link_to_paste_into_another_page	دوسرے صفحے میں پیسٹ کرنے کے لیے لنک
-@id	ui.a_mermaid_diagram_kept_as_its_source	ایک Mermaid ڈایاگرام، اس کے سورس کے طور پر محفوظ
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	{folder} میں ایک نئی نوٹ بک ایک فولڈر ہے، جس کے اندر ایک سیکشن اور ایک صفحہ ہے۔
 @id	ui.a_new_page_in_this_section	اس سیکشن میں ایک نیا صفحہ
 @id	ui.a_new_section_in_the_chosen_notebook	منتخب نوٹ بک میں ایک نیا سیکشن
@@ -988,6 +987,27 @@
 @id	ui.triangle_dots	تکونی نقطے
 @id	ui.dot_grids	نقطہ جال
 @id	ui.source	سورس
+@id	ui.delete_object	حذف کریں
+@id	ui.object	آبجیکٹ
+@id	ui.objects	آبجیکٹس
+@id	ui.object_tip	کوڈ، ڈایاگرام، چارٹ یا مساوات، جو اپنے ماخذ کے طور پر محفوظ اور صفحے پر بنائی جاتی ہے
+@id	ui.object_heading_code	کوڈ
+@id	ui.object_heading_diagrams	ڈایاگرام
+@id	ui.object_heading_charts	چارٹ
+@id	ui.object_heading_math	ریاضی
+@id	ui.object_code_block	کوڈ بلاک
+@id	ui.object_flowchart	فلو چارٹ
+@id	ui.object_sequence	ترتیب ڈایاگرام
+@id	ui.object_state	حالت ڈایاگرام
+@id	ui.object_class	کلاس ڈایاگرام
+@id	ui.object_entity	ہستی-تعلق ڈایاگرام
+@id	ui.object_gantt	گینٹ چارٹ
+@id	ui.object_mindmap	مائنڈ میپ
+@id	ui.object_pie	پائی چارٹ
+@id	ui.object_sankey	سینکی چارٹ
+@id	ui.object_equation	مساوات
+@id	ui.show_the_drawing	ڈرائنگ دکھائیں
+@id	ui.show_the_source_to_change_it	تبدیل کرنے کے لیے ماخذ دکھائیں
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	اسپریڈ شیٹ
 @id	ui.square	چوکور

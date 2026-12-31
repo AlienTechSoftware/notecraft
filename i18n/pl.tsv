@@ -19,7 +19,6 @@
 @id	ui.a_link	Łącze
 @id	ui.a_link_to_a_page_or_an_address	Łącze do strony lub adresu
 @id	ui.a_link_to_paste_into_another_page	Łącze do wklejenia na innej stronie
-@id	ui.a_mermaid_diagram_kept_as_its_source	Diagram Mermaid, przechowywany jako kod źródłowy
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Nowy notatnik to folder w {folder} z jedną sekcją i jedną stroną w środku.
 @id	ui.a_new_page_in_this_section	Nowa strona w tej sekcji
 @id	ui.a_new_section_in_the_chosen_notebook	Nowa sekcja w wybranym notatniku
@@ -832,6 +831,27 @@
 @id	ui.triangle_dots	Kropki trójkątne
 @id	ui.dot_grids	Siatki kropek
 @id	ui.source	Źródło
+@id	ui.delete_object	Usuń
+@id	ui.object	Obiekt
+@id	ui.objects	Obiekty
+@id	ui.object_tip	Kod, diagram, wykres lub równanie, zapisane jako źródło i rysowane na stronie
+@id	ui.object_heading_code	Kod
+@id	ui.object_heading_diagrams	Diagramy
+@id	ui.object_heading_charts	Wykresy
+@id	ui.object_heading_math	Matematyka
+@id	ui.object_code_block	Blok kodu
+@id	ui.object_flowchart	Schemat blokowy
+@id	ui.object_sequence	Diagram sekwencji
+@id	ui.object_state	Diagram stanów
+@id	ui.object_class	Diagram klas
+@id	ui.object_entity	Diagram encji i związków
+@id	ui.object_gantt	Wykres Gantta
+@id	ui.object_mindmap	Mapa myśli
+@id	ui.object_pie	Wykres kołowy
+@id	ui.object_sankey	Diagram Sankeya
+@id	ui.object_equation	Równanie
+@id	ui.show_the_drawing	Pokaż rysunek
+@id	ui.show_the_source_to_change_it	Pokaż źródło, aby je zmienić
 @id	ui.split	Podziel
 @id	ui.spreadsheet	Arkusz kalkulacyjny
 @id	ui.square	Kwadrat
