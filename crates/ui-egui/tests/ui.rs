@@ -33188,6 +33188,9 @@ fn a_paste_in_code_goes_in_at_the_cursor_not_in_place_of_the_block_or_under_it()
         }
         settle(&mut h);
         saved_with(&mut h, &file, "```json\n{\"b\": 2,\n\"a\": 1}\n```\n\nThe line under the code.");
+        if !by_menu {
+            review(&mut h, "paste_in_code");
+        }
         let blocks_after = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
         assert_eq!(blocks_after, blocks, "{case}: no new blocks");
     }
@@ -33233,6 +33236,7 @@ fn code_style_for_several_lines_makes_one_code_block() {
     let body = h.state().body().unwrap_or_default().to_string();
     assert_eq!(body.matches("```").count(), 2, "one code block:\n{body}");
     assert!(body.contains("fn main() {\nprintln!(\"Hello\");\n}\n```"), "a line of code for each line:\n{body}");
+    review(&mut h, "code_from_several_lines");
     ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
     settle(&mut h);
     let body = h.state().body().unwrap_or_default().to_string();
@@ -33285,12 +33289,14 @@ fn a_section_group_is_added_from_more_the_empty_space_and_a_sections_menu() {
         if case == "more" {
             h.get_by_label("More").click();
             settle(&mut h);
+            review(&mut h, "more_menu_new_group");
         } else if case == "row" {
             let section = s.md_page.parent().and_then(notecraft_store::tree::read_node).map(|n| n.title).expect("the section");
             let row = h.get_all_by_label(&section).next().expect("the section's row").rect().center();
             ask(&mut h, "ui.click", json!({"x": row.x, "y": row.y, "button": "right"})).expect("right click the section");
             settle(&mut h);
             assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+            review(&mut h, "section_menu_new_group");
         } else {
             // Low in the notebooks list, under its last row (the window is 760 high, the status
             // bar under 740).
@@ -33298,6 +33304,7 @@ fn a_section_group_is_added_from_more_the_empty_space_and_a_sections_menu() {
             ask(&mut h, "ui.click", json!({"x": x, "y": 690.0, "button": "right"})).expect("right click under the notebooks");
             settle(&mut h);
             assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+            review(&mut h, "empty_space_menu_new_group");
         }
         h.get_by_label("New section group...").click();
         settle(&mut h);
