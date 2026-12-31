@@ -48,7 +48,7 @@ REM     The app reads the FIRST --notebooks it sees, so a --notebooks you type h
 REM     is ignored. To use another folder, edit line 19 instead.
 REM     Without this flag the app uses the notebooks folder saved in its settings,
 REM     or else its default folder (see notecraft_store settings: NOTECRAFT_NOTEBOOKS,
-REM     then Documents\NoteCraft in your home folder).
+REM     then NoteCraft in your Documents folder).
 REM
 REM   --first-use
 REM     Clears the saved "privacy welcome seen" flag so the first-use wizard
