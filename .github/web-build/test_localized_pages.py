@@ -22,6 +22,23 @@ def main():
             errors.append(f"{code}: x-default")
         if "KZfCj8SDr" in html:
             errors.append(f"{code}: expired Discord invite")
+        if "https://discord.gg/63P7scMPyt" not in html:
+            errors.append(f"{code}: Discord invite")
+        # Picker matches the app: globe + badge, Automatic first, badge +
+        # native name per language, plain links (no inline script).
+        if "onchange=" in html or "<select" in html:
+            errors.append(f"{code}: picker must be plain links")
+        if 'class="language-picker"' not in html or "Automatic:" not in html:
+            errors.append(f"{code}: picker Automatic")
+        if html.index("Automatic:") > html.index('href="../en/"'):
+            errors.append(f"{code}: Automatic not first")
+        badge = "PT" if code == "pt-BR" else code.upper()
+        if f"<span>{badge}</span></summary>" not in html:
+            errors.append(f"{code}: picker badge {badge}")
+        if 'href="../pt-BR/" lang="pt-BR"' not in html or ">PT</span>" not in html:
+            errors.append(f"{code}: pt-BR link/badge")
+        if "中文（简体）" not in html:
+            errors.append(f"{code}: zh native name")
     sitemap = SITE / "sitemap.xml"
     if not sitemap.is_file() or sitemap.read_text(encoding="utf-8").count("<url>") != len(CODES) + 1:
         errors.append("sitemap url count")
