@@ -201,8 +201,8 @@ impl Emphasis<'_> {
     }
 
     /// The end of the code, the link, the picture, the formula or the styled span's tag that starts
-    /// at `at`, inside a `mark`.
-    fn whole(&self, at: usize, mark: char) -> Option<usize> {
+    /// at `at`, inside a `mark` of `width` characters.
+    fn whole(&self, at: usize, mark: char, width: usize) -> Option<usize> {
         let chars = self.chars;
         match chars.get(at)? {
             '`' => {
@@ -213,25 +213,31 @@ impl Emphasis<'_> {
                 let image = at.checked_sub(1).and_then(|before| chars.get(before)) == Some(&'!');
                 parse_link(chars, at, self.closes, image).map(|(_, _, after, _)| after)
             }
-            // A price before the end of a mark and one after it (`**$5** or $6`) are not a formula.
-            '$' => find(chars, at + 1, &['$'])
-                .filter(|&end| end > at + 1 && !slice(chars, at, end).iter().any(|c| [mark, '\n'].contains(c)))
-                .map(|end| end + 1),
+            '$' => find(chars, at + 1, &['$']).filter(|&end| end > at + 1 && !self.price(at, end, mark, width)).map(|end| end + 1),
             '<' => font_style_open(chars, at).map(|(_, content)| content),
             _ => None,
         }
     }
 
+    /// Whether the dollar signs at `at` and `end` are not those of a formula, but of a price before the
+    /// end of the mark and one after it (`**$5** or $6`), or on two lines. A shorter run of the mark's
+    /// character, or one with a letter or a digit after it, as in `$x*y$`, ends nothing.
+    fn price(&self, at: usize, end: usize, mark: char, width: usize) -> bool {
+        let words = slice(self.chars, at, end);
+        let ends = |(i, run): (usize, &[char])| run.iter().all(|&c| c == mark) && !words.get(i + width).is_some_and(|c| c.is_alphanumeric());
+        words.contains(&'\n') || words.windows(width).enumerate().any(ends)
+    }
+
     /// The next run of `mark` from `at` on: where it starts and how long it is, counted to 4, which
     /// is enough to tell a mark from a longer run without counting a very long one again and again.
-    fn run(&self, mut at: usize, mark: char, whole: bool) -> Option<(usize, usize)> {
+    fn run(&self, mut at: usize, mark: char, width: usize, whole: bool) -> Option<(usize, usize)> {
         while let Some(&c) = self.chars.get(at) {
             if escapes(self.chars, at) {
                 at += 2;
             } else if c == mark {
                 return Some((at, self.chars.iter().skip(at).take(4).take_while(|&&c| c == mark).count()));
             } else {
-                at = if whole { self.whole(at, mark) } else { None }.unwrap_or(at + 1);
+                at = if whole { self.whole(at, mark, width) } else { None }.unwrap_or(at + 1);
             }
         }
         None
@@ -243,7 +249,7 @@ impl Emphasis<'_> {
         let spaced = |at: Option<usize>| at.and_then(|at| self.chars.get(at)).is_none_or(|c| c.is_whitespace());
         let mut italic = false;
         let mut at = from;
-        while let Some((start, len)) = self.run(at, mark, whole) {
+        while let Some((start, len)) = self.run(at, mark, width, whole) {
             let after_space = spaced(start.checked_sub(1));
             if len >= width {
                 // A mark between a space and a word opens another one: the end was passed inside what
@@ -1040,6 +1046,33 @@ pub fn backtick_fence(line: &str) -> Option<usize> {
     (run >= 3 && !line[run..].contains('`')).then_some(run)
 }
 
+/// Follows the lines of a page through its code blocks. A fence closes at one of its own kind, at least
+/// as long and with nothing after it: a shorter one, or one with a language, is part of the code.
+#[derive(Default)]
+pub(crate) struct Fences(Option<(char, usize)>);
+
+impl Fences {
+    /// Whether `line`, the next one, is a fence or inside a code block.
+    pub(crate) fn holds(&mut self, line: &str) -> bool {
+        let line = line.trim();
+        let mark = if line.starts_with('~') { '~' } else { '`' };
+        let run = line.chars().take_while(|&c| c == mark).count();
+        match self.0 {
+            Some((open, length)) => {
+                if mark == open && run >= length && run == line.len() {
+                    self.0 = None;
+                }
+                true
+            }
+            None => {
+                let opens = if mark == '~' { run >= 3 } else { backtick_fence(line).is_some() };
+                self.0 = opens.then_some((mark, run));
+                opens
+            }
+        }
+    }
+}
+
 /// The fence to write round `code`: three backticks, or one more than the longest run that
 /// starts a line of the code, so no line of it can close the block early (issue #106).
 pub(crate) fn code_fence(code: &str) -> String {
@@ -1513,12 +1546,14 @@ mod tests {
             ("**[a`b](u)** and `c`", "a`b"),
             ("**$a`b$** and `c`", "a`b"),
             ("**$5** or $6", "$5"),
+            ("**$x*y$ z** or $6", " z"),
             ("**`** $a`b$", "`"),
             ("**`$a`**`$b`", "$a"),
             ("**`a**$b`**$x$", "a**$b"),
             ("**`a**[x](b`**)", "a**[x](b"),
             ("**before $a`b`c`d$ after** `z`", "before | after"),
             ("**$a`b$** and `c` **d**", "d"),
+            ("**before $x*y`z$ after** `q` c**d**", "before | after|d"),
             ("**`** [x](a`b)", "`"),
             ("**~~$~~`$`**`x`", "$|$"),
             ("**`a**b`** c", "a**b"),

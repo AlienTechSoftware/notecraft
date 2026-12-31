@@ -855,6 +855,31 @@ mod tests {
         }
     }
 
+    /// Issue #1331: what looks like a fence in the code of a longer one is part of the code, in a line,
+    /// in a note container and from an HTML page, and so is a to-do's box.
+    #[test]
+    fn a_fence_inside_a_longer_one_does_not_end_the_code() {
+        let after = || Block::Paragraph(vec![Span { text: "AFTER".into(), ..Span::default() }], Vec::new());
+        for inner in
+            ["```foo`bar\n```\n</div>\nKEPT", "```\n~~~\n</div>\nKEPT", "```foo\n</div>", "~~~\n</div>\nKEPT", "```foo`bar\n```\n\u{2610} KEEP"]
+        {
+            let blocks = vec![Block::Code { lang: "rust".into(), text: inner.into(), emoji: Vec::new() }, after()];
+            let markdown = blocks_to_markdown(&blocks);
+            assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+            let page = blocks_to_html(&blocks);
+            assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
+            let boxed = format!("<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"600\">\n\n{markdown}\n</div>\n");
+            let (read, _) = crate::boxes::read(notecraft_model::PageFormat::Cmgfm, &boxed);
+            assert_eq!(read, blocks, "in a container:\n{boxed}");
+        }
+        // The to-do after the code is still one.
+        let md = html::to_markdown("<pre>```foo`bar\n```\n\u{2610} KEEP</pre><p>\u{2610} END</p>");
+        assert!(md.contains("\n\u{2610} KEEP\n") && md.contains("- [ ] END"), "{md}");
+        // A class with a backtick in it is no language, and what comes after the code stays out of it.
+        let read = parse(&html::to_markdown("<pre class=\"a`b\">KEEP</pre><p>AFTER</p>"));
+        assert_eq!(read, vec![Block::Code { lang: "ab".into(), text: "KEEP".into(), emoji: Vec::new() }, after()]);
+    }
+
     /// Issue #1331: any mix of bold, italic, strikethrough and code on three neighbours, with no space
     /// between them, is read back as it was written, in a line and in a table cell.
     #[test]
