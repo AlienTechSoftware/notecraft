@@ -15915,16 +15915,19 @@ impl NoteCraftApp {
         let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
         // On an empty line the calendar takes its place: an empty line is not kept in the page's
         // text, and the widths saved for the calendar would then name the block after it.
-        let mut removed = (false, false);
-        if let Some(line) = at.checked_sub(1).filter(|&b| {
+        // In first and the empty line out after, so the calendar is counted in the empty line's
+        // box (CodeRabbit on #1343).
+        let empty = at.checked_sub(1).filter(|&b| {
             matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
-        }) {
+        });
+        ed.blocks.splice(at..at, new);
+        let (_, justified) = ed.blocks_inserted(at, count);
+        let mut removed = (false, false);
+        if let Some(line) = empty {
             ed.blocks.remove(line);
             removed = ed.blocks_removed(line..line + 1);
             at = line;
         }
-        ed.blocks.splice(at..at, new);
-        let (_, justified) = ed.blocks_inserted(at, count);
         let justified = justified || removed.1;
         notecraft_store::page_templates::calendar_insert_layout(kind, &options, at, &mut ed.columns);
         ed.rebuild_body();
@@ -15964,17 +15967,20 @@ impl NoteCraftApp {
         // A selection across lines ends here, so Delete cannot take the lines it covered.
         ed.across = None;
         let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
-        // On an empty line the object takes its place, as a calendar does.
-        let mut removed = (false, false);
-        if let Some(line) = at.checked_sub(1).filter(|&b| {
+        // On an empty line the object takes its place, as a calendar does. It goes in first and
+        // the empty line comes out after, so it is counted in the empty line's box, not the box
+        // before it when the empty line was alone in its own (CodeRabbit on #1343).
+        let empty = at.checked_sub(1).filter(|&b| {
             matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
-        }) {
+        });
+        ed.blocks.insert(at, notecraft_store::objects::block(kind));
+        let (columns, justified) = ed.blocks_inserted(at, 1);
+        let mut removed = (false, false);
+        if let Some(line) = empty {
             ed.blocks.remove(line);
             removed = ed.blocks_removed(line..line + 1);
             at = line;
         }
-        ed.blocks.insert(at, notecraft_store::objects::block(kind));
-        let (columns, justified) = ed.blocks_inserted(at, 1);
         ed.rebuild_body();
         let writes_in = kind.group == notecraft_store::objects::Group::Code;
         ed.caret = ed.blocks.get(at).filter(|_| writes_in).map(|b| pageedit::Caret {

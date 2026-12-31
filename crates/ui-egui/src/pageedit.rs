@@ -4314,7 +4314,7 @@ pub fn show_blocks(
                 action = Some(Action::SetTask(i, done));
             } else if let Some(edit) = out.code_edit.clone() {
                 action = code_edit_action(ui, i, edit);
-            } else if out.open_source || (resp.double_clicked() && opens_source_on_double_click(&block)) {
+            } else if out.open_source || (!out.header_hit && resp.double_clicked() && opens_source_on_double_click(&block)) {
                 // The switch, or a double-click on the drawing: the caret goes in, which shows the
                 // diagram's or the equation's source to change.
                 action = Some(Action::MoveTo(i, None));

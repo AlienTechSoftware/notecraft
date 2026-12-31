@@ -2025,32 +2025,37 @@ fn object_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     egui::Popup::menu(&resp).show(|ui| {
         egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
             ui.set_min_width(228.0);
-            let mut heading = None;
-            for (n, (id, act)) in OBJECT_ROWS.iter().enumerate() {
-                let (label, icon) = object_row(id);
-                let group = notecraft_store::objects::kind(id).map(|k| k.group);
-                if group != heading {
-                    if heading.is_some() {
-                        ui.add_space(4.0);
+            // In a short window the list scrolls rather than running off the bottom (CodeRabbit
+            // on #1343).
+            let room = (ui.ctx().content_rect().height() - 180.0).max(120.0);
+            egui::ScrollArea::vertical().id_salt("object-menu").max_height(room).show(ui, |ui| {
+                let mut heading = None;
+                for (n, (id, act)) in OBJECT_ROWS.iter().enumerate() {
+                    let (label, icon) = object_row(id);
+                    let group = notecraft_store::objects::kind(id).map(|k| k.group);
+                    if group != heading {
+                        if heading.is_some() {
+                            ui.add_space(4.0);
+                        }
+                        let title = match group {
+                            Some(Group::Code) => crate::tl_id!("ui.object_heading_code"),
+                            Some(Group::Diagram) => crate::tl_id!("ui.object_heading_diagrams"),
+                            Some(Group::Chart) => crate::tl_id!("ui.object_heading_charts"),
+                            Some(Group::Equation) | None => crate::tl_id!("ui.object_heading_math"),
+                        };
+                        picker_title(ui, title, t);
+                        heading = group;
                     }
-                    let title = match group {
-                        Some(Group::Code) => crate::tl_id!("ui.object_heading_code"),
-                        Some(Group::Diagram) => crate::tl_id!("ui.object_heading_diagrams"),
-                        Some(Group::Chart) => crate::tl_id!("ui.object_heading_charts"),
-                        Some(Group::Equation) | None => crate::tl_id!("ui.object_heading_math"),
-                    };
-                    picker_title(ui, title, t);
-                    heading = group;
+                    let row = picture_menu_row(ui, icon, label, t, true);
+                    if n == 0 {
+                        first_choice(ui, popup_id, &row);
+                    }
+                    if row.clicked() {
+                        acts.push(Act::Insert(act));
+                        ui.close();
+                    }
                 }
-                let row = picture_menu_row(ui, icon, label, t, true);
-                if n == 0 {
-                    first_choice(ui, popup_id, &row);
-                }
-                if row.clicked() {
-                    acts.push(Act::Insert(act));
-                    ui.close();
-                }
-            }
+            });
         });
     });
     // Escape closes the list and gives the keyboard back to the button.

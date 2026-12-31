@@ -33119,8 +33119,16 @@ fn insert_object_puts_code_a_diagram_a_chart_or_an_equation_into_the_page() {
             } else {
                 assert_eq!(caret, Value::Null, "html={html}: {row} is shown as its drawing: {caret}");
             }
+            if kind == "pie" || kind == "flowchart" {
+                // Drawn, not only finished: none of the page's diagrams failed (CodeRabbit on #1343).
+                let d = drawn_in_page(&mut h).expect("drawn");
+                assert!(d["drawn"].as_u64().unwrap_or(0) >= 1 && d["failed"] == json!(0), "html={html}: {row} is drawn: {d}");
+            }
+            if kind == "equation" {
+                // An equation's box offers its source only once it is drawn as a box of its own.
+                assert!(h.query_all_by_label("Show the source, to change it").count() >= 1, "html={html}: the equation is in its box");
+            }
             if !html && (kind == "pie" || kind == "equation") {
-                drawn_in_page(&mut h).expect("drawn");
                 review(&mut h, &format!("insert_object_{kind}"));
             }
             ask(&mut h, "ui.undo", json!({})).expect("undo");
@@ -33137,26 +33145,38 @@ fn insert_object_puts_code_a_diagram_a_chart_or_an_equation_into_the_page() {
 #[test]
 fn delete_in_an_objects_list_takes_the_block_out_and_undo_brings_it_back() {
     let (_t, mut h, file) = page_with_code("ui-code-delete", "json", "{\"kept\": false}", None);
+    // A line after the code, so what is around the block is seen to stay (CodeRabbit on #1343).
+    let before = std::fs::read_to_string(&file).expect("read the page");
+    std::fs::write(&file, format!("{before}\nThe line after the code.\n")).expect("write");
+    let page = file.parent().expect("page folder").to_string_lossy().into_owned();
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open again");
+    settle(&mut h);
     saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    let around: Vec<&str> = ["NoteCraft pages are", "A checklist", "The line after the code."].to_vec();
     h.get_by_label("Language: json, change language").click();
     settle(&mut h);
     review(&mut h, "object_list_delete");
     h.get_by_label("Delete").click();
     settle(&mut h);
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
-    loop {
+    let after = loop {
         pump(&mut h);
-        let now = std::fs::read_to_string(&file).unwrap_or_default();
+        let now = std::fs::read_to_string(&file).expect("read the page");
         if !now.contains("```json") {
-            break;
+            break now;
         }
         assert!(std::time::Instant::now() < deadline, "the block is taken out:\n{now}");
         std::thread::sleep(Duration::from_millis(50));
+    };
+    for line in &around {
+        assert!(after.contains(line), "the rest of the page stays: {line:?} in\n{after}");
     }
     assert_eq!(h.query_all_by_label("Find a language").count(), 0, "the list closes");
     ask(&mut h, "ui.undo", json!({})).expect("undo");
     settle(&mut h);
     saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    let back = std::fs::read_to_string(&file).expect("read the page");
+    assert!(back.contains("```json\n{\"kept\": false}\n```\n\nThe line after the code."), "undo puts it back in its place:\n{back}");
 }
 
 /// A paste with the cursor in code goes in at the cursor, as typed text (owner, 2026-12-31). It
@@ -33321,4 +33341,16 @@ fn a_section_group_is_added_from_more_the_empty_space_and_a_sections_menu() {
         assert_eq!(made, 1, "{case}: one section group named Projects in the notebook");
         assert_eq!(notecraft_store::tree::child_dirs(&notebook).len(), before + 1, "{case}: and nothing else");
     }
+}
+
+/// A double-click on a diagram's Copy copies its code and leaves the drawing as it is: the header
+/// row's buttons are not the drawing (CodeRabbit on #1343).
+#[test]
+fn a_double_click_on_a_diagrams_copy_does_not_open_its_source() {
+    let (_t, mut h, _file) = page_with_code("ui-diagram-copy-twice", "mermaid", "flowchart TD\n  A --> B", None);
+    drawn_in_page(&mut h).expect("drawn");
+    let copy = h.get_all_by_label("Copy the code").last().expect("the diagram's Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y, "count": 2})).expect("double-click Copy");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "the source stays closed");
 }

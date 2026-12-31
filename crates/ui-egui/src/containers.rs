@@ -1533,6 +1533,14 @@ fn show_placed(
         delete_object = Some(block);
         object_sel = None;
         *caret = None;
+        // The box goes with its only block, so nothing in it stays selected: the next box would
+        // take its place and be picked (CodeRabbit on #1343).
+        if let Some((at, _)) = container::place(boxes, block)
+            && boxes.get(at).is_some_and(|c| c.blocks <= 1)
+        {
+            sel = None;
+            group.clear();
+        }
     }
     ui.data_mut(|d| {
         if let Some((block, kind)) = object_sel {
