@@ -875,9 +875,10 @@ browser build has not been tried on a physical phone.
   page. GridCraft is looked for on the PATH, in the folders its installer and the ArtCraft
   Launcher use (`%ProgramFiles%\GridCraft`, `%ProgramFiles%\ArtCraft\GridCraft`), and on Windows
   wherever its installer recorded it, so a copy installed to another folder is found (issue
-  #997). Without it, Insert > Spreadsheet adds a 3 by 3 table to
-  the page and says why (issue #916), and the Table tab's Convert is greyed. Checked
-  against GridCraft 0.8.0 on 2026-10-19: a table with a comma and a quote in it opens in
+  #997). On Linux the newest AppImage in `~/Applications`, `~/AppImages` and `~/.local/bin` is
+  found too, when it may be run (issue #1364); a Flatpak is not. Without it, Insert > Spreadsheet
+  adds a 3 by 3 table to the page and says why (issue #916), and the Table tab's Convert is greyed.
+  Checked against GridCraft 0.8.0 on 2026-10-19: a table with a comma and a quote in it opens in
   the right cells. The table goes out and comes back: Read back
   from it, beside Convert, puts what the spreadsheet holds into the table it came from,
   quotes and commas undone. Nothing watches the file, because a page would be a strange
