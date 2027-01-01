@@ -34001,6 +34001,34 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
         }
     }
 
+    /// Delete empties every picked cell, and the one the drag began in stays empty when the caret
+    /// goes on: its old words used to go back into it.
+    #[test]
+    fn delete_empties_the_picked_cells_and_they_stay_empty() {
+        for format in [PageFormat::Cmgfm, PageFormat::Html] {
+            for key in ["Delete", "Backspace"] {
+                let (_t, mut h, page) = open(format);
+                let (from, to) = (cell(&h, "one"), cell(&h, "four"));
+                for (method, at) in [("ui.press", from), ("ui.move", from.lerp(to, 0.5)), ("ui.move", to), ("ui.release", to)] {
+                    ask(&mut h, method, json!({"x": at.x, "y": at.y})).expect(method);
+                    pump(&mut h);
+                }
+                let empty = [[["Alpha", "Beta"], ["", ""], ["", ""]]];
+                ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+                settle(&mut h);
+                assert_eq!(tables(&h, format), empty, "{format:?} {key}");
+                ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+                settle(&mut h);
+                assert_eq!(tables(&h, format), empty, "{format:?} {key}: the caret goes to the next cell");
+                h.state_mut().save();
+                let saved = notecraft_store::page::load_page(&page).expect("load").body;
+                assert!(!saved.contains("one") && !saved.contains("four"), "{format:?} {key}: {saved}");
+                ctrl(&mut h, "Z");
+                assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["one", "two"], ["three", "four"]]], "{format:?} {key}: Ctrl+Z");
+            }
+        }
+    }
+
     /// The menu lies over the table, and a click in it often moves the pointer a little. It must not
     /// pick other cells, also where the press is over the border of a column.
     #[test]
