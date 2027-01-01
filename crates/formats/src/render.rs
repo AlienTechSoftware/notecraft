@@ -1398,6 +1398,10 @@ fn b() {}"
             let html = blocks_to_html(&blocks);
             assert_eq!(parse(&html::to_markdown(&html)), blocks, "HTML:\n{html}");
         }
+        // A line of several marks is text, and stays as it is however often the page is saved.
+        let literal = vec![line(&crate::markdown::EMPTY_PARAGRAPH.repeat(2))];
+        assert_eq!(parse(&blocks_to_markdown(&literal)), literal);
+        assert_eq!(parse(&html::to_markdown(&blocks_to_html(&literal))), literal);
         // More blank lines written by hand still mean nothing.
         assert_eq!(parse("a\n\n\n\n\nb\n").len(), 2);
     }

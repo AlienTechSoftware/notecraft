@@ -1152,7 +1152,11 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
             i += 1;
             continue;
         }
-        if let Some(count) = empty_sequences(t) {
+        // Without an emoji only a single mark is an empty line: more of them are somebody's text, and
+        // taking one off each time the page is read would wear it away.
+        if let Some(count) = empty_sequences(t)
+            && (count == 1 || !pending.is_empty())
+        {
             let spans = if count == 1 { Vec::new() } else { vec![Span { text: EMPTY_PARAGRAPH.repeat(count - 1), ..Span::default() }] };
             out.push(Block::Paragraph(spans, std::mem::take(&mut pending)));
             i += 1;
