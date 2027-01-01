@@ -1613,6 +1613,8 @@ struct Editor {
     dirty_since: Option<Instant>,
     /// Layout that must be committed with the body, including after a failed write.
     pending_layout: (bool, bool),
+    /// The table widths and the justified paragraphs as they were last written to the page's file.
+    kept_in_file: (String, String),
     blocks: Vec<notecraft_formats::Block>,
     last_saved: Option<String>,
     /// Who the page says changed it, as its file keeps it (issue #292).
@@ -1785,6 +1787,49 @@ impl Editor {
         let mut boxes = self.boxes.clone();
         boxes.remove(last);
         notecraft_formats::boxes::write(self.format, &self.blocks[..range.start], Some(&boxes))
+    }
+
+    /// `columns` and `justified` by the numbers the blocks have when the page is read again: the
+    /// lines with nothing on them are not in its text then, and are not counted (issue #1370).
+    fn as_read_back(
+        &self,
+        columns: &notecraft_model::tablecols::Widths,
+        justified: &notecraft_model::justify::Justified,
+    ) -> (notecraft_model::tablecols::Widths, notecraft_model::justify::Justified) {
+        let (mut columns, mut justified) = (columns.clone(), justified.clone());
+        if !columns.is_empty() || !justified.is_empty() {
+            for at in notecraft_formats::boxes::not_read_back(self.format, &self.blocks).into_iter().rev() {
+                columns.remove_blocks(at..at + 1);
+                justified.remove_blocks(at..at + 1);
+            }
+        }
+        (columns, justified)
+    }
+
+    /// The table widths and the justified paragraphs as the page's file is to keep them.
+    fn to_keep(&self) -> (String, String) {
+        let (columns, justified) = self.as_read_back(&self.columns, &self.justified);
+        (notecraft_model::tablecols::write(&columns), notecraft_model::justify::write(&justified))
+    }
+
+    /// The lines to write for the widths and the justified paragraphs, each when asked for.
+    fn write_kept(&mut self, (cols, justified): (bool, bool)) -> (Option<String>, Option<String>) {
+        let now = self.to_keep();
+        if cols {
+            self.kept_in_file.0.clone_from(&now.0);
+        }
+        if justified {
+            self.kept_in_file.1.clone_from(&now.1);
+        }
+        (cols.then_some(now.0), justified.then_some(now.1))
+    }
+
+    /// Words on an empty line, or the last word taken off one, change the numbers of the blocks
+    /// after it in the file with nothing moved on the page: what is kept goes out with the words.
+    fn keep_numbers_right(&mut self) {
+        let now = self.to_keep();
+        self.pending_layout.0 |= now.0 != self.kept_in_file.0;
+        self.pending_layout.1 |= now.1 != self.kept_in_file.1;
     }
 
     fn rebuild_body(&mut self) {
@@ -7016,6 +7061,7 @@ impl NoteCraftApp {
                 body: page.body,
                 dirty_since: None,
                 pending_layout: (false, false),
+                kept_in_file: (notecraft_model::tablecols::write(&opened.columns), notecraft_model::justify::write(&opened.justified)),
                 blocks,
                 last_saved: None,
                 attachments: attachments.clone(),
@@ -7210,12 +7256,10 @@ impl NoteCraftApp {
             let body = ed.body_to_save();
             let expected = ed.saved_body.clone();
             let mut save = params(&[("path", &path_str(dir)), ("body", &body), ("expected_body", &expected)]);
-            if ed.pending_layout.0 {
-                save.insert("columns".into(), notecraft_model::tablecols::write(&ed.columns));
-            }
-            if ed.pending_layout.1 {
-                save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
-            }
+            ed.keep_numbers_right();
+            let (cols, justified) = ed.write_kept(ed.pending_layout);
+            save.extend(cols.map(|line| ("columns".into(), line)));
+            save.extend(justified.map(|line| ("justify".into(), line)));
             match self.session.run_with_page("page.save", &save, dir, ed.expected()) {
                 Ok((Output::Text(saved_at), snapshot)) => {
                     let (saved, revision) = snapshot.map_or((body, None), |saved| (saved.body, saved.revision));
@@ -7277,6 +7321,7 @@ impl NoteCraftApp {
             return false;
         }
         if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some()) {
+            ed.keep_numbers_right();
             let (cols, justified) = ed.pending_layout;
             let (dir, body, expected) = (ed.dir.clone(), ed.body_to_save(), ed.saved_body.clone());
             if body == ed.saved_body && !cols && !justified {
@@ -7284,12 +7329,9 @@ impl NoteCraftApp {
             } else {
                 let author = self.author_name.clone().unwrap_or_default();
                 let mut save = params(&[("path", &path_str(&dir)), ("body", &body), ("expected_body", &expected), ("author", &author)]);
-                if cols {
-                    save.insert("columns".into(), notecraft_model::tablecols::write(&ed.columns));
-                }
-                if justified {
-                    save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
-                }
+                let (cols, justified) = ed.write_kept((cols, justified));
+                save.extend(cols.map(|line| ("columns".into(), line)));
+                save.extend(justified.map(|line| ("justify".into(), line)));
                 match self.session.run_with_page("page.save", &save, &dir, ed.expected()) {
                     Ok((Output::Text(ts), snapshot)) => {
                         self.note_read(&dir, false);
@@ -7329,6 +7371,7 @@ impl NoteCraftApp {
         }
         // The background writer only saves words. Retry a failed combined
         // write through the checked path so the layout cannot fall behind.
+        ed.keep_numbers_right();
         if ed.pending_layout != (false, false) {
             ed.dirty_since = Some(Instant::now());
             self.save_page_here((false, false));
@@ -7455,6 +7498,8 @@ impl NoteCraftApp {
         ed.generation = ed.generation.wrapping_add(1);
         ed.dirty_since = Some(Instant::now());
         let (blocks, in_the_text) = notecraft_formats::boxes::read(ed.format, &ed.body);
+        // The lines with nothing on them go, and the numbers after them follow (issue #1370).
+        (ed.columns, ed.justified) = ed.as_read_back(&ed.columns, &ed.justified);
         ed.blocks = blocks;
         ed.arranged = in_the_text.is_some();
         ed.boxes = in_the_text.unwrap_or_default();
@@ -7504,8 +7549,7 @@ impl NoteCraftApp {
         Self::mark_dirty_from_blocks(ed);
         Self::remember_step(ed);
         let path = path_str(&ed.dir);
-        let cols = cols_moved.then(|| notecraft_model::tablecols::write(&ed.columns));
-        let justified = justified_moved.then(|| notecraft_model::justify::write(&ed.justified));
+        let (cols, justified) = ed.write_kept((cols_moved, justified_moved));
         if let Some(line) = cols {
             self.run("page.columns", &params(&[("path", &path), ("widths", &line)]));
         }
@@ -12370,7 +12414,7 @@ impl NoteCraftApp {
     /// Writes table widths and justified paragraphs that moved with inserted blocks, as
     /// [`Editor::blocks_inserted`] reported them, into the page's own file.
     fn save_block_marks(&mut self, (cols, justified): (bool, bool)) {
-        let Some(ed) = self.editor.as_ref() else { return };
+        let Some(ed) = self.editor.as_mut() else { return };
         // A pending edit and its positional marks must reach disk together.
         // Pure layout changes can still use the metadata-only commands.
         if (cols || justified) && ed.dirty_since.is_some() {
@@ -12378,8 +12422,7 @@ impl NoteCraftApp {
             return;
         }
         let path = path_str(&ed.dir);
-        let cols = cols.then(|| notecraft_model::tablecols::write(&ed.columns));
-        let justified = justified.then(|| notecraft_model::justify::write(&ed.justified));
+        let (cols, justified) = ed.write_kept((cols, justified));
         if let Some(line) = cols {
             self.run("page.columns", &params(&[("path", &path), ("widths", &line)]));
         }
@@ -15317,7 +15360,7 @@ impl NoteCraftApp {
     fn write_justified(&mut self, marked: notecraft_model::justify::Justified, want: Option<notecraft_model::justify::Strength>) {
         let Some(ed) = self.editor.as_ref() else { return };
         let path = path_str(&ed.dir);
-        let line = notecraft_model::justify::write(&marked);
+        let line = notecraft_model::justify::write(&ed.as_read_back(&ed.columns, &marked).1);
         self.save_now();
         if self.run("page.justify", &params(&[("path", &path), ("blocks", &line)])).is_some() {
             if let Some(ed) = self.editor.as_mut() {
@@ -18965,8 +19008,8 @@ impl NoteCraftApp {
         let mut wrote_file: Option<(String, String)> = None;
         let mut file_action: Option<crate::codeview::FileAction> = None;
         let mut code = std::mem::take(&mut self.code);
-        let mut save_cols: Option<(String, String)> = None;
-        let mut save_justified: Option<(String, String)> = None;
+        let save_cols: Option<(String, String)>;
+        let save_justified: Option<(String, String)>;
         // A link clicked in the page this frame, followed once the page's borrow is over.
         let mut follow: Option<String> = None;
         // The drawing on this page is lent to the block that holds it, and written back
@@ -19634,16 +19677,9 @@ impl NoteCraftApp {
             }
             // A column was dragged wider or narrower. Widths are layout, like the boxes,
             // so they go into the page's own file beside them.
-            if cols_moved {
-                let path = path_str(&ed.dir);
-                let line = notecraft_model::tablecols::write(&ed.columns);
-                save_cols = Some((path, line));
-            }
-            if justified_moved {
-                let path = path_str(&ed.dir);
-                let line = notecraft_model::justify::write(&ed.justified);
-                save_justified = Some((path, line));
-            }
+            let (cols, justified) = if cols_moved || justified_moved { ed.write_kept((cols_moved, justified_moved)) } else { (None, None) };
+            save_cols = cols.map(|line| (path_str(&ed.dir), line));
+            save_justified = justified.map(|line| (path_str(&ed.dir), line));
         }
         self.cursor = cursor;
         if let Some((path, line)) = save_cols {
@@ -28404,7 +28440,96 @@ mod table_width_tests {
         settle(&mut h);
         h.state_mut().save();
         let saved = notecraft_store::page::table_columns(&page).expect("saved widths");
-        assert_eq!(saved.of(2), Some([210.0, 290.0].as_slice()), "the page's file follows: {saved:?}");
+        // The empty line is not read back from the file, so the table is block 1 there (issue #1370).
+        assert_eq!(saved.of(1), Some([210.0, 290.0].as_slice()), "the page's file counts it as it is read back: {saved:?}");
+    }
+
+    /// Issue #1370: lines with nothing on them are not read back from a page's file, and what was
+    /// kept by block number for a table or a line below them no longer fitted it.
+    #[test]
+    fn empty_lines_above_do_not_take_the_layout_away() {
+        use notecraft_model::{PageFormat, justify::Align};
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let t = notecraft_store::testing::TempDir::new("layout-empty-lines");
+            let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+            settings.set("privacy_welcome_seen", "true").expect("settings");
+            let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+            let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+            let (page, other, body) = match format {
+                PageFormat::Html => {
+                    (sample.html_page, sample.md_page, "<p>Alpha</p><table><tr><th>Wide</th></tr><tr><td>A</td></tr></table><p>Last</p>")
+                }
+                PageFormat::Cmgfm => (sample.md_page, sample.html_page, "Alpha\n\n| Wide |\n| --- |\n| A |\n\nLast\n"),
+            };
+            notecraft_store::page::save_body(&page, body).expect("fixture");
+            let mut app = NoteCraftApp::new(session);
+            app.open_path(&page.to_string_lossy());
+            let mut h = egui_kittest::Harness::builder()
+                .with_size(vec2(1400.0, 800.0))
+                .with_accessibility_check(false)
+                .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+            settle(&mut h);
+            let at_end_of = |h: &mut H, block: usize| {
+                let ed = h.state_mut().editor.as_mut().expect("editor");
+                let text = pageedit::caret_text(&ed.blocks[block]);
+                let end = text.chars().count();
+                let (selection, place) = ((end, end), Some(end));
+                ed.caret = Some(pageedit::Caret { block, text, focus: true, selection, place, cell: None, span: None, inline: None });
+                settle(h);
+            };
+            let layout = |h: &H| {
+                let ed = h.state().editor.as_ref().expect("editor");
+                let table = ed.blocks.iter().position(|b| matches!(b, notecraft_formats::Block::Table { .. })).expect("a table");
+                let kept = (ed.columns.of(table).map(<[f32]>::to_vec), ed.columns.borders_hidden(table), ed.columns.align(table, (1, 0)));
+                (table, kept, ed.justified.align_of(table + 1))
+            };
+            let reopened = |h: &mut H| {
+                for page in [&other, &page] {
+                    h.state_mut().open_path(&page.to_string_lossy());
+                    settle(h);
+                }
+            };
+            let kept = (Some(vec![210.0]), true, Some(tablecols::Align::Right));
+
+            at_end_of(&mut h, 0);
+            for _ in 0..2 {
+                h.key_press(egui::Key::Enter);
+                settle(&mut h);
+            }
+            {
+                let ed = h.state_mut().editor.as_mut().expect("editor");
+                ed.columns.set(3, 0, 210.0, &[160.0]);
+                ed.columns.set_borders(3, true);
+                ed.columns.set_align(3, &[(1, 0)], Some(tablecols::Align::Right));
+                ed.justified.set_align(4, Some(Align::Center));
+            }
+            h.state_mut().save_block_marks((true, true));
+            settle(&mut h);
+            assert_eq!(layout(&h), (3, kept.clone(), Some(Align::Center)), "{format:?}: two empty lines above");
+            reopened(&mut h);
+            assert_eq!(layout(&h), (1, kept.clone(), Some(Align::Center)), "{format:?}: opened again, without the empty lines");
+
+            // Words on an empty line change the numbers in the file, with nothing moved on the page.
+            at_end_of(&mut h, 0);
+            h.key_press(egui::Key::Enter);
+            settle(&mut h);
+            h.state_mut().save();
+            h.event(egui::Event::Text("x".into()));
+            settle(&mut h);
+            h.state_mut().save_in_background();
+            h.state_mut().save();
+            assert_eq!(layout(&h).0, 2, "{format:?}");
+            reopened(&mut h);
+            assert_eq!(layout(&h), (2, kept.clone(), Some(Align::Center)), "{format:?}: words on the empty line");
+
+            // And the last word taken off a line changes them back.
+            at_end_of(&mut h, 1);
+            h.key_press(egui::Key::Backspace);
+            settle(&mut h);
+            assert_eq!(layout(&h).0, 2, "{format:?}: the line is still there");
+            reopened(&mut h);
+            assert_eq!(layout(&h), (1, kept, Some(Align::Center)), "{format:?}: the line is empty again");
+        }
     }
 }
 

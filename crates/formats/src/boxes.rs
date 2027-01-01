@@ -115,6 +115,21 @@ pub fn write(format: PageFormat, blocks: &[Block], boxes: Option<&[Container]>) 
     text
 }
 
+/// The blocks that [`read`] does not bring back from the text [`write`] makes: lines with nothing
+/// on them. What a page keeps by block number (table widths, aligned lines) is counted without
+/// them in its file, as it is when the page is read again (issue #1370).
+pub fn not_read_back(format: PageFormat, blocks: &[Block]) -> Vec<usize> {
+    let blank = |spans: &[Span]| spans.iter().all(|s| s.text.trim().is_empty());
+    let lost = |block: &Block| match block {
+        // Only a blank one can be lost, so the words of a long page are not written and read.
+        Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Item { spans, .. } | Block::Quote(spans, _) => {
+            blank(spans) && plain(format, &render_plain(format, std::slice::from_ref(block))).is_empty()
+        }
+        _ => false,
+    };
+    blocks.iter().enumerate().filter(|(_, block)| lost(block)).map(|(i, _)| i).collect()
+}
+
 /// True when the body has boxes written in its text.
 pub fn has_boxes(format: PageFormat, body: &str) -> bool {
     read(format, body).1.is_some()
@@ -646,5 +661,30 @@ mod tests {
         let body = "<p><span style=\"font-size: 10pt\">kept</span></p><p><span class=\"other\">lost</span></p>";
         let (blocks, _) = read(PageFormat::Html, body);
         assert_eq!(span_audit(body, &blocks), SpanAudit { raw_tags: 2, styled: 1 });
+    }
+
+    /// Issue #1370: what a page keeps by block number is counted without these in its file.
+    #[test]
+    fn blocks_not_read_back_are_the_lines_with_nothing_on_them() {
+        let words = |text: &str| vec![Span { text: text.into(), ..Default::default() }];
+        let blocks = [
+            Block::Paragraph(words("one"), vec![]),
+            Block::Paragraph(vec![], vec![]),
+            Block::Paragraph(words(" "), vec![]),
+            Block::Paragraph(vec![], vec!["star".into()]),
+            Block::Heading { level: 2, spans: vec![], emoji: vec![] },
+            Block::Item { ordered: false, number: 0, task: None, depth: 0, spans: vec![], emoji: vec![], style: None },
+            Block::Code { lang: String::new(), text: String::new(), emoji: vec![] },
+            Block::Paragraph(vec![], vec![]),
+            Block::Table { head: vec![words("A")], rows: vec![vec![words("x")]], emoji: vec![] },
+        ];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            assert_eq!(not_read_back(format, &blocks), [1, 2, 7], "{format:?}");
+            for boxes in [None, Some([Container::new(0.0, 0.0, 300.0, 4), Container::new(400.0, 0.0, 300.0, 5)])] {
+                let (read_back, _) = read(format, &write(format, &blocks, boxes.as_ref().map(|b| b.as_slice())));
+                assert_eq!(read_back.len(), blocks.len() - 3, "{format:?}");
+                assert!(matches!(read_back.last(), Some(Block::Table { .. })), "{format:?}");
+            }
+        }
     }
 }

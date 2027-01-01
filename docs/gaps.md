@@ -570,7 +570,8 @@ browser build has not been tried on a physical phone.
   same way (`notecraft:justify`, `justify:`), so the same disconnect remains for both: another
   program does not see them, and a page whose blocks are rearranged outside NoteCraft may find a
   number against the wrong block. The code view does show them, because it shows the page file's
-  head. The reasoning, and what the alternatives cost, is in
+  head. A line with nothing on it is not read back from a page's file, so the numbers there leave
+  such lines out (issue #1370). The reasoning, and what the alternatives cost, is in
   [page-model.md](dom_serialization/page-model.md) section 2.
 - **Justification: three things it does not do yet.** A justified paragraph is stretched when it is
   drawn, which is what keeps the page file the writer's own words
