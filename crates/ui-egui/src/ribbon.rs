@@ -3156,30 +3156,69 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
             .fixed_pos(at)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    let size_id = open_id.with("size");
+                    let mut size = ui.data(|d| d.get_temp::<egui::Vec2>(size_id)).unwrap_or(vec2(CELL * COLUMNS as f32 + 12.0, CELL * 4.0 + 12.0));
+                    let columns = (((size.x + 4.0) / (CELL + 4.0)).floor() as usize).clamp(2, 8);
+                    ui.set_max_width(size.x);
                     picker_title(ui, crate::tl_id!("ui.stickers_gallery"), t);
-                    egui::Grid::new(open_id.with("grid")).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
-                        for (n, sticker) in crate::stickers::ALL.iter().enumerate() {
-                            let (rect, cell) = ui.allocate_exact_size(vec2(CELL, CELL), Sense::click());
-                            first_choice(ui, open_id, &cell);
-                            if cell.hovered() || cell.has_focus() {
-                                ui.painter().rect_filled(rect, 6.0, t.row_hover);
+                    let tab_id = open_id.with("tab");
+                    let mut tab = ui.data(|d| d.get_temp::<usize>(tab_id).unwrap_or(0));
+                    ui.horizontal_wrapped(|ui| {
+                        for (n, (name, _)) in crate::stickers::COLLECTIONS.iter().enumerate() {
+                            if ui.selectable_label(tab == n, crate::tl!(name)).clicked() {
+                                tab = n;
                             }
-                            if cell.has_focus() {
-                                ui.painter().rect_stroke(rect.shrink(0.5), 6.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
-                            }
-                            egui::Image::from_bytes(format!("bytes://sticker-{}.svg", sticker.id), sticker.svg)
-                                .fit_to_exact_size(vec2(CELL - 12.0, CELL - 12.0))
-                                .paint_at(ui, rect.shrink(6.0));
-                            let label = crate::tl!(sticker.label);
-                            let enabled = ui.is_enabled();
-                            cell.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
-                            if cell.on_hover_text(label).clicked() {
-                                acts.push(Act::Sticker(sticker.id));
-                                picked = true;
-                            }
-                            if n % COLUMNS == COLUMNS - 1 {
-                                ui.end_row();
-                            }
+                        }
+                    });
+                    ui.data_mut(|d| d.insert_temp(tab_id, tab));
+                    let shown = crate::stickers::COLLECTIONS[tab].1.clone();
+                    egui::ScrollArea::vertical()
+                        .max_height(size.y)
+                        .auto_shrink([false, true])
+                        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+                        .show(ui, |ui| {
+                            egui::Grid::new(open_id.with(("grid", tab, columns))).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+                                for (n, sticker) in crate::stickers::ALL[shown].iter().enumerate() {
+                                    let (rect, cell) = ui.allocate_exact_size(vec2(CELL, CELL), Sense::click());
+                                    first_choice(ui, open_id, &cell);
+                                    if cell.hovered() || cell.has_focus() {
+                                        ui.painter().rect_filled(rect, 6.0, t.row_hover);
+                                    }
+                                    if cell.has_focus() {
+                                        ui.painter().rect_stroke(rect.shrink(0.5), 6.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+                                    }
+                                    egui::Image::from_bytes(format!("bytes://sticker-{}.svg", sticker.id), sticker.svg)
+                                        .fit_to_exact_size(vec2(CELL - 12.0, CELL - 12.0))
+                                        .paint_at(ui, rect.shrink(6.0));
+                                    let label = crate::tl!(sticker.label);
+                                    let enabled = ui.is_enabled();
+                                    cell.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+                                    if cell.on_hover_text(label).clicked() {
+                                        acts.push(Act::Sticker(sticker.id));
+                                        picked = true;
+                                    }
+                                    if n % columns == columns - 1 {
+                                        ui.end_row();
+                                    }
+                                }
+                            });
+                        });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Max), |ui| {
+                        let (rect, grip) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::drag());
+                        let colour = if grip.hovered() || grip.dragged() { t.accent } else { t.container_border };
+                        for k in 1..=3 {
+                            let o = k as f32 * 4.0;
+                            ui.painter().line_segment(
+                                [rect.right_bottom() - vec2(o, 1.0), rect.right_bottom() - vec2(1.0, o)],
+                                egui::Stroke::new(1.2, colour),
+                            );
+                        }
+                        grip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::tl_id!("ui.resize_stickers")));
+                        if grip.dragged() {
+                            size += grip.drag_delta();
+                            size.x = size.x.clamp(CELL * 2.0 - 4.0, CELL * 8.0 - 4.0);
+                            size.y = size.y.clamp(CELL * 2.0, CELL * 7.0);
+                            ui.data_mut(|d| d.insert_temp(size_id, size));
                         }
                     });
                 });

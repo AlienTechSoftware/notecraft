@@ -1582,6 +1582,7 @@
 @id	ui.stickers	Tarrat
 @id	ui.stickers_tip	Lisää sivulle tarra
 @id	ui.stickers_gallery	Tarrat
+@id	ui.resize_stickers	Muuta tarrojen kokoa
 @id	ui.sticker_star	Tähtitarra
 @id	ui.sticker_heart	Sydäntarra
 @id	ui.sticker_check	Valintamerkkitarra

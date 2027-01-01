@@ -1904,6 +1904,7 @@
 @id	ui.stickers	الملصقات
 @id	ui.stickers_tip	وضع ملصق على الصفحة
 @id	ui.stickers_gallery	الملصقات
+@id	ui.resize_stickers	تغيير حجم الملصقات
 @id	ui.sticker_star	ملصق نجمة
 @id	ui.sticker_heart	ملصق قلب
 @id	ui.sticker_check	ملصق علامة صح

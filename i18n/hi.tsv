@@ -1904,6 +1904,7 @@
 @id	ui.stickers	स्टिकर
 @id	ui.stickers_tip	पृष्ठ पर एक स्टिकर लगाएं
 @id	ui.stickers_gallery	स्टिकर
+@id	ui.resize_stickers	स्टिकर का आकार बदलें
 @id	ui.sticker_star	तारा स्टिकर
 @id	ui.sticker_heart	दिल स्टिकर
 @id	ui.sticker_check	सही का निशान स्टिकर

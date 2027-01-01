@@ -1904,6 +1904,7 @@
 @id	ui.stickers	Adhesivos
 @id	ui.stickers_tip	Pegar un adhesivo en la página
 @id	ui.stickers_gallery	Adhesivos
+@id	ui.resize_stickers	Cambiar el tamaño de las pegatinas
 @id	ui.sticker_star	Adhesivo de estrella
 @id	ui.sticker_heart	Adhesivo de corazón
 @id	ui.sticker_check	Adhesivo de marca de verificación

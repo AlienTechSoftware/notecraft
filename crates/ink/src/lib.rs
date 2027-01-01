@@ -15,15 +15,18 @@
 //! But an outline is a dead end. Once a stroke is only its outline it cannot be re-smoothed,
 //! re-weighted, or partly rubbed out, because the pen's own readings are gone. So the
 //! readings are kept too, in our own XML namespace on the same path element, where other
-//! programs ignore them and we can read the stroke back exactly. The owner asked for both
-//! and both is what a file carries: [`svg::Flavour::Editable`] writes the readings beside
-//! the outline, [`svg::Flavour::Plain`] leaves them out for a drawing that is being sent
-//! somewhere else.
+//! programs ignore them and we can read the stroke back. The readings kept are the settled
+//! ones: when the pen lifts, the hand's tremor is taken out ([`Stroke::settled`]) and the
+//! raw readings are not kept, so a stroke read back is the settled stroke, not the raw
+//! input. The owner asked for both and both is what a file carries:
+//! [`svg::Flavour::Editable`] writes the readings beside the outline,
+//! [`svg::Flavour::Plain`] leaves them out for a drawing that is being sent somewhere else.
 //!
 //! This is the shape of OneNote's own ink too: its exported ink is InkML, where pressure
 //! travels on a channel of its own beside the coordinates. We are not reading its files
 //! here; the resemblance is in the idea, which is older than either of us.
 
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![doc(test(attr(deny(warnings))))]
 
 pub mod pick;

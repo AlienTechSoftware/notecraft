@@ -1963,6 +1963,7 @@
 @id	ui.stickers	Çıkartmalar
 @id	ui.stickers_tip	Sayfaya çıkartma koyun
 @id	ui.stickers_gallery	Çıkartmalar
+@id	ui.resize_stickers	Çıkartmaların boyutunu değiştir
 @id	ui.sticker_star	Yıldız çıkartması
 @id	ui.sticker_heart	Kalp çıkartması
 @id	ui.sticker_check	Onay işareti çıkartması

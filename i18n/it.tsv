@@ -1592,6 +1592,7 @@
 @id	ui.stickers	Adesivi
 @id	ui.stickers_tip	Metti un adesivo sulla pagina
 @id	ui.stickers_gallery	Adesivi
+@id	ui.resize_stickers	Ridimensiona gli adesivi
 @id	ui.sticker_star	Adesivo stella
 @id	ui.sticker_heart	Adesivo cuore
 @id	ui.sticker_check	Adesivo segno di spunta

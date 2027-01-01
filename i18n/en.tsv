@@ -1592,6 +1592,7 @@
 @id	ui.stickers	Stickers
 @id	ui.stickers_tip	Put a sticker on the page
 @id	ui.stickers_gallery	Stickers
+@id	ui.resize_stickers	Resize the stickers
 @id	ui.sticker_star	Star sticker
 @id	ui.sticker_heart	Heart sticker
 @id	ui.sticker_check	Check mark sticker

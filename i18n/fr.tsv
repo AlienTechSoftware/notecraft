@@ -1904,6 +1904,7 @@
 @id	ui.stickers	Autocollants
 @id	ui.stickers_tip	Placer un autocollant sur la page
 @id	ui.stickers_gallery	Autocollants
+@id	ui.resize_stickers	Redimensionner les autocollants
 @id	ui.sticker_star	Autocollant étoile
 @id	ui.sticker_heart	Autocollant cœur
 @id	ui.sticker_check	Autocollant coche

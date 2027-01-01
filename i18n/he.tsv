@@ -1494,6 +1494,7 @@
 @id	ui.stickers	מדבקות
 @id	ui.stickers_tip	הוסף מדבקה לדף
 @id	ui.stickers_gallery	מדבקות
+@id	ui.resize_stickers	שינוי גודל המדבקות
 @id	ui.sticker_star	מדבקת כוכב
 @id	ui.sticker_heart	מדבקת לב
 @id	ui.sticker_check	מדבקת סימן וי

@@ -1634,6 +1634,7 @@
 @id	ui.stickers	贴纸
 @id	ui.stickers_tip	在页面上放置贴纸
 @id	ui.stickers_gallery	贴纸
+@id	ui.resize_stickers	调整贴纸大小
 @id	ui.sticker_star	星星贴纸
 @id	ui.sticker_heart	爱心贴纸
 @id	ui.sticker_check	对勾贴纸

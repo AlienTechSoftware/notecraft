@@ -1904,6 +1904,7 @@
 @id	ui.stickers	ステッカー
 @id	ui.stickers_tip	ページにステッカーを貼ります
 @id	ui.stickers_gallery	ステッカー
+@id	ui.resize_stickers	ステッカーのサイズを変更
 @id	ui.sticker_star	星のステッカー
 @id	ui.sticker_heart	ハートのステッカー
 @id	ui.sticker_check	チェック マークのステッカー

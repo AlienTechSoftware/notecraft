@@ -100,9 +100,11 @@ jobs:
 
       - name: Download artifacts from the selected Packaging run
         run: gh run download "${{ inputs.packaging_run_id }}" --repo "$GITHUB_REPOSITORY" --dir dist --pattern 'notecraft-*'
-      - name: Confirm packaging artifacts exist
+      # The same required-file list the nightly checks. An Android-only Packaging run
+      # holds just the APK, so it is rejected here instead of drafting a one-file release.
+      - name: Confirm every required packaging artifact is present
         run: |
-          test -n "$(find dist -type f -print -quit)"
+          bash .github/scripts/check-release-files.sh dist "${{ steps.v.outputs.version }}"
           find dist -type f -maxdepth 4 -print
 
       - name: Draft the GitHub Release

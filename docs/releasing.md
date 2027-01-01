@@ -123,7 +123,10 @@ pick, such as a minor version.
    source commit and the version from `[workspace.package]`.
 3. Run Actions, Release, Run workflow from `main` at that same commit and enter that Packaging run
    ID. The workflow rejects runs from another branch, commit, or workflow, and derives the release
-   version from the checked-out workspace. If `main` advanced, rerun Packaging for the new commit.
+   version from the checked-out workspace. It also checks the downloaded artifacts against the
+   same required-file list the nightly uses, so an Android-only Packaging run, or any run missing
+   a platform file, is rejected instead of drafting an incomplete release. If `main` advanced,
+   rerun Packaging for the new commit.
    The workflow drafts `NoteCraft v<version>`; it does not publish it.
 4. Android is built by the same Packaging run (`android/build.sh`, checked by `android/test.sh`):
    `notecraft-<version>-android-arm64.apk`. Check the run's summary for how it was signed (see
