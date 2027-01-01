@@ -318,21 +318,26 @@ fn marked(spans: &[Span], level: usize, literal: &Literal) -> String {
 /// backtick more than the longest run inside, and a space pads each side when the code starts
 /// or ends with a backtick, or starts and ends with a space, which the reader takes off again.
 pub(crate) fn code_span(text: &str) -> String {
-    code_span_beside(text, 0)
+    code_span_beside(text, &[])
 }
 
-/// [`code_span`] in a line that has `beside` backticks in a row in a formula or an address: a longer
-/// delimiter than those, which could be taken for its partner.
-fn code_span_beside(text: &str, beside: usize) -> String {
-    let ticks = "`".repeat(longest_ticks(text).max(beside) + 1);
+/// [`code_span`] in a line whose formulas and addresses have runs of `beside` backticks: a delimiter
+/// of none of those lengths, as one of them could be taken for its partner. The first length that is
+/// free, so one very long run does not make every delimiter as long.
+fn code_span_beside(text: &str, beside: &[usize]) -> String {
+    let mut length = tick_lengths(text).max().unwrap_or_default() + 1;
+    while beside.contains(&length) {
+        length += 1;
+    }
+    let ticks = "`".repeat(length);
     let pad = text.starts_with('`') || text.ends_with('`') || (text.starts_with(' ') && text.ends_with(' ') && text.trim() != "");
     let pad = if pad { " " } else { "" };
     format!("{ticks}{pad}{text}{pad}{ticks}")
 }
 
-/// The most backticks in a row in `text`.
-fn longest_ticks(text: &str) -> usize {
-    text.split(|c| c != '`').map(str::len).max().unwrap_or_default()
+/// How many backticks each run of them in `text` has.
+fn tick_lengths(text: &str) -> impl Iterator<Item = usize> {
+    text.split(|c| c != '`').map(str::len).filter(|&length| length > 0)
 }
 
 fn leaf(s: &Span, literal: &Literal) -> String {
@@ -348,7 +353,7 @@ fn leaf(s: &Span, literal: &Literal) -> String {
     if s.math {
         return styled(format!("${}$", s.text));
     }
-    let text = if s.code { code_span_beside(&s.text, literal.beside) } else { literal.escape(&s.text) };
+    let text = if s.code { code_span_beside(&s.text, &literal.beside) } else { literal.escape(&s.text) };
     let text = match &s.link {
         Some(target) => format!("[{text}]({})", destination(target)),
         None => text,
@@ -380,7 +385,7 @@ pub(crate) fn destination(target: &str) -> String {
 /// partner in the run is left alone, so ordinary text (`a_b`, `x < y`, `$5`, `2*3`) is written
 /// and edited exactly as typed, and only text that would otherwise turn into markup gains a
 /// backslash.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Literal {
     star: bool,
     tilde: bool,
@@ -389,14 +394,14 @@ struct Literal {
     bracket: bool,
     tag: bool,
     editor: bool,
-    /// The most backticks in a row in the line's formulas and addresses.
-    beside: usize,
+    /// The lengths of the runs of backticks in the line's formulas and addresses, each once.
+    beside: Vec<usize>,
 }
 
 impl Literal {
     /// Quote every delimiter: for text whose neighbours are not known, such as words inserted
     /// into the middle of a line that is written already.
-    const ALL: Literal = Literal { star: true, tilde: true, dollar: true, tick: true, bracket: true, tag: true, editor: false, beside: 0 };
+    const ALL: Literal = Literal { star: true, tilde: true, dollar: true, tick: true, bracket: true, tag: true, editor: false, beside: Vec::new() };
 
     /// The quoting needed by `spans` written together as one line.
     fn for_spans(spans: &[Span]) -> Literal {
@@ -410,6 +415,10 @@ impl Literal {
         let held = |c: char| {
             spans.iter().any(|s| ((s.math || s.code) && s.text.contains(c)) || s.link.iter().chain(&s.image).any(|target| target.contains(c)))
         };
+        let held_ticks = spans.iter().flat_map(|s| s.math.then_some(&s.text).into_iter().chain(&s.link).chain(&s.image));
+        let mut beside: Vec<usize> = held_ticks.flat_map(|text| tick_lengths(text)).collect();
+        beside.sort_unstable();
+        beside.dedup();
         // A bracket only starts a link when a `](` follows it; marks never fall between the two.
         let joined: String = words().collect();
         Literal {
@@ -418,12 +427,7 @@ impl Literal {
             dollar: count('$') >= 2 || (count('$') >= 1 && (spans.iter().any(|s| s.math) || held('$'))),
             tick: count('`') >= 2 || (count('`') >= 1 && (spans.iter().any(|s| s.code) || held('`'))),
             editor: false,
-            beside: spans
-                .iter()
-                .flat_map(|s| s.math.then_some(&s.text).into_iter().chain(&s.link).chain(&s.image))
-                .map(|text| longest_ticks(text))
-                .max()
-                .unwrap_or_default(),
+            beside,
             tag: ["<u>", "</u>", "<sub>", "</sub>", "<sup>", "</sup>", "<span ", "</span>"]
                 .iter()
                 .any(|tag| joined.to_ascii_lowercase().contains(tag)),
@@ -878,6 +882,20 @@ mod tests {
         // A class with a backtick in it is no language, and what comes after the code stays out of it.
         let read = parse(&html::to_markdown("<pre class=\"a`b\">KEEP</pre><p>AFTER</p>"));
         assert_eq!(read, vec![Block::Code { lang: "ab".into(), text: "KEEP".into(), emoji: Vec::new() }, after()]);
+    }
+
+    /// Issue #1331: a very long run of backticks in an address leaves the code on its line short.
+    #[test]
+    fn a_long_run_of_backticks_in_an_address_does_not_lengthen_the_code() {
+        let word = |text: &str| Span { text: text.into(), ..Span::default() };
+        let mut spans: Vec<Span> = (0..2_000).map(|i| Span { code: i % 2 == 0, ..word(if i % 2 == 0 { "a" } else { "b" }) }).collect();
+        for target in ["`".repeat(2_000), "x`y``z".to_string()] {
+            spans.push(Span { link: Some(target), ..word("c") });
+            spans.push(word("d"));
+        }
+        let markdown = spans_to_markdown(&spans);
+        assert!(markdown.len() < 20_000, "{} bytes", markdown.len());
+        assert_eq!(crate::markdown::parse_inline(&markdown), spans);
     }
 
     /// Issue #1331: any mix of bold, italic, strikethrough and code on three neighbours, with no space

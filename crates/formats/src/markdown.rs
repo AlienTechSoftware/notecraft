@@ -220,12 +220,14 @@ impl Emphasis<'_> {
     }
 
     /// Whether the dollar signs at `at` and `end` are not those of a formula, but of a price before the
-    /// end of the mark and one after it (`**$5** or $6`), or on two lines. A shorter run of the mark's
-    /// character, or one with a letter or a digit after it, as in `$x*y$`, ends nothing.
+    /// end of the mark and one after it (`**$5** or $6`), or on two lines. A run as long as the mark
+    /// ends it. A lone `*` between letters or digits is a multiplication, as in `$x*y$`, unless the
+    /// second dollar sign starts a price: a space before it, or a digit after it.
     fn price(&self, at: usize, end: usize, mark: char, width: usize) -> bool {
         let words = slice(self.chars, at, end);
-        let ends = |(i, run): (usize, &[char])| run.iter().all(|&c| c == mark) && !words.get(i + width).is_some_and(|c| c.is_alphanumeric());
-        words.contains(&'\n') || words.windows(width).enumerate().any(ends)
+        let amount = words.last().is_some_and(|c| c.is_whitespace()) || self.chars.get(end + 1).is_some_and(char::is_ascii_digit);
+        let times = |i: usize| width == 1 && !amount && words.get(i + 1).is_some_and(|c| c.is_alphanumeric());
+        words.contains(&'\n') || words.windows(width).enumerate().any(|(i, run)| run.iter().all(|&c| c == mark) && !times(i))
     }
 
     /// The next run of `mark` from `at` on: where it starts and how long it is, counted to 4, which
@@ -1534,6 +1536,21 @@ mod tests {
         assert!(started.elapsed() < std::time::Duration::from_secs(2), "took {:?}", started.elapsed());
     }
 
+    /// Issue #1331: the same for italic, where a lone `*` in a formula is a multiplication.
+    #[test]
+    fn italic_closes_after_a_price_and_past_a_multiplication() {
+        let italic = |source: &str| parse_inline(source).iter().filter(|s| s.italic).map(|s| s.text.clone()).collect::<Vec<_>>().join("|");
+        for (source, want) in [
+            ("*$5* or $6", "$5"),
+            ("*$5*or $6 and c*d*", "$5|d"),
+            ("*$5*or$6 and c*d*", "$5|d"),
+            ("*a $2*3$ b*", "a | b"),
+            ("*a $x*y$ b* c", "a | b"),
+        ] {
+            assert_eq!(italic(source), want, "{source}: {:?}", parse_inline(source));
+        }
+    }
+
     /// Issue #1331: a mark skips what is read whole inside it, so a backtick in a link's address, in
     /// a formula or in a style opens no code, and a price is not taken for a formula.
     #[test]
@@ -1547,6 +1564,7 @@ mod tests {
             ("**$a`b$** and `c`", "a`b"),
             ("**$5** or $6", "$5"),
             ("**$x*y$ z** or $6", " z"),
+            ("**$5**or $6 and c**d**", "$5|d"),
             ("**`** $a`b$", "`"),
             ("**`$a`**`$b`", "$a"),
             ("**`a**$b`**$x$", "a**$b"),
