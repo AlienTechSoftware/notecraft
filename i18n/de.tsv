@@ -1026,6 +1026,11 @@
 @id	ui.symbol	Symbol
 @id	ui.symbols	Symbole
 @id	ui.table_3	Tabelle
+@id	ui.table_select	Auswählen
+@id	ui.table_delete	Löschen
+@id	ui.table_properties	Eigenschaften
+@id	ui.table_hide_borders	Rahmen ausblenden
+@id	ui.table_show_borders	Rahmen einblenden
 @id	ui.tables	Tabellen
 @id	ui.tabs_layout	Registerkartenlayout
 @id	ui.tag_tag	{tag} tag

@@ -1026,6 +1026,11 @@
 @id	ui.symbol	رمز
 @id	ui.symbols	الرموز
 @id	ui.table_3	جدول
+@id	ui.table_select	تحديد
+@id	ui.table_delete	حذف
+@id	ui.table_properties	خصائص
+@id	ui.table_hide_borders	إخفاء الحدود
+@id	ui.table_show_borders	إظهار الحدود
 @id	ui.tables	الجداول
 @id	ui.tabs_layout	تخطيط التبويبات
 @id	ui.tag_tag	{{tag}} وسم

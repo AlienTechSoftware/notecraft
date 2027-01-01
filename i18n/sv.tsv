@@ -870,6 +870,11 @@
 @id	ui.symbol	Symbol
 @id	ui.symbols	Symboler
 @id	ui.table_3	Tabell
+@id	ui.table_select	Markera
+@id	ui.table_delete	Ta bort
+@id	ui.table_properties	Egenskaper
+@id	ui.table_hide_borders	Dölj kantlinjer
+@id	ui.table_show_borders	Visa kantlinjer
 @id	ui.tables	Tabeller
 @id	ui.tabs_layout	Fliklayout
 @id	ui.tag_tag	Taggen {tag}

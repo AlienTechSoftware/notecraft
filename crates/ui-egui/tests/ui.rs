@@ -33902,3 +33902,200 @@ fn paste_of_a_copied_diagram_puts_its_source_in_the_page_not_a_picture() {
     assert!(body.contains("A --> B"), "the diagram's source is in the page: {body}");
     assert_eq!(body.matches("![").count(), pictures_before, "no picture was pasted: {body}");
 }
+
+/// Issue #1355: a right click in a table cell offers what the Table tab does, in a Table submenu.
+mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
+    use super::*;
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::NodeT as _;
+    use notecraft_formats::Block;
+    use notecraft_model::PageFormat;
+
+    /// A page with a table between two lines, open in a window.
+    fn open(format: PageFormat) -> (TempDir, Harness<'static, NoteCraftApp>, std::path::PathBuf) {
+        let (t, app, s) = sample_app("ui-table-menu");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        let (page, body) = match format {
+            PageFormat::Cmgfm => (s.md_page, "before\n\n| Alpha | Beta |\n| --- | --- |\n| one | two |\n| three | four |\n\nafter\n"),
+            PageFormat::Html => (
+                s.html_page,
+                "<p>before</p><table><tr><th>Alpha</th><th>Beta</th></tr><tr><td>one</td><td>two</td></tr><tr><td>three</td><td>four</td></tr></table><p>after</p>",
+            ),
+        };
+        notecraft_store::page::save_body(&page, body).expect("fixture");
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        (t, h, page)
+    }
+
+    /// The menu row called `label`: the ribbon has buttons and groups of the same names.
+    fn row(h: &Harness<'_, NoteCraftApp>, label: &str) -> Option<egui::Rect> {
+        h.query_all_by_label(label).map(|node| node.rect()).find(|r| r.height() == 26.0 && r.width() > 190.0)
+    }
+
+    fn click(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2, button: &str) {
+        ask(h, "ui.click", json!({"x": at.x, "y": at.y, "button": button})).expect("click");
+        settle(h);
+    }
+
+    /// Where the cell that reads `words` is: its text, or the field it is written in.
+    fn cell(h: &Harness<'_, NoteCraftApp>, words: &str) -> egui::Pos2 {
+        let written = || h.query_all_by_role(egui::accesskit::Role::TextInput).chain(h.query_all_by_role(egui::accesskit::Role::MultilineTextInput));
+        let field = || written().find(|node| node.accesskit_node().value().as_deref() == Some(words)).map(|node| node.rect());
+        h.query_by_label(words).map(|node| node.rect()).or_else(field).unwrap_or_else(|| panic!("no cell {words}")).center()
+    }
+
+    /// Right-clicks the cell that reads `words` and goes through the menu rows `path`.
+    fn pick(h: &mut Harness<'_, NoteCraftApp>, words: &str, path: &[&str]) {
+        let at = cell(h, words);
+        click(h, at, "right");
+        for label in path {
+            let at = row(h, label).unwrap_or_else(|| panic!("no row {label} of {path:?}")).center();
+            click(h, at, "left");
+        }
+        assert!(row(h, "Insert Row Below").is_none(), "{path:?} closes the menu");
+    }
+
+    fn ctrl(h: &mut Harness<'_, NoteCraftApp>, key: &str) {
+        ask(h, "ui.key", json!({"key": key, "ctrl": true})).expect("key");
+        settle(h);
+    }
+
+    fn tables(h: &Harness<'_, NoteCraftApp>, format: PageFormat) -> Vec<Vec<Vec<String>>> {
+        let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
+        let words = |cells: &Vec<Vec<notecraft_formats::Span>>| cells.iter().map(|c| c.iter().map(|s| s.text.as_str()).collect()).collect();
+        let table = |block: &Block| match block {
+            Block::Table { head, rows, .. } => Some(std::iter::once(head).chain(rows).map(words).collect()),
+            _ => None,
+        };
+        blocks.iter().filter_map(table).collect()
+    }
+
+    #[test]
+    fn rows_columns_and_the_table_go_in_and_out_and_come_back() {
+        for format in [PageFormat::Cmgfm, PageFormat::Html] {
+            let (_t, mut h, page) = open(format);
+            let start = tables(&h, format);
+            assert_eq!(start, [[["Alpha", "Beta"], ["one", "two"], ["three", "four"]]], "{format:?}");
+            for (path, want) in [
+                (["Insert", "Insert Row Above"], vec![vec![vec!["Alpha", "Beta"], vec!["one", "two"], vec!["", ""], vec!["three", "four"]]]),
+                (["Insert", "Insert Row Below"], vec![vec![vec!["Alpha", "Beta"], vec!["one", "two"], vec!["three", "four"], vec!["", ""]]]),
+                (["Insert", "Insert Column Left"], vec![vec![vec!["Alpha", "", "Beta"], vec!["one", "", "two"], vec!["three", "", "four"]]]),
+                (["Insert", "Insert Column Right"], vec![vec![vec!["Alpha", "Beta", ""], vec!["one", "two", ""], vec!["three", "four", ""]]]),
+                (["Delete", "Delete Rows"], vec![vec![vec!["Alpha", "Beta"], vec!["one", "two"]]]),
+                (["Delete", "Delete Columns"], vec![vec![vec!["Alpha"], vec!["one"], vec!["three"]]]),
+                (["Delete", "Delete Table"], vec![]),
+            ] {
+                pick(&mut h, "four", &["Table", path[0], path[1]]);
+                assert_eq!(tables(&h, format), want, "{format:?} {path:?}");
+                h.state_mut().save();
+                let saved = notecraft_store::page::load_page(&page).expect("load").body;
+                assert!(saved.contains("before") && saved.contains("after"), "the lines around it stay: {saved}");
+                ctrl(&mut h, "Z");
+                assert_eq!(tables(&h, format), start, "{format:?} {path:?}: Ctrl+Z takes it back in one step");
+                ctrl(&mut h, "Y");
+                assert_eq!(tables(&h, format), want, "{format:?} {path:?}: Ctrl+Y does it again");
+                ctrl(&mut h, "Z");
+                assert_eq!(tables(&h, format), start, "{format:?} {path:?}: and Ctrl+Z again");
+            }
+        }
+    }
+
+    /// The menu lies over the table, and a click in it often moves the pointer a little.
+    #[test]
+    fn a_slip_of_the_pointer_in_the_menu_keeps_the_picked_rows() {
+        let (_t, app, s) = sample_app("ui-table-menu-slip");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        let rows: String = (1..=20).map(|r| format!("<tr><td>a{r}</td><td>b{r}</td></tr>")).collect();
+        notecraft_store::page::save_body(&s.html_page, &format!("<table><tr><th>A</th><th>B</th></tr>{rows}</table>")).expect("fixture");
+        h.state_mut().open_path(&s.html_page.to_string_lossy());
+        settle(&mut h);
+        let drag = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+            for (method, at) in [("ui.press", from), ("ui.move", from.lerp(to, 0.5)), ("ui.move", to), ("ui.release", to)] {
+                ask(h, method, json!({"x": at.x, "y": at.y})).expect(method);
+                pump(h);
+            }
+            settle(h);
+        };
+        let (from, to, inside) = (cell(&h, "a2"), cell(&h, "b4"), cell(&h, "a3"));
+        drag(&mut h, from, to);
+        click(&mut h, inside, "right");
+        let table = row(&h, "Table").expect("the submenu");
+        assert!(table.bottom() < cell(&h, "a20").y, "the menu is over the table");
+        drag(&mut h, table.center(), table.center() + egui::vec2(0.0, 30.0));
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        pick(&mut h, "a3", &["Table", "Delete", "Delete Rows"]);
+        let left: Vec<String> = tables(&h, PageFormat::Html)[0].iter().map(|row| row[0].clone()).collect();
+        assert_eq!(left[..4], ["A", "a1", "a5", "a6"], "the three picked rows are gone and no other");
+        assert_eq!(left.len(), 18);
+    }
+
+    #[test]
+    fn select_picks_cells_that_merge_takes_and_split_gives_back() {
+        let (_t, mut h, _page) = open(PageFormat::Cmgfm);
+        let at = cell(&h, "one");
+        click(&mut h, at, "right");
+        let table = row(&h, "Table").expect("the submenu").center();
+        click(&mut h, table, "left");
+        review(&mut h, "table-menu-pointer");
+        for label in ["Merge Cells", "Split Cells"] {
+            let shown = h.query_all_by_label(label).find(|node| node.rect().height() == 26.0).expect("shown");
+            assert!(shown.accesskit_node().is_disabled(), "{label} is greyed on one plain cell");
+        }
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+
+        pick(&mut h, "one", &["Table", "Select", "Select Rows"]);
+        pick(&mut h, "one", &["Table", "Merge Cells"]);
+        assert_eq!(tables(&h, PageFormat::Cmgfm), [[["Alpha", "Beta"], ["one two", ""], ["three", "four"]]]);
+        pick(&mut h, "one two", &["Table", "Split Cells"]);
+        assert!(h.state().status().contains("split"), "{}", h.state().status());
+        pick(&mut h, "three", &["Table", "Select", "Select Columns"]);
+        pick(&mut h, "three", &["Table", "Delete", "Delete Columns"]);
+        assert_eq!(tables(&h, PageFormat::Cmgfm), [[["Beta"], [""], ["four"]]]);
+    }
+
+    #[test]
+    fn properties_show_and_change_the_borders_and_the_alignment() {
+        let (_t, mut h, page) = open(PageFormat::Cmgfm);
+        pick(&mut h, "four", &["Table", "Properties", "Hide Borders"]);
+        pick(&mut h, "four", &["Table", "Properties", "Align Right"]);
+        let marks = || std::fs::read_to_string(page.join("index.md")).expect("page");
+        h.state_mut().save();
+        assert!(marks().contains("=r"), "the cell is kept to the right: {}", marks());
+        pick(&mut h, "four", &["Table", "Properties", "Show Borders"]);
+        pick(&mut h, "four", &["Table", "Properties", "Align Left"]);
+        h.state_mut().save();
+        assert!(!marks().contains("=r"), "and back: {}", marks());
+    }
+
+    #[test]
+    fn the_keyboard_opens_it_and_a_line_keeps_its_plain_entry() {
+        let (_t, mut h, _page) = open(PageFormat::Cmgfm);
+        h.get_by_label("four").click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "F10", "shift": true})).expect("menu");
+        settle(&mut h);
+        for _ in 0..2 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+            settle(&mut h);
+        }
+        for _ in 0..3 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("right");
+            settle(&mut h);
+        }
+        assert!(row(&h, "Insert Row Above").is_some(), "the arrow keys reach the further menus");
+        assert!(row(&h, "Insert Table").is_none(), "no table goes into a table");
+        review(&mut h, "table-menu");
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+        settle(&mut h);
+        assert_eq!(tables(&h, PageFormat::Cmgfm)[0].len(), 4, "Enter picks");
+
+        let at = h.get_by_label("before").rect().center();
+        click(&mut h, at, "right");
+        let at = row(&h, "Table").expect("the plain entry").center();
+        click(&mut h, at, "left");
+        assert_eq!(tables(&h, PageFormat::Cmgfm).len(), 2, "one click adds a table");
+    }
+}

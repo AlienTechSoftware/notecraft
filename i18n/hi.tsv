@@ -1026,6 +1026,11 @@
 @id	ui.symbol	प्रतीक
 @id	ui.symbols	प्रतीक
 @id	ui.table_3	तालिका
+@id	ui.table_select	चयन करें
+@id	ui.table_delete	हटाएं
+@id	ui.table_properties	गुण
+@id	ui.table_hide_borders	बॉर्डर छिपाएँ
+@id	ui.table_show_borders	बॉर्डर दिखाएँ
 @id	ui.tables	तालिकाएँ
 @id	ui.tabs_layout	टैब लेआउट
 @id	ui.tag_tag	{tag} टैग

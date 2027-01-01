@@ -13130,6 +13130,18 @@ impl NoteCraftApp {
         aligns.all(|a| a == first).then_some(first)
     }
 
+    /// What the Table submenu of the page's menu says about the cells it would act on.
+    fn cells_now(&self) -> Option<crate::pagemenu::CellsNow> {
+        let ed = self.editor.as_ref()?;
+        let (at, cells) = self.caret_cells()?;
+        Some(crate::pagemenu::CellsNow {
+            borders: self.caret_table_has_borders(),
+            align: self.caret_cells_align(),
+            can_merge: cells.len() > 1,
+            can_split: ed.caret.as_ref()?.cell.is_some_and(|cell| ed.columns.span(at, cell).is_some()),
+        })
+    }
+
     /// The colour behind the cells Table > Shading would act on, when they all agree.
     fn caret_cells_shade(&self) -> Option<Option<notecraft_model::NodeColor>> {
         let ed = self.editor.as_ref()?;
@@ -18750,6 +18762,7 @@ impl NoteCraftApp {
     fn editor_ui(&mut self, ui: &mut Ui) {
         // The spelling entries for the page's menu, once it is open over a word spelt wrong.
         let spell_menu = if crate::pagemenu::is_open(ui.ctx()) { self.spell_menu() } else { None };
+        let cells_now = if crate::pagemenu::is_open(ui.ctx()) { self.cells_now() } else { None };
         if !self.icon_recovery_suppressed
             && self.dialog.is_none()
             && let Some(ed) = self.editor.as_ref()
@@ -19449,7 +19462,7 @@ impl NoteCraftApp {
                                     crate::imagemenu::show(ui, visible_paper, &ed.dir, &ed.blocks, &mut page_acts, &tokens);
                                 }
                                 let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
-                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, ed.sortable_lines().is_some(), &backgrounds, spell_menu.as_ref());
+                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, ed.sortable_lines().is_some(), &backgrounds, spell_menu.as_ref(), cells_now);
                                 let selection = if ed.writable && !ed.locked && !ink_owns_canvas {
                                     crate::pagemenu::touch_selection(&ed.blocks, ed.caret.as_ref(), ed.across)
                                 } else {
@@ -19487,7 +19500,7 @@ impl NoteCraftApp {
                                 *follow = Some(href);
                             }
                             // A locked page is read here, and its menu still offers the lock (issue #441).
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, false, &[], None);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, false, &[], None, None);
                             ui.add_space(14.0);
                             ui.label(
                                 egui::RichText::new(if ed.locked {
@@ -19502,7 +19515,7 @@ impl NoteCraftApp {
                             if let Some(href) = preview::show_zoomed(ui, &ed.blocks, &ed.dir, &tokens, page_dir, &ed.justified, zoom_scale) {
                                 *follow = Some(href);
                             }
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, false, &[], None);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, false, &[], None, None);
                         }
                     });
                 });

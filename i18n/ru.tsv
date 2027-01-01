@@ -1026,6 +1026,11 @@
 @id	ui.symbol	Символ
 @id	ui.symbols	Символы
 @id	ui.table_3	Таблица
+@id	ui.table_select	Выбрать
+@id	ui.table_delete	Удалить
+@id	ui.table_properties	Свойства
+@id	ui.table_hide_borders	Скрыть границы
+@id	ui.table_show_borders	Показать границы
 @id	ui.tables	Таблицы
 @id	ui.tabs_layout	Раскладка вкладок
 @id	ui.tag_tag	{tag} tag

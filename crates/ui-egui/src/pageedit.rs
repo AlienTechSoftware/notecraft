@@ -2311,7 +2311,10 @@ fn table(
         crate::pagemenu::offer_cells(ui, picked.unwrap_or((cell, cell)));
     }
     if pressed && !on_border {
-        ui.memory_mut(|m| match over {
+        // A press in a menu over the table is the menu's: a slip of the pointer there must not
+        // pick other cells than the ones the menu is about to act on.
+        let here = at.is_some_and(|p| ui.ctx().layer_id_at(p) == Some(ui.layer_id()));
+        ui.memory_mut(|m| match over.filter(|_| here) {
             Some(cell) => {
                 m.data.insert_temp(anchor_id, cell);
             }

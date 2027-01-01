@@ -870,6 +870,11 @@
 @id	ui.symbol	Символ
 @id	ui.symbols	Символи
 @id	ui.table_3	Таблиця
+@id	ui.table_select	Вибрати
+@id	ui.table_delete	Видалити
+@id	ui.table_properties	Властивості
+@id	ui.table_hide_borders	Приховати межі
+@id	ui.table_show_borders	Показати межі
 @id	ui.tables	Таблиці
 @id	ui.tabs_layout	Макет вкладок
 @id	ui.tag_tag	Тег «{tag}»

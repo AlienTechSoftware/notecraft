@@ -1026,6 +1026,11 @@
 @id	ui.symbol	نماد
 @id	ui.symbols	نمادها
 @id	ui.table_3	جدول
+@id	ui.table_select	انتخاب
+@id	ui.table_delete	حذف
+@id	ui.table_properties	ویژگی‌ها
+@id	ui.table_hide_borders	پنهان کردن حاشیه‌ها
+@id	ui.table_show_borders	نمایش حاشیه‌ها
 @id	ui.tables	جداول
 @id	ui.tabs_layout	چیدمان تب‌ها
 @id	ui.tag_tag	{tag} tag

@@ -870,6 +870,11 @@
 @id	ui.symbol	Symbol
 @id	ui.symbols	Symbole
 @id	ui.table_3	Tabela
+@id	ui.table_select	Zaznacz
+@id	ui.table_delete	Usuń
+@id	ui.table_properties	Właściwości
+@id	ui.table_hide_borders	Ukryj obramowanie
+@id	ui.table_show_borders	Pokaż obramowanie
 @id	ui.tables	Tabele
 @id	ui.tabs_layout	Układ kart
 @id	ui.tag_tag	Znacznik: {tag}
