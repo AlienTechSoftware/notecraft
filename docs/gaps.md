@@ -978,7 +978,8 @@ browser build has not been tried on a physical phone.
   `<span style="color: ...; background-color: ...">`; other colour notations from other
   programs (names, `rgb()`) are not read. On screen a colour too faint for the theme is moved
   towards the theme's text colour and a highlight is washed on dark themes; the file keeps the
-  chosen value. Not built: More Colors, and colours inside table cells.
+  chosen value. In a table cell they colour the selected words; with nothing selected there, what
+  is typed next stays as it was (issue #1331). Not built: More Colors.
 - **View > Tabs layout** (issues #268, #33) shows the open notebook's sections as coloured tabs
   over the page. A section group's tab goes into the group with one click, at the section and
   page left open there, with a tab back up (issue #511). A tab dragged along the row is moved

@@ -16,7 +16,7 @@
 //! To-do lines written as `[ ] words` are not Markdown. Among plain lines they are read by
 //! [`to_do_lines`], which leaves every other line as it is.
 
-use crate::markdown::{Block, backtick_run, is_table_separator, list_marker, parse_inline};
+use crate::markdown::{Block, backtick_fence, backtick_run, is_table_separator, list_marker, parse_inline};
 
 /// The text, ready for [`crate::markdown::parse`], when `text` is written in Markdown. `None`
 /// for any other text.
@@ -49,8 +49,7 @@ pub fn markdown(text: &str) -> Option<String> {
             }
             continue;
         }
-        let run = backtick_run(t);
-        if run >= 3 {
+        if let Some(run) = backtick_fence(t) {
             fence = Some(run);
             continue;
         }
@@ -207,8 +206,7 @@ fn prepare(lines: &[&str]) -> String {
             out.push((*line).to_string());
             continue;
         }
-        let run = backtick_run(t);
-        if run >= 3 {
+        if let Some(run) = backtick_fence(t) {
             fence = Some((run, indent_width(line)));
             out.push(t.to_string());
             continue;

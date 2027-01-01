@@ -288,17 +288,12 @@ fn html_pieces(body: &str) -> Vec<Piece> {
     pieces
 }
 
-fn fence(line: &str) -> bool {
-    let t = line.trim_start();
-    t.starts_with("```") || t.starts_with("~~~")
-}
-
 fn markdown_pieces(body: &str) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut stray: Vec<&str> = Vec::new();
     // The box being collected: its opening tag and the lines so far.
     let mut open: Option<(String, Vec<&str>)> = None;
-    let mut in_fence = false;
+    let mut fences = crate::markdown::Fences::default();
     let flush = |stray: &mut Vec<&str>, pieces: &mut Vec<Piece>| {
         let text = stray.join("\n");
         stray.clear();
@@ -321,26 +316,21 @@ fn markdown_pieces(body: &str) -> Vec<Piece> {
     };
     for line in body.split('\n') {
         let t = line.trim();
+        let code = fences.holds(line);
         match open.as_mut() {
             None => {
-                if !in_fence && is_box_tag(t) && t.ends_with('>') {
+                if !code && is_box_tag(t) && t.ends_with('>') {
                     flush(&mut stray, &mut pieces);
                     open = Some((t.to_string(), Vec::new()));
                     continue;
                 }
-                if fence(line) {
-                    in_fence = !in_fence;
-                }
                 stray.push(line);
             }
             Some((tag, lines)) => {
-                if !in_fence && t == "</div>" {
+                if !code && t == "</div>" {
                     finish(tag, lines, &mut pieces);
                     open = None;
                     continue;
-                }
-                if fence(line) {
-                    in_fence = !in_fence;
                 }
                 lines.push(line);
             }

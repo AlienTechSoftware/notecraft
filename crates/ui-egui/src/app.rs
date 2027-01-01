@@ -1552,6 +1552,20 @@ struct FormatPaint {
 /// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
 pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
 
+/// The inline format a mark's button or key gives the words picked.
+fn inline_mark(mark: &str) -> Option<pageedit::InlineFormat> {
+    Some(match mark {
+        "bold" => pageedit::InlineFormat::Bold,
+        "italic" => pageedit::InlineFormat::Italic,
+        "strike" => pageedit::InlineFormat::Strike,
+        "underline" => pageedit::InlineFormat::Underline,
+        "subscript" => pageedit::InlineFormat::Subscript,
+        "superscript" => pageedit::InlineFormat::Superscript,
+        "code" => pageedit::InlineFormat::Code,
+        _ => return None,
+    })
+}
+
 /// The position of a pending format that has no place yet: the first text typed takes it.
 const UNPLACED: usize = usize::MAX;
 
@@ -14411,16 +14425,7 @@ impl NoteCraftApp {
     /// Puts marks around the selection in the block the caret is in.
     fn apply_mark(&mut self, mark: &str) {
         if self.editor.as_ref().and_then(|ed| ed.across).is_some_and(|selection| !selection.inside_one_block()) {
-            let format = match mark {
-                "bold" => pageedit::InlineFormat::Bold,
-                "italic" => pageedit::InlineFormat::Italic,
-                "strike" => pageedit::InlineFormat::Strike,
-                "underline" => pageedit::InlineFormat::Underline,
-                "subscript" => pageedit::InlineFormat::Subscript,
-                "superscript" => pageedit::InlineFormat::Superscript,
-                "code" => pageedit::InlineFormat::Code,
-                _ => return,
-            };
+            let Some(format) = inline_mark(mark) else { return };
             self.apply_across_format(format);
             return;
         }
@@ -14428,6 +14433,17 @@ impl NoteCraftApp {
         // page, as the format of the next words typed there.
         if let Some(ed) = self.editor.as_mut() {
             Self::place_caret_for_format(ed);
+        }
+        // Words picked in a table cell, some or all of them: on the spans, as in a line, so the same
+        // mark again takes it off (issue #1331).
+        let in_cell = self
+            .editor
+            .as_ref()
+            .and_then(|ed| ed.caret.as_ref())
+            .is_some_and(|caret| caret.cell.is_some() && caret.span.is_none() && caret.selection.0 != caret.selection.1);
+        if in_cell && let Some(format) = inline_mark(mark) {
+            self.apply_partial_inline_format(format);
+            return;
         }
         if matches!(mark, "underline" | "subscript" | "superscript") {
             self.apply_new_mark(mark);
@@ -14508,19 +14524,6 @@ impl NoteCraftApp {
         };
         let len = caret.text.chars().count();
         let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
-        if caret.cell.is_some() && lo < hi {
-            match mark {
-                "subscript" => {
-                    self.apply_partial_inline_format(pageedit::InlineFormat::Subscript);
-                    return;
-                }
-                "superscript" => {
-                    self.apply_partial_inline_format(pageedit::InlineFormat::Superscript);
-                    return;
-                }
-                _ => {}
-            }
-        }
         if ed.writable
             && !ed.spanning()
             && caret.cell.is_none()
@@ -14736,7 +14739,19 @@ impl NoteCraftApp {
         let block = ed.blocks.get(caret.block);
         let valid_target = if caret.cell.is_some() {
             caret.span.is_none()
-                && matches!(format, pageedit::InlineFormat::Subscript | pageedit::InlineFormat::Superscript)
+                && matches!(
+                    format,
+                    pageedit::InlineFormat::Bold
+                        | pageedit::InlineFormat::Italic
+                        | pageedit::InlineFormat::Strike
+                        | pageedit::InlineFormat::Underline
+                        | pageedit::InlineFormat::Subscript
+                        | pageedit::InlineFormat::Superscript
+                        | pageedit::InlineFormat::Code
+                        | pageedit::InlineFormat::Colour(_)
+                        | pageedit::InlineFormat::Highlight(_)
+                        | pageedit::InlineFormat::Clear
+                )
                 && matches!(block, Some(notecraft_formats::Block::Table { .. }))
         } else {
             matches!(
@@ -15900,7 +15915,7 @@ impl NoteCraftApp {
             self.status_is_error = false;
             return;
         };
-        if caret.selection.0 != caret.selection.1 && caret.cell.is_none() {
+        if caret.selection.0 != caret.selection.1 && caret.span.is_none() {
             self.apply_partial_inline_format(pageedit::InlineFormat::Clear);
             return;
         }
@@ -27687,6 +27702,80 @@ mod literal_formatting_tests {
                 let Block::Paragraph(spans, _) = &ed.blocks[0] else { panic!("{what}: a paragraph") };
                 let changed: String = spans.iter().filter(|s| done(s)).map(|s| s.text.as_str()).collect();
                 assert_eq!(changed, "paragraph words", "{format:?} {what}: only the dragged-over words changed: {spans:?}");
+            }
+        }
+    }
+
+    /// Issue #1331: a colour, a highlight and a link in a table cell go on part of its words, come off
+    /// and read back the same. Clear Formatting takes the marks off the words picked alone.
+    #[test]
+    fn colours_and_links_go_on_and_off_part_of_a_table_cell() {
+        let plain = |text: &str| vec![Span { text: text.into(), ..Default::default() }];
+        let mut wrong = Vec::new();
+        for format in notecraft_model::PageFormat::ALL {
+            for what in ["colour", "highlight", "link", "clear"] {
+                let table = vec![Block::Table { head: vec![plain("Head")], rows: vec![vec![plain("one a|b two")]], emoji: Vec::new() }];
+                let (_temp, mut app, _path) = opened_literal_page(&table, format);
+                let ed = app.editor.as_mut().expect("editor");
+                let pick = |selection| {
+                    Some(pageedit::Caret { block: 0, cell: Some((1, 0)), selection, text: "one a|b two".into(), focus: true, ..Default::default() })
+                };
+                ed.caret = pick((4, 7));
+                for on in [true, false, true] {
+                    let red = on.then(|| "#ff0000".to_string());
+                    let mut want = if on { "a|b" } else { "" };
+                    match what {
+                        "colour" => app.apply_text_colour(pageedit::InlineFormat::Colour(red)),
+                        "highlight" => app.apply_text_colour(pageedit::InlineFormat::Highlight(red)),
+                        "link" => app.link_in_caret_line(0, Some((1, 0)), (4, 7), "a|b", on.then_some("https://example.com/")),
+                        _ => {
+                            app.editor.as_mut().expect("editor").caret = pick((0, 11));
+                            app.apply_text_colour(pageedit::InlineFormat::Colour(Some("#ff0000".into())));
+                            app.editor.as_mut().expect("editor").caret = pick((3, 11));
+                            app.clear_formatting();
+                            want = "one";
+                        }
+                    }
+                    let body = &app.editor.as_ref().expect("editor").body;
+                    let (blocks, _) = notecraft_formats::boxes::read(format, body);
+                    let Some(Block::Table { rows, .. }) = blocks.first() else { panic!("a table: {body}") };
+                    let words: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+                    let held = |s: &&Span| s.colour.is_some() || s.highlight.is_some() || s.link.is_some();
+                    let held: String = rows[0][0].iter().filter(held).map(|s| s.text.as_str()).collect();
+                    if (words.as_str(), held.as_str()) != ("one a|b two", want) {
+                        wrong.push(format!("{format:?} {what} {on}: {words:?} {held:?}\n{body}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n---\n"));
+    }
+
+    /// Issue #1331: Code in a table cell, on words with a bar in them, goes on, comes off and reads
+    /// back the same. It has no key of its own, so the button's action is called here.
+    #[test]
+    fn code_goes_on_and_off_part_of_a_table_cell() {
+        let plain = |text: &str| vec![Span { text: text.into(), ..Default::default() }];
+        for format in notecraft_model::PageFormat::ALL {
+            let table = vec![Block::Table { head: vec![plain("Head")], rows: vec![vec![plain("one a|b two")]], emoji: Vec::new() }];
+            let (_temp, mut app, _path) = opened_literal_page(&table, format);
+            let ed = app.editor.as_mut().expect("editor");
+            ed.caret = Some(pageedit::Caret {
+                block: 0,
+                cell: Some((1, 0)),
+                selection: (4, 7),
+                text: "one a|b two".into(),
+                focus: true,
+                ..Default::default()
+            });
+            for want in ["a|b", "", "a|b"] {
+                app.ribbon_act(ribbon::Act::Mark("code"));
+                let body = &app.editor.as_ref().expect("editor").body;
+                let (blocks, _) = notecraft_formats::boxes::read(format, body);
+                let Block::Table { rows, .. } = &blocks[0] else { panic!("a table") };
+                let words: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+                let code: String = rows[0][0].iter().filter(|s| s.code).map(|s| s.text.as_str()).collect();
+                assert_eq!((words.as_str(), code.as_str()), ("one a|b two", want), "{format:?}: {body}");
             }
         }
     }
