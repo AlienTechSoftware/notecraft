@@ -34001,34 +34001,79 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
         }
     }
 
-    /// The menu lies over the table, and a click in it often moves the pointer a little.
+    /// The menu lies over the table, and a click in it often moves the pointer a little. It must not
+    /// pick other cells, also where the press is over the border of a column.
     #[test]
     fn a_slip_of_the_pointer_in_the_menu_keeps_the_picked_rows() {
-        let (_t, app, s) = sample_app("ui-table-menu-slip");
+        for over_a_border in [false, true] {
+            let (_t, app, s) = sample_app("ui-table-menu-slip");
+            let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+            let rows: String = (1..=20).map(|r| format!("<tr><td>a{r}</td><td>b{r}</td></tr>")).collect();
+            notecraft_store::page::save_body(&s.html_page, &format!("<table><tr><th>A</th><th>B</th></tr>{rows}</table>")).expect("fixture");
+            h.state_mut().open_path(&s.html_page.to_string_lossy());
+            settle(&mut h);
+            let drag = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+                for (method, at) in [("ui.press", from), ("ui.move", from.lerp(to, 0.5)), ("ui.move", to), ("ui.release", to)] {
+                    ask(h, method, json!({"x": at.x, "y": at.y})).expect(method);
+                    pump(h);
+                }
+                settle(h);
+            };
+            let (from, to, inside) = (cell(&h, "a2"), cell(&h, "b4"), cell(&h, "a3"));
+            // The words of a cell start 7 points after the border on its left.
+            let border = h.get_by_label("b1").rect().left() - 7.0;
+            drag(&mut h, from, to);
+            click(&mut h, inside, "right");
+            let table = row(&h, "Table").expect("the submenu");
+            assert!(table.bottom() < cell(&h, "a20").y && table.x_range().contains(border), "the menu is over the table");
+            let press = if over_a_border { egui::pos2(border, table.center().y) } else { table.center() };
+            drag(&mut h, press, press + egui::vec2(0.0, 30.0));
+            h.key_press(egui::Key::Escape);
+            settle(&mut h);
+            pick(&mut h, "a3", &["Table", "Delete", "Delete Rows"]);
+            let left: Vec<String> = tables(&h, PageFormat::Html)[0].iter().map(|row| row[0].clone()).collect();
+            assert_eq!(left[..4], ["A", "a1", "a5", "a6"], "the three picked rows are gone and no other; over a border: {over_a_border}");
+            assert_eq!(left.len(), 18);
+        }
+    }
+
+    /// Words in a right-to-left table are at the right until a cell is given another side.
+    #[test]
+    fn a_right_to_left_table_is_aligned_right_until_told_otherwise() {
+        use egui::accesskit::Toggled;
+        let (_t, app, s) = sample_app("ui-table-menu-rtl");
         let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
-        let rows: String = (1..=20).map(|r| format!("<tr><td>a{r}</td><td>b{r}</td></tr>")).collect();
-        notecraft_store::page::save_body(&s.html_page, &format!("<table><tr><th>A</th><th>B</th></tr>{rows}</table>")).expect("fixture");
+        let body = "<table><tr><th>\u{5d0}</th><th>\u{5d1}</th></tr><tr><td>one</td><td>two</td></tr></table>";
+        notecraft_store::page::save_body(&s.html_page, body).expect("fixture");
         h.state_mut().open_path(&s.html_page.to_string_lossy());
         settle(&mut h);
-        let drag = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
-            for (method, at) in [("ui.press", from), ("ui.move", from.lerp(to, 0.5)), ("ui.move", to), ("ui.release", to)] {
-                ask(h, method, json!({"x": at.x, "y": at.y})).expect(method);
-                pump(h);
+        let checked = |h: &mut Harness<'_, NoteCraftApp>| {
+            let at = cell(h, "one");
+            click(h, at, "right");
+            for label in ["Table", "Properties"] {
+                let at = row(h, label).expect("a submenu").center();
+                click(h, at, "left");
             }
+            let on = |label: &&str| {
+                let mut named = h.query_all_by_label(label).filter(|node| node.rect().height() == 26.0);
+                named.any(|node| node.accesskit_node().toggled() == Some(Toggled::True))
+            };
+            let on: Vec<&str> = ["Align Left", "Align Center", "Align Right"].into_iter().filter(on).collect();
+            h.key_press(egui::Key::Escape);
             settle(h);
+            on
         };
-        let (from, to, inside) = (cell(&h, "a2"), cell(&h, "b4"), cell(&h, "a3"));
-        drag(&mut h, from, to);
-        click(&mut h, inside, "right");
-        let table = row(&h, "Table").expect("the submenu");
-        assert!(table.bottom() < cell(&h, "a20").y, "the menu is over the table");
-        drag(&mut h, table.center(), table.center() + egui::vec2(0.0, 30.0));
-        h.key_press(egui::Key::Escape);
-        settle(&mut h);
-        pick(&mut h, "a3", &["Table", "Delete", "Delete Rows"]);
-        let left: Vec<String> = tables(&h, PageFormat::Html)[0].iter().map(|row| row[0].clone()).collect();
-        assert_eq!(left[..4], ["A", "a1", "a5", "a6"], "the three picked rows are gone and no other");
-        assert_eq!(left.len(), 18);
+        let words = |h: &Harness<'_, NoteCraftApp>| h.get_by_label("two").rect().left();
+        let start = words(&h);
+        assert_eq!(checked(&mut h), ["Align Right"]);
+        pick(&mut h, "two", &["Table", "Properties", "Align Left"]);
+        pick(&mut h, "one", &["Table", "Properties", "Align Left"]);
+        assert_eq!(checked(&mut h), ["Align Left"]);
+        assert!(words(&h) < start - 50.0, "the words went to the left: {start} to {}", words(&h));
+        pick(&mut h, "two", &["Table", "Properties", "Align Right"]);
+        pick(&mut h, "one", &["Table", "Properties", "Align Right"]);
+        assert_eq!(checked(&mut h), ["Align Right"]);
+        assert!((words(&h) - start).abs() < 1.0, "and back");
     }
 
     #[test]

@@ -13119,13 +13119,22 @@ impl NoteCraftApp {
         Some((c.block, cells))
     }
 
-    /// How the cells Table > Align would act on are aligned now, when they all agree. A cell
-    /// given no alignment of its own reads as aligned left, which is how it is drawn.
-    fn caret_cells_align(&self) -> Option<notecraft_model::tablecols::Align> {
+    /// How words in the table at block `at` are drawn in a cell given no alignment of its own.
+    fn usual_cell_align(ed: &Editor, at: usize) -> notecraft_model::tablecols::Align {
         use notecraft_model::tablecols::Align;
+        match ed.blocks.get(at) {
+            Some(notecraft_formats::Block::Table { head, .. }) if pageedit::table_is_rtl(head, ed.page_dir) => Align::Right,
+            _ => Align::Left,
+        }
+    }
+
+    /// How the cells Table > Align would act on are aligned now, when they all agree. A cell
+    /// given no alignment of its own reads as it is drawn: on the side its table starts.
+    fn caret_cells_align(&self) -> Option<notecraft_model::tablecols::Align> {
         let ed = self.editor.as_ref()?;
         let (at, cells) = self.caret_cells()?;
-        let mut aligns = cells.iter().map(|cell| ed.columns.align(at, *cell).unwrap_or(Align::Left));
+        let usual = Self::usual_cell_align(ed, at);
+        let mut aligns = cells.iter().map(|cell| ed.columns.align(at, *cell).unwrap_or(usual));
         let first = aligns.next()?;
         aligns.all(|a| a == first).then_some(first)
     }
@@ -13179,8 +13188,8 @@ impl NoteCraftApp {
         if !ed.writable {
             return;
         }
-        // Left is how a cell is drawn when it was given nothing, so it is kept as nothing.
-        let keep = (align != notecraft_model::tablecols::Align::Left).then_some(align);
+        // How a cell is drawn when it was given nothing is kept as nothing.
+        let keep = (align != Self::usual_cell_align(ed, at)).then_some(align);
         if !ed.columns.set_align(at, &cells, keep) {
             return;
         }
