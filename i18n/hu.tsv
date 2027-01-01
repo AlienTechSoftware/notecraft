@@ -1592,6 +1592,7 @@
 @id	ui.stickers	Matricák
 @id	ui.stickers_tip	Matrica elhelyezése az oldalon
 @id	ui.stickers_gallery	Matricák
+@id	ui.resize_stickers	Matricák átméretezése
 @id	ui.sticker_star	Csillag matrica
 @id	ui.sticker_heart	Szív matrica
 @id	ui.sticker_check	Pipa matrica

@@ -1904,6 +1904,7 @@
 @id	ui.stickers	Наклейки
 @id	ui.stickers_tip	Добавить наклейку на страницу
 @id	ui.stickers_gallery	Наклейки
+@id	ui.resize_stickers	Изменить размер наклеек
 @id	ui.sticker_star	Наклейка «Звезда»
 @id	ui.sticker_heart	Наклейка «Сердце»
 @id	ui.sticker_check	Наклейка «Галочка»

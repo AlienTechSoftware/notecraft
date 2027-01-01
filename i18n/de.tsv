@@ -1904,6 +1904,7 @@
 @id	ui.stickers	Sticker
 @id	ui.stickers_tip	Einen Sticker auf die Seite kleben
 @id	ui.stickers_gallery	Sticker
+@id	ui.resize_stickers	Stickers-Größe ändern
 @id	ui.sticker_star	Stern-Sticker
 @id	ui.sticker_heart	Herz-Sticker
 @id	ui.sticker_check	Häkchen-Sticker

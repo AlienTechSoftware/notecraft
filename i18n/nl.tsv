@@ -1583,6 +1583,7 @@
 @id	ui.stickers	Stickers
 @id	ui.stickers_tip	Een sticker op de pagina plaatsen
 @id	ui.stickers_gallery	Stickers
+@id	ui.resize_stickers	Stickers formaat wijzigen
 @id	ui.sticker_star	Stersticker
 @id	ui.sticker_heart	Hartsticker
 @id	ui.sticker_check	Vinkjesticker

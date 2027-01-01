@@ -1904,6 +1904,7 @@
 @id	ui.stickers	استیکرها
 @id	ui.stickers_tip	گذاشتن استیکر روی صفحه
 @id	ui.stickers_gallery	استیکرها
+@id	ui.resize_stickers	تغییر اندازه برچسب‌ها
 @id	ui.sticker_star	استیکر ستاره
 @id	ui.sticker_heart	استیکر قلب
 @id	ui.sticker_check	استیکر تیک

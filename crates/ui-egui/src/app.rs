@@ -11785,7 +11785,9 @@ impl NoteCraftApp {
             ribbon::Act::TurnPicture(src, how) => self.turn_picture(&src, how),
             ribbon::Act::CopyTextFromPicture { src, whole_printout } => self.copy_text_from_picture(&src, whole_printout),
             ribbon::Act::ConvertPermanently { src, block } => self.convert_permanently(&src, block),
-            ribbon::Act::PictureClipboard { src, block, cut } => self.picture_clipboard(&src, block, cut),
+            ribbon::Act::PictureClipboard { src, block, cut } => {
+                self.picture_clipboard(&src, block, cut);
+            }
             ribbon::Act::ReadPageText => match self.editor.as_ref().map(|e| e.dir.clone()) {
                 Some(dir) if self.ocr_models().is_some() => self.read_pictures(&dir),
                 Some(_) => self.complain(crate::tl_id!("ui.image_text_models_not_set")),
@@ -11814,29 +11816,40 @@ impl NoteCraftApp {
 
     /// Copy or Cut a picture: its file goes on the system clipboard. Cut then takes the picture out of
     /// the page, as Delete does, and can be undone. The block must still hold that picture.
-    fn picture_clipboard(&mut self, src: &str, block: usize, cut: bool) {
-        let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) else { return };
+    fn picture_clipboard(&mut self, src: &str, block: usize, cut: bool) -> bool {
+        let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) else { return false };
         let still_there =
             matches!(self.editor.as_ref().and_then(|e| e.blocks.get(block)), Some(notecraft_formats::Block::Image { src: s, .. }) if s.trim() == src);
         if !still_there {
-            return;
+            return false;
         }
         let bytes = match crate::imagemenu::validate_and_read_image(&dir, src) {
             Ok((_, _, bytes)) => bytes,
             Err(e) => {
                 self.say(e.to_string());
-                return;
+                return false;
             }
         };
-        if let Err(e) = crate::clipboard::set_picture(&bytes) {
+        let png = if src.to_ascii_lowercase().ends_with(".svg") {
+            match picture_of(&bytes).and_then(crate::clipboard::encode_picture) {
+                Some(picture) => picture.png,
+                None => {
+                    self.say(crate::tl_id!("ui.this_picture_cannot_be_shown_here"));
+                    return false;
+                }
+            }
+        } else {
+            bytes
+        };
+        if let Err(e) = crate::clipboard::set_picture(&png) {
             self.say(&e);
-            return;
+            return false;
         }
         if !cut {
             self.say(crate::tl_id!("ui.copied"));
-            return;
+            return false;
         }
-        let Some(ed) = self.editor.as_mut() else { return };
+        let Some(ed) = self.editor.as_mut() else { return false };
         Self::remember_step(ed);
         ed.caret = None;
         ed.blocks.remove(block);
@@ -11853,6 +11866,7 @@ impl NoteCraftApp {
         Self::remember_edit(ed);
         self.save_block_marks((cols, justified));
         self.say(crate::tl_id!("ui.cut"));
+        true
     }
 
     /// Convert permanently (!): the picture's OCR text becomes paragraphs in the page, in place of the
@@ -15566,14 +15580,19 @@ impl NoteCraftApp {
         let (copy_event, cut_event) =
             ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut))));
         let copy_or_cut = copy || cut || copy_event || cut_event;
-        if copy_or_cut && let Some((src, block)) = self.selected_picture(ctx) {
+        if copy_or_cut
+            && !ctx.egui_wants_keyboard_input()
+            && let Some((src, block)) = self.selected_picture(ctx)
+        {
             ctx.input_mut(|i| {
                 i.events.retain(|e| {
                     !matches!(e, egui::Event::Copy | egui::Event::Cut)
                         && !matches!(e, egui::Event::Key { key: Key::C | Key::X, modifiers, .. } if modifiers.command || modifiers.ctrl)
                 })
             });
-            self.picture_clipboard(&src, block, cut || cut_event);
+            if self.picture_clipboard(&src, block, cut || cut_event) {
+                crate::containers::let_go_of_selection(ctx);
+            }
             if !(paste || all) {
                 return;
             }
