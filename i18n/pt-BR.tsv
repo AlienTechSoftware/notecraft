@@ -1592,6 +1592,7 @@
 @id	ui.stickers	Adesivos
 @id	ui.stickers_tip	Colocar um adesivo na página
 @id	ui.stickers_gallery	Adesivos
+@id	ui.resize_stickers	Redimensionar os adesivos
 @id	ui.sticker_star	Adesivo de estrela
 @id	ui.sticker_heart	Adesivo de coração
 @id	ui.sticker_check	Adesivo de marca de seleção

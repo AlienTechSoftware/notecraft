@@ -1904,6 +1904,7 @@
 @id	ui.stickers	스티커
 @id	ui.stickers_tip	페이지에 스티커 붙이기
 @id	ui.stickers_gallery	스티커
+@id	ui.resize_stickers	스티커 크기 조절
 @id	ui.sticker_star	별 스티커
 @id	ui.sticker_heart	하트 스티커
 @id	ui.sticker_check	확인 표시 스티커

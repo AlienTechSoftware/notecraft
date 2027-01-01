@@ -1583,6 +1583,7 @@
 @id	ui.stickers	Klistermärken
 @id	ui.stickers_tip	Sätt ett klistermärke på sidan
 @id	ui.stickers_gallery	Klistermärken
+@id	ui.resize_stickers	Ändra storlek på klistermärkena
 @id	ui.sticker_star	Klistermärke med stjärna
 @id	ui.sticker_heart	Klistermärke med hjärta
 @id	ui.sticker_check	Klistermärke med bock

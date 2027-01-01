@@ -1592,6 +1592,7 @@
 @id	ui.stickers	Наліпки
 @id	ui.stickers_tip	Додати наліпку на сторінку
 @id	ui.stickers_gallery	Наліпки
+@id	ui.resize_stickers	Змінити розмір наклейок
 @id	ui.sticker_star	Наліпка «Зірка»
 @id	ui.sticker_heart	Наліпка «Серце»
 @id	ui.sticker_check	Наліпка «Позначка»

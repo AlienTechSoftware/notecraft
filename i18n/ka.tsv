@@ -1592,6 +1592,7 @@
 @id	ui.stickers	სტიკერები
 @id	ui.stickers_tip	გვერდზე სტიკერის დადება
 @id	ui.stickers_gallery	სტიკერები
+@id	ui.resize_stickers	სტიკერების ზომის შეცვლა
 @id	ui.sticker_star	ვარსკვლავის სტიკერი
 @id	ui.sticker_heart	გულის სტიკერი
 @id	ui.sticker_check	თოლიის სტიკერი

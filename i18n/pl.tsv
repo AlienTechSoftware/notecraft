@@ -1592,6 +1592,7 @@
 @id	ui.stickers	Naklejki
 @id	ui.stickers_tip	Umieść naklejkę na stronie
 @id	ui.stickers_gallery	Naklejki
+@id	ui.resize_stickers	Zmień rozmiar naklejek
 @id	ui.sticker_star	Naklejka z gwiazdką
 @id	ui.sticker_heart	Naklejka z sercem
 @id	ui.sticker_check	Naklejka ze znakiem zaznaczenia
