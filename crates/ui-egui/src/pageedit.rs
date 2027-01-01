@@ -5984,6 +5984,13 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                 }
                 changed.blocks = true;
             }
+            // The caret is in the first of them and holds its words, which go back into the cell when
+            // the caret leaves it.
+            if let Some(caret) = caret.as_mut() {
+                caret.text.clear();
+                caret.inline = None;
+                caret.selection = (0, 0);
+            }
         }
         Action::AddRow(i) => {
             if let Some(Block::Table { head, rows, .. }) = blocks.get_mut(i) {
