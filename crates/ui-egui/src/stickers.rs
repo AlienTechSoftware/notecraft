@@ -23,7 +23,7 @@ macro_rules! sticker {
 }
 
 /// The gallery, in the order it is shown: each collection's stickers run on together.
-pub const ALL: [Sticker; 72] = [
+pub const ALL: [Sticker; 84] = [
     sticker!("star", "Star sticker"),
     sticker!("heart", "Heart sticker"),
     sticker!("check", "Check mark sticker"),
@@ -56,6 +56,11 @@ pub const ALL: [Sticker; 72] = [
     sticker!("laptop", "Laptop sticker"),
     sticker!("pushpin", "Pushpin sticker"),
     sticker!("chart-increasing", "Chart increasing sticker"),
+    sticker!("stock", "Stock sticker"),
+    sticker!("bitcoin", "Bitcoin sticker"),
+    sticker!("bull-market", "Bull market sticker"),
+    sticker!("bear-market", "Bear market sticker"),
+    sticker!("red-trend-down", "Red trend down sticker"),
     sticker!("books", "Books sticker"),
     sticker!("pencil", "Pencil sticker"),
     sticker!("graduation-cap", "Graduation cap sticker"),
@@ -96,11 +101,18 @@ pub const ALL: [Sticker; 72] = [
     sticker!("gear", "Gear sticker"),
     sticker!("keyboard", "Keyboard sticker"),
     sticker!("optical-disk", "Optical disk sticker"),
+    sticker!("server", "Server sticker"),
+    sticker!("cloud", "Cloud sticker"),
+    sticker!("mcp", "MCP sticker"),
+    sticker!("llm", "LLM sticker"),
+    sticker!("rag", "RAG sticker"),
+    sticker!("safe", "Safe sticker"),
+    sticker!("bug-fix", "Bug fix sticker"),
 ];
 
 /// The tabs above the gallery: each has its name and the range of `ALL` it shows.
 pub const COLLECTIONS: &[(&str, std::ops::Range<usize>)] =
-    &[("Shapes", 0..12), ("Everyday", 12..22), ("Business", 22..32), ("School", 32..42), ("Kids", 42..52), ("Home", 52..62), ("Tech", 62..72)];
+    &[("Shapes", 0..12), ("Everyday", 12..22), ("Business", 22..37), ("School", 37..47), ("Kids", 47..57), ("Home", 57..67), ("Tech", 67..84)];
 
 /// The sticker called `id`.
 pub fn find(id: &str) -> Option<&'static Sticker> {

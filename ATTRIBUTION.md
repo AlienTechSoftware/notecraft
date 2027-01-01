@@ -66,6 +66,25 @@ The Insert > Stickers gallery (issue #286). Each is a 128 x 128 SVG of plain sha
 | `assets/stickers/rainbow.svg` | A rainbow between two clouds | Drawn for NoteCraft by a Python script that writes the SVG shapes, 2026-11-18. Not traced or copied from any other artwork | NoteCraft's own work, MIT OR Apache-2.0 like the code |
 | `assets/stickers/pin.svg` | A red push pin | Drawn for NoteCraft by a Python script that writes the SVG shapes, 2026-11-18. Not traced or copied from any other artwork | NoteCraft's own work, MIT OR Apache-2.0 like the code |
 
+## Shared icon library stickers
+
+Original artwork drawn for NoteCraft in the AlienTech icon library, 2026-12-31, copied unchanged. Sources and generators are kept in the library, not in this repository.
+
+| File | What | Origin | Licence status |
+|---|---|---|---|
+| `assets/stickers/server.svg` | A server rack | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/cloud.svg` | A cloud | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/mcp.svg` | Two connected plugs | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/llm.svg` | A brain with sparkles | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/rag.svg` | A magnifier over pages | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/safe.svg` | A shield with a check mark | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bug-fix.svg` | A bug with a wrench | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/stock.svg` | Candlestick chart | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bitcoin.svg` | A gold coin with a bitcoin symbol | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bull-market.svg` | A bull with an upward arrow | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bear-market.svg` | A bear with a downward arrow | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/red-trend-down.svg` | A falling line chart | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+
 ## Fluent emoji stickers
 
 Copied unchanged from Microsoft Fluent Emoji (Color style), <https://github.com/microsoft/fluentui-emoji>. Copyright (c) Microsoft Corporation, **MIT**, with its licence text in the repository. Each file was renamed to the slug in its path. The Shapes tab is the table above.
