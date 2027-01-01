@@ -15529,6 +15529,16 @@ impl NoteCraftApp {
         self.say(crate::i18n::format_message_id("ui.tag_tag", &[("tag", crate::tl!(tag.label()))]));
     }
 
+    /// The picture selected on its own, as its source and block, for Ctrl+C and Ctrl+X.
+    fn selected_picture(&self, ctx: &egui::Context) -> Option<(String, usize)> {
+        let ed = self.editor.as_ref()?;
+        let block = crate::containers::selected_image(ctx, &ed.dir)?;
+        match ed.blocks.get(block) {
+            Some(notecraft_formats::Block::Image { src, .. }) => Some((src.trim().to_owned(), block)),
+            _ => None,
+        }
+    }
+
     /// Cut or copy what is selected in the block the caret is in.
     /// Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+A for the words on a page.
     ///
@@ -15555,7 +15565,20 @@ impl NoteCraftApp {
         });
         let (copy_event, cut_event) =
             ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut))));
-        let handled_page_clipboard = (copy || cut || copy_event || cut_event) && self.page_words_selected(ctx);
+        let copy_or_cut = copy || cut || copy_event || cut_event;
+        if copy_or_cut && let Some((src, block)) = self.selected_picture(ctx) {
+            ctx.input_mut(|i| {
+                i.events.retain(|e| {
+                    !matches!(e, egui::Event::Copy | egui::Event::Cut)
+                        && !matches!(e, egui::Event::Key { key: Key::C | Key::X, modifiers, .. } if modifiers.command || modifiers.ctrl)
+                })
+            });
+            self.picture_clipboard(&src, block, cut || cut_event);
+            if !(paste || all) {
+                return;
+            }
+        }
+        let handled_page_clipboard = copy_or_cut && self.page_words_selected(ctx);
         if handled_page_clipboard {
             ctx.input_mut(|i| {
                 i.events.retain(|e| {

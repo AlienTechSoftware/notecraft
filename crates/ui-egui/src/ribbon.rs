@@ -3156,32 +3156,50 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
             .fixed_pos(at)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_max_width(CELL * COLUMNS as f32 + 12.0);
                     picker_title(ui, crate::tl_id!("ui.stickers_gallery"), t);
-                    egui::Grid::new(open_id.with("grid")).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
-                        for (n, sticker) in crate::stickers::ALL.iter().enumerate() {
-                            let (rect, cell) = ui.allocate_exact_size(vec2(CELL, CELL), Sense::click());
-                            first_choice(ui, open_id, &cell);
-                            if cell.hovered() || cell.has_focus() {
-                                ui.painter().rect_filled(rect, 6.0, t.row_hover);
-                            }
-                            if cell.has_focus() {
-                                ui.painter().rect_stroke(rect.shrink(0.5), 6.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
-                            }
-                            egui::Image::from_bytes(format!("bytes://sticker-{}.svg", sticker.id), sticker.svg)
-                                .fit_to_exact_size(vec2(CELL - 12.0, CELL - 12.0))
-                                .paint_at(ui, rect.shrink(6.0));
-                            let label = crate::tl!(sticker.label);
-                            let enabled = ui.is_enabled();
-                            cell.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
-                            if cell.on_hover_text(label).clicked() {
-                                acts.push(Act::Sticker(sticker.id));
-                                picked = true;
-                            }
-                            if n % COLUMNS == COLUMNS - 1 {
-                                ui.end_row();
+                    let tab_id = open_id.with("tab");
+                    let mut tab = ui.data(|d| d.get_temp::<usize>(tab_id).unwrap_or(0));
+                    ui.horizontal_wrapped(|ui| {
+                        for (n, (name, _)) in crate::stickers::COLLECTIONS.iter().enumerate() {
+                            if ui.selectable_label(tab == n, crate::tl!(name)).clicked() {
+                                tab = n;
                             }
                         }
                     });
+                    ui.data_mut(|d| d.insert_temp(tab_id, tab));
+                    let shown = crate::stickers::COLLECTIONS[tab].1.clone();
+                    egui::ScrollArea::vertical()
+                        .max_height(CELL * 4.0 + 12.0)
+                        .auto_shrink([false, true])
+                        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+                        .show(ui, |ui| {
+                            egui::Grid::new(open_id.with(("grid", tab))).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+                                for (n, sticker) in crate::stickers::ALL[shown].iter().enumerate() {
+                                    let (rect, cell) = ui.allocate_exact_size(vec2(CELL, CELL), Sense::click());
+                                    first_choice(ui, open_id, &cell);
+                                    if cell.hovered() || cell.has_focus() {
+                                        ui.painter().rect_filled(rect, 6.0, t.row_hover);
+                                    }
+                                    if cell.has_focus() {
+                                        ui.painter().rect_stroke(rect.shrink(0.5), 6.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+                                    }
+                                    egui::Image::from_bytes(format!("bytes://sticker-{}.svg", sticker.id), sticker.svg)
+                                        .fit_to_exact_size(vec2(CELL - 12.0, CELL - 12.0))
+                                        .paint_at(ui, rect.shrink(6.0));
+                                    let label = crate::tl!(sticker.label);
+                                    let enabled = ui.is_enabled();
+                                    cell.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+                                    if cell.on_hover_text(label).clicked() {
+                                        acts.push(Act::Sticker(sticker.id));
+                                        picked = true;
+                                    }
+                                    if n % COLUMNS == COLUMNS - 1 {
+                                        ui.end_row();
+                                    }
+                                }
+                            });
+                        });
                 });
             })
             .response;

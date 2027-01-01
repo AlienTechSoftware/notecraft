@@ -66,6 +66,38 @@ The Insert > Stickers gallery (issue #286). Each is a 128 x 128 SVG of plain sha
 | `assets/stickers/rainbow.svg` | A rainbow between two clouds | Drawn for NoteCraft by a Python script that writes the SVG shapes, 2026-11-18. Not traced or copied from any other artwork | NoteCraft's own work, MIT OR Apache-2.0 like the code |
 | `assets/stickers/pin.svg` | A red push pin | Drawn for NoteCraft by a Python script that writes the SVG shapes, 2026-11-18. Not traced or copied from any other artwork | NoteCraft's own work, MIT OR Apache-2.0 like the code |
 
+## Shared icon library stickers
+
+Original artwork drawn for NoteCraft in the AlienTech icon library, 2026-12-31, copied unchanged. Sources and generators are kept in the library, not in this repository.
+
+| File | What | Origin | Licence status |
+|---|---|---|---|
+| `assets/stickers/server.svg` | A server rack | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/cloud.svg` | A cloud | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/mcp.svg` | Two connected plugs | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/llm.svg` | A brain with sparkles | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/rag.svg` | A magnifier over pages | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/safe.svg` | A shield with a check mark | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bug-fix.svg` | A bug with a wrench | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/stock.svg` | Candlestick chart | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bitcoin.svg` | A gold coin with a bitcoin symbol | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bull-market.svg` | A bull with an upward arrow | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/bear-market.svg` | A bear with a downward arrow | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+| `assets/stickers/red-trend-down.svg` | A falling line chart | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
+
+## Fluent emoji stickers
+
+Copied unchanged from Microsoft Fluent Emoji (Color style), <https://github.com/microsoft/fluentui-emoji>. Copyright (c) Microsoft Corporation, **MIT**, with its licence text in the repository. Each file was renamed to the slug in its path. The Shapes tab is the table above.
+
+| Files | What | Origin | Licence status |
+|---|---|---|---|
+| `assets/stickers/hot-beverage.svg`, `assets/stickers/pizza.svg`, `assets/stickers/red-apple.svg`, `assets/stickers/shopping-cart.svg`, `assets/stickers/alarm-clock.svg`, `assets/stickers/umbrella.svg`, `assets/stickers/wrapped-gift.svg`, `assets/stickers/birthday-cake.svg`, `assets/stickers/key.svg`, `assets/stickers/shopping-bags.svg` | Everyday collection | Microsoft Fluent Emoji, Color style | **MIT** (Microsoft Corporation) |
+| `assets/stickers/briefcase.svg`, `assets/stickers/bar-chart.svg`, `assets/stickers/calendar.svg`, `assets/stickers/memo.svg`, `assets/stickers/handshake.svg`, `assets/stickers/money-bag.svg`, `assets/stickers/office-building.svg`, `assets/stickers/laptop.svg`, `assets/stickers/pushpin.svg`, `assets/stickers/chart-increasing.svg` | Business collection | Microsoft Fluent Emoji, Color style | **MIT** (Microsoft Corporation) |
+| `assets/stickers/books.svg`, `assets/stickers/pencil.svg`, `assets/stickers/graduation-cap.svg`, `assets/stickers/abacus.svg`, `assets/stickers/globe-showing-europe-africa.svg`, `assets/stickers/backpack.svg`, `assets/stickers/triangular-ruler.svg`, `assets/stickers/test-tube.svg`, `assets/stickers/microscope.svg`, `assets/stickers/open-book.svg` | School collection | Microsoft Fluent Emoji, Color style | **MIT** (Microsoft Corporation) |
+| `assets/stickers/teddy-bear.svg`, `assets/stickers/rocket.svg`, `assets/stickers/balloon.svg`, `assets/stickers/kite.svg`, `assets/stickers/unicorn.svg`, `assets/stickers/robot.svg`, `assets/stickers/puzzle-piece.svg`, `assets/stickers/ice-cream.svg`, `assets/stickers/soccer-ball.svg`, `assets/stickers/party-popper.svg` | Kids collection | Microsoft Fluent Emoji, Color style | **MIT** (Microsoft Corporation) |
+| `assets/stickers/house.svg`, `assets/stickers/couch-and-lamp.svg`, `assets/stickers/potted-plant.svg`, `assets/stickers/bed.svg`, `assets/stickers/door.svg`, `assets/stickers/bathtub.svg`, `assets/stickers/teapot.svg`, `assets/stickers/shower.svg`, `assets/stickers/framed-picture.svg`, `assets/stickers/cooking.svg` | Home collection | Microsoft Fluent Emoji, Color style | **MIT** (Microsoft Corporation) |
+| `assets/stickers/mobile-phone.svg`, `assets/stickers/desktop-computer.svg`, `assets/stickers/satellite.svg`, `assets/stickers/floppy-disk.svg`, `assets/stickers/battery.svg`, `assets/stickers/electric-plug.svg`, `assets/stickers/satellite-antenna.svg`, `assets/stickers/gear.svg`, `assets/stickers/keyboard.svg`, `assets/stickers/optical-disk.svg` | Tech collection | Microsoft Fluent Emoji, Color style | **MIT** (Microsoft Corporation) |
+
 ## Fonts
 
 | File | What | Origin | Licence status |
