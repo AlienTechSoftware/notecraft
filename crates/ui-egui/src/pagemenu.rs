@@ -136,6 +136,16 @@ enum Target {
     Cells(Cells),
 }
 
+/// What the caret's table and the picked cells are like now, for the Table submenu: what its
+/// Properties show, and whether there is anything to merge or to split.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CellsNow {
+    pub borders: bool,
+    pub align: Option<notecraft_model::tablecols::Align>,
+    pub can_merge: bool,
+    pub can_split: bool,
+}
+
 pub(crate) fn offer_cells(ui: &Ui, cells: Cells) {
     ui.data_mut(|d| d.insert_temp(id().with("cells"), cells));
 }
@@ -174,6 +184,7 @@ pub fn show(
     sortable: bool,
     backgrounds: &[(usize, &str)],
     spelling: Option<&crate::spelling::SpellMenu>,
+    cells_now: Option<CellsNow>,
 ) {
     // A right click on a container belongs to the container's own menu. Close this one if it
     // was open, and leave the click alone.
@@ -226,6 +237,8 @@ pub fn show(
     let target = ui.data(|d| d.get_temp::<Target>(target_id)).unwrap_or_default();
 
     let mut picked = false;
+    // Where the further menus are, so that a click in one is not a click away from the menu.
+    let mut further = Vec::new();
     let Some(menu) = floating::point_menu(ui.ctx(), id(), at, |ui| {
         if matches!(target, Target::Ink) {
             use notecraft_ink::pick::Turn;
@@ -257,10 +270,15 @@ pub fn show(
                 (crate::tl_id!("ui.insert_row_below_2"), TableEdit::InsertRow(false)),
                 (crate::tl_id!("ui.insert_column_right_2"), TableEdit::InsertColumn(false)),
             ] {
-                if floating::menu_row_if(ui, !locked, None, &label.replace('\n', " "), t).clicked() {
+                if floating::menu_row_if(ui, !locked, None, &one_line(label), t).clicked() {
                     acts.push(Act::Table(command));
                     picked = true;
                 }
+            }
+            if !locked {
+                picked |= submenu(ui, Some(Glyph::Icon(Icon::Table)), crate::tl_id!("ui.table_3"), t, &mut further, |ui, further| {
+                    table_rows(ui, acts, cells_now, t, further)
+                });
             }
             floating::menu_separator(ui, t);
         }
@@ -308,7 +326,8 @@ pub fn show(
                 }
                 floating::menu_separator(ui, t);
             }
-            picked |= items_with(ui, acts, true, t, true);
+            // In a cell the Table submenu is in its place: a table goes in from a line, not from a cell.
+            picked |= items_with(ui, acts, true, t, true, matches!(target, Target::Page));
             if !backgrounds.is_empty() {
                 floating::menu_separator(ui, t);
                 for &(block, name) in backgrounds {
@@ -347,7 +366,9 @@ pub fn show(
     let bar = (!touch && !locked && !matches!(target, Target::Ink)).then(|| text_bar(ui, id().with("bar"), area.rect, None, t, acts));
     picked |= bar.as_ref().is_some_and(|bar| bar.picked);
 
-    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar.as_ref().is_some_and(|bar| bar.contains(p));
+    let away = |p: egui::Pos2| {
+        !area.rect.contains(p) && !further.iter().any(|menu: &egui::Rect| menu.contains(p)) && !bar.as_ref().is_some_and(|bar| bar.contains(p))
+    };
     let out = ui.input(|i| i.pointer.any_click()) && !opened_now && pointer.is_some_and(away);
     let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
     if picked || out || escaped {
@@ -355,16 +376,123 @@ pub fn show(
     }
 }
 
+/// A ribbon label, which may be on two lines, as the one line a menu row has.
+fn one_line(label: &str) -> String {
+    label.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A row that opens a further menu of rows. Where that menu is drawn goes into `further`. True when
+/// one of its rows was picked.
+fn submenu(
+    ui: &mut Ui,
+    glyph: Option<Glyph>,
+    label: &str,
+    t: &Tokens,
+    further: &mut Vec<egui::Rect>,
+    add: impl FnOnce(&mut Ui, &mut Vec<egui::Rect>) -> bool,
+) -> bool {
+    floating::menu_submenu_row(ui, glyph, label, t, |ui| {
+        ui.set_width(SUBMENU_W);
+        ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+        let picked = add(ui, further);
+        further.push(ui.min_rect().expand2(ui.style().spacing.menu_margin.sum()));
+        picked
+    })
+    .unwrap_or_default()
+}
+
+/// How wide a further menu is: narrower than the first, as up to three are open side by side.
+const SUBMENU_W: f32 = 196.0;
+
+/// The Table submenu, on a right click in a cell (issue #1355): what the ribbon's Table tab does to
+/// the picked cells, in its groups and by its names. True when one was picked.
+fn table_rows(ui: &mut Ui, acts: &mut Vec<Act>, now: Option<CellsNow>, t: &Tokens, further: &mut Vec<egui::Rect>) -> bool {
+    use crate::pageedit::{TableEdit as E, TableSpan as S};
+    use notecraft_model::tablecols::Align;
+    let rows = |ui: &mut Ui, acts: &mut Vec<Act>, rows: Vec<(&str, Act)>| {
+        let mut picked = false;
+        for (label, act) in rows {
+            if floating::menu_row(ui, None, &one_line(label), t).clicked() {
+                acts.push(act);
+                picked = true;
+            }
+        }
+        picked
+    };
+    let mut picked = submenu(ui, None, crate::tl_id!("ui.insert"), t, further, |ui, _| {
+        rows(
+            ui,
+            acts,
+            vec![
+                (crate::tl_id!("ui.insert_row_above_2"), Act::Table(E::InsertRow(true))),
+                (crate::tl_id!("ui.insert_row_below_2"), Act::Table(E::InsertRow(false))),
+                (crate::tl_id!("ui.insert_column_left_2"), Act::Table(E::InsertColumn(true))),
+                (crate::tl_id!("ui.insert_column_right_2"), Act::Table(E::InsertColumn(false))),
+            ],
+        )
+    });
+    picked |= submenu(ui, None, crate::tl_id!("ui.table_select"), t, further, |ui, _| {
+        rows(
+            ui,
+            acts,
+            vec![
+                (crate::tl_id!("ui.select_table_2"), Act::TableSelect(S::Whole)),
+                (crate::tl_id!("ui.select_rows_2"), Act::TableSelect(S::Row)),
+                (crate::tl_id!("ui.select_columns_2"), Act::TableSelect(S::Column)),
+            ],
+        )
+    });
+    picked |= submenu(ui, None, crate::tl_id!("ui.table_delete"), t, further, |ui, _| {
+        rows(
+            ui,
+            acts,
+            vec![
+                (crate::tl_id!("ui.delete_rows_2"), Act::Table(E::DeleteRow)),
+                (crate::tl_id!("ui.delete_columns_2"), Act::Table(E::DeleteColumn)),
+                (crate::tl_id!("ui.delete_table_2"), Act::DeleteTable),
+            ],
+        )
+    });
+    picked |= submenu(ui, None, crate::tl_id!("ui.table_properties"), t, further, |ui, _| {
+        let borders = now.is_none_or(|now| now.borders);
+        let label = if borders { crate::tl_id!("ui.table_hide_borders") } else { crate::tl_id!("ui.table_show_borders") };
+        let mut picked = rows(ui, acts, vec![(label, Act::TableBorders(!borders))]);
+        floating::menu_separator(ui, t);
+        for (align, label) in [
+            (Align::Left, crate::tl_id!("ui.table_align_left")),
+            (Align::Center, crate::tl_id!("ui.table_align_center")),
+            (Align::Right, crate::tl_id!("ui.table_align_right")),
+        ] {
+            if floating::menu_check_row(ui, now.is_some_and(|now| now.align == Some(align)), &one_line(label), t).clicked() {
+                acts.push(Act::TableAlign(align));
+                picked = true;
+            }
+        }
+        picked
+    });
+    floating::menu_separator(ui, t);
+    for (can, label, act) in [
+        (now.is_some_and(|now| now.can_merge), crate::tl_id!("ui.merge_cells"), Act::MergeCells),
+        (now.is_some_and(|now| now.can_split), crate::tl_id!("ui.split_cells"), Act::SplitCells),
+    ] {
+        if floating::menu_row_if(ui, can, None, &one_line(label), t).clicked() {
+            acts.push(act);
+            picked = true;
+        }
+    }
+    picked
+}
+
 /// The page's menu entries: what a right click on the page offers, each with its picture.
 /// `clipboard` puts Paste, Cut and Copy first; a container's menu has its own Cut and Copy for
 /// the whole box, so it asks for the rest only. True when one was picked.
 pub fn items(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens) -> bool {
-    items_with(ui, acts, clipboard, t, true)
+    items_with(ui, acts, clipboard, t, true, true)
 }
 
 /// [`items`], with the edit entries greyed out when `edits` is false (a locked page). Copy is not
-/// an edit, so it stays enabled either way.
-pub fn items_with(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens, edits: bool) -> bool {
+/// an edit, so it stays enabled either way. `table` offers a new table.
+pub fn items_with(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens, edits: bool, table: bool) -> bool {
     let mut picked = false;
     let mut item = |ui: &mut Ui, glyph: Glyph, label: &str, act: Act, edit: bool| {
         let enabled = !edit || edits;
@@ -379,7 +507,9 @@ pub fn items_with(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens,
         item(ui, Glyph::Mark(Mark::Copy), "Copy", Act::Clipboard("copy"), false);
     }
     floating::menu_separator(ui, t);
-    item(ui, Glyph::Icon(Icon::Table), "Table", Act::Insert("table"), true);
+    if table {
+        item(ui, Glyph::Icon(Icon::Table), "Table", Act::Insert("table"), true);
+    }
     item(ui, Glyph::Icon(Icon::Link), "Link", Act::Insert("link"), true);
     item(ui, Glyph::Icon(Icon::Equation), "Equation", Act::Insert("equation"), true);
     item(ui, Glyph::Icon(Icon::Calendar), crate::tl_id!("ui.page_menu_date_and_time"), Act::Insert("datetime"), true);
@@ -426,7 +556,7 @@ mod tests {
         crate::i18n::set_current(language);
         let theme = crate::theme::Theme::DEFAULT.tokens();
         let mut harness = egui_kittest::Harness::builder().with_accessibility_check(false).build_ui(move |ui| {
-            items_with(ui, &mut Vec::new(), false, &theme, true);
+            items_with(ui, &mut Vec::new(), false, &theme, true, true);
         });
         harness.run();
         assert!(harness.query_by_label(date).is_some(), "{language}: missing {date}");

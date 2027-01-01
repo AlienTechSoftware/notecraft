@@ -707,6 +707,11 @@
 @id	ui.symbol	符号
 @id	ui.symbols	符号
 @id	ui.table_3	表格
+@id	ui.table_select	选择
+@id	ui.table_delete	删除
+@id	ui.table_properties	属性
+@id	ui.table_hide_borders	隐藏边框
+@id	ui.table_show_borders	显示边框
 @id	ui.tables	表格
 @id	ui.tabs_layout	选项卡布局
 @id	ui.tag_tag	{tag} 标签

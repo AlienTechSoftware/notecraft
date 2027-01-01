@@ -1026,6 +1026,11 @@
 @id	ui.symbol	Symbole
 @id	ui.symbols	Symboles
 @id	ui.table_3	Tableau
+@id	ui.table_select	Sélection
+@id	ui.table_delete	Suppression
+@id	ui.table_properties	Propriétés
+@id	ui.table_hide_borders	Masquer les bordures
+@id	ui.table_show_borders	Afficher les bordures
 @id	ui.tables	Tableaux
 @id	ui.tabs_layout	Disposition avec onglets
 @id	ui.tag_tag	balise {tag}

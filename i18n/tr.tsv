@@ -870,6 +870,11 @@
 @id	ui.symbol	Simge
 @id	ui.symbols	Simgeler
 @id	ui.table_3	Tablo
+@id	ui.table_select	Seç
+@id	ui.table_delete	Sil
+@id	ui.table_properties	Özellikler
+@id	ui.table_hide_borders	Kenarlıkları Gizle
+@id	ui.table_show_borders	Kenarlıkları Göster
 @id	ui.tables	Tablolar
 @id	ui.tabs_layout	Sekme düzeni
 @id	ui.tag_tag	{tag} etiketi

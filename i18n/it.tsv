@@ -870,6 +870,11 @@
 @id	ui.symbol	Simbolo
 @id	ui.symbols	Simboli
 @id	ui.table_3	Tabella
+@id	ui.table_select	Seleziona
+@id	ui.table_delete	Elimina
+@id	ui.table_properties	Proprietà
+@id	ui.table_hide_borders	Nascondi bordi
+@id	ui.table_show_borders	Mostra bordi
 @id	ui.tables	Tabelle
 @id	ui.tabs_layout	Layout schede
 @id	ui.tag_tag	{tag} tag
