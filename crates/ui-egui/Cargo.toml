@@ -40,6 +40,8 @@ usvg = { version = "=0.45.1", default-features = false, features = ["text", "sys
 # The rasterizer that makes a diagram's drawing a picture for the clipboard. The same resvg
 # egui_extras draws SVG with, so nothing new is compiled.
 resvg = { version = "=0.45.1", default-features = false }
+# Encodes a diagram picture into the HTML of its copy, as a data URL. base64 0.22 is already in the build.
+base64 = "0.22"
 notecraft-diagram = { workspace = true }
 image = { workspace = true }
 jxl-oxide = { workspace = true }

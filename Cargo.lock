@@ -4138,6 +4138,7 @@ name = "notecraft-ui-egui"
 version = "0.0.46"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "clipboard-win",
  "craft-i18n",
  "craft-print",
