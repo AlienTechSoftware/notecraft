@@ -541,7 +541,9 @@ browser build has not been tried on a physical phone.
   links, nested quotes or `\(...\)` maths. The shared `arboard` writer keeps clipboard ownership alive on X11 and
   Wayland, and enables Wayland data-control. Not built yet: RTF output and paste, NoteCraft's own
   page format on the clipboard, URL and other registered formats, copy-as-image for selected
-  visual blocks, and paste of copied file lists. Those need the Windows clipboard API; see
+  visual blocks other than diagrams, and paste of copied file lists. A drawn diagram's Copy puts
+  its source, HTML and a picture on the clipboard together on Windows (elsewhere its source and
+  HTML); the picture is not offered on other platforms yet. Those need the Windows clipboard API; see
   [ADR 0001](rfc/uiux/0001-clipboard-boundary.md).
 - **A box's right-click menu is short.** It has Cut, Copy and Delete, then the page's entries. OneNote's also has
   Paste Options, Select, Order, Move and Resize, and a small formatting

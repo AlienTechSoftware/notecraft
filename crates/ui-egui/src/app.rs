@@ -68,6 +68,18 @@ struct PendingOpen {
     refresh_ocr: bool,
 }
 
+/// A diagram's drawing as a picture for the clipboard. The browser build has no rasterizer, so it
+/// copies the drawing as HTML alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn picture_of(svg: &[u8]) -> Option<crate::clipboard::RawPicture> {
+    crate::drawing_picture::rasterize(svg)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn picture_of(_svg: &[u8]) -> Option<crate::clipboard::RawPicture> {
+    None
+}
+
 /// Reads the files a page is opened from (its own, and those in `.notecraft`, but not its pictures,
 /// which are read as they are drawn, nor its old versions) on a thread of their own, so that a
 /// synced folder fetches any not on this computer yet. The page itself is here when they were read
@@ -11782,6 +11794,17 @@ impl NoteCraftApp {
         }
     }
 
+    /// Puts a copied diagram on the clipboard as one item: its source as text, and its drawing as
+    /// HTML and as a picture. Where the clipboard refuses, its text goes on as it always did.
+    fn copy_object(&mut self, ctx: &egui::Context, copy: crate::objectview::ObjectCopy) {
+        let html = copy.svg.as_deref().and_then(|svg| std::str::from_utf8(svg).ok()).map(str::to_string);
+        let picture = copy.svg.as_deref().and_then(picture_of);
+        let offer = crate::clipboard::Offer { text: copy.text.clone(), html, picture, notecraft_source: true };
+        if self.clipboard.set_offer(&offer).is_err() {
+            ctx.copy_text(copy.text);
+        }
+    }
+
     /// Copy or Cut a picture: its file goes on the system clipboard. Cut then takes the picture out of
     /// the page, as Delete does, and can be undone. The block must still hold that picture.
     fn picture_clipboard(&mut self, src: &str, block: usize, cut: bool) {
@@ -12008,6 +12031,12 @@ impl NoteCraftApp {
             return;
         };
         if self.paste_into_source() {
+            return;
+        }
+        // A copy of a NoteCraft diagram carries its source for NoteCraft, with the picture and the
+        // HTML for other programs. NoteCraft takes the source, so the paste is not a picture.
+        if let Some(source) = self.clipboard.notecraft_source() {
+            self.paste_words(&source);
             return;
         }
         if let Some(raw) = self.clipboard.picture_raw() {
@@ -15578,7 +15607,9 @@ impl NoteCraftApp {
                 self.paste_plain();
                 return;
             }
-            let raw = self.clipboard.picture_raw();
+            // A copy of a NoteCraft object pastes its source (paste_here), not the picture it also
+            // carries for other programs.
+            let raw = if self.clipboard.notecraft_source().is_some() { None } else { self.clipboard.picture_raw() };
             match (raw, self.editor.as_ref().map(|e| e.dir.clone())) {
                 (Some(raw), Some(dir)) => self.paste_raw_picture(&dir, raw),
                 (Some(_), None) => self.say(crate::tl_id!("ui.open_a_page_first")),
@@ -23574,6 +23605,9 @@ impl NoteCraftApp {
         if self.dock_pending {
             self.dock_pending = false;
             self.toggle_dock(ctx);
+        }
+        if let Some(copy) = crate::objectview::take_copy(ctx) {
+            self.copy_object(ctx, copy);
         }
         if let Some(text) = self.pending_copy.take() {
             if let Some(html) = self.pending_copy_html.take() {

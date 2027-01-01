@@ -47,6 +47,19 @@ pub trait Board {
     fn set_text(&mut self, text: &str) -> Result<(), String>;
     /// Puts the same item on the clipboard as HTML and as plain text.
     fn set_html(&mut self, html: &str, text: &str) -> Result<(), String>;
+    /// The source of the NoteCraft object copied last, when the clipboard still holds that copy.
+    fn notecraft_source(&mut self) -> Option<String> {
+        None
+    }
+    /// Puts text, and when given, the same thing as HTML and as a picture, all on the clipboard
+    /// as one item, so a paste takes the richest form the program it goes to understands. Where
+    /// the platform cannot hold them together, the text and the HTML are put as before.
+    fn set_offer(&mut self, offer: &Offer) -> Result<(), String> {
+        match &offer.html {
+            Some(html) => self.set_html(html, &offer.text),
+            None => self.set_text(&offer.text),
+        }
+    }
 }
 
 /// The operating system's clipboard. On Windows this is the clipboard the user shares with
@@ -78,6 +91,14 @@ impl Board for System {
     }
     fn set_html(&mut self, html: &str, text: &str) -> Result<(), String> {
         set_html(html, text)
+    }
+    #[cfg(windows)]
+    fn set_offer(&mut self, offer: &Offer) -> Result<(), String> {
+        windows_offer(offer)
+    }
+    #[cfg(windows)]
+    fn notecraft_source(&mut self) -> Option<String> {
+        windows_notecraft_source()
     }
 }
 
@@ -122,10 +143,23 @@ pub struct Picture {
 }
 
 /// A picture from the clipboard before it is encoded: unmultiplied RGBA, four bytes a pixel.
+#[derive(Clone, Debug)]
 pub struct RawPicture {
     pub rgba: Vec<u8>,
     pub width: u32,
     pub height: u32,
+}
+
+/// What a copy puts on the clipboard in one go: the text, and when there is one, the same thing
+/// as HTML and as a picture.
+#[derive(Clone, Debug, Default)]
+pub struct Offer {
+    pub text: String,
+    pub html: Option<String>,
+    pub picture: Option<RawPicture>,
+    /// The copy is a NoteCraft object, whose `text` is its source. NoteCraft reads that source back
+    /// on a paste, before any picture or HTML, so the paste puts the source in the page.
+    pub notecraft_source: bool,
 }
 
 impl RawPicture {
@@ -254,6 +288,135 @@ pub fn set_picture(png: &[u8]) -> Result<(), String> {
 #[cfg(target_arch = "wasm32")]
 pub fn set_picture(_png: &[u8]) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
+}
+
+/// Puts an offer on the Windows clipboard in one session: the text, the HTML under its registered
+/// name, and the picture as a bitmap and as PNG. Each is written beside the others, so the item
+/// holds all of them at once.
+#[cfg(windows)]
+fn windows_offer(offer: &Offer) -> Result<(), String> {
+    use clipboard_win::{formats, raw};
+    let _open = clipboard_win::Clipboard::new_attempts(10).map_err(|e| e.to_string())?;
+    raw::empty().map_err(|e| e.to_string())?;
+    raw::set_without_clear(formats::CF_UNICODETEXT, &utf16_text(&offer.text)).map_err(|e| e.to_string())?;
+    if offer.notecraft_source {
+        put_registered(NOTECRAFT_SOURCE_FORMAT, &source_bytes(&offer.text))?;
+    }
+    if let Some(html) = &offer.html {
+        put_registered("HTML Format", &cf_html(html))?;
+    }
+    if let Some(picture) = &offer.picture {
+        raw::set_without_clear(formats::CF_DIB, &dib(picture)).map_err(|e| e.to_string())?;
+        if let Some(png) = png_of(picture) {
+            put_registered("PNG", &png)?;
+        }
+    }
+    Ok(())
+}
+
+/// The format a NoteCraft object's source is kept under, so only NoteCraft reads it.
+#[cfg(windows)]
+const NOTECRAFT_SOURCE_FORMAT: &str = "NoteCraft object source";
+
+/// The source of a NoteCraft object on the Windows clipboard, when it holds one.
+#[cfg(windows)]
+fn windows_notecraft_source() -> Option<String> {
+    let id = clipboard_win::raw::register_format(NOTECRAFT_SOURCE_FORMAT)?;
+    let _open = clipboard_win::Clipboard::new_attempts(10).ok()?;
+    let mut bytes = Vec::new();
+    clipboard_win::raw::get_vec(id.get(), &mut bytes).ok()?;
+    source_from_bytes(&bytes)
+}
+
+/// The stored form of a NoteCraft object's source: its byte length as four little-endian bytes,
+/// then the text. The length is kept because the clipboard hands back the whole block, which can be
+/// larger than the text.
+#[cfg(any(windows, test))]
+fn source_bytes(text: &str) -> Vec<u8> {
+    let length = u32::try_from(text.len()).unwrap_or(u32::MAX);
+    let mut out = length.to_le_bytes().to_vec();
+    out.extend_from_slice(text.as_bytes());
+    out
+}
+
+/// The source read back from its stored form, taking exactly the length it was stored with.
+#[cfg(any(windows, test))]
+fn source_from_bytes(bytes: &[u8]) -> Option<String> {
+    let (head, rest) = bytes.split_first_chunk::<4>()?;
+    let length = usize::try_from(u32::from_le_bytes(*head)).ok()?;
+    let text = rest.get(..length)?;
+    String::from_utf8(text.to_vec()).ok().filter(|text| !text.is_empty())
+}
+
+/// Writes `data` under a format the system names, so other programs find it by that name.
+#[cfg(windows)]
+fn put_registered(name: &str, data: &[u8]) -> Result<(), String> {
+    let id = clipboard_win::raw::register_format(name).ok_or_else(|| format!("the clipboard has no {name} format"))?;
+    clipboard_win::raw::set_without_clear(id.get(), data).map_err(|e| e.to_string())
+}
+
+/// The picture as PNG bytes, for the clipboard's PNG format.
+#[cfg(windows)]
+fn png_of(picture: &RawPicture) -> Option<Vec<u8>> {
+    use image::ImageEncoder;
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png).write_image(&picture.rgba, picture.width, picture.height, image::ExtendedColorType::Rgba8).ok()?;
+    Some(png)
+}
+
+/// The text as UTF-16, little-endian, with the terminating NUL the clipboard's text format wants.
+#[cfg(any(windows, test))]
+fn utf16_text(text: &str) -> Vec<u8> {
+    text.encode_utf16().chain(std::iter::once(0)).flat_map(u16::to_le_bytes).collect()
+}
+
+/// The CF_HTML clipboard format for an HTML fragment: a header of byte offsets, then the HTML with
+/// the fragment between its markers. Each offset is written in ten digits, so the header is the
+/// same length whatever the offsets are.
+#[cfg(any(windows, test))]
+fn cf_html(fragment: &str) -> Vec<u8> {
+    let open = "<html><body>\r\n<!--StartFragment-->";
+    let close = "<!--EndFragment-->\r\n</body></html>";
+    let header = |start_html: usize, end_html: usize, start: usize, end: usize| {
+        format!("Version:0.9\r\nStartHTML:{start_html:010}\r\nEndHTML:{end_html:010}\r\nStartFragment:{start:010}\r\nEndFragment:{end:010}\r\n")
+    };
+    let length = header(0, 0, 0, 0).len();
+    let start_fragment = length + open.len();
+    let end_fragment = start_fragment + fragment.len();
+    let end_html = end_fragment + close.len();
+    let mut data = header(length, end_html, start_fragment, end_fragment).into_bytes();
+    data.extend_from_slice(open.as_bytes());
+    data.extend_from_slice(fragment.as_bytes());
+    data.extend_from_slice(close.as_bytes());
+    data
+}
+
+/// The picture as a device-independent bitmap: a 40-byte header, then the rows from the bottom up,
+/// each pixel blue, green, red, alpha.
+#[cfg(any(windows, test))]
+fn dib(picture: &RawPicture) -> Vec<u8> {
+    let width = i32::try_from(picture.width).unwrap_or(i32::MAX);
+    let height = i32::try_from(picture.height).unwrap_or(i32::MAX);
+    let row = usize::try_from(picture.width).unwrap_or(0) * 4;
+    let size = u32::try_from(row * usize::try_from(picture.height).unwrap_or(0)).unwrap_or(u32::MAX);
+    let mut out = Vec::with_capacity(40 + size as usize);
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&width.to_le_bytes());
+    out.extend_from_slice(&height.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&size.to_le_bytes());
+    out.extend_from_slice(&[0u8; 16]);
+    if row > 0 {
+        for line in picture.rgba.chunks_exact(row).rev() {
+            let (pixels, _) = line.as_chunks::<4>();
+            for px in pixels {
+                out.extend_from_slice(&[px[2], px[1], px[0], px[3]]);
+            }
+        }
+    }
+    out
 }
 
 /// The rich HTML flavor for a copied page link.
@@ -422,5 +585,55 @@ mod keyboard_paste_tests {
         assert!(events.is_empty());
         let mut events = vec![egui::Event::Text("v".into())];
         assert_eq!(take_keyboard_paste(&mut events), None);
+    }
+}
+
+#[cfg(test)]
+mod offer_tests {
+    use super::*;
+
+    /// The number after a `Name:` line of a CF_HTML header.
+    fn field(data: &[u8], name: &str) -> usize {
+        let text = String::from_utf8_lossy(data);
+        let line = text.lines().find(|l| l.starts_with(name)).expect("the field is in the header");
+        line[name.len()..].parse().expect("a number")
+    }
+
+    #[test]
+    fn cf_html_points_at_the_fragment_and_the_html_it_sits_in() {
+        let fragment = "<svg width=\"10\">é</svg>";
+        let data = cf_html(fragment);
+        assert!(data.starts_with(b"Version:0.9\r\n"), "the header comes first");
+        assert_eq!(&data[field(&data, "StartFragment:")..field(&data, "EndFragment:")], fragment.as_bytes());
+        assert!(data[field(&data, "StartHTML:")..].starts_with(b"<html>"), "StartHTML is where the HTML begins");
+        assert_eq!(field(&data, "EndHTML:"), data.len(), "EndHTML is the end of the data");
+    }
+
+    #[test]
+    fn dib_is_a_40_byte_header_then_bottom_up_bgra_rows() {
+        // Top row red then green; bottom row blue then white.
+        let picture = RawPicture { rgba: vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255], width: 2, height: 2 };
+        let data = dib(&picture);
+        assert_eq!(data.len(), 40 + 16);
+        assert_eq!(u32::from_le_bytes(data[0..4].try_into().unwrap_or([0; 4])), 40, "biSize");
+        assert_eq!(i32::from_le_bytes(data[8..12].try_into().unwrap_or([0; 4])), 2, "biHeight is positive: bottom-up");
+        assert_eq!(u16::from_le_bytes(data[14..16].try_into().unwrap_or([0; 2])), 32, "32 bits a pixel");
+        assert_eq!(&data[40..48], &[255, 0, 0, 255, 255, 255, 255, 255], "the bottom row first, blue then white, as BGRA");
+        assert_eq!(&data[48..56], &[0, 0, 255, 255, 0, 255, 0, 255], "then the top row, red then green");
+    }
+
+    #[test]
+    fn a_source_reads_back_exactly_even_with_padding_after_it() {
+        let text = "flowchart TD\n  A --> B";
+        let mut block = source_bytes(text);
+        block.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(source_from_bytes(&block).as_deref(), Some(text));
+        assert_eq!(source_from_bytes(&source_bytes("")), None, "an empty source is no source");
+        assert_eq!(source_from_bytes(&[9, 0, 0, 0, b'a']), None, "a length past the end is no source");
+    }
+
+    #[test]
+    fn unicode_text_is_utf16_with_a_terminating_nul() {
+        assert_eq!(utf16_text("hi"), vec![104, 0, 105, 0, 0, 0]);
     }
 }

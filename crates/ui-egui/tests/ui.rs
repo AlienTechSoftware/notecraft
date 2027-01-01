@@ -18554,10 +18554,10 @@ fn wrapped_code_looks_the_same_when_the_caret_arrives_dark() {
 #[test]
 fn a_mermaid_block_has_its_header_above_the_diagram() {
     let source = "flowchart TD\n  A[Start] --> B[Keep it]";
-    let (_t, mut h, _file) = page_with_code("ui-code-mermaid-header", "mermaid", source, None);
+    let board = MemoryBoard::new();
+    let (_t, mut h, _file) = page_with_code_on("ui-code-mermaid-header", "mermaid", source, None, Some(&board));
     // The sample page has a diagram of its own; this block is the last on the page.
     let chip = h.query_all_by_label("Language: mermaid, change language").last().expect("the chip").rect();
-    let board = MemoryBoard::new();
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
     for _ in 0..3 {
         pump(&mut h);
@@ -18666,6 +18666,19 @@ fn down_from_the_last_line_of_code_at_the_end_makes_a_line_below() {
 
 /// A page whose last block is the finished code block ```{fence}, and that page's file.
 fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_model::Dir>) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
+    // A copy in these tests goes to an in-memory clipboard, never to the one the user shares.
+    page_with_code_on(label, fence, code, dir, Some(&MemoryBoard::new()))
+}
+
+/// [`page_with_code`], with the app's clipboard set to `board` when one is given, so what a copy
+/// put on the clipboard can be read back from it.
+fn page_with_code_on(
+    label: &str,
+    fence: &str,
+    code: &str,
+    dir: Option<notecraft_model::Dir>,
+    board: Option<&MemoryBoard>,
+) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
     let (t, app, s) = sample_app(label);
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
@@ -18674,6 +18687,9 @@ fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_mo
         notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
     }
     let mut app = app;
+    if let Some(board) = board {
+        app = app.with_clipboard(Box::new(board.clone()));
+    }
     app.open_path(&s.md_page.to_string_lossy());
     // Tall enough that code added under the sample page's diagram and equation, each with its
     // header row, is on screen with room below it for its language list.
@@ -33819,4 +33835,70 @@ fn a_double_click_on_a_diagrams_copy_does_not_open_its_source() {
     ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y, "count": 2})).expect("double-click Copy");
     settle(&mut h);
     assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "the source stays closed");
+}
+
+/// Copy on a diagram puts three forms on the clipboard as one item: its source as text, its
+/// drawing as HTML with the SVG inline, and the drawing as a picture. A paste takes the richest
+/// of them that the program it goes to understands.
+#[test]
+fn copy_on_a_diagram_puts_its_source_drawing_and_picture_on_the_clipboard() {
+    let source = "flowchart TD\n  A --> B";
+    let board = MemoryBoard::new();
+    let (_t, mut h, _file) = page_with_code_on("ui-diagram-copy-formats", "mermaid", source, None, Some(&board));
+    drawn_in_page(&mut h).expect("drawn");
+    let copy = h.get_all_by_label("Copy the code").last().expect("the diagram's Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y})).expect("Copy");
+    settle(&mut h);
+    let offer = board.offer().expect("the copy reached the clipboard");
+    assert_eq!(offer.text, source, "the source is the text");
+    let html = offer.html.expect("the drawing is given as HTML");
+    assert!(html.contains("<svg"), "the drawing is inline SVG in the HTML: {html}");
+    let picture = offer.picture.expect("the drawing is given as a picture");
+    assert!(picture.width > 0 && picture.height > 0, "the picture has a size: {}x{}", picture.width, picture.height);
+}
+
+/// Copy on code is unchanged: its text goes on the clipboard, and no HTML or picture is added.
+#[test]
+fn copy_on_code_puts_only_its_text_on_the_clipboard() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let code = "let a = 1;";
+    let mut board = MemoryBoard::new();
+    let (_t, mut h, _file) = page_with_code_on("ui-code-copy-text-only", "rust", code, None, Some(&board));
+    let copy = h.get_all_by_label("Copy the code").last().expect("Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y})).expect("Copy");
+    for _ in 0..8 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    assert_eq!(board.read_text(), code, "the code's text reached the clipboard");
+    assert!(board.offer().is_none(), "no HTML or picture was offered with the text");
+    assert!(board.html().is_none() && !board.has_picture(), "no HTML or picture is on the clipboard");
+}
+
+/// Pasting a copied diagram into NoteCraft puts its source into the page as text. The picture and
+/// the HTML are for other programs; taking the picture made the paste an image, not the diagram.
+#[test]
+fn paste_of_a_copied_diagram_puts_its_source_in_the_page_not_a_picture() {
+    use notecraft_ui_egui::clipboard::{Board as _, Offer, RawPicture};
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-paste-diagram-source");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let offer = Offer {
+        text: "flowchart TD\n  A --> B".to_string(),
+        html: Some("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".to_string()),
+        picture: Some(RawPicture { rgba: vec![0, 0, 0, 255], width: 1, height: 1 }),
+        notecraft_source: true,
+    };
+    board.clone().set_offer(&offer).expect("clipboard");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    assert!(board.clone().has_picture(), "the copy's picture is on the clipboard, so a paste could take it");
+    let pictures_before = h.state().body().unwrap_or_default().matches("![").count();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("A --> B"), "the diagram's source is in the page: {body}");
+    assert_eq!(body.matches("![").count(), pictures_before, "no picture was pasted: {body}");
 }

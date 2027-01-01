@@ -137,6 +137,24 @@ impl ObjectBox<'_> {
     }
 }
 
+/// What a Copy on a diagram asks the app to put on the clipboard: its source as text, and when it
+/// has been drawn, the drawing as SVG as well. The app does the writing, since only it holds the
+/// clipboard, and it does so on the next frame.
+#[derive(Clone, Debug, Default)]
+pub struct ObjectCopy {
+    pub text: String,
+    pub svg: Option<std::sync::Arc<[u8]>>,
+}
+
+fn copy_request_id() -> egui::Id {
+    egui::Id::new("object-copy-request")
+}
+
+/// The copy a Copy button asked for, if one did, taken so that it is done once.
+pub fn take_copy(ctx: &egui::Context) -> Option<ObjectCopy> {
+    ctx.data_mut(|d| d.remove_temp::<ObjectCopy>(copy_request_id()))
+}
+
 /// The row above an object (issue #898): a chip with its language, which opens a list; the
 /// switch between its drawing and its source; and Copy. On a right-to-left page the row reads
 /// from the right; code always reads from the left.
@@ -242,7 +260,16 @@ fn header(ui: &mut Ui, b: &ObjectBox<'_>) -> (Option<CodeEdit>, bool, Option<Vie
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &copy_name));
             if resp.clicked() || pressed_on(ui, resp.rect) {
                 hit = true;
-                ui.ctx().copy_text(b.text.trim_end_matches('\n').to_string());
+                let text = b.text.trim_end_matches('\n').to_string();
+                match b.kind {
+                    // A diagram goes on as its source and its drawing together; the app writes both.
+                    Kind::Diagram { .. } => {
+                        let svg = crate::diagramview::drawing(ui.ctx(), b.text, &crate::diagramview::palette(t));
+                        ui.ctx().data_mut(|d| d.insert_temp(copy_request_id(), ObjectCopy { text, svg }));
+                        ui.ctx().request_repaint();
+                    }
+                    Kind::Code { .. } | Kind::Math => ui.ctx().copy_text(text),
+                }
                 ui.data_mut(|d| d.insert_temp(copy_id, now));
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(2100));
             }
