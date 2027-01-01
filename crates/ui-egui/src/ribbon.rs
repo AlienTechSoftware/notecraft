@@ -3157,8 +3157,19 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     picker_title(ui, crate::tl_id!("ui.stickers_gallery"), t);
-                    egui::Grid::new(open_id.with("grid")).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
-                        for (n, sticker) in crate::stickers::ALL.iter().enumerate() {
+                    let tab_id = open_id.with("tab");
+                    let mut tab = ui.data(|d| d.get_temp::<usize>(tab_id).unwrap_or(0));
+                    ui.horizontal_wrapped(|ui| {
+                        for (n, (name, _)) in crate::stickers::COLLECTIONS.iter().enumerate() {
+                            if ui.selectable_label(tab == n, crate::tl!(name)).clicked() {
+                                tab = n;
+                            }
+                        }
+                    });
+                    ui.data_mut(|d| d.insert_temp(tab_id, tab));
+                    let shown = crate::stickers::COLLECTIONS[tab].1.clone();
+                    egui::Grid::new(open_id.with(("grid", tab))).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+                        for (n, sticker) in crate::stickers::ALL[shown].iter().enumerate() {
                             let (rect, cell) = ui.allocate_exact_size(vec2(CELL, CELL), Sense::click());
                             first_choice(ui, open_id, &cell);
                             if cell.hovered() || cell.has_focus() {
