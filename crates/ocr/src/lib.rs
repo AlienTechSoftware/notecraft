@@ -4,6 +4,8 @@
 //! Stage 1 MVP. The engine is `ocrs` (pure Rust, MIT or Apache-2.0), chosen for the bake-off
 //! by the owner's GO. Its model files are not part of this crate; the caller passes their paths.
 
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+
 use std::path::{Path, PathBuf};
 
 use ocrs::TextItem;
