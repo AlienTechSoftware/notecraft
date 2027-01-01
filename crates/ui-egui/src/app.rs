@@ -68,6 +68,18 @@ struct PendingOpen {
     refresh_ocr: bool,
 }
 
+/// A diagram's drawing as a picture for the clipboard. The browser build has no rasterizer, so it
+/// copies the drawing as HTML alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn picture_of(svg: &[u8]) -> Option<crate::clipboard::RawPicture> {
+    crate::drawing_picture::rasterize(svg)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn picture_of(_svg: &[u8]) -> Option<crate::clipboard::RawPicture> {
+    None
+}
+
 /// Reads the files a page is opened from (its own, and those in `.notecraft`, but not its pictures,
 /// which are read as they are drawn, nor its old versions) on a thread of their own, so that a
 /// synced folder fetches any not on this computer yet. The page itself is here when they were read
@@ -11765,6 +11777,17 @@ impl NoteCraftApp {
                 Some(_) => self.complain(crate::tl_id!("ui.image_text_models_not_set")),
                 None => {}
             },
+        }
+    }
+
+    /// Puts a copied diagram on the clipboard as one item: its source as text, and its drawing as
+    /// HTML and as a picture. Where the clipboard refuses, its text goes on as it always did.
+    fn copy_object(&mut self, ctx: &egui::Context, copy: crate::objectview::ObjectCopy) {
+        let html = copy.svg.as_deref().and_then(|svg| std::str::from_utf8(svg).ok()).map(str::to_string);
+        let picture = copy.svg.as_deref().and_then(picture_of);
+        let offer = crate::clipboard::Offer { text: copy.text.clone(), html, picture };
+        if self.clipboard.set_offer(&offer).is_err() {
+            ctx.copy_text(copy.text);
         }
     }
 
@@ -23559,6 +23582,9 @@ impl NoteCraftApp {
         if self.dock_pending {
             self.dock_pending = false;
             self.toggle_dock(ctx);
+        }
+        if let Some(copy) = crate::objectview::take_copy(ctx) {
+            self.copy_object(ctx, copy);
         }
         if let Some(text) = self.pending_copy.take() {
             if let Some(html) = self.pending_copy_html.take() {

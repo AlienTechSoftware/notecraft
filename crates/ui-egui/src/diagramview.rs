@@ -271,6 +271,19 @@ pub fn show(ui: &mut Ui, source: &str, t: &Tokens) -> Shown {
     show_zoomed(ui, source, t, 1.0)
 }
 
+/// The drawing of `source` as SVG, with its words outlined, once it has been drawn. Asking for a
+/// drawing that is not there yet starts it, so a Copy shortly after can have it. `None` while it is
+/// still being drawn, and when it cannot be drawn.
+pub fn drawing(ctx: &egui::Context, source: &str, palette: &Palette) -> Option<Arc<[u8]>> {
+    let _ = state(ctx, source, palette);
+    let cache = cache(ctx);
+    let slots = cache.lock().ok()?;
+    match &slots.get(&key_of(source, palette))?.slot {
+        Slot::Ready(bytes, ..) => Some(Arc::clone(bytes)),
+        _ => None,
+    }
+}
+
 /// Draws the diagram at page zoom while keeping the available layout and ribbon unchanged.
 pub fn show_zoomed(ui: &mut Ui, source: &str, t: &Tokens, zoom: f32) -> Shown {
     let palette = palette(t);

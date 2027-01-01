@@ -14,6 +14,10 @@ you look at it, and nothing is sent anywhere.
 2. It is drawn in the page, where it stands, in a box with a row along its top: the language,
    a **Diagram | Source** switch, and **Copy**. A diagram that cannot be drawn shows its source,
    and says why.
+   **Copy** on a drawn diagram puts three things on the clipboard as one item: the source as text,
+   the drawing as HTML with the SVG inline, and the drawing as a picture. A paste into a program
+   that takes pictures gets the picture, and a paste into a code editor or into NoteCraft gets the
+   source. On Windows the three go on together; elsewhere the text and the HTML do.
 3. **Source**, or a double-click on the drawing, shows its source in the box to change. **Diagram**,
    or a click elsewhere on the page, draws what you typed. A single click picks the drawing, as a
    picture is picked.
