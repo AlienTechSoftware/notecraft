@@ -365,6 +365,31 @@ pub fn primary<'a>(label: &str, t: &Tokens) -> egui::Button<'a> {
     egui::Button::new(RichText::new(label).size(13.5).color(t.band_text)).min_size(vec2(0.0, 30.0)).fill(t.band)
 }
 
+/// The way out of a screen: an arrow pointing left, then the words, filled with the title band's
+/// colour so it is seen to be a button without the pointer on it (issue #1356). Long words wrap
+/// beside the arrow.
+pub fn back_button(ui: &mut Ui, label: &str, t: &Tokens) -> Response {
+    const ARROW: f32 = 16.0;
+    const PAD: f32 = 8.0;
+    const LEAD: f32 = PAD + ARROW + 6.0;
+    let room = (ui.available_width() - LEAD - PAD).max(40.0);
+    let galley = ui.painter().layout(label.to_string(), egui::FontId::proportional(13.5), t.band_text, room);
+    let size = vec2(LEAD + galley.size().x + PAD, (galley.size().y + 12.0).max(30.0));
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, 4.0, if resp.hovered() && !resp.is_pointer_button_down_on() { t.band_hover } else { t.band });
+    if resp.has_focus() {
+        painter.rect_stroke(rect.shrink(2.0), 3.0, egui::Stroke::new(2.0, t.band_text), egui::StrokeKind::Inside);
+    }
+    let arrow = egui::Rect::from_center_size(egui::pos2(rect.min.x + PAD + ARROW / 2.0, rect.center().y), vec2(ARROW, ARROW));
+    crate::ribbon_icons::paint(&painter, arrow, crate::ribbon_icons::Mark::Back, t.band_text);
+    painter.galley(egui::pos2(rect.min.x + LEAD, rect.center().y - galley.size().y / 2.0), galley, t.band_text);
+    let enabled = ui.is_enabled();
+    let said = label.to_string();
+    resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, said.clone()));
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// How wide a button with these words is when they are on one line, as `primary` and
 /// `secondary` draw them: what `Rows::row_fitting` needs to know.
 pub fn button_width(ui: &Ui, label: &str) -> f32 {
@@ -434,6 +459,49 @@ mod tests {
             // The edge of a field or a select against its card (3:1, WCAG 1.4.11).
             let edge = crate::theme::contrast(t.muted, t.editor);
             assert!(edge >= 3.0, "{theme:?}: a field's outline is {edge:.2}:1");
+        }
+    }
+
+    /// Issue #1356: with no pointer near it, the way back is a filled button in a colour that stands
+    /// out from the panel in every theme, with its arrow before its words, in a wide and a narrow column.
+    #[test]
+    fn the_back_button_looks_like_a_button_at_rest_with_its_arrow_first() {
+        for theme in crate::theme::Theme::all() {
+            let t = theme.tokens();
+            assert_ne!(t.band, t.panel, "{theme:?}: the fill is not the panel's own colour");
+            for width in [94.0, 170.0, 500.0] {
+                let ctx = egui::Context::default();
+                let input =
+                    egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+                let mut button = egui::Rect::NOTHING;
+                let mut out = ctx.run_ui(input, |ui| {
+                    ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+                        ui.set_width(width);
+                        button = back_button(ui, "Back to the notebook", &t).rect;
+                    });
+                });
+                out.textures_delta.clear();
+                assert!(button.width() <= width + 0.5 && button.height() >= 30.0, "{theme:?}: it fits {width}: {button:?}");
+                let filled = out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.fill == t.band && r.rect == button));
+                assert!(filled, "{theme:?}: it is filled at rest");
+                let words = out
+                    .shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        egui::Shape::Text(text) => Some(text.visual_bounding_rect()),
+                        _ => None,
+                    })
+                    .expect("the words are drawn");
+                assert!(button.contains_rect(words), "{theme:?}: the words are inside it: {words:?} in {button:?}");
+                let arrow = out
+                    .shapes
+                    .iter()
+                    .filter(|s| matches!(s.shape, egui::Shape::LineSegment { .. } | egui::Shape::Path(_)))
+                    .map(|s| s.shape.visual_bounding_rect())
+                    .reduce(|a, b| a.union(b))
+                    .expect("the arrow is drawn");
+                assert!(button.contains_rect(arrow) && arrow.right() < words.left(), "{theme:?}: the arrow leads: {arrow:?} {words:?}");
+            }
         }
     }
 

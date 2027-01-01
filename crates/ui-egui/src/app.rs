@@ -4453,6 +4453,12 @@ impl NoteCraftApp {
         }
     }
 
+    /// Whether Back and Forward apply to what is on screen. They walk the pages that were opened,
+    /// so they wait while the File screen covers the page (issue #1356) or a dialog acts on it.
+    fn history_applies(&self) -> bool {
+        self.backstage.is_none() && self.dialog.is_none() && !self.own_modal_open()
+    }
+
     /// Back to the page before this one.
     fn go_back(&mut self) {
         // A conflicted page is kept as it is until the conflict is resolved (review of #600).
@@ -4816,9 +4822,7 @@ impl NoteCraftApp {
                 self.request_window(quick);
             }
         }
-        // Page navigation waits while a dialog is open: a modal (the recycle bin, a delete
-        // confirmation) acts on the page behind it, which must not change underneath it.
-        if self.dialog.is_none() && !self.own_modal_open() {
+        if self.history_applies() {
             if ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::ArrowLeft))
                 || ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Extra1))
             {
@@ -4829,6 +4833,10 @@ impl NoteCraftApp {
             {
                 self.go_forward();
             }
+        }
+        // Page navigation waits while a dialog is open: a modal (the recycle bin, a delete
+        // confirmation) acts on the page behind it, which must not change underneath it.
+        if self.dialog.is_none() && !self.own_modal_open() {
             // OneNote's Ctrl+Page Up and Ctrl+Page Down: the page above or below in the page
             // list, from the page as well as from the list (issue #162).
             if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::PageUp)) {
@@ -5098,9 +5106,10 @@ impl NoteCraftApp {
     }
 
     fn quick_access(&mut self, ui: &mut Ui, tokens: Tokens) {
+        let history = self.history_applies();
         let enabled = quickaccess::Enabled {
-            back: self.nav.can_back(),
-            forward: self.nav.can_forward(),
+            back: history && self.nav.can_back(),
+            forward: history && self.nav.can_forward(),
             undo: self.can_undo(),
             redo: self.can_redo(),
             print: self.editor.is_some(),
