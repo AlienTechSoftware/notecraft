@@ -1,15 +1,19 @@
 package com.alientechsoftware.notecraft;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -41,6 +45,7 @@ final class SafBridge {
     private static final String TAG = "NoteCraftSAF";
     private static final int REQ_OPEN = 0x5043;
     private static final int REQ_SAVE = 0x5044;
+    private static final int REQ_STORAGE = 0x5045;
     private static final int REQ_FOLDER = 0x5046;
     private static final String PREFS = "notecraft_saf_uri_map";
     /** Marks a {@code uri:} entry whose document the Save picker created (key: this prefix + staged path). */
@@ -51,6 +56,8 @@ final class SafBridge {
     private final Map<Integer, Long> requestIds = new HashMap<>();
     private final Map<Long, String> suggestedNames = new HashMap<>();
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    /** The folder request waiting for the user to allow access to shared storage. */
+    private Long pendingFolderId = null;
 
     SafBridge(Activity activity) {
         this.activity = activity;
@@ -99,24 +106,83 @@ final class SafBridge {
     }
 
     /**
-     * Folder picker. SAF hands back a document-tree URI; only a folder on the device's main
-     * storage ({@code primary:...}) maps to a real path the app can use, so other volumes answer
-     * with an error.
+     * Folder picker. NoteCraft writes into the returned folder with ordinary filesystem paths,
+     * which Android only allows on shared storage once the app has "All files access". Ask for it
+     * first when it is missing, then open the tree picker once the user returns.
      */
-    void requestFolder(long id) {
+    void requestFolder(final long id) {
         activity.runOnUiThread(() -> {
-            try {
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-                requestIds.put(REQ_FOLDER, id);
-                activity.startActivityForResult(intent, REQ_FOLDER);
-            } catch (Exception e) {
-                enqueueError(id, "folder", e.toString());
+            if (!hasStorageAccess()) {
+                Log.i(TAG, "All files access missing; asking before the folder picker");
+                pendingFolderId = id;
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        Intent intent = new Intent(
+                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                Uri.parse("package:" + activity.getPackageName()));
+                        try {
+                            activity.startActivityForResult(intent, REQ_STORAGE);
+                        } catch (Exception e) {
+                            activity.startActivityForResult(
+                                    new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                                    REQ_STORAGE);
+                        }
+                    } else {
+                        activity.requestPermissions(
+                                new String[] {
+                                        Manifest.permission.READ_EXTERNAL_STORAGE,
+                                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                },
+                                REQ_STORAGE);
+                    }
+                } catch (Exception e) {
+                    pendingFolderId = null;
+                    enqueueError(id, "folder", e.toString());
+                }
+                return;
             }
+            openFolderPicker(id);
         });
+    }
+
+    private void openFolderPicker(final long id) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+            requestIds.put(REQ_FOLDER, id);
+            activity.startActivityForResult(intent, REQ_FOLDER);
+        } catch (Exception e) {
+            enqueueError(id, "folder", e.toString());
+        }
+    }
+
+    private boolean hasStorageAccess() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return Environment.isExternalStorageManager();
+        }
+        return activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Completes a folder request after the runtime storage permission dialog (Android 8 to 10). */
+    void onRequestPermissionsResult(int requestCode, int[] grantResults) {
+        if (requestCode != REQ_STORAGE) {
+            return;
+        }
+        Long pending = pendingFolderId;
+        pendingFolderId = null;
+        if (pending == null) {
+            return;
+        }
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted && hasStorageAccess()) {
+            requestFolder(pending);
+        } else {
+            enqueueError(pending, "folder", "STORAGE_ACCESS_REQUIRED");
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -153,6 +219,21 @@ final class SafBridge {
     }
 
     void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_STORAGE) {
+            Long pending = pendingFolderId;
+            pendingFolderId = null;
+            if (pending == null) {
+                return;
+            }
+            if (hasStorageAccess()) {
+                Log.i(TAG, "All files access granted; opening folder picker");
+                requestFolder(pending);
+            } else {
+                Log.i(TAG, "All files access not granted; folder picker cancelled");
+                enqueueError(pending, "folder", "STORAGE_ACCESS_REQUIRED");
+            }
+            return;
+        }
         if (requestCode != REQ_OPEN && requestCode != REQ_SAVE && requestCode != REQ_FOLDER) return;
         Long boxedId = requestIds.remove(requestCode);
         if (boxedId == null) return;

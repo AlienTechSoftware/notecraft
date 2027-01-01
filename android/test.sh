@@ -32,6 +32,13 @@ assert b".symtab" not in apk.read(lib.filename)[-65536:], "the native library st
 dex = apk.read("classes.dex")
 for name in (b"Lcom/alientechsoftware/notecraft/NoteCraftActivity;", b"Lcom/alientechsoftware/notecraft/InputView;"):
     assert name in dex, f"classes.dex has no {name.decode()}"
+for layer in (
+    "res/mipmap-anydpi-v26/ic_launcher.xml",
+    "res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "res/drawable/ic_launcher_background.xml",
+    "res/drawable-xxxhdpi-v4/ic_launcher_foreground.png",
+):
+    assert layer in apk.namelist(), f"the APK has no adaptive launcher icon layer {layer}"
 assert [n for n in apk.namelist() if n.endswith(".dex")] == ["classes.dex"], "expected exactly one classes.dex"
 payload = zipfile.ZipFile(io.BytesIO(apk.read("assets/welcome-to-notecraft.zip")))
 names = payload.namelist()

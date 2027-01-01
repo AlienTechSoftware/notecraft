@@ -50,6 +50,17 @@ pub fn set_picker_hook(hook: impl Fn(PickKind) -> Option<Vec<PathBuf>> + Send + 
     HOOK.set(Box::new(hook)).is_ok()
 }
 
+/// Shows the localized explanation for a folder picker that needs shared-storage access.
+pub fn storage_access_needed() {
+    let message = crate::tl_id!("ui.android_storage_access_needed").to_string();
+    NOTICE.with(|notice| *notice.borrow_mut() = Some(message));
+}
+
+/// Shows a message from a file dialog that could not open, over the window.
+pub fn show_notice(message: impl Into<String>) {
+    NOTICE.with(|notice| *notice.borrow_mut() = Some(message.into()));
+}
+
 fn pick(kind: PickKind) -> Option<Vec<PathBuf>> {
     match HOOK.get() {
         Some(hook) => hook(kind),

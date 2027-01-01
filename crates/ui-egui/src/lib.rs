@@ -11,6 +11,7 @@
 //! crate, so this crate can also be driven headlessly in tests.
 
 pub mod accessibility;
+pub mod android_fullscreen;
 pub mod app;
 pub mod backstage;
 pub mod backups;

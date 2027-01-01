@@ -23,7 +23,7 @@ pub const SAF_MARKER: &str = "ARTCRAFT_ANDROID_SAF_BRIDGE_V3";
 
 /// How long a synchronous picker waits for the user before giving up (the app carries on as if
 /// the dialog was cancelled; the SAF picker itself has no timeout).
-pub const PICK_TIMEOUT: Duration = Duration::from_secs(180);
+pub const PICK_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// The answer a blocking picker returned.
 pub enum PickAnswer {
@@ -70,6 +70,72 @@ impl Bridge {
 
     pub fn clone_ref(&self) -> Self {
         Self { app: self.app.clone(), vm: Arc::clone(&self.vm) }
+    }
+
+    /// Whether the activity's saved ArtCraft fullscreen setting is on.
+    pub fn is_immersive_fullscreen(&self) -> bool {
+        self.vm
+            .attach_current_thread(|env| -> jni::errors::Result<bool> {
+                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
+                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
+                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
+                let value = env.call_method(&*activity, jni_str!("isImmersiveFullscreen"), jni_sig!("()Z"), &[])?;
+                value.z()
+            })
+            .unwrap_or(true)
+    }
+
+    /// Saves and applies the activity's fullscreen setting.
+    pub fn set_immersive_fullscreen(&self, enabled: bool) -> Result<(), String> {
+        self.vm
+            .attach_current_thread(|env| -> jni::errors::Result<()> {
+                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
+                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
+                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
+                env.call_method(&*activity, jni_str!("setImmersiveFullscreen"), jni_sig!("(Z)V"), &[JValue::Bool(enabled)])?;
+                Ok(())
+            })
+            .map_err(|error| error.to_string())
+    }
+
+    /// Whether the activity's saved keyboard-redraw setting is on.
+    pub fn is_keyboard_redraw_enabled(&self) -> bool {
+        self.vm
+            .attach_current_thread(|env| -> jni::errors::Result<bool> {
+                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
+                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
+                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
+                let value = env.call_method(&*activity, jni_str!("isKeyboardRedrawEnabled"), jni_sig!("()Z"), &[])?;
+                value.z()
+            })
+            .unwrap_or(true)
+    }
+
+    /// Saves and applies the activity's keyboard-redraw setting.
+    pub fn set_keyboard_redraw_enabled(&self, enabled: bool) -> Result<(), String> {
+        self.vm
+            .attach_current_thread(|env| -> jni::errors::Result<()> {
+                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
+                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
+                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
+                env.call_method(&*activity, jni_str!("setKeyboardRedrawEnabled"), jni_sig!("(Z)V"), &[JValue::Bool(enabled)])?;
+                Ok(())
+            })
+            .map_err(|error| error.to_string())
+    }
+
+    /// The on-screen keyboard's height in physical pixels, or zero when keyboard redraw is off.
+    pub fn ime_inset_bottom(&self) -> i32 {
+        self.vm
+            .attach_current_thread(|env| -> jni::errors::Result<i32> {
+                let activity_raw = self.app.activity_as_ptr() as jni::sys::jobject;
+                // SAFETY: AndroidApp retains this global Activity reference; as_cast_raw borrows it.
+                let activity = unsafe { env.as_cast_raw::<JObject>(&activity_raw)? };
+                let value = env.call_method(&*activity, jni_str!("imeInsetBottom"), jni_sig!("()I"), &[])?;
+                value.i()
+            })
+            .map(|value| value.max(0))
+            .unwrap_or(0)
     }
 
     pub fn request_open(&self, id: u64, multiple: bool) -> Result<(), String> {

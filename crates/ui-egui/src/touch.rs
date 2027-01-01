@@ -138,7 +138,7 @@ enum Follow {
 }
 
 /// Decides, frame by frame, what each contact on the glass is. See the module documentation.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Router {
     fingers: Vec<(TouchId, Finger)>,
     pen: Option<Pen>,
@@ -151,9 +151,22 @@ pub struct Router {
     /// on the page does not draw (Select, the panning hand, Type without automatic switching), so
     /// a long press never leaves a stroke behind (issue #714).
     pub(crate) pen_menu: bool,
+    /// How long a finger held still waits before it becomes a mouse, in seconds. The Android
+    /// shell can change this from its right-click hold delay setting.
+    long_press: f64,
+}
+
+impl Default for Router {
+    fn default() -> Self {
+        Self { fingers: Vec::new(), pen: None, finger_has_inked: false, drop_stroke: false, menu_at: None, pen_menu: false, long_press: LONG_PRESS }
+    }
 }
 
 impl Router {
+    /// Sets how long a finger held still waits before it becomes a mouse, in seconds.
+    pub fn set_long_press(&mut self, seconds: f64) {
+        self.long_press = if seconds.is_finite() && seconds > 0.0 { seconds } else { LONG_PRESS };
+    }
     /// Rewrites a frame's input and returns a short finger tap on editable text, if any.
     /// The target says what a finger drag does there and whether a tap enters Type.
     pub(crate) fn route(&mut self, events: &mut Vec<Event>, time: f64, target: impl Fn(Pos2) -> (Drag, bool)) -> Option<Pos2> {
@@ -229,10 +242,11 @@ impl Router {
         // A finger still held still after this frame's moves, for long enough, is a mouse from
         // now on: its press goes out where it came down. Its moves are read first, so a finger
         // that travelled pans however long the frame was.
+        let long_press = self.long_press;
         for (_, finger) in &mut self.fingers {
             if let Finger::Held { start, since, press, drag, .. } = *finger
                 && !drag.holds()
-                && time - since >= LONG_PRESS
+                && time - since >= long_press
             {
                 if let Some(modifiers) = press {
                     out.push(Event::PointerMoved(start));
@@ -285,7 +299,7 @@ impl Router {
         self.fingers
             .iter()
             .filter_map(|(_, f)| match f {
-                Finger::Held { since, drag, .. } if !drag.holds() => Some(since + LONG_PRESS),
+                Finger::Held { since, drag, .. } if !drag.holds() => Some(since + self.long_press),
                 _ => None,
             })
             .reduce(f64::min)
@@ -343,6 +357,7 @@ impl Router {
             }
             return Follow::Drop;
         }
+        let long_press = self.long_press;
         let state = self.finger(id);
         match phase {
             TouchPhase::Start => {
@@ -350,7 +365,7 @@ impl Router {
                 // that has been at it longer goes on. Only a finger alone on the glass
                 // counts: a later one beside it pressed nothing, and takes nothing back.
                 let alone = self.fingers.iter().filter(|(_, f)| *f != Finger::Palm).count() == 1;
-                let fresh = |ink: Ink| alone && time - ink.since < LONG_PRESS;
+                let fresh = |ink: Ink| alone && time - ink.since < long_press;
                 let others = self.fingers.iter().any(|(_, f)| match *f {
                     Finger::Held { .. } | Finger::Panning { .. } | Finger::Gesture => true,
                     Finger::Mouse { ink, .. } => ink.is_some_and(fresh),
@@ -456,13 +471,13 @@ impl Router {
                         out.push(event);
                         // Release can arrive before the frame scheduled at the hold threshold.
                         // Classify the hold here too, including where a finger only pans.
-                        let long = time - since >= LONG_PRESS && start.distance(pos) <= SLOP;
+                        let long = time - since >= long_press && start.distance(pos) <= SLOP;
                         if lifted && drag != Drag::Ink && long {
                             self.menu_at = Some(start);
                             return Follow::MovesOnly;
                         }
                         let Some(modifiers) = press.filter(|_| lifted) else { return Follow::MovesOnly };
-                        let short = time - since < LONG_PRESS && start.distance(pos) <= SLOP;
+                        let short = time - since < long_press && start.distance(pos) <= SLOP;
                         if type_tap && short {
                             *tap_to_type = Some(start);
                             return Follow::MovesOnly;
@@ -502,6 +517,7 @@ impl Router {
 
     #[allow(clippy::too_many_arguments)]
     fn pen_touch(&mut self, event: Event, id: TouchId, phase: TouchPhase, pos: Pos2, time: f64, list: bool, out: &mut Vec<Event>) -> Follow {
+        let long_press = self.long_press;
         match phase {
             TouchPhase::Start => {
                 // Every finger on the glass is a palm now. egui is told each has gone, so its
@@ -537,7 +553,7 @@ impl Router {
                 let mut list_pen = None;
                 if let Some(pen) = self.pen.as_mut().filter(|p| p.id == id) {
                     pen.still &= pen.start.distance(pos) <= SLOP;
-                    if phase == TouchPhase::End && pen.still && time - pen.since >= LONG_PRESS {
+                    if phase == TouchPhase::End && pen.still && time - pen.since >= long_press {
                         self.menu_at = Some(pen.start);
                     }
                     if pen.list && made {
@@ -743,6 +759,19 @@ mod tests {
         assert_eq!(w.last().map(|(_, p)| *p), Some(TouchPhase::End), "lifting lets the page coast");
         let total = w.iter().fold(Vec2::ZERO, |sum, (d, _)| sum + *d);
         assert!((total - Vec2::new(0.0, -40.0)).length() < 0.01, "the page moves as far as the finger: {total:?}");
+    }
+
+    /// A longer configured hold delay moves when the held finger becomes a mouse.
+    #[test]
+    fn a_custom_hold_delay_moves_the_long_press_threshold() {
+        let mut r = Router::default();
+        r.set_long_press(1.5);
+        routed(&mut r, finger(TouchPhase::Start, AT), 0.0, true);
+        assert_eq!(r.wakes_at(), Some(1.5));
+        let early = routed(&mut r, Vec::new(), 1.0, true);
+        assert!(presses(&early).is_empty(), "still held before the custom threshold: {early:?}");
+        let later = routed(&mut r, Vec::new(), 1.51, true);
+        assert_eq!(presses(&later), vec![(AT, true)], "the press goes out once the custom delay passes");
     }
 
     #[test]

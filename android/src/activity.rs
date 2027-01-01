@@ -47,6 +47,7 @@ fn run(app: android_activity::AndroidApp) -> Result<(), String> {
     let scraper = saf::Bridge::new(&app);
     let saf_state = Arc::new(SafState::default());
     install_saf_launcher(scraper.clone_ref(), Arc::clone(&saf_state));
+    install_android_display_settings(&scraper);
 
     let mut alerts: Vec<(&str, String)> = Vec::new();
 
@@ -164,6 +165,24 @@ impl Default for SafState {
     }
 }
 
+fn install_android_display_settings(bridge: &saf::Bridge) {
+    use notecraft_ui_egui::android_fullscreen;
+    android_fullscreen::set_initial(bridge.is_immersive_fullscreen());
+    android_fullscreen::set_keyboard_redraw_initial(bridge.is_keyboard_redraw_enabled());
+    let fullscreen_bridge = bridge.clone_ref();
+    android_fullscreen::set_handler(move |enabled| {
+        if let Err(error) = fullscreen_bridge.set_immersive_fullscreen(enabled) {
+            log::warn!("Android immersive mode: {error}");
+        }
+    });
+    let keyboard_bridge = bridge.clone_ref();
+    android_fullscreen::set_keyboard_redraw_handler(move |enabled| {
+        if let Err(error) = keyboard_bridge.set_keyboard_redraw_enabled(enabled) {
+            log::warn!("Android keyboard redraw: {error}");
+        }
+    });
+}
+
 fn install_saf_launcher(bridge: saf::Bridge, state: Arc<SafState>) {
     let picker_bridge = bridge.clone_ref();
     let hook_state = Arc::clone(&state);
@@ -184,8 +203,13 @@ fn install_saf_launcher(bridge: saf::Bridge, state: Arc<SafState>) {
                 Some(paths.into_iter().map(PathBuf::from).collect())
             }
             Ok(saf::PickAnswer::Cancelled) => None,
+            Err(error) if error == "STORAGE_ACCESS_REQUIRED" => {
+                notecraft_ui_egui::filepicker::storage_access_needed();
+                None
+            }
             Err(error) => {
                 log::error!("NoteCraft Android file picker: {error}");
+                notecraft_ui_egui::filepicker::show_notice(error);
                 None
             }
         }
@@ -257,10 +281,14 @@ impl eframe::App for Shell {
         let pixels_per_point = raw_input.viewport().native_pixels_per_point.unwrap_or_else(|| ctx.pixels_per_point());
         let window = raw_input.screen_rect.map(|r| r.size() * pixels_per_point);
         let content = self.window.content_rect();
+        let ime_bottom = if pixels_per_point > 0.0 { self.bridge.ime_inset_bottom() as f32 / pixels_per_point } else { 0.0 };
         if let Some(size) = window
             && let Some(free) = insets::safe_area((content.left, content.top, content.right, content.bottom), size.x, size.y, pixels_per_point)
         {
-            let margin = egui::epaint::MarginF32 { left: free.left, right: free.right, top: free.top, bottom: free.bottom };
+            let margin = egui::epaint::MarginF32 { left: free.left, right: free.right, top: free.top, bottom: free.bottom.max(ime_bottom) };
+            raw_input.safe_area_insets = Some(egui::SafeAreaInsets(margin));
+        } else if ime_bottom > 0.0 {
+            let margin = egui::epaint::MarginF32 { left: 0.0, right: 0.0, top: 0.0, bottom: ime_bottom };
             raw_input.safe_area_insets = Some(egui::SafeAreaInsets(margin));
         }
         // The builder's mobile selection bar sits above egui's text fields and consumes its own

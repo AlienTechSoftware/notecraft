@@ -4425,6 +4425,7 @@ impl NoteCraftApp {
             && (matches!(self.pointer, ribbon::Pointer::Pick | ribbon::Pointer::Pan)
                 || (self.pointer == ribbon::Pointer::Write && !self.auto_switch));
         let file = self.backstage.is_some() && self.dialog.is_none();
+        self.touch.set_long_press(crate::android_fullscreen::long_press_ms() as f64 / 1000.0);
         let tap = self.touch.route(&mut raw.events, time, |at| {
             if on_page(at) {
                 (drag, on_text(at))
@@ -22669,8 +22670,13 @@ impl NoteCraftApp {
         // (issue #315); on a desktop the two are the same.
         let ctx = ui.ctx().clone();
         let content = ctx.content_rect();
-        if content != ctx.viewport_rect() {
-            self.paint_system_bars(&ctx);
+        // `show_in` always lives under the same `safe-area` scope on Android, even while the
+        // insets are empty (immersive mode). Otherwise opening the keyboard or showing the system
+        // bars would change the UI id stack and every auto-numbered widget would lose focus.
+        if content != ctx.viewport_rect() || cfg!(target_os = "android") {
+            if content != ctx.viewport_rect() {
+                self.paint_system_bars(&ctx);
+            }
             let room = ui.max_rect().intersect(content);
             ui.scope_builder(egui::UiBuilder::new().id_salt("safe-area").max_rect(room), |ui| self.show_in(ui));
         } else {

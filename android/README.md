@@ -45,10 +45,19 @@ the package id, launch activity, output paths or release signing contract.
 - **ArtCraft SAF picker (`src/saf.rs`, `SafBridge.java`).** `rfd` dialogs on Android (Save a
   Picture As, PDF/export destinations, and other file dialogs) open Android's own Storage Access
   Framework picker. Picked documents are staged under the app's external `media/` folder and
-  saved files are streamed back to the chosen `content://` URI when the app writes them. The
+  saved files are streamed back to the chosen `content://` URI when the app writes them. Folder
+  destinations need ordinary filesystem access, so when "All files access" is missing the picker
+  asks for it first and then opens the folder chooser. The
   blocking picker is safe because the vendored `android-activity`
   ([`vendor/android-activity/ARTCRAFT.md`](../vendor/android-activity/ARTCRAFT.md)) can enqueue
   lifecycle callbacks instead of stalling the Java main thread while the Rust frame waits.
+- **Android display and touch settings (`crates/ui-egui/src/android_fullscreen.rs`).** Options >
+  General has an Android card for the ArtCraft builder settings: Fullscreen (Immersive Mode),
+  Redraw screen when virtual keyboard is open, and the right-click hold delay (135–4000 ms). The
+  fullscreen and keyboard preferences persist in `artcraft_prefs`; the hold delay is read by the
+  touch router and saved under the app's private data. The launcher icon is ArtCraft's adaptive
+  style: a vector brand-purple background, foreground koala artwork on the 108dp safe zone,
+  monochrome layer and legacy density mipmaps in `android/res`.
 - **Local MCP endpoint (`src/mcp_http.rs`).** While the window is open, the builder starts
   NoteCraft's MCP server over HTTP on `127.0.0.1:27880` (falling back to a free port), with a
   random bearer token written to `mcp.json` beside `NoteCraft` in

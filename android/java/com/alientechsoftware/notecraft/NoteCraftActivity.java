@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,6 +24,10 @@ import android.view.DragAndDropPermissions;
 import android.view.DragEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -55,8 +60,15 @@ public class NoteCraftActivity extends NativeActivity {
 
     private static final int STORAGE_REQUEST = 7301;
 
+    private static final String ARTCRAFT_PREFS = "artcraft_prefs";
+    private static final String IMMERSIVE_FULLSCREEN_KEY = "immersive_fullscreen";
+    private static final String KEYBOARD_REDRAW_KEY = "keyboard_redraw";
+
     InputView input;
     private SafBridge safBridge;
+    private volatile boolean keyboardRedrawEnabled = true;
+    private volatile int imeInsetBottom = 0;
+    private boolean imeInsetsObserved = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +82,7 @@ public class NoteCraftActivity extends NativeActivity {
         } catch (ErrnoException e) {
             Log.w("NoteCraft", "cannot set TMPDIR: temporary files will fail", e);
         }
+        keyboardRedrawEnabled = getSharedPreferences(ARTCRAFT_PREFS, MODE_PRIVATE).getBoolean(KEYBOARD_REDRAW_KEY, true);
         safBridge = new SafBridge(this);
         super.onCreate(savedInstanceState);
         input = new InputView(this);
@@ -90,6 +103,10 @@ public class NoteCraftActivity extends NativeActivity {
             }
         }
         current = this;
+        installKeyboardRedraw();
+        applyKeyboardRedrawSoftInput();
+        applyImmersiveFullscreen();
+        getWindow().getDecorView().post(this::applyImmersiveFullscreen);
     }
 
     @Override
@@ -101,6 +118,13 @@ public class NoteCraftActivity extends NativeActivity {
             input.leaving();
         }
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyImmersiveFullscreen();
+            View decor = getWindow() != null ? getWindow().getDecorView() : null;
+            if (decor != null) {
+                decor.requestApplyInsets();
+            }
+        }
     }
 
     @Override
@@ -109,6 +133,139 @@ public class NoteCraftActivity extends NativeActivity {
             current = null;
         }
         super.onDestroy();
+    }
+
+    // ---- Android display and touch settings (ArtCraft builder) ----
+
+    /** Whether the ArtCraft fullscreen setting is on. */
+    public boolean isImmersiveFullscreen() {
+        return getSharedPreferences(ARTCRAFT_PREFS, MODE_PRIVATE).getBoolean(IMMERSIVE_FULLSCREEN_KEY, true);
+    }
+
+    /** Saves the fullscreen setting and applies it to the window at once. */
+    public void setImmersiveFullscreen(final boolean enabled) {
+        getSharedPreferences(ARTCRAFT_PREFS, MODE_PRIVATE).edit().putBoolean(IMMERSIVE_FULLSCREEN_KEY, enabled).apply();
+        runOnUiThread(() -> {
+            applyImmersiveFullscreen();
+            View decor = getWindow() != null ? getWindow().getDecorView() : null;
+            if (decor != null) {
+                decor.requestApplyInsets();
+                decor.requestLayout();
+            }
+            InputView.wake();
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyImmersiveFullscreen() {
+        Window window = getWindow();
+        if (window == null) {
+            return;
+        }
+        boolean immersive = isImmersiveFullscreen();
+        View decor = window.getDecorView();
+        try {
+            window.setStatusBarColor(0x00000000);
+            window.setNavigationBarColor(0x00000000);
+        } catch (RuntimeException e) {
+            Log.w("NoteCraft", "cannot make the system bars transparent", e);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(!immersive);
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                if (immersive) {
+                    controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.systemBars());
+                } else {
+                    controller.show(WindowInsets.Type.systemBars());
+                }
+            }
+            return;
+        }
+        int visibility = decor.getSystemUiVisibility();
+        visibility |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+        if (immersive) {
+            visibility |= View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        } else {
+            visibility &= ~(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+        decor.setSystemUiVisibility(visibility);
+    }
+
+    /** Whether the window makes room for the on-screen keyboard. */
+    public boolean isKeyboardRedrawEnabled() {
+        return keyboardRedrawEnabled;
+    }
+
+    /** Saves the keyboard-redraw setting and applies it to the current window. */
+    public void setKeyboardRedrawEnabled(final boolean enabled) {
+        keyboardRedrawEnabled = enabled;
+        getSharedPreferences(ARTCRAFT_PREFS, MODE_PRIVATE).edit().putBoolean(KEYBOARD_REDRAW_KEY, enabled).apply();
+        runOnUiThread(() -> {
+            applyKeyboardRedrawSoftInput();
+            View decor = getWindow() != null ? getWindow().getDecorView() : null;
+            if (decor != null) {
+                decor.requestApplyInsets();
+                decor.requestLayout();
+            }
+            InputView.wake();
+        });
+    }
+
+    /**
+     * Stops Android resizing the window for the keyboard when keyboard redraw is off, so the
+     * keyboard overlays the window; when on, the window follows the keyboard as it normally does.
+     */
+    @SuppressWarnings("deprecation")
+    private void applyKeyboardRedrawSoftInput() {
+        Window window = getWindow();
+        if (window == null) {
+            return;
+        }
+        int adjust = keyboardRedrawEnabled
+                ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED | adjust);
+    }
+
+    /** The height of the on-screen keyboard in pixels, or zero when the setting is off. */
+    public int imeInsetBottom() {
+        return keyboardRedrawEnabled ? imeInsetBottom : 0;
+    }
+
+    private void installKeyboardRedraw() {
+        if (imeInsetsObserved || getWindow() == null) {
+            return;
+        }
+        View decor = getWindow().getDecorView();
+        if (decor == null) {
+            return;
+        }
+        imeInsetsObserved = true;
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> updateImeInset(decor.getRootWindowInsets()));
+        input.setOnApplyWindowInsetsListener((view, insets) -> {
+            updateImeInset(insets);
+            return insets;
+        });
+        decor.post(() -> updateImeInset(decor.getRootWindowInsets()));
+    }
+
+    private void updateImeInset(WindowInsets insets) {
+        if (insets == null) {
+            return;
+        }
+        int bottom = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            bottom = Math.max(0, ime.bottom);
+        }
+        if (bottom != imeInsetBottom) {
+            imeInsetBottom = bottom;
+            if (keyboardRedrawEnabled) {
+                InputView.wake();
+            }
+        }
     }
 
     /**
@@ -542,6 +699,15 @@ public class NoteCraftActivity extends NativeActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (safBridge != null) {
             safBridge.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+
+    /** Answer a folder picker waiting for the storage permission dialog (Android 8 to 10). */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (safBridge != null) {
+            safBridge.onRequestPermissionsResult(requestCode, grantResults);
         }
     }
 

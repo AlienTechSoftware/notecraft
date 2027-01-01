@@ -1500,6 +1500,10 @@ fn general_options(
             settings_ui::name(&combo.response, label);
         });
     });
+    // The ArtCraft Android shell's display and touch settings, such as immersive fullscreen and
+    // the finger hold that opens a context menu.
+    #[cfg(target_os = "android")]
+    crate::android_fullscreen::settings(ui, t);
     // Issue #568: groups of the commands the person uses most, on the tabs they choose.
     settings_ui::card(ui, crate::tl_id!("ui.ribbon"), t, |rows| {
         rows.row(None, Some(crate::tl_id!("ui.customize_the_ribbon_hint")), |ui| {

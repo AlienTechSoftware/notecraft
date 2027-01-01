@@ -2575,3 +2575,12 @@
 @id	ui.display_name	Display name:
 @id	ui.remove_tag	Remove tag
 @id	ui.undefined	Undefined
+@id	ui.android_display_and_touch	Android display and touch
+@id	ui.android_immersive_fullscreen	Fullscreen (Immersive Mode)
+@id	ui.android_immersive_fullscreen_hint	Hide the status and navigation bars so the page fills the screen. Swipe from an edge to show them briefly.
+@id	ui.android_keyboard_redraw	Redraw screen when virtual keyboard is open
+@id	ui.android_keyboard_redraw_hint	Keep the window above the on-screen keyboard instead of letting the keyboard cover it.
+@id	ui.android_right_click_hold_delay	Right-click hold delay (ms)
+@id	ui.android_right_click_hold_delay_hint	How long to hold a finger still before it acts as a right click. The default is 500 ms.
+@id	ui.android_right_click_hold_delay_range	135–4000 ms
+@id	ui.android_storage_access_needed	NoteCraft needs All files access to save into a folder you choose. Allow access to shared storage, then choose the folder again.

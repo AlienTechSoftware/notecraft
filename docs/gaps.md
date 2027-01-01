@@ -63,8 +63,16 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   Access Framework picker through the ArtCraft `SafBridge`; picked documents are staged in the
   app's external `media/` folder and saved files are written back to the chosen `content://` URI.
   A picked folder destination maps to a path on shared storage, so writing there needs "All files
-  access". Change notebooks folder can create a subfolder before choosing it. Use the default
+  access". When that access is missing, the folder picker asks for it before opening and continues
+  to the folder chooser once granted, instead of letting a save fail with "operation not permitted".
+  Change notebooks folder can create a subfolder before choosing it. Use the default
   notebooks folder returns to the app-specific location used at startup (issue #725).
+- **Android display and touch settings and launcher icon.** Options > General has an Android card
+  with the ArtCraft builder settings: Fullscreen (Immersive Mode, on by default), Redraw screen when
+  virtual keyboard is open (on by default), and the right-click hold delay (135–4000 ms, default
+  500 ms), which the touch router reads. The launcher icon is an Android adaptive icon in ArtCraft's
+  style: a vector brand-purple background (`#884ACB`), foreground koala artwork on the 108dp safe
+  zone, monochrome layer, and legacy density mipmaps in `android/res`.
 - **Local MCP endpoint.** The builder shell starts NoteCraft's MCP server over HTTP on loopback
   (`127.0.0.1:27880`, or a free port) while the window is open, with a random bearer token in
   `Android/data/com.alientechsoftware.notecraft/files/mcp.json`. `MCP_BIND_HOST` can expose it on
