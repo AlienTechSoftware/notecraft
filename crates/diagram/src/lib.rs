@@ -221,7 +221,8 @@ fn fences(text: &str, out: &mut Vec<(usize, String)>) {
                 let marker = trimmed.chars().next().filter(|c| *c == '`' || *c == '~');
                 if let Some(m) = marker.filter(|_| indent <= 3) {
                     let n = trimmed.chars().take_while(|c| *c == m).count();
-                    if n >= 3 {
+                    // Backticks with another one after them are inline code, not a fence.
+                    if n >= 3 && (m == '~' || !trimmed[n..].contains(m)) {
                         let lang = trimmed[n..].split_whitespace().next().unwrap_or("");
                         open = Some((m, n, lang.eq_ignore_ascii_case("mermaid"), start, String::new()));
                     }
