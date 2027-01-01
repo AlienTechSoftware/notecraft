@@ -68,6 +68,18 @@ struct PendingOpen {
     refresh_ocr: bool,
 }
 
+/// A diagram's drawing as a picture for the clipboard. The browser build has no rasterizer, so it
+/// copies the drawing as HTML alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn picture_of(svg: &[u8]) -> Option<crate::clipboard::RawPicture> {
+    crate::drawing_picture::rasterize(svg)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn picture_of(_svg: &[u8]) -> Option<crate::clipboard::RawPicture> {
+    None
+}
+
 /// Reads the files a page is opened from (its own, and those in `.notecraft`, but not its pictures,
 /// which are read as they are drawn, nor its old versions) on a thread of their own, so that a
 /// synced folder fetches any not on this computer yet. The page itself is here when they were read
@@ -1539,6 +1551,20 @@ struct FormatPaint {
 
 /// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
 pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
+
+/// The inline format a mark's button or key gives the words picked.
+fn inline_mark(mark: &str) -> Option<pageedit::InlineFormat> {
+    Some(match mark {
+        "bold" => pageedit::InlineFormat::Bold,
+        "italic" => pageedit::InlineFormat::Italic,
+        "strike" => pageedit::InlineFormat::Strike,
+        "underline" => pageedit::InlineFormat::Underline,
+        "subscript" => pageedit::InlineFormat::Subscript,
+        "superscript" => pageedit::InlineFormat::Superscript,
+        "code" => pageedit::InlineFormat::Code,
+        _ => return None,
+    })
+}
 
 /// The position of a pending format that has no place yet: the first text typed takes it.
 const UNPLACED: usize = usize::MAX;
@@ -11768,6 +11794,24 @@ impl NoteCraftApp {
         }
     }
 
+    /// Puts a copied diagram on the clipboard as one item: its source as text, and its drawing as
+    /// HTML and as a picture. Where the clipboard refuses, its text goes on as it always did.
+    fn copy_object(&mut self, ctx: &egui::Context, copy: crate::objectview::ObjectCopy) {
+        let picture = copy.svg.as_deref().and_then(picture_of);
+        // The HTML carries the drawing as a PNG picture, not as SVG: an editor that reads HTML
+        // (OneNote among them) takes a picture in HTML, and passes over inline SVG.
+        let html = picture.as_ref().and_then(|raw| {
+            let (width, height) = (raw.width / 2, raw.height / 2);
+            let png = crate::clipboard::encode_picture(raw.clone())?;
+            let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png.png);
+            Some(format!("<img src=\"data:image/png;base64,{data}\" width=\"{width}\" height=\"{height}\" alt=\"Diagram\">"))
+        });
+        let offer = crate::clipboard::Offer { text: copy.text.clone(), html, picture, notecraft_source: true };
+        if self.clipboard.set_offer(&offer).is_err() {
+            ctx.copy_text(copy.text);
+        }
+    }
+
     /// Copy or Cut a picture: its file goes on the system clipboard. Cut then takes the picture out of
     /// the page, as Delete does, and can be undone. The block must still hold that picture.
     fn picture_clipboard(&mut self, src: &str, block: usize, cut: bool) {
@@ -11994,6 +12038,12 @@ impl NoteCraftApp {
             return;
         };
         if self.paste_into_source() {
+            return;
+        }
+        // A copy of a NoteCraft diagram carries its source for NoteCraft, with the picture and the
+        // HTML for other programs. NoteCraft takes the source, so the paste is not a picture.
+        if let Some(source) = self.clipboard.notecraft_source() {
+            self.paste_words(&source);
             return;
         }
         if let Some(raw) = self.clipboard.picture_raw() {
@@ -14382,16 +14432,7 @@ impl NoteCraftApp {
     /// Puts marks around the selection in the block the caret is in.
     fn apply_mark(&mut self, mark: &str) {
         if self.editor.as_ref().and_then(|ed| ed.across).is_some_and(|selection| !selection.inside_one_block()) {
-            let format = match mark {
-                "bold" => pageedit::InlineFormat::Bold,
-                "italic" => pageedit::InlineFormat::Italic,
-                "strike" => pageedit::InlineFormat::Strike,
-                "underline" => pageedit::InlineFormat::Underline,
-                "subscript" => pageedit::InlineFormat::Subscript,
-                "superscript" => pageedit::InlineFormat::Superscript,
-                "code" => pageedit::InlineFormat::Code,
-                _ => return,
-            };
+            let Some(format) = inline_mark(mark) else { return };
             self.apply_across_format(format);
             return;
         }
@@ -14399,6 +14440,17 @@ impl NoteCraftApp {
         // page, as the format of the next words typed there.
         if let Some(ed) = self.editor.as_mut() {
             Self::place_caret_for_format(ed);
+        }
+        // Words picked in a table cell, some or all of them: on the spans, as in a line, so the same
+        // mark again takes it off (issue #1331).
+        let in_cell = self
+            .editor
+            .as_ref()
+            .and_then(|ed| ed.caret.as_ref())
+            .is_some_and(|caret| caret.cell.is_some() && caret.span.is_none() && caret.selection.0 != caret.selection.1);
+        if in_cell && let Some(format) = inline_mark(mark) {
+            self.apply_partial_inline_format(format);
+            return;
         }
         if matches!(mark, "underline" | "subscript" | "superscript") {
             self.apply_new_mark(mark);
@@ -14479,19 +14531,6 @@ impl NoteCraftApp {
         };
         let len = caret.text.chars().count();
         let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
-        if caret.cell.is_some() && lo < hi {
-            match mark {
-                "subscript" => {
-                    self.apply_partial_inline_format(pageedit::InlineFormat::Subscript);
-                    return;
-                }
-                "superscript" => {
-                    self.apply_partial_inline_format(pageedit::InlineFormat::Superscript);
-                    return;
-                }
-                _ => {}
-            }
-        }
         if ed.writable
             && !ed.spanning()
             && caret.cell.is_none()
@@ -14707,7 +14746,19 @@ impl NoteCraftApp {
         let block = ed.blocks.get(caret.block);
         let valid_target = if caret.cell.is_some() {
             caret.span.is_none()
-                && matches!(format, pageedit::InlineFormat::Subscript | pageedit::InlineFormat::Superscript)
+                && matches!(
+                    format,
+                    pageedit::InlineFormat::Bold
+                        | pageedit::InlineFormat::Italic
+                        | pageedit::InlineFormat::Strike
+                        | pageedit::InlineFormat::Underline
+                        | pageedit::InlineFormat::Subscript
+                        | pageedit::InlineFormat::Superscript
+                        | pageedit::InlineFormat::Code
+                        | pageedit::InlineFormat::Colour(_)
+                        | pageedit::InlineFormat::Highlight(_)
+                        | pageedit::InlineFormat::Clear
+                )
                 && matches!(block, Some(notecraft_formats::Block::Table { .. }))
         } else {
             matches!(
@@ -15563,7 +15614,9 @@ impl NoteCraftApp {
                 self.paste_plain();
                 return;
             }
-            let raw = self.clipboard.picture_raw();
+            // A copy of a NoteCraft object pastes its source (paste_here), not the picture it also
+            // carries for other programs.
+            let raw = if self.clipboard.notecraft_source().is_some() { None } else { self.clipboard.picture_raw() };
             match (raw, self.editor.as_ref().map(|e| e.dir.clone())) {
                 (Some(raw), Some(dir)) => self.paste_raw_picture(&dir, raw),
                 (Some(_), None) => self.say(crate::tl_id!("ui.open_a_page_first")),
@@ -15869,7 +15922,7 @@ impl NoteCraftApp {
             self.status_is_error = false;
             return;
         };
-        if caret.selection.0 != caret.selection.1 && caret.cell.is_none() {
+        if caret.selection.0 != caret.selection.1 && caret.span.is_none() {
             self.apply_partial_inline_format(pageedit::InlineFormat::Clear);
             return;
         }
@@ -23560,6 +23613,9 @@ impl NoteCraftApp {
             self.dock_pending = false;
             self.toggle_dock(ctx);
         }
+        if let Some(copy) = crate::objectview::take_copy(ctx) {
+            self.copy_object(ctx, copy);
+        }
         if let Some(text) = self.pending_copy.take() {
             if let Some(html) = self.pending_copy_html.take() {
                 if self.clipboard.set_html(&html, &text).is_err() {
@@ -27653,6 +27709,80 @@ mod literal_formatting_tests {
                 let Block::Paragraph(spans, _) = &ed.blocks[0] else { panic!("{what}: a paragraph") };
                 let changed: String = spans.iter().filter(|s| done(s)).map(|s| s.text.as_str()).collect();
                 assert_eq!(changed, "paragraph words", "{format:?} {what}: only the dragged-over words changed: {spans:?}");
+            }
+        }
+    }
+
+    /// Issue #1331: a colour, a highlight and a link in a table cell go on part of its words, come off
+    /// and read back the same. Clear Formatting takes the marks off the words picked alone.
+    #[test]
+    fn colours_and_links_go_on_and_off_part_of_a_table_cell() {
+        let plain = |text: &str| vec![Span { text: text.into(), ..Default::default() }];
+        let mut wrong = Vec::new();
+        for format in notecraft_model::PageFormat::ALL {
+            for what in ["colour", "highlight", "link", "clear"] {
+                let table = vec![Block::Table { head: vec![plain("Head")], rows: vec![vec![plain("one a|b two")]], emoji: Vec::new() }];
+                let (_temp, mut app, _path) = opened_literal_page(&table, format);
+                let ed = app.editor.as_mut().expect("editor");
+                let pick = |selection| {
+                    Some(pageedit::Caret { block: 0, cell: Some((1, 0)), selection, text: "one a|b two".into(), focus: true, ..Default::default() })
+                };
+                ed.caret = pick((4, 7));
+                for on in [true, false, true] {
+                    let red = on.then(|| "#ff0000".to_string());
+                    let mut want = if on { "a|b" } else { "" };
+                    match what {
+                        "colour" => app.apply_text_colour(pageedit::InlineFormat::Colour(red)),
+                        "highlight" => app.apply_text_colour(pageedit::InlineFormat::Highlight(red)),
+                        "link" => app.link_in_caret_line(0, Some((1, 0)), (4, 7), "a|b", on.then_some("https://example.com/")),
+                        _ => {
+                            app.editor.as_mut().expect("editor").caret = pick((0, 11));
+                            app.apply_text_colour(pageedit::InlineFormat::Colour(Some("#ff0000".into())));
+                            app.editor.as_mut().expect("editor").caret = pick((3, 11));
+                            app.clear_formatting();
+                            want = "one";
+                        }
+                    }
+                    let body = &app.editor.as_ref().expect("editor").body;
+                    let (blocks, _) = notecraft_formats::boxes::read(format, body);
+                    let Some(Block::Table { rows, .. }) = blocks.first() else { panic!("a table: {body}") };
+                    let words: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+                    let held = |s: &&Span| s.colour.is_some() || s.highlight.is_some() || s.link.is_some();
+                    let held: String = rows[0][0].iter().filter(held).map(|s| s.text.as_str()).collect();
+                    if (words.as_str(), held.as_str()) != ("one a|b two", want) {
+                        wrong.push(format!("{format:?} {what} {on}: {words:?} {held:?}\n{body}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n---\n"));
+    }
+
+    /// Issue #1331: Code in a table cell, on words with a bar in them, goes on, comes off and reads
+    /// back the same. It has no key of its own, so the button's action is called here.
+    #[test]
+    fn code_goes_on_and_off_part_of_a_table_cell() {
+        let plain = |text: &str| vec![Span { text: text.into(), ..Default::default() }];
+        for format in notecraft_model::PageFormat::ALL {
+            let table = vec![Block::Table { head: vec![plain("Head")], rows: vec![vec![plain("one a|b two")]], emoji: Vec::new() }];
+            let (_temp, mut app, _path) = opened_literal_page(&table, format);
+            let ed = app.editor.as_mut().expect("editor");
+            ed.caret = Some(pageedit::Caret {
+                block: 0,
+                cell: Some((1, 0)),
+                selection: (4, 7),
+                text: "one a|b two".into(),
+                focus: true,
+                ..Default::default()
+            });
+            for want in ["a|b", "", "a|b"] {
+                app.ribbon_act(ribbon::Act::Mark("code"));
+                let body = &app.editor.as_ref().expect("editor").body;
+                let (blocks, _) = notecraft_formats::boxes::read(format, body);
+                let Block::Table { rows, .. } = &blocks[0] else { panic!("a table") };
+                let words: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+                let code: String = rows[0][0].iter().filter(|s| s.code).map(|s| s.text.as_str()).collect();
+                assert_eq!((words.as_str(), code.as_str()), ("one a|b two", want), "{format:?}: {body}");
             }
         }
     }

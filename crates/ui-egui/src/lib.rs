@@ -30,6 +30,8 @@ pub mod customtags;
 mod date_formats;
 pub mod datetime;
 pub mod docpreview;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod drawing_picture;
 pub mod editstyles;
 pub mod fling;
 pub mod fscache;
