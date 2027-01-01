@@ -749,7 +749,7 @@ fn versions_to_drop(page_sizes: &[u64], names: &[Vec<String>], blob_size: impl F
 
 /// The editable part of a page's file: the inside of the HTML body, or the Markdown after the
 /// front matter.
-fn body_of(format: PageFormat, text: &str) -> String {
+pub(crate) fn body_of(format: PageFormat, text: &str) -> String {
     match format {
         PageFormat::Html => html::inner(text),
         PageFormat::Cmgfm => frontmatter::split_front(text).1.trim_start_matches('\n').to_string(),
@@ -821,6 +821,26 @@ pub fn containers(dir: &Path) -> Result<Vec<Container>> {
         return Ok(in_the_text);
     }
     Ok(Head::of(format, &text).legacy_containers())
+}
+
+/// Gives the box at `index` its own paper and colour, drawn behind its words. `None` leaves one as
+/// it is; `Some(None)` clears it, so the page's own shows through again.
+pub fn set_box_backdrop(
+    dir: &Path,
+    index: usize,
+    paper: Option<Option<&'static str>>,
+    colour: Option<Option<notecraft_model::container::BoxColour>>,
+) -> Result<()> {
+    let mut boxes = containers(dir)?;
+    let count = boxes.len();
+    let b = boxes.get_mut(index).ok_or_else(|| StoreError::invalid(format!("the page has {count} boxes, so there is no box {index}")))?;
+    if let Some(paper) = paper {
+        b.paper = paper;
+    }
+    if let Some(colour) = colour {
+        b.colour = colour;
+    }
+    set_containers(dir, &boxes)
 }
 
 /// Arranges the page's blocks in these boxes, by writing them into the page's own text as
@@ -1201,6 +1221,53 @@ pub fn save_body(dir: &Path, body: &str) -> Result<String> {
 /// goes into the same write as the words, so the page is written once (issue #292).
 pub fn save_body_by(dir: &Path, body: &str, author: Option<&str>) -> Result<String> {
     save_body_with_layout(dir, body, None, author, None, None)
+}
+
+/// Puts `new` blocks into a page that is already there, after block `after` (the end when
+/// `None`, or when `after` is past it), and gives back where the first one went. The box the
+/// blocks land in grows to hold them, and the saved table widths and justified lines after
+/// them move down with their blocks. `layout` may set widths for the new blocks themselves.
+/// One save, refused if the page changed since it was read, so the words and the layout that
+/// goes with them land together or not at all. `what` names the blocks in the refusal when
+/// the page holds markup the block editor would lose.
+pub fn insert_blocks(
+    page: &Path,
+    after: Option<usize>,
+    new: Vec<notecraft_formats::Block>,
+    what: &str,
+    layout: impl FnOnce(usize, &mut tablecols::Widths),
+) -> Result<usize> {
+    let (format, file) = page_file(page).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", page.display())))?;
+    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
+    let body = body_of(format, &text);
+    if format == PageFormat::Html && html::unsupported_tag(&body).is_some() {
+        return Err(StoreError::invalid(format!("this page has markup the block editor would lose, so {what} cannot be put into it")));
+    }
+    let (mut blocks, boxes) = boxes::read(format, &body);
+    // An older page keeps its boxes on a line of its own; they are written into its text now,
+    // which drops that line, so the new blocks are counted in them either way.
+    let mut boxes = match boxes {
+        Some(boxes) => Some(boxes),
+        None => Some(containers(page)?).filter(|b| !b.is_empty()),
+    };
+    let at = after.map_or(blocks.len(), |b| b.saturating_add(1)).min(blocks.len());
+    let count = new.len();
+    blocks.splice(at..at, new);
+    if let Some(boxes) = boxes.as_mut().filter(|b| !b.is_empty()) {
+        let owner = if at == 0 { Some(0) } else { container::place(boxes, at - 1).map(|(i, _)| i) };
+        if let Some(i) = owner {
+            boxes[i].blocks += count;
+        }
+    }
+    let (mut widths, mut justified) = (table_columns(page)?, self::justified(page)?);
+    for offset in 0..count {
+        widths.insert_block(at + offset);
+        justified.insert_block(at + offset);
+    }
+    layout(at, &mut widths);
+    let new_body = boxes::write(format, &blocks, boxes.as_deref());
+    save_body_with_layout(page, &new_body, Some(&body), None, Some(&widths), Some(&justified))?;
+    Ok(at)
 }
 
 /// Writes the body and any changed block-indexed layout in one atomic replacement. With no

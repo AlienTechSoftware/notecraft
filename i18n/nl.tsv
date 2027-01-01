@@ -19,7 +19,6 @@
 @id	ui.a_link	Een koppeling
 @id	ui.a_link_to_a_page_or_an_address	Een koppeling naar een pagina of adres
 @id	ui.a_link_to_paste_into_another_page	Een koppeling om in een andere pagina te plakken
-@id	ui.a_mermaid_diagram_kept_as_its_source	Een Mermaid-diagram, bewaard als broncode
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Een nieuw notitieblok is een map in {folder}, met één sectie en één pagina erin.
 @id	ui.a_new_page_in_this_section	Een nieuwe pagina in deze sectie
 @id	ui.a_new_section_in_the_chosen_notebook	Een nieuwe sectie in het gekozen notitieblok
@@ -397,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Systeeminstelling voor lichte of donkere modus volgen
 @id	ui.format	Opmaak
 @id	ui.format_background_2	Achtergrond\nopmaken
+@id	ui.apply_to_current_block_only	Alleen op huidig blok toepassen
+@id	ui.put_the_caret_in_a_block_first	Plaats eerst de cursor in een blok
+@id	ui.clear_block_background	Blokachtergrond wissen
+@id	ui.block_background_changed	Blokachtergrond gewijzigd
 @id	ui.format_for_this_page	Opmaak voor deze pagina
 @id	ui.format_painter	Opmaak kopiëren
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klik in de tekst waarvan je de opmaak wilt kopiëren
@@ -577,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nieuw GridCraft-spreadsheet (niet geïnstalleerd)
 @id	ui.new_notebook	Nieuw notitieblok
 @id	ui.new_notebook_2	Nieuw notitieblok…
+@id	ui.new_section_menu	Nieuwe sectie...
+@id	ui.new_section_group_menu	Nieuwe sectiegroep...
 @id	ui.new_page	Nieuwe pagina
 @id	ui.new_section_button	+ Nieuwe sectie
 @id	ui.new_page_button	+ Nieuwe pagina
@@ -828,6 +833,27 @@
 @id	ui.triangle_dots	Driehoeksstippen
 @id	ui.dot_grids	Stippenroosters
 @id	ui.source	Bron
+@id	ui.delete_object	Verwijderen
+@id	ui.object	Object
+@id	ui.objects	Objecten
+@id	ui.object_tip	Code, een diagram, een grafiek of een vergelijking, bewaard als bron en op de pagina getekend
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagrammen
+@id	ui.object_heading_charts	Grafieken
+@id	ui.object_heading_math	Wiskunde
+@id	ui.object_code_block	Codeblok
+@id	ui.object_flowchart	Stroomdiagram
+@id	ui.object_sequence	Sequentiediagram
+@id	ui.object_state	Toestandsdiagram
+@id	ui.object_class	Klassendiagram
+@id	ui.object_entity	Entiteit-relatiediagram
+@id	ui.object_gantt	Gantt-diagram
+@id	ui.object_mindmap	Mindmap
+@id	ui.object_pie	Cirkeldiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Vergelijking
+@id	ui.show_the_drawing	De tekening tonen
+@id	ui.show_the_source_to_change_it	De bron tonen om die te wijzigen
 @id	ui.split	Splitsen
 @id	ui.spreadsheet	Spreadsheet
 @id	ui.square	Vierkant
@@ -1057,6 +1083,44 @@
 @id	ui.template_project_overview	Projectoverzicht
 @id	ui.template_to_do_list	Takenlijst
 @id	ui.template_weekly_planner	Weekplanner
+@id	ui.template_category_calendars	Kalenders
+@id	ui.template_monthly_calendar	Maandkalender
+@id	ui.template_monthly_notes	Maand met notities
+@id	ui.template_yearly_calendar	Jaarkalender
+@id	ui.template_yearly_grid	Jaarraster
+@id	ui.template_quarterly_calendar	Kwartalen
+@id	ui.template_fiscal_year	Boekjaar
+@id	ui.calendar_month	Maand
+@id	ui.calendar_year	Jaar
+@id	ui.calendar_week_starts_on	Week begint op
+@id	ui.calendar_colours	Kleuren
+@id	ui.calendar_fiscal_start	Boekjaar begint in
+@id	ui.month_calendar	Maandkalender
+@id	ui.month_calendar_tip	Zet een maandkalender in deze pagina, na de regel met de cursor
+@id	ui.year_calendar	Jaarkalender
+@id	ui.year_calendar_tip	Zet een jaarkalender van twaalf maanden in deze pagina, na de regel met de cursor
+@id	ui.insert_month_calendar_title	Maandkalender invoegen
+@id	ui.insert_year_calendar_title	Jaarkalender invoegen
+@id	ui.calendar_year_starts_in	Jaar begint in
+@id	ui.calendar_style_classic	Klassiek
+@id	ui.calendar_style_meadow	Weide
+@id	ui.calendar_style_sunset	Zonsondergang
+@id	ui.calendar_style_berry	Bes
+@id	ui.calendar_style_plain	Eenvoudig
+@id	ui.calendar_notes	Notities
+@id	ui.calendar_notes_hint	Schrijf hier je notities
+@id	ui.calendar_fiscal_year	Boekjaar {years}
+@id	ui.calendar_quarter	K{n}: {from} tot {to}
+@id	ui.previous_year	Vorig jaar
+@id	ui.next_year	Volgend jaar
+@id	ui.resize_the_template_list	Grootte van de sjabloonlijst wijzigen
+@id	ui.weekday_long_0	zondag
+@id	ui.weekday_long_1	maandag
+@id	ui.weekday_long_2	dinsdag
+@id	ui.weekday_long_3	woensdag
+@id	ui.weekday_long_4	donderdag
+@id	ui.weekday_long_5	vrijdag
+@id	ui.weekday_long_6	zaterdag
 @id	ui.insert_space_tip	Sleep omlaag op de pagina om ruimte toe te voegen, of omhoog om ruimte weg te halen
 @id	ui.insert_space_how	Sleep omlaag op de plek waar je meer ruimte wilt, of omhoog om ruimte weg te halen. Druk op Esc om het hulpmiddel neer te leggen.
 @id	ui.pen_keys_typing	Typen (Alt+0)
@@ -1519,6 +1583,7 @@
 @id	ui.stickers	Stickers
 @id	ui.stickers_tip	Een sticker op de pagina plaatsen
 @id	ui.stickers_gallery	Stickers
+@id	ui.resize_stickers	Stickers formaat wijzigen
 @id	ui.sticker_star	Stersticker
 @id	ui.sticker_heart	Hartsticker
 @id	ui.sticker_check	Vinkjesticker

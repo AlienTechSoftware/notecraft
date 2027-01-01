@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://discord.gg/KZfCj8SDr">NoteCraft Discord</a> पर हमारे समुदाय से जुड़ें। NoteCraft एक स्वतंत्र, तृतीय-पक्ष ओपन-सोर्स प्रोजेक्ट है। यह ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> या उनके <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> से संबद्ध नहीं है, और उनके द्वारा समर्थित या प्रायोजित नहीं है।</sub>
+  <sub><a href="https://discord.gg/63P7scMPyt">NoteCraft Discord</a> पर हमारे समुदाय से जुड़ें। NoteCraft एक स्वतंत्र, तृतीय-पक्ष ओपन-सोर्स प्रोजेक्ट है। यह ArtCraft, <a href="https://getartcraft.com/">getartcraft.com</a> या उनके <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> से संबद्ध नहीं है, और उनके द्वारा समर्थित या प्रायोजित नहीं है।</sub>
 </p>
 
 <p align="center">

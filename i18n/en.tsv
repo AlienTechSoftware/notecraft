@@ -19,7 +19,6 @@
 @id	ui.a_link	A link
 @id	ui.a_link_to_a_page_or_an_address	A link to a page or an address
 @id	ui.a_link_to_paste_into_another_page	A link to paste into another page
-@id	ui.a_mermaid_diagram_kept_as_its_source	A Mermaid diagram, kept as its source
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	A new notebook is a folder in {folder}, with one section and one page inside it.
 @id	ui.a_new_page_in_this_section	A new page in this section
 @id	ui.a_new_section_in_the_chosen_notebook	A new section in the chosen notebook
@@ -397,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Follow the system light or dark setting
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nBackground
+@id	ui.apply_to_current_block_only	Apply to current block only
+@id	ui.put_the_caret_in_a_block_first	Put the caret in a block first
+@id	ui.clear_block_background	Clear block background
+@id	ui.block_background_changed	Block background changed
 @id	ui.format_for_this_page	Format for this page
 @id	ui.format_painter	Format Painter
 @id	ui.click_in_the_words_whose_formatting_to_copy	Click in the words whose formatting to copy
@@ -577,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	New GridCraft Spreadsheet (not installed)
 @id	ui.new_notebook	New notebook
 @id	ui.new_notebook_2	New notebook...
+@id	ui.new_section_menu	New section...
+@id	ui.new_section_group_menu	New section group...
 @id	ui.new_page	New page
 @id	ui.new_section_button	+ New section
 @id	ui.new_page_button	+ New page
@@ -828,6 +833,27 @@
 @id	ui.triangle_dots	Triangle dots
 @id	ui.dot_grids	Dot grids
 @id	ui.source	Source
+@id	ui.delete_object	Delete
+@id	ui.object	Object
+@id	ui.objects	Objects
+@id	ui.object_tip	Code, a diagram, a chart or an equation, kept as its source and drawn in the page
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagrams
+@id	ui.object_heading_charts	Charts
+@id	ui.object_heading_math	Math
+@id	ui.object_code_block	Code block
+@id	ui.object_flowchart	Flowchart
+@id	ui.object_sequence	Sequence diagram
+@id	ui.object_state	State diagram
+@id	ui.object_class	Class diagram
+@id	ui.object_entity	Entity relationship diagram
+@id	ui.object_gantt	Gantt chart
+@id	ui.object_mindmap	Mind map
+@id	ui.object_pie	Pie chart
+@id	ui.object_sankey	Sankey chart
+@id	ui.object_equation	Equation
+@id	ui.show_the_drawing	Show the drawing
+@id	ui.show_the_source_to_change_it	Show the source, to change it
 @id	ui.split	Split
 @id	ui.spreadsheet	Spreadsheet
 @id	ui.square	Square
@@ -1057,6 +1083,44 @@
 @id	ui.template_project_overview	Project Overview
 @id	ui.template_to_do_list	To Do List
 @id	ui.template_weekly_planner	Weekly Planner
+@id	ui.template_category_calendars	Calendars
+@id	ui.template_monthly_calendar	Monthly Calendar
+@id	ui.template_monthly_notes	Monthly with Notes
+@id	ui.template_yearly_calendar	Yearly Calendar
+@id	ui.template_yearly_grid	Yearly Grid
+@id	ui.template_quarterly_calendar	Quarters
+@id	ui.template_fiscal_year	Fiscal Year
+@id	ui.calendar_month	Month
+@id	ui.calendar_year	Year
+@id	ui.calendar_week_starts_on	Week starts on
+@id	ui.calendar_colours	Colours
+@id	ui.calendar_fiscal_start	Fiscal year starts in
+@id	ui.month_calendar	Month Calendar
+@id	ui.month_calendar_tip	Put a month calendar into this page, after the line the cursor is in
+@id	ui.year_calendar	Year Calendar
+@id	ui.year_calendar_tip	Put a year's calendar, twelve months, into this page, after the line the cursor is in
+@id	ui.insert_month_calendar_title	Insert Month Calendar
+@id	ui.insert_year_calendar_title	Insert Year Calendar
+@id	ui.calendar_year_starts_in	Year starts in
+@id	ui.calendar_style_classic	Classic
+@id	ui.calendar_style_meadow	Meadow
+@id	ui.calendar_style_sunset	Sunset
+@id	ui.calendar_style_berry	Berry
+@id	ui.calendar_style_plain	Plain
+@id	ui.calendar_notes	Notes
+@id	ui.calendar_notes_hint	Write your notes here
+@id	ui.calendar_fiscal_year	Fiscal year {years}
+@id	ui.calendar_quarter	Q{n}: {from} to {to}
+@id	ui.previous_year	Previous year
+@id	ui.next_year	Next year
+@id	ui.resize_the_template_list	Resize the template list
+@id	ui.weekday_long_0	Sunday
+@id	ui.weekday_long_1	Monday
+@id	ui.weekday_long_2	Tuesday
+@id	ui.weekday_long_3	Wednesday
+@id	ui.weekday_long_4	Thursday
+@id	ui.weekday_long_5	Friday
+@id	ui.weekday_long_6	Saturday
 @id	ui.insert_space_tip	Drag down the page to add room, or up to take it away
 @id	ui.insert_space_how	Drag down where you want more room, or up to take room away. Esc puts the tool down.
 @id	ui.pen_keys_typing	Typing (Alt+0)
@@ -1528,6 +1592,7 @@
 @id	ui.stickers	Stickers
 @id	ui.stickers_tip	Put a sticker on the page
 @id	ui.stickers_gallery	Stickers
+@id	ui.resize_stickers	Resize the stickers
 @id	ui.sticker_star	Star sticker
 @id	ui.sticker_heart	Heart sticker
 @id	ui.sticker_check	Check mark sticker

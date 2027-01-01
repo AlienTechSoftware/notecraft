@@ -853,7 +853,8 @@ fn fence_marker(line: &str) -> Option<(char, usize)> {
     }
     let ch = t.chars().next().filter(|c| *c == '`' || *c == '~')?;
     let len = t.chars().take_while(|c| *c == ch).count();
-    (len >= 3).then_some((ch, len))
+    // Backticks with another one after them are inline code, not a fence.
+    (len >= 3 && (ch == '~' || !t[len..].contains(ch))).then_some((ch, len))
 }
 
 /// A block id at the end of a line (` ^abc-1`), which only Obsidian reads.

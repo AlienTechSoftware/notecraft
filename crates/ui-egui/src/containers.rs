@@ -336,6 +336,9 @@ pub struct Moved {
     /// How far right of the page's left edge, in page points, the containers reach: the page's
     /// sideways scroll bar (issue #188) reaches that far.
     pub right: f32,
+    /// How far left of the page's left edge, in page points, the containers reach: nothing on a
+    /// left-to-right page, and on a right-to-left one as far as its boxes lie past that edge.
+    pub left: f32,
     /// How wide each box was drawn, in page points: its own width, or more when what it holds
     /// (a table) is wider than that. Drawn only; the page's arrangement is not changed by it.
     pub shown_widths: Vec<f32>,
@@ -348,9 +351,64 @@ pub struct Moved {
     pub selected_shift: Option<(f32, f32)>,
 }
 
+/// On a right-to-left page a box's place is counted from the page's right edge (owner,
+/// 2026-12-29), as its lines and tables are: `x` is how far the box's right side is from it.
+/// The boxes are mirrored into left-to-right places for drawing and handling, and back after,
+/// so the page file keeps the same numbers and a left-to-right page is untouched.
+fn mirror(boxes: &mut [Container], room: f32) {
+    for b in boxes.iter_mut() {
+        b.x = room - b.x - b.width;
+    }
+}
+
+/// What [`mirror`] does to the boxes, done to what a frame reports: a sideways shift turns round,
+/// and a box's frame is measured from the other edge.
+fn mirror_report(out: &mut Moved, room: f32) {
+    if let Some((dx, _)) = out.selected_shift.as_mut() {
+        *dx = -*dx;
+    }
+    for f in &mut out.frames {
+        *f = Rect::from_min_max(pos2(room - f.max.x, f.min.y), pos2(room - f.min.x, f.max.y));
+    }
+}
+
+/// How wide the page's own area is, in page points, which a right-to-left page counts from.
+fn room(ui: &Ui, zoom: f32) -> f32 {
+    ui.available_rect_before_wrap().width() / zoom.max(0.01)
+}
+
 /// Draws the page as containers. `boxes` is adjusted in place when one is dragged, resized
 /// or added, and when the blocks inside one are split or joined.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
+    ui: &mut Ui,
+    blocks: &mut Vec<Block>,
+    boxes: &mut Vec<Container>,
+    caret: &mut Option<Caret>,
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    cols: &mut notecraft_model::tablecols::Widths,
+    justified: &mut notecraft_model::justify::Justified,
+    across: &mut Option<pageedit::Across>,
+    shown_title: &str,
+    zoom: f32,
+    snap: Option<f32>,
+    scrollbar: Option<Rect>,
+) -> Moved {
+    if !page.is_some_and(notecraft_model::Dir::is_rtl) {
+        return show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    }
+    let room = room(ui, zoom);
+    mirror(boxes, room);
+    let mut out = show_placed(ui, blocks, boxes, caret, page_dir, t, page, cols, justified, across, shown_title, zoom, snap, scrollbar);
+    out.left = boxes.iter().map(|b| b.x).fold(0.0, f32::min);
+    mirror(boxes, room);
+    mirror_report(&mut out, room);
+    out
+}
+
+fn show_placed(
     ui: &mut Ui,
     blocks: &mut Vec<Block>,
     boxes: &mut Vec<Container>,
@@ -603,6 +661,9 @@ pub fn show(
 
         // A place kept behind the words for the selection's shading, filled in below once the
         // box's size is known. Shading painted after the words washes them out.
+        // A place for the box's own colour and paper, under everything else of it (owner,
+        // 2026-12-28): the words flow over the lines, as they do on the page's own paper.
+        let backdrop = ui.painter().add(egui::Shape::Noop);
         let shading = ui.painter().add(egui::Shape::Noop);
         // The blocks of this container, drawn in a column of its own width.
         let inner = Rect::from_min_size(pos2(at.x + pad, at.y + handle), vec2(b.width * zoom, 0.0));
@@ -644,19 +705,38 @@ pub fn show(
         if changed.select_object.is_some() {
             out.changed.select_object = changed.select_object;
         }
-        if let Some((block, kind)) = object_clicked.as_ref().filter(|(block, _)| range.contains(block)) {
+        // A double-click on a diagram or an equation opens its source (pageedit.rs): picking it in
+        // the same frame would take the caret straight back out, so the source never opened
+        // (issue #1326).
+        let opening = |block: &usize, kind: &str| source_on_double_click(kind) && object_double_clicked.as_ref().is_some_and(|(b, _)| b == block);
+        if let Some((block, kind)) = object_clicked.as_ref().filter(|(block, kind)| range.contains(block) && !opening(block, kind)) {
             object_sel = Some((*block, kind.clone()));
             sel = None;
             *caret = None;
             out.changed.caret = true;
             log::debug!("embedded object selected: container={i} block={block} kind={kind}");
-            if kind == "image" {
+            // The second click of a double-click lands on the object the first one picked, which
+            // egui does not count as a double-click, so the two are timed here.
+            if kind == "image" || source_on_double_click(kind) {
                 let now = ui.input(|input| input.time);
                 let prior = ui.data(|data| data.get_temp::<(usize, f64)>(crate::preview::object_click_state_id()));
                 let is_double = prior.is_some_and(|(previous, at)| previous == *block && now - at <= 0.75);
                 if is_double {
                     ui.data_mut(|data| data.remove::<(usize, f64)>(crate::preview::object_click_state_id()));
-                    if let Some(href) = blocks.get(*block).and_then(|block| crate::preview::object_link(block, page_dir)) {
+                    if source_on_double_click(kind) {
+                        // Its source opens: the caret goes in, and it is no longer picked.
+                        object_sel = None;
+                        *caret = blocks.get(*block).map(|b| crate::pageedit::Caret {
+                            block: *block,
+                            text: crate::pageedit::caret_text(b),
+                            focus: true,
+                            selection: (0, 0),
+                            place: None,
+                            cell: None,
+                            span: None,
+                            inline: None,
+                        });
+                    } else if let Some(href) = blocks.get(*block).and_then(|block| crate::preview::object_link(block, page_dir)) {
                         out.changed.link = Some(href);
                     }
                 } else {
@@ -680,7 +760,10 @@ pub fn show(
         out.shown_widths.push(width);
         // The move handle sits above the content frame, so it can never cover its top border.
         let frame_at = pos2(at.x, at.y + handle);
-        let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, used + pad));
+        let frame = Rect::from_min_size(frame_at, vec2(width * zoom + 2.0 * pad, (used + pad).max(b.min_height.unwrap_or(0.0) * zoom)));
+        if b.paper.is_some() || b.colour.is_some() {
+            ui.painter().set(backdrop, egui::Shape::Vec(box_backdrop(t, &b, frame, zoom)));
+        }
         frames.push(frame);
         bottom = bottom.max(frame.max.y);
         right = right.max(frame.max.x);
@@ -1293,6 +1376,8 @@ pub fn show(
         object_sel = Some((block, kind.clone()));
         *caret = None;
         out.changed.caret = true;
+        // The press that picked the picture is not also the one that goes on from it (issue #1337).
+        pageedit::take_arrows(ui);
         ui.ctx().request_repaint();
         log::debug!("keyboard selected embedded object: block={block} kind={kind}");
     }
@@ -1343,17 +1428,7 @@ pub fn show(
                 pageedit::previous_writable_block(blocks, block, shown_title)
             };
             if let Some(target) = target {
-                let text = pageedit::text_for_caret(blocks, target);
-                *caret = Some(pageedit::Caret {
-                    block: target,
-                    text,
-                    focus: true,
-                    selection: (0, 0),
-                    place: down.then_some(0),
-                    cell: None,
-                    span: None,
-                    inline: None,
-                });
+                *caret = pageedit::caret_from_picture(blocks, target, down, cols);
                 object_sel = None;
                 out.changed.caret = true;
                 log::debug!(
@@ -1370,17 +1445,7 @@ pub fn show(
                 Some(at)
             });
             if let Some(target) = target {
-                let text = pageedit::text_for_caret(blocks, target);
-                *caret = Some(pageedit::Caret {
-                    block: target,
-                    text,
-                    focus: true,
-                    selection: (0, 0),
-                    place: Some(0),
-                    cell: None,
-                    span: None,
-                    inline: None,
-                });
+                *caret = pageedit::caret_from_picture(blocks, target, true, cols);
                 object_sel = None;
                 out.changed.caret = true;
                 log::debug!("keyboard moved after embedded object: image_block={block} caret_block={target}");
@@ -1442,6 +1507,22 @@ pub fn show(
     {
         delete_object = Some(block);
         object_sel = None;
+    }
+    // Delete, from an object's language list (objectview.rs): the same as Delete on a picked one.
+    if delete_object.is_none()
+        && let Some(block) = ui.data_mut(|d| d.remove_temp::<usize>(delete_object_request_id()))
+    {
+        delete_object = Some(block);
+        object_sel = None;
+        *caret = None;
+        // The box goes with its only block, so nothing in it stays selected: the next box would
+        // take its place and be picked (CodeRabbit on #1343).
+        if let Some((at, _)) = container::place(boxes, block)
+            && boxes.get(at).is_some_and(|c| c.blocks <= 1)
+        {
+            sel = None;
+            group.clear();
+        }
     }
     ui.data_mut(|d| {
         if let Some((block, kind)) = object_sel {
@@ -1533,6 +1614,9 @@ pub fn show(
         && let Some((container_at, _)) = container::place(boxes, block)
         && block < blocks.len()
     {
+        // What is kept for the blocks after it (table widths, justified lines) moves up with them.
+        out.changed.columns |= cols.remove_blocks(block..block + 1);
+        out.justified |= justified.remove_blocks(block..block + 1);
         // Check if this block is the only one in its container.
         if let Some(container) = boxes.get(container_at) {
             if container.blocks <= 1 {
@@ -1858,6 +1942,32 @@ pub fn show_ink_view(
     zoom: f32,
     touch_tap: Option<egui::Pos2>,
 ) -> Moved {
+    if !page.is_some_and(notecraft_model::Dir::is_rtl) {
+        return show_ink_placed(ui, blocks, boxes, page_dir, t, page, justified, columns, shown_title, zoom, touch_tap);
+    }
+    // The same places as the page shows while it is written in: see [`mirror`].
+    let room = room(ui, zoom);
+    mirror(boxes, room);
+    let mut out = show_ink_placed(ui, blocks, boxes, page_dir, t, page, justified, columns, shown_title, zoom, touch_tap);
+    mirror(boxes, room);
+    mirror_report(&mut out, room);
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
+fn show_ink_placed(
+    ui: &mut Ui,
+    blocks: &[Block],
+    boxes: &mut Vec<Container>,
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    justified: &notecraft_model::justify::Justified,
+    columns: &notecraft_model::tablecols::Widths,
+    shown_title: &str,
+    zoom: f32,
+    touch_tap: Option<egui::Pos2>,
+) -> Moved {
     let mut out = Moved::default();
     // What was drawn last frame is let go, as the ordinary view does: kept, the list of pictures
     // drawn grew by every picture on the page each frame the pen was in hand, and each picture
@@ -1977,6 +2087,29 @@ pub fn show_ink_view(
 
 /// The boxes' frames as drawn on screen, back in page points from the page's top left, each
 /// starting at its box's own corner so the move handle above the frame is counted in.
+/// What a box with a colour or paper of its own draws behind its words, inside its frame: the
+/// colour washed into the theme the way a page's named colour is (an exact one as it is), then
+/// the paper's lines in the theme's rule colours.
+fn box_backdrop(t: &Tokens, b: &Container, frame: Rect, zoom: f32) -> Vec<egui::Shape> {
+    let mut shapes = Vec::new();
+    if let Some(colour) = b.colour {
+        let fill = match colour {
+            notecraft_model::container::BoxColour::Named(named) => {
+                let (r, g, bl) = named.rgb(t.editor.r() < 128);
+                crate::theme::mix(t.editor, egui::Color32::from_rgb(r, g, bl), 0.16)
+            }
+            notecraft_model::container::BoxColour::Exact([r, g, bl]) => egui::Color32::from_rgb(r, g, bl),
+        };
+        shapes.push(egui::Shape::rect_filled(frame, 3.0 * zoom, fill));
+    }
+    if let Some(rules) = b.paper.and_then(crate::ribbon::RuleLines::parse) {
+        let (line, strong) = crate::theme::rule_lines_in(t, None);
+        let area = frame.shrink(1.0);
+        shapes.extend(crate::ribbon::paper_shapes(area, rules, zoom, area.min, line, strong));
+    }
+    shapes
+}
+
 fn page_frames(area: Rect, boxes: &[Container], frames: &[Rect], zoom: f32) -> Vec<Rect> {
     let z = zoom.max(0.01);
     boxes
@@ -2085,6 +2218,17 @@ fn block_has_image(block: &Block) -> bool {
 
 fn image_can_resize(kind: &str) -> bool {
     kind == "image"
+}
+
+/// A diagram or an equation is shown as its drawing: a click picks it, as a picture is picked,
+/// and a double-click or the switch in its header opens its source (objectview.rs).
+/// Where an object's language list asks for its block to be taken out of the page.
+pub(crate) fn delete_object_request_id() -> egui::Id {
+    egui::Id::new("delete-object-request")
+}
+
+fn source_on_double_click(kind: &str) -> bool {
+    matches!(kind, "diagram" | "math")
 }
 
 /// Keep a date-only new page usable without serializing empty paragraphs into the file.
@@ -2533,7 +2677,7 @@ fn start_a_box(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut 
     blocks.push(Block::Paragraph(Vec::new(), Vec::new()));
     let block_idx = blocks.len() - 1;
     let box_idx = boxes.len();
-    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false, group: 0 });
+    boxes.push(Container::new(at.x, at.y, width, 1));
     log::debug!("CREATE_BOX: i={} at_pos=({:.0},{:.0}) width={:.0} holds_block={} (triggered by click)", box_idx, at.x, at.y, width, block_idx);
     *caret = Some(pageedit::Caret {
         block: block_idx,

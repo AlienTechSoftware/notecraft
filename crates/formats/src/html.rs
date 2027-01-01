@@ -743,7 +743,8 @@ impl Writer {
                 // pages and most other tools do, so a page from elsewhere is read the same.
                 let class = attr(attrs, "class").unwrap_or_default();
                 self.pre_diagram = class.eq_ignore_ascii_case("diagram") || class.eq_ignore_ascii_case("mermaid");
-                let language = if self.pre_diagram { "mermaid" } else { class.as_str() };
+                // A backtick after the fence would make the line a paragraph.
+                let language = if self.pre_diagram { "mermaid".to_string() } else { class.replace('`', "") };
                 self.open_fence();
                 self.push(&format!("```{language}\n"));
                 self.in_pre = true;
@@ -870,17 +871,12 @@ impl Writer {
 
     fn finish(self) -> String {
         // Lines inside a fenced code block are its words: they are never changed here (review of #612).
-        let mut in_fence = false;
+        let mut fences = crate::markdown::Fences::default();
         let mut s = self
             .out
             .lines()
             .map(|l| {
-                let trimmed = l.trim_start();
-                if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-                    in_fence = !in_fence;
-                    return l.to_string();
-                }
-                if in_fence {
+                if fences.holds(l) {
                     return l.to_string();
                 }
                 // A ballot box starts a to-do, whether it is a paragraph of its own or a

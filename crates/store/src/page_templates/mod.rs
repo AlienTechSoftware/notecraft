@@ -25,6 +25,15 @@ use notecraft_model::{NodeKind, PageFormat, kv, names, time::iso_now};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod calendar;
+
+pub use calendar::{
+    CARDS as CALENDAR_CARDS, Card as CalendarCard, Insert as CalendarInsert, Layout as CalendarLayout, Names as CalendarNames,
+    Options as CalendarOptions, Size as CalendarSize, Style as CalendarStyle, calendar_body, calendar_body_in, calendar_layout,
+    card as calendar_card, insert_into as calendar_insert_into, insert_layout as calendar_insert_layout, insert_words as calendar_insert_words,
+};
+use calendar::{MONTH_CARD, QUARTER_CARD, YEAR_CARD};
+
 /// A starting page that ships with NoteCraft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BuiltIn {
@@ -49,6 +58,8 @@ pub enum Category {
     Blank,
     Business,
     Planners,
+    /// Month and year calendars, made for the month a page is created in.
+    Calendars,
     /// Pages with a colour or a picture behind them.
     Decorative,
     /// Pages saved as templates.
@@ -56,8 +67,8 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 6] =
-        [Category::Academic, Category::Blank, Category::Business, Category::Planners, Category::Decorative, Category::Mine];
+    pub const ALL: [Category; 7] =
+        [Category::Academic, Category::Blank, Category::Business, Category::Planners, Category::Calendars, Category::Decorative, Category::Mine];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -65,6 +76,7 @@ impl Category {
             Category::Blank => "blank",
             Category::Business => "business",
             Category::Planners => "planners",
+            Category::Calendars => "calendars",
             Category::Decorative => "decorative",
             Category::Mine => "mine",
         }
@@ -77,6 +89,7 @@ impl Category {
             Category::Blank => "Blank",
             Category::Business => "Business",
             Category::Planners => "Planners",
+            Category::Calendars => "Calendars",
             Category::Decorative => "Decorative",
             Category::Mine => "My Templates",
         }
@@ -147,6 +160,54 @@ pub const BUILT_IN: &[BuiltIn] = &[
         background: None,
         paper: None,
         body: "## Monday\n\n- [ ] \n\n## Tuesday\n\n- [ ] \n\n## Wednesday\n\n- [ ] \n\n## Thursday\n\n- [ ] \n\n## Friday\n\n- [ ] \n\n## Weekend\n\n- [ ] \n",
+    },
+    // Calendars: the body here is only the card's picture. A new page gets the real months, made
+    // when it is created (see `calendar_body`).
+    BuiltIn {
+        id: "monthly-calendar",
+        name: "Monthly Calendar",
+        category: Category::Calendars,
+        colour: None,
+        background: None,
+        paper: None,
+        body: MONTH_CARD,
+    },
+    BuiltIn {
+        id: "monthly-notes",
+        name: "Monthly with Notes",
+        category: Category::Calendars,
+        colour: None,
+        background: None,
+        paper: None,
+        body: MONTH_CARD,
+    },
+    BuiltIn {
+        id: "yearly-calendar",
+        name: "Yearly Calendar",
+        category: Category::Calendars,
+        colour: None,
+        background: None,
+        paper: None,
+        body: YEAR_CARD,
+    },
+    BuiltIn { id: "yearly-grid", name: "Yearly Grid", category: Category::Calendars, colour: None, background: None, paper: None, body: YEAR_CARD },
+    BuiltIn {
+        id: "quarterly-calendar",
+        name: "Quarters",
+        category: Category::Calendars,
+        colour: None,
+        background: None,
+        paper: None,
+        body: QUARTER_CARD,
+    },
+    BuiltIn {
+        id: "fiscal-year",
+        name: "Fiscal Year",
+        category: Category::Calendars,
+        colour: None,
+        background: None,
+        paper: None,
+        body: QUARTER_CARD,
     },
     // Coloured pages: the page itself is the colour, with no lines.
     BuiltIn {
@@ -361,11 +422,26 @@ pub fn new_page(template: &Template, parent: &Path, settings: &Settings) -> Resu
 
 /// Use an order from the caller's tree, including when the numbers have gaps.
 pub fn new_page_at(template: &Template, parent: &Path, settings: &Settings, order: u32) -> Result<PathBuf> {
+    new_page_at_with(template, parent, settings, order, None)
+}
+
+/// [`new_page`], with the month, colours and layout a calendar page is made with. Other
+/// templates ignore them; a calendar without them is this month, in the default style.
+pub fn new_page_with(template: &Template, parent: &Path, settings: &Settings, calendar: Option<&CalendarOptions>) -> Result<PathBuf> {
+    let order = ops::next_order(parent)?;
+    new_page_at_with(template, parent, settings, order, calendar)
+}
+
+fn new_page_at_with(template: &Template, parent: &Path, settings: &Settings, order: u32, calendar: Option<&CalendarOptions>) -> Result<PathBuf> {
     match &template.source {
         Source::BuiltIn(b) => {
             let page = ops::create_untitled_page(parent, None, Some(order), settings)?;
             let filled = (|| -> Result<()> {
-                if !b.body.is_empty() {
+                let options = calendar.copied().unwrap_or_else(CalendarOptions::now);
+                if let Some(body) = calendar_body(b.id, &options) {
+                    fill(&page, &body)?;
+                    calendar::arrange(&page, b.id, &options)?;
+                } else if !b.body.is_empty() {
                     fill(&page, b.body)?;
                 }
                 if let Some(picture) = b.background {
@@ -494,7 +570,7 @@ pub fn describe(templates: &[Template]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::testing::TempDir;
 
@@ -538,7 +614,7 @@ mod tests {
         assert_eq!(list(&root).len(), BUILT_IN.len() + 2);
     }
 
-    fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
+    pub(crate) fn section(t: &TempDir, format: PageFormat) -> (PathBuf, PathBuf, Settings) {
         let root = t.path().join("notebooks");
         fs::create_dir_all(&root).expect("root");
         let settings = Settings::at(t.path().join("settings.toml"));
@@ -568,6 +644,16 @@ mod tests {
             }
             assert_eq!(tree::child_dirs(&sec).len(), BUILT_IN.len(), "one page each, nothing overwritten");
         }
+    }
+
+    #[test]
+    fn planners_and_calendars_are_separate_categories() {
+        let names = |category| BUILT_IN.iter().filter(|b| b.category == category).map(|b| b.name).collect::<Vec<_>>();
+        assert_eq!(names(Category::Planners), ["To Do List", "Weekly Planner"]);
+        assert_eq!(
+            names(Category::Calendars),
+            ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"]
+        );
     }
 
     #[test]

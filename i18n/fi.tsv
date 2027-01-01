@@ -19,7 +19,6 @@
 @id	ui.a_link	Linkki
 @id	ui.a_link_to_a_page_or_an_address	Linkki sivulle tai osoitteeseen
 @id	ui.a_link_to_paste_into_another_page	Linkki liitettäväksi toiselle sivulle
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-kaavio lähdekoodinaan säilytettynä
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Uusi muistikirja on kansio kohteessa {folder}, ja sen sisällä on yksi osio ja yksi sivu.
 @id	ui.a_new_page_in_this_section	Uusi sivu tähän osioon
 @id	ui.a_new_section_in_the_chosen_notebook	Uusi osio valittuun muistikirjaan
@@ -397,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Noudata järjestelmän vaalea- tai tummatila-asetusta
 @id	ui.format	Muotoile
 @id	ui.format_background_2	Muotoile\ntausta
+@id	ui.apply_to_current_block_only	Käytä vain nykyiseen lohkoon
+@id	ui.put_the_caret_in_a_block_first	Vie kohdistin ensin lohkoon
+@id	ui.clear_block_background	Tyhjennä lohkon tausta
+@id	ui.block_background_changed	Lohkon tausta muutettu
 @id	ui.format_for_this_page	Tämän sivun muoto
 @id	ui.format_painter	Muotoilusivellin
 @id	ui.click_in_the_words_whose_formatting_to_copy	Napsauta sanoja, joiden muotoilu kopioidaan
@@ -577,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Uusi GridCraft-laskentataulukko (ei asennettu)
 @id	ui.new_notebook	Uusi muistikirja
 @id	ui.new_notebook_2	Uusi muistikirja...
+@id	ui.new_section_menu	Uusi osa...
+@id	ui.new_section_group_menu	Uusi osaryhmä...
 @id	ui.new_page	Uusi sivu
 @id	ui.new_section_button	+ Uusi osio
 @id	ui.new_page_button	+ Uusi sivu
@@ -828,6 +833,27 @@
 @id	ui.triangle_dots	Kolmiopisteet
 @id	ui.dot_grids	Pisteruudukot
 @id	ui.source	Lähde
+@id	ui.delete_object	Poista
+@id	ui.object	Objekti
+@id	ui.objects	Objektit
+@id	ui.object_tip	Koodi, kaavio tai yhtälö, tallennettuna lähteenä ja piirrettynä sivulle
+@id	ui.object_heading_code	Koodi
+@id	ui.object_heading_diagrams	Kaaviot
+@id	ui.object_heading_charts	Diagrammit
+@id	ui.object_heading_math	Matematiikka
+@id	ui.object_code_block	Koodilohko
+@id	ui.object_flowchart	Vuokaavio
+@id	ui.object_sequence	Sekvenssikaavio
+@id	ui.object_state	Tilakaavio
+@id	ui.object_class	Luokkakaavio
+@id	ui.object_entity	Kohde-suhdekaavio
+@id	ui.object_gantt	Gantt-kaavio
+@id	ui.object_mindmap	Miellekartta
+@id	ui.object_pie	Ympyräkaavio
+@id	ui.object_sankey	Sankey-kaavio
+@id	ui.object_equation	Yhtälö
+@id	ui.show_the_drawing	Näytä piirros
+@id	ui.show_the_source_to_change_it	Näytä lähde muokattavaksi
 @id	ui.split	Jaa
 @id	ui.spreadsheet	Laskentataulukko
 @id	ui.square	Neliö
@@ -1057,6 +1083,44 @@
 @id	ui.template_project_overview	Projektin yleiskatsaus
 @id	ui.template_to_do_list	Tehtäväluettelo
 @id	ui.template_weekly_planner	Viikkosuunnittelija
+@id	ui.template_category_calendars	Kalenterit
+@id	ui.template_monthly_calendar	Kuukausikalenteri
+@id	ui.template_monthly_notes	Kuukausi ja muistiinpanot
+@id	ui.template_yearly_calendar	Vuosikalenteri
+@id	ui.template_yearly_grid	Vuosiruudukko
+@id	ui.template_quarterly_calendar	Neljännekset
+@id	ui.template_fiscal_year	Tilikausi
+@id	ui.calendar_month	Kuukausi
+@id	ui.calendar_year	Vuosi
+@id	ui.calendar_week_starts_on	Viikko alkaa
+@id	ui.calendar_colours	Värit
+@id	ui.calendar_fiscal_start	Tilikausi alkaa
+@id	ui.month_calendar	Kuukausikalenteri
+@id	ui.month_calendar_tip	Lisää kuukauden kalenteri tälle sivulle kohdistimen rivin jälkeen
+@id	ui.year_calendar	Vuosikalenteri
+@id	ui.year_calendar_tip	Lisää vuoden kalenteri, kaksitoista kuukautta, tälle sivulle kohdistimen rivin jälkeen
+@id	ui.insert_month_calendar_title	Lisää kuukausikalenteri
+@id	ui.insert_year_calendar_title	Lisää vuosikalenteri
+@id	ui.calendar_year_starts_in	Vuosi alkaa
+@id	ui.calendar_style_classic	Klassinen
+@id	ui.calendar_style_meadow	Niitty
+@id	ui.calendar_style_sunset	Auringonlasku
+@id	ui.calendar_style_berry	Marja
+@id	ui.calendar_style_plain	Pelkistetty
+@id	ui.calendar_notes	Muistiinpanot
+@id	ui.calendar_notes_hint	Kirjoita muistiinpanot tähän
+@id	ui.calendar_fiscal_year	Tilikausi {years}
+@id	ui.calendar_quarter	Q{n}: {from}-{to}
+@id	ui.previous_year	Edellinen vuosi
+@id	ui.next_year	Seuraava vuosi
+@id	ui.resize_the_template_list	Muuta mallien luettelon kokoa
+@id	ui.weekday_long_0	sunnuntai
+@id	ui.weekday_long_1	maanantai
+@id	ui.weekday_long_2	tiistai
+@id	ui.weekday_long_3	keskiviikko
+@id	ui.weekday_long_4	torstai
+@id	ui.weekday_long_5	perjantai
+@id	ui.weekday_long_6	lauantai
 @id	ui.insert_space_tip	Lisää tilaa vetämällä alaspäin sivulla tai poista tilaa vetämällä ylöspäin
 @id	ui.insert_space_how	Vedä alaspäin kohdassa, johon haluat lisää tilaa, tai ylöspäin poistaaksesi tilaa. Esc laskee työkalun käsistä.
 @id	ui.pen_keys_typing	Kirjoitus (Alt+0)
@@ -1518,6 +1582,7 @@
 @id	ui.stickers	Tarrat
 @id	ui.stickers_tip	Lisää sivulle tarra
 @id	ui.stickers_gallery	Tarrat
+@id	ui.resize_stickers	Muuta tarrojen kokoa
 @id	ui.sticker_star	Tähtitarra
 @id	ui.sticker_heart	Sydäntarra
 @id	ui.sticker_check	Valintamerkkitarra

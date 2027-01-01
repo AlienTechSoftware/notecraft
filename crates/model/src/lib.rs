@@ -5,6 +5,7 @@
 //! a few small text helpers. No file system access and no dependencies.
 
 pub mod anchors;
+pub mod calendar;
 pub mod color;
 pub mod container;
 pub mod format;

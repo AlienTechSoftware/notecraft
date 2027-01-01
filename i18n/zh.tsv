@@ -19,7 +19,6 @@
 @id	ui.a_link	链接
 @id	ui.a_link_to_a_page_or_an_address	指向页面或地址的链接
 @id	ui.a_link_to_paste_into_another_page	可粘贴到其他页面的链接
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid 图表，保留其源代码
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	新笔记本是 {folder} 中的一个文件夹，内含一个章节和一个页面。
 @id	ui.a_new_page_in_this_section	在此章节中新建页面
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	在页面旁新建电子表格，在 GridCraft 中打开
@@ -264,6 +263,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	跟随系统浅色或深色设置
 @id	ui.format	格式
 @id	ui.format_background_2	格式\n背景
+@id	ui.apply_to_current_block_only	仅应用于当前块
+@id	ui.put_the_caret_in_a_block_first	请先将光标放在一个块中
+@id	ui.clear_block_background	清除块背景
+@id	ui.block_background_changed	块背景已更改
 @id	ui.format_for_this_page	此页面的格式
 @id	ui.format_painter	格式刷
 @id	ui.forward	前进
@@ -430,6 +433,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	新建 GridCraft 电子表格（未安装）
 @id	ui.new_notebook	新建笔记本
 @id	ui.new_notebook_2	新建笔记本...
+@id	ui.new_section_menu	新建分区...
+@id	ui.new_section_group_menu	新建分区组...
 @id	ui.new_page	新建页面
 @id	ui.new_page_2	新建页面...
 @id	ui.new_page_cmd_n	新建页面 (Cmd+N)
@@ -665,6 +670,27 @@
 @id	ui.triangle_dots	三角形圆点
 @id	ui.dot_grids	点阵
 @id	ui.source	来源
+@id	ui.delete_object	删除
+@id	ui.object	对象
+@id	ui.objects	对象
+@id	ui.object_tip	代码、图示、图表或公式，以源文本保存并在页面中绘制
+@id	ui.object_heading_code	代码
+@id	ui.object_heading_diagrams	图示
+@id	ui.object_heading_charts	图表
+@id	ui.object_heading_math	数学
+@id	ui.object_code_block	代码块
+@id	ui.object_flowchart	流程图
+@id	ui.object_sequence	时序图
+@id	ui.object_state	状态图
+@id	ui.object_class	类图
+@id	ui.object_entity	实体关系图
+@id	ui.object_gantt	甘特图
+@id	ui.object_mindmap	思维导图
+@id	ui.object_pie	饼图
+@id	ui.object_sankey	桑基图
+@id	ui.object_equation	公式
+@id	ui.show_the_drawing	显示图形
+@id	ui.show_the_source_to_change_it	显示源文本以便修改
 @id	ui.split	拆分
 @id	ui.spreadsheet	电子表格
 @id	ui.square	方形
@@ -874,6 +900,44 @@
 @id	ui.template_project_overview	项目概览
 @id	ui.template_college_ruled	横线
 @id	ui.template_weekly_planner	周计划
+@id	ui.template_category_calendars	日历
+@id	ui.template_monthly_calendar	月历
+@id	ui.template_monthly_notes	月历和笔记
+@id	ui.template_yearly_calendar	年历
+@id	ui.template_yearly_grid	年度网格
+@id	ui.template_quarterly_calendar	季度
+@id	ui.template_fiscal_year	财政年度
+@id	ui.calendar_month	月份
+@id	ui.calendar_year	年份
+@id	ui.calendar_week_starts_on	每周开始于
+@id	ui.calendar_colours	颜色
+@id	ui.calendar_fiscal_start	财年开始于
+@id	ui.month_calendar	月历
+@id	ui.month_calendar_tip	在光标所在行之后，把一个月的日历放进此页
+@id	ui.year_calendar	年历
+@id	ui.year_calendar_tip	在光标所在行之后，把十二个月的年历放进此页
+@id	ui.insert_month_calendar_title	插入月历
+@id	ui.insert_year_calendar_title	插入年历
+@id	ui.calendar_year_starts_in	年份开始于
+@id	ui.calendar_style_classic	经典
+@id	ui.calendar_style_meadow	草地
+@id	ui.calendar_style_sunset	日落
+@id	ui.calendar_style_berry	浆果
+@id	ui.calendar_style_plain	朴素
+@id	ui.calendar_notes	笔记
+@id	ui.calendar_notes_hint	在此写下笔记
+@id	ui.calendar_fiscal_year	财年 {years}
+@id	ui.calendar_quarter	第{n}季度：{from}至{to}
+@id	ui.previous_year	上一年
+@id	ui.next_year	下一年
+@id	ui.resize_the_template_list	调整模板列表大小
+@id	ui.weekday_long_0	星期日
+@id	ui.weekday_long_1	星期一
+@id	ui.weekday_long_2	星期二
+@id	ui.weekday_long_3	星期三
+@id	ui.weekday_long_4	星期四
+@id	ui.weekday_long_5	星期五
+@id	ui.weekday_long_6	星期六
 @id	ui.template_category_business	商务
 @id	ui.template_pale_yellow_page	浅黄页面
 @id	ui.template_mint_page	薄荷页面
@@ -1570,6 +1634,7 @@
 @id	ui.stickers	贴纸
 @id	ui.stickers_tip	在页面上放置贴纸
 @id	ui.stickers_gallery	贴纸
+@id	ui.resize_stickers	调整贴纸大小
 @id	ui.sticker_star	星星贴纸
 @id	ui.sticker_heart	爱心贴纸
 @id	ui.sticker_check	对勾贴纸

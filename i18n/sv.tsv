@@ -19,7 +19,6 @@
 @id	ui.a_link	En länk
 @id	ui.a_link_to_a_page_or_an_address	En länk till en sida eller en adress
 @id	ui.a_link_to_paste_into_another_page	En länk att klistra in på en annan sida
-@id	ui.a_mermaid_diagram_kept_as_its_source	Ett Mermaid-diagram, sparat som källkod
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	En ny anteckningsbok är en mapp i {folder}, med ett avsnitt och en sida i.
 @id	ui.a_new_page_in_this_section	En ny sida i det här avsnittet
 @id	ui.a_new_section_in_the_chosen_notebook	Ett nytt avsnitt i den valda anteckningsboken
@@ -397,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Följ systemets ljusa eller mörka inställning
 @id	ui.format	Format
 @id	ui.format_background_2	Formatera\nbakgrund
+@id	ui.apply_to_current_block_only	Använd endast på aktuellt block
+@id	ui.put_the_caret_in_a_block_first	Placera först markören i ett block
+@id	ui.clear_block_background	Rensa blockets bakgrund
+@id	ui.block_background_changed	Blockets bakgrund ändrad
 @id	ui.format_for_this_page	Format för den här sidan
 @id	ui.format_painter	Hämta format
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klicka i orden vars formatering ska kopieras
@@ -577,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nytt GridCraft-kalkylblad (inte installerat)
 @id	ui.new_notebook	Ny anteckningsbok
 @id	ui.new_notebook_2	Ny anteckningsbok...
+@id	ui.new_section_menu	Nytt avsnitt...
+@id	ui.new_section_group_menu	Ny avsnittsgrupp...
 @id	ui.new_page	Ny sida
 @id	ui.new_section_button	+ Nytt avsnitt
 @id	ui.new_page_button	+ Ny sida
@@ -828,6 +833,27 @@
 @id	ui.triangle_dots	Triangelpunkter
 @id	ui.dot_grids	Punktrutnät
 @id	ui.source	Källa
+@id	ui.delete_object	Ta bort
+@id	ui.object	Objekt
+@id	ui.objects	Objekt
+@id	ui.object_tip	Kod, ett diagram eller en ekvation, sparat som källa och ritat på sidan
+@id	ui.object_heading_code	Kod
+@id	ui.object_heading_diagrams	Diagram
+@id	ui.object_heading_charts	Grafer
+@id	ui.object_heading_math	Matematik
+@id	ui.object_code_block	Kodblock
+@id	ui.object_flowchart	Flödesschema
+@id	ui.object_sequence	Sekvensdiagram
+@id	ui.object_state	Tillståndsdiagram
+@id	ui.object_class	Klassdiagram
+@id	ui.object_entity	Entitet-relationsdiagram
+@id	ui.object_gantt	Gantt-schema
+@id	ui.object_mindmap	Tankekarta
+@id	ui.object_pie	Cirkeldiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Ekvation
+@id	ui.show_the_drawing	Visa ritningen
+@id	ui.show_the_source_to_change_it	Visa källan för att ändra den
 @id	ui.split	Dela
 @id	ui.spreadsheet	Kalkylblad
 @id	ui.square	Kvadrat
@@ -1057,6 +1083,44 @@
 @id	ui.template_project_overview	Projektöversikt
 @id	ui.template_to_do_list	Att göra-lista
 @id	ui.template_weekly_planner	Veckoplanerare
+@id	ui.template_category_calendars	Kalendrar
+@id	ui.template_monthly_calendar	Månadskalender
+@id	ui.template_monthly_notes	Månad med anteckningar
+@id	ui.template_yearly_calendar	Årskalender
+@id	ui.template_yearly_grid	Årsrutnät
+@id	ui.template_quarterly_calendar	Kvartal
+@id	ui.template_fiscal_year	Räkenskapsår
+@id	ui.calendar_month	Månad
+@id	ui.calendar_year	År
+@id	ui.calendar_week_starts_on	Veckan börjar på
+@id	ui.calendar_colours	Färger
+@id	ui.calendar_fiscal_start	Räkenskapsåret börjar i
+@id	ui.month_calendar	Månadskalender
+@id	ui.month_calendar_tip	Lägg in en månadskalender på sidan, efter raden med markören
+@id	ui.year_calendar	Årskalender
+@id	ui.year_calendar_tip	Lägg in en årskalender med tolv månader på sidan, efter raden med markören
+@id	ui.insert_month_calendar_title	Infoga månadskalender
+@id	ui.insert_year_calendar_title	Infoga årskalender
+@id	ui.calendar_year_starts_in	Året börjar i
+@id	ui.calendar_style_classic	Klassisk
+@id	ui.calendar_style_meadow	Äng
+@id	ui.calendar_style_sunset	Solnedgång
+@id	ui.calendar_style_berry	Bär
+@id	ui.calendar_style_plain	Enkel
+@id	ui.calendar_notes	Anteckningar
+@id	ui.calendar_notes_hint	Skriv dina anteckningar här
+@id	ui.calendar_fiscal_year	Räkenskapsår {years}
+@id	ui.calendar_quarter	K{n}: {from} till {to}
+@id	ui.previous_year	Föregående år
+@id	ui.next_year	Nästa år
+@id	ui.resize_the_template_list	Ändra storlek på mallistan
+@id	ui.weekday_long_0	söndag
+@id	ui.weekday_long_1	måndag
+@id	ui.weekday_long_2	tisdag
+@id	ui.weekday_long_3	onsdag
+@id	ui.weekday_long_4	torsdag
+@id	ui.weekday_long_5	fredag
+@id	ui.weekday_long_6	lördag
 @id	ui.insert_space_tip	Dra nedåt på sidan för att lägga till utrymme, eller uppåt för att ta bort det
 @id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
 @id	ui.pen_keys_typing	Skriva (Alt+0)
@@ -1519,6 +1583,7 @@
 @id	ui.stickers	Klistermärken
 @id	ui.stickers_tip	Sätt ett klistermärke på sidan
 @id	ui.stickers_gallery	Klistermärken
+@id	ui.resize_stickers	Ändra storlek på klistermärkena
 @id	ui.sticker_star	Klistermärke med stjärna
 @id	ui.sticker_heart	Klistermärke med hjärta
 @id	ui.sticker_check	Klistermärke med bock

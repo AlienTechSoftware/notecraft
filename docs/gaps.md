@@ -203,10 +203,11 @@ browser build has not been tried on a physical phone.
   Down at the end, leaves the block for a line below. Mermaid diagrams have the same header.
   **Not built:** wrapping chosen per block, and a different indent step per notebook.
 - **Mermaid diagrams are drawn in the page.** The code view shows their source as text, and a diagram kept as a file of its own (`.mmd`) is listed there and is not drawn by the page. Saving the drawn picture beside the page
-  is not built, nor are zoom and pan, nor a double click: a single click opens the source. The renderer (`mermaid-rs-renderer`) is young, with one
+  is not built, nor are zoom and pan. A diagram is shown as its drawing; the switch in its header, or a double-click, shows its source instead. The renderer (`mermaid-rs-renderer`) is young, with one
   main author, and pinned to one version. Large graphs are refused (150 lines), its pie, Gantt and
-  chart styling is plainer than Mermaid's own, and only what it can read is drawn. Vega-Lite charts
-  from data are not built.
+  chart styling is plainer than Mermaid's own, and only what it can read is drawn. A Sankey is laid out by
+  NoteCraft itself and shows names without their amounts; its Mermaid settings (link colours, node
+  alignment, showing values) are not read. Vega-Lite charts from data are not built.
 - **The page editor has edges.** Both formats are written on in their finished look, block by
   block, and written back to the page's own format. But a page whose markup the writer cannot
   reproduce exactly is opened read-only rather than risking it. Table cells are written in
@@ -385,8 +386,8 @@ browser build has not been tried on a physical phone.
   editor. Same-page text and ink edits detect stale saves; unsaved conflicts can be kept as
   a sibling page or explicitly discarded before reloading. Browser and mobile multi-window
   controls explain the desktop requirement. Native desktop backends need their own window
-  lifecycle verification; this change does not supply cross-process locking or automatic
-  edit merging. Each note window and Quick Note has its own AccessKit adapter, so Windows UI
+  lifecycle verification; this change does not supply cross-process locking. Changes to different
+  blocks of a one-column page are merged; two changes to one block are not. Each note window and Quick Note has its own AccessKit adapter, so Windows UI
   Automation sees its controls as it does the main window's (issue #576, checked with UI
   Automation on Windows 11); no screen reader has been run against them yet. See
   [Note windows](note-windows.md).
@@ -540,7 +541,9 @@ browser build has not been tried on a physical phone.
   links, nested quotes or `\(...\)` maths. The shared `arboard` writer keeps clipboard ownership alive on X11 and
   Wayland, and enables Wayland data-control. Not built yet: RTF output and paste, NoteCraft's own
   page format on the clipboard, URL and other registered formats, copy-as-image for selected
-  visual blocks, and paste of copied file lists. Those need the Windows clipboard API; see
+  visual blocks other than diagrams, and paste of copied file lists. A drawn diagram's Copy puts
+  its source, HTML and a picture on the clipboard together on Windows (elsewhere its source and
+  HTML); the picture is not offered on other platforms yet. Those need the Windows clipboard API; see
   [ADR 0001](rfc/uiux/0001-clipboard-boundary.md).
 - **A box's right-click menu is short.** It has Cut, Copy and Delete, then the page's entries. OneNote's also has
   Paste Options, Select, Order, Move and Resize, and a small formatting
@@ -975,14 +978,19 @@ browser build has not been tried on a physical phone.
   `<span style="color: ...; background-color: ...">`; other colour notations from other
   programs (names, `rgb()`) are not read. On screen a colour too faint for the theme is moved
   towards the theme's text colour and a highlight is washed on dark themes; the file keeps the
-  chosen value. Not built: More Colors, and colours inside table cells.
+  chosen value. In a table cell they colour the selected words; with nothing selected there, what
+  is typed next stays as it was (issue #1331). Not built: More Colors.
 - **View > Tabs layout** (issues #268, #33) shows the open notebook's sections as coloured tabs
   over the page. A section group's tab goes into the group with one click, at the section and
   page left open there, with a tab back up (issue #511). A tab dragged along the row is moved
   there (issue #555). View > Page list on the right puts the list of pages on the other side of
   the page (issue #534). The tree stays in the side panel. Not built: a notebook list across
   the top; the tabs are hidden in the narrow phone layout.
-- **Sync conflicts** are only detected by name by the checker; there is no merge or resolve UI.
+- **Sync conflicts** (the copies a sync tool leaves) are only detected by name by the checker; there
+  is no merge or resolve UI. A page changed on disk while it is being written in is merged when
+  the two changed different blocks. Not built: merging inside one block, merging pages with boxes,
+  table widths or justified lines, merging ink, and any of this on iOS or in the browser. On
+  Android it is checked by headless UI tests at a phone's size, not yet on a device.
 - **Cloud storage** (issue #730) works through the provider's own desktop app: File > New and
   File > Open find the local folders of OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
   ownCloud, pCloud and iCloud Drive. Not built: talking to any of these services directly (their

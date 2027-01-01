@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <sub>ہماری کمیونٹی کا حصہ بنیں <a href="https://discord.gg/KZfCj8SDr">NoteCraft Discord</a> پر۔ NoteCraft ایک آزاد، تیسرے فریق کا اوپن سورس پروجیکٹ ہے۔ یہ ArtCraft، <a href="https://getartcraft.com/">getartcraft.com</a> یا ان کے <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> سے منسلک نہیں، اور نہ ہی ان کی منظوری یا سرپرستی رکھتا ہے۔</sub>
+  <sub>ہماری کمیونٹی کا حصہ بنیں <a href="https://discord.gg/63P7scMPyt">NoteCraft Discord</a> پر۔ NoteCraft ایک آزاد، تیسرے فریق کا اوپن سورس پروجیکٹ ہے۔ یہ ArtCraft، <a href="https://getartcraft.com/">getartcraft.com</a> یا ان کے <a href="https://discord.com/invite/artcraft">ArtCraft Discord</a> سے منسلک نہیں، اور نہ ہی ان کی منظوری یا سرپرستی رکھتا ہے۔</sub>
 </p>
 
 <p align="center">

@@ -62,7 +62,8 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
             Block::Code { lang, text, .. } => {
                 let fence = crate::markdown::code_fence(text);
                 out.push_str(&fence);
-                out.push_str(lang);
+                // A backtick after the fence would make the line a paragraph.
+                out.push_str(&lang.replace('`', ""));
                 out.push('\n');
                 out.push_str(text);
                 if !text.ends_with('\n') {
@@ -252,14 +253,20 @@ pub fn editable_spans(spans: &[Span]) -> (String, Vec<bool>) {
 
 /// The marks in the order they are opened: bold outermost, so `***x***` reads back the same way.
 const MARKS: [(&str, fn(&Span) -> bool, fn(&mut Span)); 3] = [
-    ("**", |s| s.bold && plain_text(s), |s| s.bold = false),
-    ("*", |s| s.italic && plain_text(s), |s| s.italic = false),
-    ("~~", |s| s.strike && plain_text(s), |s| s.strike = false),
+    ("**", |s| s.bold && takes_emphasis(s), |s| s.bold = false),
+    ("*", |s| s.italic && takes_emphasis(s), |s| s.italic = false),
+    ("~~", |s| s.strike && takes_emphasis(s), |s| s.strike = false),
 ];
 
-/// Pictures, maths and code carry no emphasis of their own.
+/// Pictures and maths carry no emphasis of their own. Code does, with the marks outside its
+/// backticks (issue #1331).
+fn takes_emphasis(s: &Span) -> bool {
+    s.image.is_none() && !s.math
+}
+
+/// Words written as they are, where a mark's own character may need quoting.
 fn plain_text(s: &Span) -> bool {
-    s.image.is_none() && !s.math && !s.code
+    takes_emphasis(s) && !s.code
 }
 
 /// Writes `spans` with the marks from `level` on. Neighbours that share a mark are written under one
@@ -311,16 +318,26 @@ fn marked(spans: &[Span], level: usize, literal: &Literal) -> String {
 /// backtick more than the longest run inside, and a space pads each side when the code starts
 /// or ends with a backtick, or starts and ends with a space, which the reader takes off again.
 pub(crate) fn code_span(text: &str) -> String {
-    let mut longest = 0;
-    let mut run = 0;
-    for c in text.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
-        longest = longest.max(run);
+    code_span_beside(text, &[])
+}
+
+/// [`code_span`] in a line whose formulas, addresses and font names have runs of `beside` backticks
+/// (sorted): a delimiter of none of those lengths, as one of them could be taken for its partner. The
+/// first length that is free, so one very long run does not make every delimiter as long.
+fn code_span_beside(text: &str, beside: &[usize]) -> String {
+    let mut length = tick_lengths(text).max().unwrap_or_default() + 1;
+    while beside.binary_search(&length).is_ok() {
+        length += 1;
     }
-    let ticks = "`".repeat(longest + 1);
+    let ticks = "`".repeat(length);
     let pad = text.starts_with('`') || text.ends_with('`') || (text.starts_with(' ') && text.ends_with(' ') && text.trim() != "");
     let pad = if pad { " " } else { "" };
     format!("{ticks}{pad}{text}{pad}{ticks}")
+}
+
+/// How many backticks each run of them in `text` has.
+fn tick_lengths(text: &str) -> impl Iterator<Item = usize> {
+    text.split(|c| c != '`').map(str::len).filter(|&length| length > 0)
 }
 
 fn leaf(s: &Span, literal: &Literal) -> String {
@@ -336,7 +353,7 @@ fn leaf(s: &Span, literal: &Literal) -> String {
     if s.math {
         return styled(format!("${}$", s.text));
     }
-    let text = if s.code { code_span(&s.text) } else { literal.escape(&s.text) };
+    let text = if s.code { code_span_beside(&s.text, &literal.beside) } else { literal.escape(&s.text) };
     let text = match &s.link {
         Some(target) => format!("[{text}]({})", destination(target)),
         None => text,
@@ -368,7 +385,7 @@ pub(crate) fn destination(target: &str) -> String {
 /// partner in the run is left alone, so ordinary text (`a_b`, `x < y`, `$5`, `2*3`) is written
 /// and edited exactly as typed, and only text that would otherwise turn into markup gains a
 /// backslash.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Literal {
     star: bool,
     tilde: bool,
@@ -377,33 +394,48 @@ struct Literal {
     bracket: bool,
     tag: bool,
     editor: bool,
+    /// The lengths of the runs of backticks in the line's formulas, addresses and font names, sorted,
+    /// each once.
+    beside: Vec<usize>,
 }
 
 impl Literal {
     /// Quote every delimiter: for text whose neighbours are not known, such as words inserted
     /// into the middle of a line that is written already.
-    const ALL: Literal = Literal { star: true, tilde: true, dollar: true, tick: true, bracket: true, tag: true, editor: false };
+    const ALL: Literal = Literal { star: true, tilde: true, dollar: true, tick: true, bracket: true, tag: true, editor: false, beside: Vec::new() };
 
     /// The quoting needed by `spans` written together as one line.
     fn for_spans(spans: &[Span]) -> Literal {
         let words = || spans.iter().filter(|s| plain_text(s)).flat_map(|s| s.text.chars());
         let count = |c: char| words().filter(|&x| x == c).count();
-        let emphasis = spans.iter().any(|s| plain_text(s) && (s.bold || s.italic));
-        let strike = spans.iter().any(|s| plain_text(s) && s.strike);
+        let emphasis = spans.iter().any(|s| takes_emphasis(s) && (s.bold || s.italic));
+        let strike = spans.iter().any(|s| takes_emphasis(s) && s.strike);
         let brackets = count('[') + count(']');
         let linked = spans.iter().any(|s| s.link.is_some() || s.image.is_some());
+        // A delimiter in code, in an address or in a formula is a partner for one in the words.
+        let held = |c: char| {
+            spans.iter().any(|s| {
+                ((s.math || s.code) && s.text.contains(c)) || s.link.iter().chain(&s.image).chain(&s.font_family).any(|target| target.contains(c))
+            })
+        };
+        let held_ticks = spans.iter().flat_map(|s| s.math.then_some(&s.text).into_iter().chain(&s.link).chain(&s.image).chain(&s.font_family));
+        let mut beside: Vec<usize> = held_ticks.flat_map(|text| tick_lengths(text)).collect();
+        beside.sort_unstable();
+        beside.dedup();
         // A bracket only starts a link when a `](` follows it; marks never fall between the two.
         let joined: String = words().collect();
         Literal {
-            star: count('*') >= 2 || (count('*') >= 1 && emphasis),
-            tilde: count('~') >= 2 || (count('~') >= 1 && strike),
-            dollar: count('$') >= 2 || (count('$') >= 1 && spans.iter().any(|s| s.math)),
-            tick: count('`') >= 2 || (count('`') >= 1 && spans.iter().any(|s| s.code)),
+            star: count('*') >= 2 || (count('*') >= 1 && (emphasis || held('*'))),
+            tilde: count('~') >= 2 || (count('~') >= 1 && (strike || held('~'))),
+            dollar: count('$') >= 2 || (count('$') >= 1 && (spans.iter().any(|s| s.math) || held('$'))),
+            tick: count('`') >= 2 || (count('`') >= 1 && (spans.iter().any(|s| s.code) || held('`'))),
             editor: false,
+            beside,
             tag: ["<u>", "</u>", "<sub>", "</sub>", "<sup>", "</sup>", "<span ", "</span>"]
                 .iter()
                 .any(|tag| joined.to_ascii_lowercase().contains(tag)),
-            bracket: (count('[') >= 1 && joined.contains("](")) || (brackets >= 1 && linked),
+            bracket: (count('[') >= 1 && (joined.contains("](") || spans.iter().any(|s| (s.code || s.math) && s.text.contains("]("))))
+                || (brackets >= 1 && linked),
         }
     }
 
@@ -731,16 +763,15 @@ fn spans_to_html_with_breaks(spans: &[Span], cell: bool) -> String {
             } else {
                 format!("<code>{text}</code>")
             };
-        } else {
-            if s.strike {
-                text = format!("<s>{text}</s>");
-            }
-            if s.italic {
-                text = format!("<i>{text}</i>");
-            }
-            if s.bold {
-                text = format!("<b>{text}</b>");
-            }
+        }
+        if s.strike {
+            text = format!("<s>{text}</s>");
+        }
+        if s.italic {
+            text = format!("<i>{text}</i>");
+        }
+        if s.bold {
+            text = format!("<b>{text}</b>");
         }
         let text = match &s.link {
             Some(target) => format!("<a href=\"{}\">{text}</a>", escape(target)),
@@ -765,6 +796,165 @@ mod tests {
         assert_eq!(
             spans_to_html(&spans),
             "<a href=\"assets/brief.docx\"><img src=\"assets/brief.docx.png\" alt=\"brief.docx\"></a><a href=\"assets/brief.docx\"> brief.docx</a>"
+        );
+    }
+
+    /// Issue #1331: bold, italic and strikethrough on inline code, alone and beside other words, are
+    /// kept in both formats, in a line and in a table cell.
+    #[test]
+    fn emphasis_on_inline_code_is_kept_in_both_formats() {
+        let word = |text: &str| Span { text: text.into(), ..Span::default() };
+        for marks in 1..8 {
+            let marked = |text: &str, code| Span { bold: marks & 1 != 0, italic: marks & 2 != 0, strike: marks & 4 != 0, code, ..word(text) };
+            for spans in [
+                vec![word("one "), marked("two", true), word(" three")],
+                vec![word("one"), marked("t|w`o* ** ~~", true), word("three * ~")],
+                vec![marked("one", false), marked("two", true), marked("three", false)],
+                vec![Span { link: Some("https://example.com/".into()), ..marked("two", true) }, word(" three")],
+                vec![Span { underline: true, colour: Some("#c00000".into()), ..marked("two", true) }],
+                vec![marked("a`b", false), Span { link: Some("a`b*c".into()), ..word("two") }],
+                vec![word("2*3 "), Span { code: true, ..word("a*b") }, marked("c", false)],
+                vec![marked("a**$b", true), Span { math: true, ..word("x") }],
+                vec![marked("a**[x](b", true), word(")")],
+                vec![word("[z"), marked("](", true), word(")")],
+                vec![marked("a**$b", true), Span { math: true, ..word("a`b") }, marked("c", false)],
+                vec![marked("a**[x](b", true), marked(")", false)],
+                vec![marked("a**$b", true), word(" 5 $")],
+                vec![word("5 $ and "), marked("$HOME", true), Span { code: true, ..word("x") }],
+            ] {
+                let cell = Block::Table { head: vec![vec![word("Head")]], rows: vec![vec![spans.clone()]], emoji: Vec::new() };
+                for block in [Block::Paragraph(spans, Vec::new()), cell] {
+                    let blocks = vec![block];
+                    let markdown = blocks_to_markdown(&blocks);
+                    assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+                    let page = blocks_to_html(&blocks);
+                    assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
+                }
+            }
+        }
+    }
+
+    /// Issue #1331: code written with three backticks or more at the start of a line opens no code
+    /// block, so what comes after it stays as it was.
+    #[test]
+    fn a_line_that_starts_with_long_inline_code_is_not_a_fence() {
+        let word = |text: &str| Span { text: text.into(), ..Span::default() };
+        let code = Span { code: true, ..word("x") };
+        let keep = || Block::Paragraph(vec![word("KEEP THIS")], Vec::new());
+        for beside in [
+            Span { math: true, ..word("a``b") },
+            Span { math: true, ..word("a`b``c") },
+            Span { link: Some("a``b".into()), ..word("two") },
+            Span { code: true, bold: true, ..word("a``b") },
+        ] {
+            let line = Block::Paragraph(vec![code.clone(), beside], Vec::new());
+            for blocks in [vec![line.clone(), keep()], vec![keep(), line.clone(), keep()]] {
+                let markdown = blocks_to_markdown(&blocks);
+                assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+                let page = blocks_to_html(&blocks);
+                assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
+                // In a note container, whose end is looked for outside code blocks.
+                let boxed = format!("<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"600\">\n\n{markdown}\n</div>\n\nafter\n");
+                let (read, boxes) = crate::boxes::read(notecraft_model::PageFormat::Cmgfm, &boxed);
+                assert_eq!(read.get(..blocks.len()), Some(blocks.as_slice()), "in a container:\n{boxed}");
+                assert!(boxes.is_some() && blocks_to_text(&read).contains("after"), "in a container:\n{boxed}");
+            }
+        }
+    }
+
+    /// Issue #1331: what looks like a fence in the code of a longer one is part of the code, in a line,
+    /// in a note container and from an HTML page, and so is a to-do's box.
+    #[test]
+    fn a_fence_inside_a_longer_one_does_not_end_the_code() {
+        let after = || Block::Paragraph(vec![Span { text: "AFTER".into(), ..Span::default() }], Vec::new());
+        for inner in
+            ["```foo`bar\n```\n</div>\nKEPT", "```\n~~~\n</div>\nKEPT", "```foo\n</div>", "~~~\n</div>\nKEPT", "```foo`bar\n```\n\u{2610} KEEP"]
+        {
+            let blocks = vec![Block::Code { lang: "rust".into(), text: inner.into(), emoji: Vec::new() }, after()];
+            let markdown = blocks_to_markdown(&blocks);
+            assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+            let page = blocks_to_html(&blocks);
+            assert_eq!(parse(&html::to_markdown(&page)), blocks, "HTML:\n{page}");
+            let boxed = format!("<div class=\"nc-box\" data-x=\"0\" data-y=\"0\" data-width=\"600\">\n\n{markdown}\n</div>\n");
+            let (read, _) = crate::boxes::read(notecraft_model::PageFormat::Cmgfm, &boxed);
+            assert_eq!(read, blocks, "in a container:\n{boxed}");
+        }
+        // The to-do after the code is still one.
+        let md = html::to_markdown("<pre>```foo`bar\n```\n\u{2610} KEEP</pre><p>\u{2610} END</p>");
+        assert!(md.contains("\n\u{2610} KEEP\n") && md.contains("- [ ] END"), "{md}");
+        // A class with a backtick in it is no language, and what comes after the code stays out of it.
+        let read = parse(&html::to_markdown("<pre class=\"a`b\">KEEP</pre><p>AFTER</p>"));
+        assert_eq!(read, vec![Block::Code { lang: "ab".into(), text: "KEEP".into(), emoji: Vec::new() }, after()]);
+    }
+
+    /// Issue #1331: a very long run of backticks in an address leaves the code on its line short.
+    #[test]
+    fn a_long_run_of_backticks_in_an_address_does_not_lengthen_the_code() {
+        let word = |text: &str| Span { text: text.into(), ..Span::default() };
+        let mut spans: Vec<Span> = (0..2_000).map(|i| Span { code: i % 2 == 0, ..word(if i % 2 == 0 { "a" } else { "b" }) }).collect();
+        for target in ["`".repeat(2_000), "x`y``z".to_string()] {
+            spans.push(Span { link: Some(target), ..word("c") });
+            spans.push(word("d"));
+        }
+        let markdown = spans_to_markdown(&spans);
+        assert!(markdown.len() < 20_000, "{} bytes", markdown.len());
+        assert_eq!(crate::markdown::parse_inline(&markdown), spans);
+    }
+
+    /// Issue #1331: a delimiter in a font's name is no partner for one in the text or for code.
+    #[test]
+    fn a_delimiter_in_a_font_name_is_not_the_partner_of_one_in_the_text() {
+        for c in ["`", "*", "~", "$"] {
+            let font = Span { text: "a".into(), bold: true, font_family: Some(format!("a{c}b")), ..Span::default() };
+            let literal = Span { text: c.into(), italic: true, ..Span::default() };
+            let code = Span { text: "x".into(), code: true, ..Span::default() };
+            for spans in [vec![literal.clone(), font.clone()], vec![font.clone(), literal], vec![code.clone(), font.clone()], vec![font, code]] {
+                let markdown = spans_to_markdown(&spans);
+                assert_eq!(crate::markdown::parse_inline(&markdown), spans, "{markdown}");
+            }
+        }
+    }
+
+    /// Issue #1331: any mix of bold, italic, strikethrough and code on three neighbours, with no space
+    /// between them, is read back as it was written, in a line and in a table cell.
+    #[test]
+    fn every_mix_of_marks_on_neighbours_is_kept_in_both_formats() {
+        let word = |text: &str, marks: usize| Span {
+            text: text.into(),
+            bold: marks & 1 != 0,
+            italic: marks & 2 != 0,
+            strike: marks & 4 != 0,
+            code: marks & 8 != 0,
+            ..Span::default()
+        };
+        let mut wrong = Vec::new();
+        for mix in 0..16 * 16 * 16 {
+            let (a, b, c) = (mix % 16, mix / 16 % 16, mix / 256);
+            // Neighbours with the same marks are one run of words.
+            if a == b || b == c {
+                continue;
+            }
+            let spans = vec![word("a", a), word("b", b), word("c", c)];
+            let cell = Block::Table {
+                head: vec![vec![Span { text: "Head".into(), ..Span::default() }]],
+                rows: vec![vec![spans.clone()]],
+                emoji: Vec::new(),
+            };
+            for blocks in [vec![Block::Paragraph(spans.clone(), Vec::new())], vec![cell]] {
+                let markdown = blocks_to_markdown(&blocks);
+                let page = blocks_to_html(&blocks);
+                for (written, read) in [(&markdown, parse(&markdown)), (&page, parse(&html::to_markdown(&page)))] {
+                    if read != blocks {
+                        wrong.push(written.trim().to_string());
+                    }
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} are read back otherwise, such as:\n{}",
+            wrong.len(),
+            wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n")
         );
     }
 

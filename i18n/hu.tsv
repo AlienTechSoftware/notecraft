@@ -19,7 +19,6 @@
 @id	ui.a_link	Hivatkozás
 @id	ui.a_link_to_a_page_or_an_address	Hivatkozás egy oldalra vagy címre
 @id	ui.a_link_to_paste_into_another_page	Másik oldalba beilleszthető hivatkozás
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-diagram, forrásként megőrizve
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Az új jegyzetfüzet egy mappa itt: {folder}, benne egy szakasszal és egy oldallal.
 @id	ui.a_new_page_in_this_section	Új oldal ebben a szakaszban
 @id	ui.a_new_section_in_the_chosen_notebook	Új szakasz a kiválasztott jegyzetfüzetben
@@ -397,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	A rendszer világos vagy sötét beállításának követése
 @id	ui.format	Formátum
 @id	ui.format_background_2	Háttér\nformázása
+@id	ui.apply_to_current_block_only	Csak az aktuális blokkra
+@id	ui.put_the_caret_in_a_block_first	Először tegye a kurzort egy blokkba
+@id	ui.clear_block_background	Blokk hátterének törlése
+@id	ui.block_background_changed	A blokk háttere megváltozott
 @id	ui.format_for_this_page	Az oldal formátuma
 @id	ui.format_painter	Formátummásoló
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kattints azokba a szavakba, amelyek formázását másolnád
@@ -577,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Új GridCraft-táblázat (nincs telepítve)
 @id	ui.new_notebook	Új jegyzetfüzet
 @id	ui.new_notebook_2	Új jegyzetfüzet...
+@id	ui.new_section_menu	Új szakasz...
+@id	ui.new_section_group_menu	Új szakaszcsoport...
 @id	ui.new_page	Új oldal
 @id	ui.new_section_button	+ Új szakasz
 @id	ui.new_page_button	+ Új oldal
@@ -828,6 +833,27 @@
 @id	ui.triangle_dots	Háromszög pontok
 @id	ui.dot_grids	Pontrácsok
 @id	ui.source	Forrás
+@id	ui.delete_object	Törlés
+@id	ui.object	Objektum
+@id	ui.objects	Objektumok
+@id	ui.object_tip	Kód, diagram vagy egyenlet, forrásként tárolva és az oldalon megrajzolva
+@id	ui.object_heading_code	Kód
+@id	ui.object_heading_diagrams	Ábrák
+@id	ui.object_heading_charts	Diagramok
+@id	ui.object_heading_math	Matematika
+@id	ui.object_code_block	Kódblokk
+@id	ui.object_flowchart	Folyamatábra
+@id	ui.object_sequence	Szekvenciadiagram
+@id	ui.object_state	Állapotdiagram
+@id	ui.object_class	Osztálydiagram
+@id	ui.object_entity	Egyed-kapcsolat diagram
+@id	ui.object_gantt	Gantt-diagram
+@id	ui.object_mindmap	Gondolattérkép
+@id	ui.object_pie	Kördiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Egyenlet
+@id	ui.show_the_drawing	A rajz megjelenítése
+@id	ui.show_the_source_to_change_it	A forrás megjelenítése a módosításhoz
 @id	ui.split	Felosztás
 @id	ui.spreadsheet	Táblázat
 @id	ui.square	Négyzet
@@ -1057,6 +1083,44 @@
 @id	ui.template_project_overview	Projektáttekintés
 @id	ui.template_to_do_list	Teendőlista
 @id	ui.template_weekly_planner	Heti tervező
+@id	ui.template_category_calendars	Naptárak
+@id	ui.template_monthly_calendar	Havi naptár
+@id	ui.template_monthly_notes	Havi jegyzetekkel
+@id	ui.template_yearly_calendar	Éves naptár
+@id	ui.template_yearly_grid	Éves rács
+@id	ui.template_quarterly_calendar	Negyedévek
+@id	ui.template_fiscal_year	Pénzügyi év
+@id	ui.calendar_month	Hónap
+@id	ui.calendar_year	Év
+@id	ui.calendar_week_starts_on	A hét kezdőnapja
+@id	ui.calendar_colours	Színek
+@id	ui.calendar_fiscal_start	A pénzügyi év kezdete
+@id	ui.month_calendar	Havi naptár
+@id	ui.month_calendar_tip	Havi naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.year_calendar	Éves naptár
+@id	ui.year_calendar_tip	Tizenkét hónapos éves naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.insert_month_calendar_title	Havi naptár beszúrása
+@id	ui.insert_year_calendar_title	Éves naptár beszúrása
+@id	ui.calendar_year_starts_in	Az év kezdete
+@id	ui.calendar_style_classic	Klasszikus
+@id	ui.calendar_style_meadow	Rét
+@id	ui.calendar_style_sunset	Naplemente
+@id	ui.calendar_style_berry	Bogyó
+@id	ui.calendar_style_plain	Egyszerű
+@id	ui.calendar_notes	Jegyzetek
+@id	ui.calendar_notes_hint	Ide írja a jegyzeteit
+@id	ui.calendar_fiscal_year	Pénzügyi év {years}
+@id	ui.calendar_quarter	{n}. negyedév: {from}-{to}
+@id	ui.previous_year	Előző év
+@id	ui.next_year	Következő év
+@id	ui.resize_the_template_list	A sablonlista átméretezése
+@id	ui.weekday_long_0	vasárnap
+@id	ui.weekday_long_1	hétfő
+@id	ui.weekday_long_2	kedd
+@id	ui.weekday_long_3	szerda
+@id	ui.weekday_long_4	csütörtök
+@id	ui.weekday_long_5	péntek
+@id	ui.weekday_long_6	szombat
 @id	ui.insert_space_tip	Húzd lefelé az oldalon, hogy helyet adj hozzá, vagy felfelé, hogy elvegyél
 @id	ui.insert_space_how	Húzd lefelé ott, ahol több helyet szeretnél, vagy felfelé, hogy elvegyél. Az Esc leteszi az eszközt.
 @id	ui.pen_keys_typing	Gépelés (Alt+0)
@@ -1528,6 +1592,7 @@
 @id	ui.stickers	Matricák
 @id	ui.stickers_tip	Matrica elhelyezése az oldalon
 @id	ui.stickers_gallery	Matricák
+@id	ui.resize_stickers	Matricák átméretezése
 @id	ui.sticker_star	Csillag matrica
 @id	ui.sticker_heart	Szív matrica
 @id	ui.sticker_check	Pipa matrica

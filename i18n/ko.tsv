@@ -19,7 +19,6 @@
 @id	ui.a_link	링크
 @id	ui.a_link_to_a_page_or_an_address	페이지 또는 주소로의 링크
 @id	ui.a_link_to_paste_into_another_page	다른 페이지에 붙여넣을 링크
-@id	ui.a_mermaid_diagram_kept_as_its_source	소스 그대로 유지되는 Mermaid 다이어그램
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	새 노트북은 {folder}의 폴더이며, 그 안에 섹션과 페이지가 하나씩 포함됩니다.
 @id	ui.a_new_page_in_this_section	이 섹션에 새 페이지
 @id	ui.a_new_section_in_the_chosen_notebook	선택한 노트북의 새 섹션
@@ -553,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	시스템의 밝거나 어두운 설정을 따름
 @id	ui.format	서식
 @id	ui.format_background_2	\n 배경 서식
+@id	ui.apply_to_current_block_only	현재 블록에만 적용
+@id	ui.put_the_caret_in_a_block_first	먼저 커서를 블록 안에 두세요
+@id	ui.clear_block_background	블록 배경 지우기
+@id	ui.block_background_changed	블록 배경이 바뀌었습니다
 @id	ui.format_for_this_page	이 페이지의 서식
 @id	ui.format_painter	서식 복사기
 @id	ui.click_in_the_words_whose_formatting_to_copy	서식을 복사할 단어를 클릭하세요
@@ -733,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	새 GridCraft 스프레드시트 (설치되지 않음)
 @id	ui.new_notebook	새 노트북
 @id	ui.new_notebook_2	새 노트북...
+@id	ui.new_section_menu	새 섹션...
+@id	ui.new_section_group_menu	새 섹션 그룹...
 @id	ui.new_page	새 페이지
 @id	ui.new_section_button	+ 새 섹션
 @id	ui.new_page_button	+ 새 페이지
@@ -984,6 +989,27 @@
 @id	ui.triangle_dots	삼각형 점
 @id	ui.dot_grids	점 격자
 @id	ui.source	소스
+@id	ui.delete_object	삭제
+@id	ui.object	개체
+@id	ui.objects	개체
+@id	ui.object_tip	소스로 보관되고 페이지에 그려지는 코드, 다이어그램, 차트 또는 수식
+@id	ui.object_heading_code	코드
+@id	ui.object_heading_diagrams	다이어그램
+@id	ui.object_heading_charts	차트
+@id	ui.object_heading_math	수학
+@id	ui.object_code_block	코드 블록
+@id	ui.object_flowchart	순서도
+@id	ui.object_sequence	시퀀스 다이어그램
+@id	ui.object_state	상태 다이어그램
+@id	ui.object_class	클래스 다이어그램
+@id	ui.object_entity	개체-관계 다이어그램
+@id	ui.object_gantt	간트 차트
+@id	ui.object_mindmap	마인드맵
+@id	ui.object_pie	원형 차트
+@id	ui.object_sankey	생키 차트
+@id	ui.object_equation	수식
+@id	ui.show_the_drawing	그림 보기
+@id	ui.show_the_source_to_change_it	소스를 보고 변경하기
 @id	ui.split	분할
 @id	ui.spreadsheet	스프레드시트
 @id	ui.square	사각형
@@ -1878,6 +1904,7 @@
 @id	ui.stickers	스티커
 @id	ui.stickers_tip	페이지에 스티커 붙이기
 @id	ui.stickers_gallery	스티커
+@id	ui.resize_stickers	스티커 크기 조절
 @id	ui.sticker_star	별 스티커
 @id	ui.sticker_heart	하트 스티커
 @id	ui.sticker_check	확인 표시 스티커
@@ -1948,6 +1975,44 @@
 @id	ui.template_project_overview	프로젝트 개요
 @id	ui.template_college_ruled	줄 노트
 @id	ui.template_weekly_planner	주간 플래너
+@id	ui.template_category_calendars	달력
+@id	ui.template_monthly_calendar	월간 달력
+@id	ui.template_monthly_notes	메모가 있는 월간
+@id	ui.template_yearly_calendar	연간 달력
+@id	ui.template_yearly_grid	연간 격자
+@id	ui.template_quarterly_calendar	분기
+@id	ui.template_fiscal_year	회계 연도
+@id	ui.calendar_month	월
+@id	ui.calendar_year	연도
+@id	ui.calendar_week_starts_on	주 시작 요일
+@id	ui.calendar_colours	색상
+@id	ui.calendar_fiscal_start	회계 연도 시작 월
+@id	ui.month_calendar	월간 달력
+@id	ui.month_calendar_tip	커서가 있는 줄 다음에 이 페이지에 한 달 달력을 넣습니다
+@id	ui.year_calendar	연간 달력
+@id	ui.year_calendar_tip	커서가 있는 줄 다음에 이 페이지에 열두 달 연간 달력을 넣습니다
+@id	ui.insert_month_calendar_title	월간 달력 삽입
+@id	ui.insert_year_calendar_title	연간 달력 삽입
+@id	ui.calendar_year_starts_in	연도 시작 월
+@id	ui.calendar_style_classic	클래식
+@id	ui.calendar_style_meadow	초원
+@id	ui.calendar_style_sunset	노을
+@id	ui.calendar_style_berry	베리
+@id	ui.calendar_style_plain	기본
+@id	ui.calendar_notes	메모
+@id	ui.calendar_notes_hint	여기에 메모를 쓰세요
+@id	ui.calendar_fiscal_year	회계 연도 {years}
+@id	ui.calendar_quarter	{n}분기: {from}~{to}
+@id	ui.previous_year	이전 연도
+@id	ui.next_year	다음 연도
+@id	ui.resize_the_template_list	템플릿 목록 크기 조정
+@id	ui.weekday_long_0	일요일
+@id	ui.weekday_long_1	월요일
+@id	ui.weekday_long_2	화요일
+@id	ui.weekday_long_3	수요일
+@id	ui.weekday_long_4	목요일
+@id	ui.weekday_long_5	금요일
+@id	ui.weekday_long_6	토요일
 @id	ui.insert_space_tip	페이지를 아래로 끌어 공간을 추가하거나 위로 끌어 공간을 줄입니다
 @id	ui.insert_space_how	공간을 늘릴 위치에서 아래로 끌거나, 위로 끌어 공간을 줄이세요. Esc를 누르면 도구가 해제됩니다.
 @id	ui.pen_keys_typing	입력 (Alt+0)

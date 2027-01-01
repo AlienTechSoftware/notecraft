@@ -10,7 +10,7 @@ This guide is the step-by-step entry point for new contributors. The developer
 workflow is in [`README_DEV.md`](README_DEV.md), and the authoritative CI and
 release rules are in [`SKILLS/nc-devx/SKILL.md`](SKILLS/nc-devx/SKILL.md).
 For questions, ask in the
-[NoteCraft Discord](https://discord.gg/KZfCj8SDr).
+[NoteCraft Discord](https://discord.gg/63P7scMPyt).
 
 ## Before opening an issue
 

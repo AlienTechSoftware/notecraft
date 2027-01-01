@@ -206,6 +206,9 @@ Agenda
 | `data-x`, `data-y` | Points from the left and top of the page. Whole numbers. |
 | `data-width` | How wide the box is, in points. Never less than 120. |
 | `data-background="1"` | Optional. Pins a box holding one picture or one printout behind the editable content. The box keeps its position and its blocks. |
+| `data-paper="college"` | Optional. The paper drawn behind this box's words, over the page's own: one of the names `page.paper` takes (`narrow`, `college`, `standard`, `wide`, `grid-small`, `grid-medium`, `grid-large`, `grid-huge`, `dots-small`, `dots-medium`, `dots-large`, `dots-triangle`, `lines`, `grid`). Left off, the page's paper shows through. An unknown name is ignored. |
+| `data-color="yellow"` | Optional. The colour behind this box's words, over the page's own: one of the named colours (`purple`, `blue`, `teal`, `green`, `yellow`, `orange`, `red`, `magenta`, `gray`), washed into the theme as a named page colour is, or an exact `#RRGGBB` from More Colours. Left off, the page's colour shows through. |
+| `data-min-height="260"` | Optional. The least height the box is drawn at, in points, so a ruled box has room to write before anything is in it. It still grows to hold its words. A value of 0 or less is ignored. |
 | `style` (HTML only) | For a browser, so the page opens looking like the window. NoteCraft reads the `data-` attributes and ignores `style`. |
 
 Rules:
@@ -323,7 +326,7 @@ as aliases for `cmgfm`.
 | What | Where |
 |---|---|
 | Global settings (`default_format`, `theme_mode`, `theme_accent`) | `NOTECRAFT_SETTINGS`, else `%APPDATA%\NoteCraft\settings.toml`, else `$XDG_CONFIG_HOME/notecraft/settings.toml`, else `$HOME/.config/notecraft/settings.toml` |
-| The notebooks folder | `--notebooks`, else `NOTECRAFT_NOTEBOOKS`, else `Documents/NoteCraft` in the home folder |
+| The notebooks folder | `--notebooks`, else `NOTECRAFT_NOTEBOOKS`, else `Documents/NoteCraft` in the home folder. On Windows, if that does not exist, `NoteCraft` in the user's Documents folder, which may have moved |
 | Backups (issue #552) | The settings `backup_folder`, `backup_automatic`, `backup_every_hours` and `backup_keep`. Each backup is `<backup_folder>/<notebook folder>-<notebook id>/<UTC time>-<id>/`, holding `backup.toml` (title, notebook id, source, created, pages, bytes) and `notebook/`, a whole copy of the notebook folder. A backup is written under a `.partial-` name and renamed once whole. |
 
 Settings never live inside a notebook, so a shared notebook carries no personal settings.

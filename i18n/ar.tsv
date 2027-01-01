@@ -19,7 +19,6 @@
 @id	ui.a_link	رابط
 @id	ui.a_link_to_a_page_or_an_address	رابط إلى صفحة أو عنوان
 @id	ui.a_link_to_paste_into_another_page	رابط للصق في صفحة أخرى
-@id	ui.a_mermaid_diagram_kept_as_its_source	مخطط Mermaid، يُحفظ كمصدره
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	دفتر جديد هو مجلد في {folder}، يحتوي على قسم واحد وصفحة واحدة.
 @id	ui.a_new_page_in_this_section	صفحة جديدة في هذا القسم
 @id	ui.a_new_section_in_the_chosen_notebook	قسم جديد في الدفتر المختار
@@ -553,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	اتبع إعداد النظام الفاتح أو الداكن
 @id	ui.format	التنسيق
 @id	ui.format_background_2	تنسيق\nالخلفية
+@id	ui.apply_to_current_block_only	تطبيق على الكتلة الحالية فقط
+@id	ui.put_the_caret_in_a_block_first	ضع المؤشر في كتلة أولاً
+@id	ui.clear_block_background	مسح خلفية الكتلة
+@id	ui.block_background_changed	تم تغيير خلفية الكتلة
 @id	ui.format_for_this_page	تنسيق لهذه الصفحة
 @id	ui.format_painter	فرشاة التنسيق
 @id	ui.click_in_the_words_whose_formatting_to_copy	انقر في الكلمات التي تريد نسخ تنسيقها
@@ -733,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	جدول GridCraft جديد (غير مثبت)
 @id	ui.new_notebook	دفتر جديد
 @id	ui.new_notebook_2	دفتر جديد...
+@id	ui.new_section_menu	قسم جديد...
+@id	ui.new_section_group_menu	مجموعة أقسام جديدة...
 @id	ui.new_page	صفحة جديدة
 @id	ui.new_section_button	+ قسم جديد
 @id	ui.new_page_button	+ صفحة جديدة
@@ -984,6 +989,27 @@
 @id	ui.triangle_dots	نقاط مثلثة
 @id	ui.dot_grids	شبكات نقطية
 @id	ui.source	المصدر
+@id	ui.delete_object	حذف
+@id	ui.object	كائن
+@id	ui.objects	كائنات
+@id	ui.object_tip	تعليمات برمجية أو مخطط أو رسم بياني أو معادلة، محفوظة كمصدرها ومرسومة في الصفحة
+@id	ui.object_heading_code	تعليمات برمجية
+@id	ui.object_heading_diagrams	مخططات
+@id	ui.object_heading_charts	رسوم بيانية
+@id	ui.object_heading_math	رياضيات
+@id	ui.object_code_block	كتلة تعليمات برمجية
+@id	ui.object_flowchart	مخطط انسيابي
+@id	ui.object_sequence	مخطط تسلسل
+@id	ui.object_state	مخطط حالات
+@id	ui.object_class	مخطط فئات
+@id	ui.object_entity	مخطط الكيانات والعلاقات
+@id	ui.object_gantt	مخطط جانت
+@id	ui.object_mindmap	خريطة ذهنية
+@id	ui.object_pie	مخطط دائري
+@id	ui.object_sankey	مخطط سانكي
+@id	ui.object_equation	معادلة
+@id	ui.show_the_drawing	إظهار الرسم
+@id	ui.show_the_source_to_change_it	إظهار المصدر لتغييره
 @id	ui.split	تقسيم
 @id	ui.spreadsheet	جدول بيانات
 @id	ui.square	مربع
@@ -1878,6 +1904,7 @@
 @id	ui.stickers	الملصقات
 @id	ui.stickers_tip	وضع ملصق على الصفحة
 @id	ui.stickers_gallery	الملصقات
+@id	ui.resize_stickers	تغيير حجم الملصقات
 @id	ui.sticker_star	ملصق نجمة
 @id	ui.sticker_heart	ملصق قلب
 @id	ui.sticker_check	ملصق علامة صح
@@ -1948,6 +1975,44 @@
 @id	ui.template_project_overview	نظرة عامة على المشروع
 @id	ui.template_college_ruled	ورق بأسطر
 @id	ui.template_weekly_planner	المخطط الأسبوعي
+@id	ui.template_category_calendars	التقويمات
+@id	ui.template_monthly_calendar	التقويم الشهري
+@id	ui.template_monthly_notes	شهري مع ملاحظات
+@id	ui.template_yearly_calendar	التقويم السنوي
+@id	ui.template_yearly_grid	شبكة سنوية
+@id	ui.template_quarterly_calendar	الأرباع
+@id	ui.template_fiscal_year	السنة المالية
+@id	ui.calendar_month	الشهر
+@id	ui.calendar_year	السنة
+@id	ui.calendar_week_starts_on	يبدأ الأسبوع يوم
+@id	ui.calendar_colours	الألوان
+@id	ui.calendar_fiscal_start	تبدأ السنة المالية في
+@id	ui.month_calendar	تقويم شهري
+@id	ui.month_calendar_tip	ضع تقويم شهر في هذه الصفحة بعد السطر الذي فيه المؤشر
+@id	ui.year_calendar	تقويم سنوي
+@id	ui.year_calendar_tip	ضع تقويم سنة من اثني عشر شهرا في هذه الصفحة بعد السطر الذي فيه المؤشر
+@id	ui.insert_month_calendar_title	إدراج تقويم شهري
+@id	ui.insert_year_calendar_title	إدراج تقويم سنوي
+@id	ui.calendar_year_starts_in	تبدأ السنة في
+@id	ui.calendar_style_classic	كلاسيكي
+@id	ui.calendar_style_meadow	مرج
+@id	ui.calendar_style_sunset	غروب
+@id	ui.calendar_style_berry	توت
+@id	ui.calendar_style_plain	بسيط
+@id	ui.calendar_notes	ملاحظات
+@id	ui.calendar_notes_hint	اكتب ملاحظاتك هنا
+@id	ui.calendar_fiscal_year	السنة المالية {years}
+@id	ui.calendar_quarter	الربع {n}: من {from} إلى {to}
+@id	ui.previous_year	السنة السابقة
+@id	ui.next_year	السنة التالية
+@id	ui.resize_the_template_list	تغيير حجم قائمة القوالب
+@id	ui.weekday_long_0	الأحد
+@id	ui.weekday_long_1	الاثنين
+@id	ui.weekday_long_2	الثلاثاء
+@id	ui.weekday_long_3	الأربعاء
+@id	ui.weekday_long_4	الخميس
+@id	ui.weekday_long_5	الجمعة
+@id	ui.weekday_long_6	السبت
 @id	ui.insert_space_tip	اسحب لأسفل الصفحة لإضافة مساحة، أو لأعلى لإزالتها
 @id	ui.insert_space_how	اسحب لأسفل حيث تريد مساحة أكبر، أو لأعلى لإزالة المساحة. يضع Esc الأداة جانبًا.
 @id	ui.pen_keys_typing	الكتابة (Alt+0)

@@ -19,7 +19,6 @@
 @id	ui.a_link	ایک لنک
 @id	ui.a_link_to_a_page_or_an_address	صفحے یا پتے کا لنک
 @id	ui.a_link_to_paste_into_another_page	دوسرے صفحے میں پیسٹ کرنے کے لیے لنک
-@id	ui.a_mermaid_diagram_kept_as_its_source	ایک Mermaid ڈایاگرام، اس کے سورس کے طور پر محفوظ
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	{folder} میں ایک نئی نوٹ بک ایک فولڈر ہے، جس کے اندر ایک سیکشن اور ایک صفحہ ہے۔
 @id	ui.a_new_page_in_this_section	اس سیکشن میں ایک نیا صفحہ
 @id	ui.a_new_section_in_the_chosen_notebook	منتخب نوٹ بک میں ایک نیا سیکشن
@@ -553,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	سسٹم کے روشن یا گہرے سیٹنگ کے مطابق جائیں
 @id	ui.format	فارمیٹ
 @id	ui.format_background_2	\n پس منظر فارمیٹ
+@id	ui.apply_to_current_block_only	صرف موجودہ بلاک پر لاگو کریں
+@id	ui.put_the_caret_in_a_block_first	پہلے کرسر کو کسی بلاک میں رکھیں
+@id	ui.clear_block_background	بلاک کا پس منظر صاف کریں
+@id	ui.block_background_changed	بلاک کا پس منظر بدل گیا
 @id	ui.format_for_this_page	اس صفحے کے لیے فارمیٹ
 @id	ui.format_painter	فارمیٹ پیٹر
 @id	ui.click_in_the_words_whose_formatting_to_copy	ان الفاظ میں کلک کریں جن کی فارمیٹنگ کاپی کرنی ہے
@@ -733,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	نیا GridCraft اسپریڈ شیٹ (نصب شدہ نہیں)
 @id	ui.new_notebook	نئی نوٹ بک
 @id	ui.new_notebook_2	نئی نوٹ بک...
+@id	ui.new_section_menu	نیا سیکشن...
+@id	ui.new_section_group_menu	نیا سیکشن گروپ...
 @id	ui.new_page	نیا صفحہ
 @id	ui.new_section_button	+ نیا سیکشن
 @id	ui.new_page_button	+ نیا صفحہ
@@ -984,6 +989,27 @@
 @id	ui.triangle_dots	تکونی نقطے
 @id	ui.dot_grids	نقطہ جال
 @id	ui.source	سورس
+@id	ui.delete_object	حذف کریں
+@id	ui.object	آبجیکٹ
+@id	ui.objects	آبجیکٹس
+@id	ui.object_tip	کوڈ، ڈایاگرام، چارٹ یا مساوات، جو اپنے ماخذ کے طور پر محفوظ اور صفحے پر بنائی جاتی ہے
+@id	ui.object_heading_code	کوڈ
+@id	ui.object_heading_diagrams	ڈایاگرام
+@id	ui.object_heading_charts	چارٹ
+@id	ui.object_heading_math	ریاضی
+@id	ui.object_code_block	کوڈ بلاک
+@id	ui.object_flowchart	فلو چارٹ
+@id	ui.object_sequence	ترتیب ڈایاگرام
+@id	ui.object_state	حالت ڈایاگرام
+@id	ui.object_class	کلاس ڈایاگرام
+@id	ui.object_entity	ہستی-تعلق ڈایاگرام
+@id	ui.object_gantt	گینٹ چارٹ
+@id	ui.object_mindmap	مائنڈ میپ
+@id	ui.object_pie	پائی چارٹ
+@id	ui.object_sankey	سینکی چارٹ
+@id	ui.object_equation	مساوات
+@id	ui.show_the_drawing	ڈرائنگ دکھائیں
+@id	ui.show_the_source_to_change_it	تبدیل کرنے کے لیے ماخذ دکھائیں
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	اسپریڈ شیٹ
 @id	ui.square	چوکور
@@ -1878,6 +1904,7 @@
 @id	ui.stickers	اسٹیکرز
 @id	ui.stickers_tip	صفحے پر ایک اسٹیکر لگائیں
 @id	ui.stickers_gallery	اسٹیکرز
+@id	ui.resize_stickers	اسٹیکرز کا سائز تبدیل کریں
 @id	ui.sticker_star	ستارے کا اسٹیکر
 @id	ui.sticker_heart	دل کا اسٹیکر
 @id	ui.sticker_check	درست کے نشان کا اسٹیکر
@@ -1948,6 +1975,44 @@
 @id	ui.template_project_overview	منصوبے کا جائزہ
 @id	ui.template_college_ruled	لکیر دار
 @id	ui.template_weekly_planner	ہفتہ وار منصوبہ ساز
+@id	ui.template_category_calendars	کیلنڈر
+@id	ui.template_monthly_calendar	ماہانہ کیلنڈر
+@id	ui.template_monthly_notes	نوٹس کے ساتھ ماہانہ
+@id	ui.template_yearly_calendar	سالانہ کیلنڈر
+@id	ui.template_yearly_grid	سالانہ گرڈ
+@id	ui.template_quarterly_calendar	سہ ماہیاں
+@id	ui.template_fiscal_year	مالی سال
+@id	ui.calendar_month	مہینہ
+@id	ui.calendar_year	سال
+@id	ui.calendar_week_starts_on	ہفتہ شروع ہوتا ہے
+@id	ui.calendar_colours	رنگ
+@id	ui.calendar_fiscal_start	مالی سال شروع ہوتا ہے
+@id	ui.month_calendar	ماہانہ کیلنڈر
+@id	ui.month_calendar_tip	کرسر والی سطر کے بعد اس صفحے میں ایک مہینے کا کیلنڈر ڈالیں
+@id	ui.year_calendar	سالانہ کیلنڈر
+@id	ui.year_calendar_tip	کرسر والی سطر کے بعد اس صفحے میں بارہ مہینوں کا کیلنڈر ڈالیں
+@id	ui.insert_month_calendar_title	ماہانہ کیلنڈر داخل کریں
+@id	ui.insert_year_calendar_title	سالانہ کیلنڈر داخل کریں
+@id	ui.calendar_year_starts_in	سال شروع ہوتا ہے
+@id	ui.calendar_style_classic	کلاسک
+@id	ui.calendar_style_meadow	چراگاہ
+@id	ui.calendar_style_sunset	غروب آفتاب
+@id	ui.calendar_style_berry	بیری
+@id	ui.calendar_style_plain	سادہ
+@id	ui.calendar_notes	نوٹس
+@id	ui.calendar_notes_hint	اپنے نوٹس یہاں لکھیں
+@id	ui.calendar_fiscal_year	مالی سال {years}
+@id	ui.calendar_quarter	سہ ماہی {n}: {from} تا {to}
+@id	ui.previous_year	پچھلا سال
+@id	ui.next_year	اگلا سال
+@id	ui.resize_the_template_list	ٹیمپلیٹ فہرست کا سائز بدلیں
+@id	ui.weekday_long_0	اتوار
+@id	ui.weekday_long_1	پیر
+@id	ui.weekday_long_2	منگل
+@id	ui.weekday_long_3	بدھ
+@id	ui.weekday_long_4	جمعرات
+@id	ui.weekday_long_5	جمعہ
+@id	ui.weekday_long_6	ہفتہ
 @id	ui.insert_space_tip	جگہ بڑھانے کے لیے صفحے پر نیچے کی طرف، یا کم کرنے کے لیے اوپر کی طرف ڈریگ کریں
 @id	ui.insert_space_how	جہاں مزید جگہ چاہیے وہاں نیچے کی طرف ڈریگ کریں، یا جگہ کم کرنے کے لیے اوپر کی طرف۔ Esc دبانے سے ٹول رکھ دیا جاتا ہے۔
 @id	ui.pen_keys_typing	ٹائپنگ (Alt+0)
