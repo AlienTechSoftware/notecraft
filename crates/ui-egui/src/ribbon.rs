@@ -3213,7 +3213,7 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                                 egui::Stroke::new(1.2, colour),
                             );
                         }
-                        grip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::tl!("Resize")));
+                        grip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::tl_id!("ui.resize_stickers")));
                         if grip.dragged() {
                             size += grip.drag_delta();
                             size.x = size.x.clamp(CELL * 2.0 - 4.0, CELL * 8.0 - 4.0);
