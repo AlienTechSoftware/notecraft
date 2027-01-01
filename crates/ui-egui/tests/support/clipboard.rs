@@ -94,6 +94,10 @@ impl Board for MemoryBoard {
         Ok(())
     }
 
+    fn notecraft_source(&mut self) -> Option<String> {
+        self.0.lock().ok().and_then(|held| held.offer.as_ref().filter(|o| o.notecraft_source).map(|o| o.text.clone()))
+    }
+
     fn set_offer(&mut self, offer: &Offer) -> Result<(), String> {
         if let Ok(mut held) = self.0.lock() {
             held.text = Some(offer.text.clone());

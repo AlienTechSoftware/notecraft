@@ -33684,8 +33684,9 @@ fn copy_on_a_diagram_puts_its_source_drawing_and_picture_on_the_clipboard() {
 /// Copy on code is unchanged: its text goes on the clipboard, and no HTML or picture is added.
 #[test]
 fn copy_on_code_puts_only_its_text_on_the_clipboard() {
+    use notecraft_ui_egui::clipboard::Board as _;
     let code = "let a = 1;";
-    let board = MemoryBoard::new();
+    let mut board = MemoryBoard::new();
     let (_t, mut h, _file) = page_with_code_on("ui-code-copy-text-only", "rust", code, None, Some(&board));
     let copy = h.get_all_by_label("Copy the code").last().expect("Copy").rect().center();
     ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y})).expect("Copy");
@@ -33695,4 +33696,32 @@ fn copy_on_code_puts_only_its_text_on_the_clipboard() {
     }
     assert_eq!(board.read_text(), code, "the code's text reached the clipboard");
     assert!(board.offer().is_none(), "no HTML or picture was offered with the text");
+    assert!(board.html().is_none() && !board.has_picture(), "no HTML or picture is on the clipboard");
+}
+
+/// Pasting a copied diagram into NoteCraft puts its source into the page as text. The picture and
+/// the HTML are for other programs; taking the picture made the paste an image, not the diagram.
+#[test]
+fn paste_of_a_copied_diagram_puts_its_source_in_the_page_not_a_picture() {
+    use notecraft_ui_egui::clipboard::{Board as _, Offer, RawPicture};
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-paste-diagram-source");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let offer = Offer {
+        text: "flowchart TD\n  A --> B".to_string(),
+        html: Some("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".to_string()),
+        picture: Some(RawPicture { rgba: vec![0, 0, 0, 255], width: 1, height: 1 }),
+        notecraft_source: true,
+    };
+    board.clone().set_offer(&offer).expect("clipboard");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    let pictures_before = h.state().body().unwrap_or_default().matches("![").count();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("A --> B"), "the diagram's source is in the page: {body}");
+    assert_eq!(body.matches("![").count(), pictures_before, "no picture was pasted: {body}");
 }

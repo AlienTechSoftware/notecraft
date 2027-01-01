@@ -11785,7 +11785,7 @@ impl NoteCraftApp {
     fn copy_object(&mut self, ctx: &egui::Context, copy: crate::objectview::ObjectCopy) {
         let html = copy.svg.as_deref().and_then(|svg| std::str::from_utf8(svg).ok()).map(str::to_string);
         let picture = copy.svg.as_deref().and_then(picture_of);
-        let offer = crate::clipboard::Offer { text: copy.text.clone(), html, picture };
+        let offer = crate::clipboard::Offer { text: copy.text.clone(), html, picture, notecraft_source: true };
         if self.clipboard.set_offer(&offer).is_err() {
             ctx.copy_text(copy.text);
         }
@@ -12017,6 +12017,12 @@ impl NoteCraftApp {
             return;
         };
         if self.paste_into_source() {
+            return;
+        }
+        // A copy of a NoteCraft diagram carries its source for NoteCraft, with the picture and the
+        // HTML for other programs. NoteCraft takes the source, so the paste is not a picture.
+        if let Some(source) = self.clipboard.notecraft_source() {
+            self.paste_words(&source);
             return;
         }
         if let Some(raw) = self.clipboard.picture_raw() {

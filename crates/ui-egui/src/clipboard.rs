@@ -47,6 +47,10 @@ pub trait Board {
     fn set_text(&mut self, text: &str) -> Result<(), String>;
     /// Puts the same item on the clipboard as HTML and as plain text.
     fn set_html(&mut self, html: &str, text: &str) -> Result<(), String>;
+    /// The source of the NoteCraft object copied last, when the clipboard still holds that copy.
+    fn notecraft_source(&mut self) -> Option<String> {
+        None
+    }
     /// Puts text, and when given, the same thing as HTML and as a picture, all on the clipboard
     /// as one item, so a paste takes the richest form the program it goes to understands. Where
     /// the platform cannot hold them together, the text and the HTML are put as before.
@@ -91,6 +95,10 @@ impl Board for System {
     #[cfg(windows)]
     fn set_offer(&mut self, offer: &Offer) -> Result<(), String> {
         windows_offer(offer)
+    }
+    #[cfg(windows)]
+    fn notecraft_source(&mut self) -> Option<String> {
+        windows_notecraft_source()
     }
 }
 
@@ -149,6 +157,9 @@ pub struct Offer {
     pub text: String,
     pub html: Option<String>,
     pub picture: Option<RawPicture>,
+    /// The copy is a NoteCraft object, whose `text` is its source. NoteCraft reads that source back
+    /// on a paste, before any picture or HTML, so the paste puts the source in the page.
+    pub notecraft_source: bool,
 }
 
 impl RawPicture {
@@ -288,6 +299,9 @@ fn windows_offer(offer: &Offer) -> Result<(), String> {
     let _open = clipboard_win::Clipboard::new_attempts(10).map_err(|e| e.to_string())?;
     raw::empty().map_err(|e| e.to_string())?;
     raw::set_without_clear(formats::CF_UNICODETEXT, &utf16_text(&offer.text)).map_err(|e| e.to_string())?;
+    if offer.notecraft_source {
+        put_registered(NOTECRAFT_SOURCE_FORMAT, offer.text.as_bytes())?;
+    }
     if let Some(html) = &offer.html {
         put_registered("HTML Format", &cf_html(html))?;
     }
@@ -298,6 +312,20 @@ fn windows_offer(offer: &Offer) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The format a NoteCraft object's source is kept under, so only NoteCraft reads it.
+#[cfg(windows)]
+const NOTECRAFT_SOURCE_FORMAT: &str = "NoteCraft object source";
+
+/// The source of a NoteCraft object on the Windows clipboard, when it holds one.
+#[cfg(windows)]
+fn windows_notecraft_source() -> Option<String> {
+    let id = clipboard_win::raw::register_format(NOTECRAFT_SOURCE_FORMAT)?;
+    let _open = clipboard_win::Clipboard::new_attempts(10).ok()?;
+    let mut bytes = Vec::new();
+    clipboard_win::raw::get_vec(id.get(), &mut bytes).ok()?;
+    String::from_utf8(bytes).ok().filter(|text| !text.is_empty())
 }
 
 /// Writes `data` under a format the system names, so other programs find it by that name.
