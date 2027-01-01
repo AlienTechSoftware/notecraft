@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} بخش قفل شد.|{n} بخش قفل شد.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} ضبط رونوشت زمان‌دار ندارد، بنابراین کلماتش جستجو نمی‌شوند.|{n} ضبط رونوشت زمان‌دار ندارند، بنابراین کلماتشان جستجو نمی‌شوند.
 @id	language.name	فارسی
-@id	product.about	NoteCraft پروژه‌ای خالص به زبان Rust است که به‌صورت باز با کد مستقل و مستندات عمومی توسعه می‌یابد. هدف آن پیوند دادن سازمان‌دهی آشنای OneNote با فایل‌های محلی و قابل‌حمل است؛ فایل‌هایی که می‌توانید بررسی، پشتیبان‌گیری و با سرویس‌ها و ابزارهای دلخواهتان همگام‌سازی کنید.
-@id	product.long_description	NoteCraft بازآفرینی مستقل و متن‌بازِ تجربه دفترچه‌های OneNote است. دفترچه‌ها، بخش‌ها، صفحه‌ها، تصاویر و پیوست‌ها به‌صورت پوشه‌ها و فایل‌های معمولی روی دستگاه شما ذخیره می‌شوند. می‌توانید روش همگام‌سازی و پشتیبان‌گیری را با ابزارهایی که به آن‌ها اعتماد دارید انتخاب کنید؛ به سرور یا حساب NoteCraft نیازی نیست.
-@id	product.short_description	NoteCraft بازآفرینی مستقل و متن‌بازِ تجربه دفترچه‌های OneNote است که بر فایل‌های محلی تکیه دارد. یادداشت‌هایتان را روی دستگاه خود نگه دارید و با ابزارهای دلخواهتان آن‌ها را همگام‌سازی یا پشتیبان‌گیری کنید.
-@id	product.tagline	بازآفرینی مستقل تجربه دفترچه‌های OneNote؛ فایل‌های محلی و همگام‌سازی به انتخاب شما.
+@id	product.about	NoteCraft پروژه‌ای خالص به زبان Rust است که به‌صورت باز با کد مستقل و مستندات عمومی توسعه می‌یابد. هدف آن پیوند دادن سازمان‌دهی آشنای دفترچه‌ها با فایل‌های محلی و قابل‌حمل است؛ فایل‌هایی که می‌توانید بررسی، پشتیبان‌گیری و با سرویس‌ها و ابزارهای دلخواهتان همگام‌سازی کنید.
+@id	product.long_description	NoteCraft برنامه‌ای متن‌باز برای یادداشت‌برداری و سازمان‌دهی است که برای کاربری آسان و اجرا روی سکوهای گوناگون ساخته شده است. دفترچه‌ها، بخش‌ها و صفحه‌ها به هر ایده، جلسه و پروژه جای روشنی می‌دهند، تا بتوانید بنویسید، طرح بکشید و فایل پیوست کنید و باز هم همه‌چیز را به‌سرعت پیدا کنید. یادداشت‌هایتان به‌شکل فایل‌ها و پوشه‌های معمولی می‌مانند که مال خودتان است، بدون نیاز به حساب کاربری، و خودتان انتخاب می‌کنید چگونه همگام‌سازی و پشتیبان‌گیری شوند. چون متن‌باز است، هر کسی می‌تواند ببیند چطور کار می‌کند، بهبودهایی پیشنهاد دهد یا در ساختنش کمک کند.
+@id	product.short_description	NoteCraft برنامه‌ای متن‌باز برای یادداشت‌برداری و سازمان‌دهی است که دفترچه‌ها، بخش‌ها و صفحه‌هایتان را مرتب و آسان‌یاب نگه می‌دارد و طوری ساخته شده که کار با آن آسان باشد و روی همه سکوها یکسان کار کند.
+@id	product.tagline	برنامه‌ای متن‌باز برای یادداشت‌برداری و سازمان‌دهی، ساخته‌شده برای کاربری آسان و اجرا روی سکوهای گوناگون.
 @id	ui.a_bullet_list	یک فهرست گلوله‌ای
 @id	ui.a_column_left_of_the_caret_s	یک ستون در سمت چپ نشانگر
 @id	ui.a_column_right_of_the_caret_s	یک ستون در سمت راست نشانگر
@@ -19,7 +19,6 @@
 @id	ui.a_link	یک پیوند
 @id	ui.a_link_to_a_page_or_an_address	یک پیوند به یک صفحه یا آدرس
 @id	ui.a_link_to_paste_into_another_page	یک پیوند برای چسباندن در صفحه دیگر
-@id	ui.a_mermaid_diagram_kept_as_its_source	یک نمودار Mermaid، که به عنوان منبع آن حفظ می‌شود
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	یک دفترچه جدید یک پوشه در {folder} است که شامل یک بخش و یک صفحه درون آن می‌باشد.
 @id	ui.a_new_page_in_this_section	یک صفحه جدید در این بخش
 @id	ui.a_new_section_in_the_chosen_notebook	یک بخش جدید در دفترچه انتخاب‌شده
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	بازیابی پیوست‌ها
 @id	ui.authors	نویسندگان
 @id	ui.auto	خودکار
-@id	ui.automatic_system_language	خودکار (زبان سیستم)
 @id	ui.back	بازگشت
 @id	ui.back_to_the_notebook	بازگشت به دفترچه یادداشت
 @id	ui.back_to_the_page_before_alt_left	بازگشت به صفحه قبل (Alt+Left)
@@ -554,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	پیروی از تنظیمات روشن یا تاریک سیستم
 @id	ui.format	قالب
 @id	ui.format_background_2	پس‌زمینه قالب\n
+@id	ui.apply_to_current_block_only	فقط روی بلوک فعلی اعمال شود
+@id	ui.put_the_caret_in_a_block_first	ابتدا مکان‌نما را در یک بلوک بگذارید
+@id	ui.clear_block_background	پاک کردن پس‌زمینهٔ بلوک
+@id	ui.block_background_changed	پس‌زمینهٔ بلوک تغییر کرد
 @id	ui.format_for_this_page	قالب این صفحه
 @id	ui.format_painter	قلم‌گیر قالب
 @id	ui.click_in_the_words_whose_formatting_to_copy	روی کلماتی که می‌خواهید قالب‌بندی‌شان کپی شود کلیک کنید
@@ -734,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	جدول جدید GridCraft (نصب نشده)
 @id	ui.new_notebook	دفترچه جدید
 @id	ui.new_notebook_2	دفترچه جدید...
+@id	ui.new_section_menu	بخش جدید...
+@id	ui.new_section_group_menu	گروه بخش جدید...
 @id	ui.new_page	صفحه جدید
 @id	ui.new_section_button	+ بخش جدید
 @id	ui.new_page_button	+ صفحه جدید
@@ -985,6 +989,27 @@
 @id	ui.triangle_dots	نقطه‌های مثلثی
 @id	ui.dot_grids	شبکه‌های نقطه‌ای
 @id	ui.source	منبع
+@id	ui.delete_object	حذف
+@id	ui.object	شیء
+@id	ui.objects	اشیا
+@id	ui.object_tip	کد، نمودار یا معادله، که به‌صورت منبع نگه داشته و در صفحه کشیده می‌شود
+@id	ui.object_heading_code	کد
+@id	ui.object_heading_diagrams	نمودارها
+@id	ui.object_heading_charts	چارت‌ها
+@id	ui.object_heading_math	ریاضی
+@id	ui.object_code_block	بلوک کد
+@id	ui.object_flowchart	فلوچارت
+@id	ui.object_sequence	نمودار توالی
+@id	ui.object_state	نمودار حالت
+@id	ui.object_class	نمودار کلاس
+@id	ui.object_entity	نمودار موجودیت-رابطه
+@id	ui.object_gantt	نمودار گانت
+@id	ui.object_mindmap	نقشهٔ ذهنی
+@id	ui.object_pie	نمودار دایره‌ای
+@id	ui.object_sankey	نمودار سنکی
+@id	ui.object_equation	معادله
+@id	ui.show_the_drawing	نمایش نقشه
+@id	ui.show_the_source_to_change_it	نمایش منبع برای تغییر آن
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	صفحه‌گسترده
 @id	ui.square	مربع
@@ -1879,6 +1904,7 @@
 @id	ui.stickers	استیکرها
 @id	ui.stickers_tip	گذاشتن استیکر روی صفحه
 @id	ui.stickers_gallery	استیکرها
+@id	ui.resize_stickers	تغییر اندازه برچسب‌ها
 @id	ui.sticker_star	استیکر ستاره
 @id	ui.sticker_heart	استیکر قلب
 @id	ui.sticker_check	استیکر تیک
@@ -1949,6 +1975,44 @@
 @id	ui.template_project_overview	مرور پروژه
 @id	ui.template_college_ruled	خط‌دار
 @id	ui.template_weekly_planner	برنامه هفتگی
+@id	ui.template_category_calendars	تقویم‌ها
+@id	ui.template_monthly_calendar	تقویم ماهانه
+@id	ui.template_monthly_notes	ماهانه با یادداشت
+@id	ui.template_yearly_calendar	تقویم سالانه
+@id	ui.template_yearly_grid	شبکهٔ سالانه
+@id	ui.template_quarterly_calendar	سه‌ماهه‌ها
+@id	ui.template_fiscal_year	سال مالی
+@id	ui.calendar_month	ماه
+@id	ui.calendar_year	سال
+@id	ui.calendar_week_starts_on	آغاز هفته
+@id	ui.calendar_colours	رنگ‌ها
+@id	ui.calendar_fiscal_start	آغاز سال مالی
+@id	ui.month_calendar	تقویم ماهانه
+@id	ui.month_calendar_tip	یک تقویم ماه را پس از خط مکان‌نما در این صفحه بگذارید
+@id	ui.year_calendar	تقویم سالانه
+@id	ui.year_calendar_tip	تقویم دوازده ماه یک سال را پس از خط مکان‌نما در این صفحه بگذارید
+@id	ui.insert_month_calendar_title	درج تقویم ماهانه
+@id	ui.insert_year_calendar_title	درج تقویم سالانه
+@id	ui.calendar_year_starts_in	آغاز سال
+@id	ui.calendar_style_classic	کلاسیک
+@id	ui.calendar_style_meadow	چمنزار
+@id	ui.calendar_style_sunset	غروب
+@id	ui.calendar_style_berry	توت
+@id	ui.calendar_style_plain	ساده
+@id	ui.calendar_notes	یادداشت‌ها
+@id	ui.calendar_notes_hint	یادداشت‌هایتان را اینجا بنویسید
+@id	ui.calendar_fiscal_year	سال مالی {years}
+@id	ui.calendar_quarter	سه‌ماههٔ {n}: {from} تا {to}
+@id	ui.previous_year	سال قبل
+@id	ui.next_year	سال بعد
+@id	ui.resize_the_template_list	تغییر اندازهٔ فهرست الگوها
+@id	ui.weekday_long_0	یکشنبه
+@id	ui.weekday_long_1	دوشنبه
+@id	ui.weekday_long_2	سه‌شنبه
+@id	ui.weekday_long_3	چهارشنبه
+@id	ui.weekday_long_4	پنجشنبه
+@id	ui.weekday_long_5	جمعه
+@id	ui.weekday_long_6	شنبه
 @id	ui.insert_space_tip	برای افزودن فضا صفحه را به پایین بکشید، یا برای برداشتن آن به بالا
 @id	ui.insert_space_how	هر جا فضای بیشتری می‌خواهید به پایین بکشید، یا برای برداشتن فضا به بالا. Esc ابزار را کنار می‌گذارد.
 @id	ui.pen_keys_typing	تایپ (Alt+0)
@@ -2387,12 +2451,12 @@
 @id	ui.save_pens_tip	قلم‌های شما را در پوشه دفترچه‌ها نگه می‌دارد تا یک پوشه همگام‌سازی‌شده آن‌ها را به دستگاه‌های دیگرتان ببرد
 @id	ui.load_saved_pens_tip	قلم‌های شما را با قلم‌های ذخیره‌شده در پوشه دفترچه‌ها جایگزین می‌کند
 @id	ui.cloud_storage	فضای ابری
-@id	ui.cloud_storage_explainer	دفترچه‌ای که در یک پوشه ابری نگه داشته شود با برنامه خود آن ارائه‌دهنده همگام‌سازی می‌شود و هر دستگاهی که همان پوشه را دارد می‌تواند آن را باز کند. NoteCraft به دنبال OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud و iCloud Drive می‌گردد.
+@id	ui.cloud_storage_explainer	دفترچه‌ای که در یک پوشه ابری نگه داشته شود با برنامه خود آن ارائه‌دهنده همگام‌سازی می‌شود و هر دستگاهی که همان پوشه را دارد می‌تواند آن را باز کند. NoteCraft به دنبال OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud و iCloud Drive می‌گردد.
 @id	ui.no_cloud_folder_found	هیچ پوشه ابری در این رایانه پیدا نشد. برنامه دسکتاپ ارائه‌دهنده را نصب کنید، یا هر پوشه‌ای را که ابزار همگام‌سازی شما زیر نظر دارد مرور کنید.
 @id	ui.new_notebook_in_name	دفترچه جدید در {name}
 @id	ui.open_from_name	باز کردن از {name}
 @id	ui.stored_in_name	ذخیره‌شده در {name}
-@id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
+@id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، pCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
 @id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.
 @id	ui.send_to_notecraft	ارسال به NoteCraft
 @id	ui.print_to_notecraft	چاپ در NoteCraft

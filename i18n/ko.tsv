@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	섹션 {n}개를 잠갔습니다.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	녹음 {n}개에 시간 정보가 있는 녹취록이 없어 해당 단어를 검색하지 않습니다.
 @id	language.name	한국어
-@id	product.about	NoteCraft는 원본 코드와 공개 문서를 바탕으로 공개적으로 개발한 순수 Rust 프로젝트입니다. OneNote의 익숙한 조직 구조를 로컬에서 휴대 가능한 파일과 결합하여, 사용자가 직접 확인하고, 백업하고, 원하는 서비스와 도구로 동기화할 수 있도록 하는 것이 목표입니다.
-@id	product.long_description	NoteCraft는 OneNote 노트 경험을 클린룸 방식으로 재구현한 오픈소스 프로젝트입니다. 노트, 섹션, 페이지, 이미지, 첨부 파일을 모두 기기에 일반적인 폴더와 파일로 보관합니다. 이미 신뢰하는 도구를 사용해 원하는 방식으로 동기화하고 백업할 수 있으며, NoteCraft 서버나 계정은 필요하지 않습니다.
-@id	product.short_description	NoteCraft는 로컬 파일 중심으로 OneNote 노트 경험을 클린룸 방식으로 재구현한 오픈소스 프로젝트입니다. 노트를 기기에 보관하고, 원하는 도구로 동기화하거나 백업하세요.
-@id	product.tagline	로컬 파일 기반, 원하는 대로 동기화하는 클린룸 OneNote 재구현
+@id	product.about	NoteCraft는 원본 코드와 공개 문서를 바탕으로 공개적으로 개발한 순수 Rust 프로젝트입니다. 익숙한 노트북 구조를 로컬에서 휴대 가능한 파일과 결합하여, 사용자가 직접 확인하고, 백업하고, 원하는 서비스와 도구로 동기화할 수 있도록 하는 것이 목표입니다.
+@id	product.long_description	NoteCraft는 쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱입니다. 노트북, 섹션, 페이지가 아이디어, 회의, 프로젝트마다 분명한 자리를 마련해 주므로, 글을 쓰고 스케치하고 파일을 첨부해도 금방 다시 찾을 수 있습니다. 노트는 언제나 내 것으로 남는 평범한 파일과 폴더로 저장되고, 계정이 필요 없으며, 동기화와 백업 방법은 직접 고릅니다. 오픈소스이므로 누구나 작동 방식을 확인하고, 개선을 제안하거나, 개발에 함께할 수 있습니다.
+@id	product.short_description	NoteCraft는 노트북, 섹션, 페이지를 깔끔하게 정리해 찾기 쉽게 유지해 주는 오픈소스 노트 작성·정리 앱으로, 쓰기 쉽고 어떤 플랫폼에서도 똑같이 동작하도록 만들었습니다.
+@id	product.tagline	쓰기 쉽고 여러 플랫폼에서 동작하도록 만든 오픈소스 노트 작성·정리 앱.
 @id	ui.a_bullet_list	글머리 기호 목록
 @id	ui.a_column_left_of_the_caret_s	캐럿의 왼쪽 열
 @id	ui.a_column_right_of_the_caret_s	캐럿의 오른쪽 열
@@ -19,7 +19,6 @@
 @id	ui.a_link	링크
 @id	ui.a_link_to_a_page_or_an_address	페이지 또는 주소로의 링크
 @id	ui.a_link_to_paste_into_another_page	다른 페이지에 붙여넣을 링크
-@id	ui.a_mermaid_diagram_kept_as_its_source	소스 그대로 유지되는 Mermaid 다이어그램
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	새 노트북은 {folder}의 폴더이며, 그 안에 섹션과 페이지가 하나씩 포함됩니다.
 @id	ui.a_new_page_in_this_section	이 섹션에 새 페이지
 @id	ui.a_new_section_in_the_chosen_notebook	선택한 노트북의 새 섹션
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	첨부 파일 복구
 @id	ui.authors	저자
 @id	ui.auto	자동
-@id	ui.automatic_system_language	자동 (시스템 언어)
 @id	ui.back	뒤로
 @id	ui.back_to_the_notebook	노트북으로 돌아가기
 @id	ui.back_to_the_page_before_alt_left	이전 페이지로 돌아가기 (Alt+Left)
@@ -554,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	시스템의 밝거나 어두운 설정을 따름
 @id	ui.format	서식
 @id	ui.format_background_2	\n 배경 서식
+@id	ui.apply_to_current_block_only	현재 블록에만 적용
+@id	ui.put_the_caret_in_a_block_first	먼저 커서를 블록 안에 두세요
+@id	ui.clear_block_background	블록 배경 지우기
+@id	ui.block_background_changed	블록 배경이 바뀌었습니다
 @id	ui.format_for_this_page	이 페이지의 서식
 @id	ui.format_painter	서식 복사기
 @id	ui.click_in_the_words_whose_formatting_to_copy	서식을 복사할 단어를 클릭하세요
@@ -734,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	새 GridCraft 스프레드시트 (설치되지 않음)
 @id	ui.new_notebook	새 노트북
 @id	ui.new_notebook_2	새 노트북...
+@id	ui.new_section_menu	새 섹션...
+@id	ui.new_section_group_menu	새 섹션 그룹...
 @id	ui.new_page	새 페이지
 @id	ui.new_section_button	+ 새 섹션
 @id	ui.new_page_button	+ 새 페이지
@@ -985,6 +989,27 @@
 @id	ui.triangle_dots	삼각형 점
 @id	ui.dot_grids	점 격자
 @id	ui.source	소스
+@id	ui.delete_object	삭제
+@id	ui.object	개체
+@id	ui.objects	개체
+@id	ui.object_tip	소스로 보관되고 페이지에 그려지는 코드, 다이어그램, 차트 또는 수식
+@id	ui.object_heading_code	코드
+@id	ui.object_heading_diagrams	다이어그램
+@id	ui.object_heading_charts	차트
+@id	ui.object_heading_math	수학
+@id	ui.object_code_block	코드 블록
+@id	ui.object_flowchart	순서도
+@id	ui.object_sequence	시퀀스 다이어그램
+@id	ui.object_state	상태 다이어그램
+@id	ui.object_class	클래스 다이어그램
+@id	ui.object_entity	개체-관계 다이어그램
+@id	ui.object_gantt	간트 차트
+@id	ui.object_mindmap	마인드맵
+@id	ui.object_pie	원형 차트
+@id	ui.object_sankey	생키 차트
+@id	ui.object_equation	수식
+@id	ui.show_the_drawing	그림 보기
+@id	ui.show_the_source_to_change_it	소스를 보고 변경하기
 @id	ui.split	분할
 @id	ui.spreadsheet	스프레드시트
 @id	ui.square	사각형
@@ -1879,6 +1904,7 @@
 @id	ui.stickers	스티커
 @id	ui.stickers_tip	페이지에 스티커 붙이기
 @id	ui.stickers_gallery	스티커
+@id	ui.resize_stickers	스티커 크기 조절
 @id	ui.sticker_star	별 스티커
 @id	ui.sticker_heart	하트 스티커
 @id	ui.sticker_check	확인 표시 스티커
@@ -1949,6 +1975,44 @@
 @id	ui.template_project_overview	프로젝트 개요
 @id	ui.template_college_ruled	줄 노트
 @id	ui.template_weekly_planner	주간 플래너
+@id	ui.template_category_calendars	달력
+@id	ui.template_monthly_calendar	월간 달력
+@id	ui.template_monthly_notes	메모가 있는 월간
+@id	ui.template_yearly_calendar	연간 달력
+@id	ui.template_yearly_grid	연간 격자
+@id	ui.template_quarterly_calendar	분기
+@id	ui.template_fiscal_year	회계 연도
+@id	ui.calendar_month	월
+@id	ui.calendar_year	연도
+@id	ui.calendar_week_starts_on	주 시작 요일
+@id	ui.calendar_colours	색상
+@id	ui.calendar_fiscal_start	회계 연도 시작 월
+@id	ui.month_calendar	월간 달력
+@id	ui.month_calendar_tip	커서가 있는 줄 다음에 이 페이지에 한 달 달력을 넣습니다
+@id	ui.year_calendar	연간 달력
+@id	ui.year_calendar_tip	커서가 있는 줄 다음에 이 페이지에 열두 달 연간 달력을 넣습니다
+@id	ui.insert_month_calendar_title	월간 달력 삽입
+@id	ui.insert_year_calendar_title	연간 달력 삽입
+@id	ui.calendar_year_starts_in	연도 시작 월
+@id	ui.calendar_style_classic	클래식
+@id	ui.calendar_style_meadow	초원
+@id	ui.calendar_style_sunset	노을
+@id	ui.calendar_style_berry	베리
+@id	ui.calendar_style_plain	기본
+@id	ui.calendar_notes	메모
+@id	ui.calendar_notes_hint	여기에 메모를 쓰세요
+@id	ui.calendar_fiscal_year	회계 연도 {years}
+@id	ui.calendar_quarter	{n}분기: {from}~{to}
+@id	ui.previous_year	이전 연도
+@id	ui.next_year	다음 연도
+@id	ui.resize_the_template_list	템플릿 목록 크기 조정
+@id	ui.weekday_long_0	일요일
+@id	ui.weekday_long_1	월요일
+@id	ui.weekday_long_2	화요일
+@id	ui.weekday_long_3	수요일
+@id	ui.weekday_long_4	목요일
+@id	ui.weekday_long_5	금요일
+@id	ui.weekday_long_6	토요일
 @id	ui.insert_space_tip	페이지를 아래로 끌어 공간을 추가하거나 위로 끌어 공간을 줄입니다
 @id	ui.insert_space_how	공간을 늘릴 위치에서 아래로 끌거나, 위로 끌어 공간을 줄이세요. Esc를 누르면 도구가 해제됩니다.
 @id	ui.pen_keys_typing	입력 (Alt+0)
@@ -2387,12 +2451,12 @@
 @id	ui.save_pens_tip	펜을 노트북 폴더에 보관하여, 동기화 폴더를 통해 다른 기기에서도 사용할 수 있게 합니다
 @id	ui.load_saved_pens_tip	현재 펜을 노트북 폴더에 저장된 펜으로 바꿉니다
 @id	ui.cloud_storage	클라우드 저장소
-@id	ui.cloud_storage_explainer	클라우드 폴더에 보관된 노트북은 해당 서비스 제공업체의 앱으로 동기화되며, 같은 폴더가 있는 모든 기기에서 열 수 있습니다. NoteCraft는 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive를 찾습니다.
+@id	ui.cloud_storage_explainer	클라우드 폴더에 보관된 노트북은 해당 서비스 제공업체의 앱으로 동기화되며, 같은 폴더가 있는 모든 기기에서 열 수 있습니다. NoteCraft는 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive를 찾습니다.
 @id	ui.no_cloud_folder_found	이 컴퓨터에서 클라우드 폴더를 찾을 수 없습니다. 서비스 제공업체의 데스크톱 앱을 설치하거나, 동기화 도구가 감시하는 폴더를 찾아보세요.
 @id	ui.new_notebook_in_name	{name}에 새 노트북
 @id	ui.open_from_name	{name}에서 열기
 @id	ui.stored_in_name	{name}에 저장됨
-@id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
+@id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
 @id	ui.new_notebook_goes_in_folder	노트북이 {folder}에 만들어집니다.
 @id	ui.send_to_notecraft	NoteCraft로 보내기
 @id	ui.print_to_notecraft	NoteCraft로 인쇄

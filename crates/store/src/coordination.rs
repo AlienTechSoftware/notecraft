@@ -120,8 +120,13 @@ impl Revision {
         self.page == other.page
     }
 
+    /// Whether the page's drawing is the same file as it was, or is still not there.
+    pub fn same_ink(&self, other: &Self) -> bool {
+        self.ink == other.ink
+    }
+
     fn check_platform() -> std::io::Result<()> {
-        if cfg!(any(target_arch = "wasm32", target_os = "android", target_os = "ios")) {
+        if cfg!(any(target_arch = "wasm32", target_os = "ios")) {
             return Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "native window change detection is unavailable"));
         }
         Ok(())

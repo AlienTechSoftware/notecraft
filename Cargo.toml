@@ -3,10 +3,10 @@ resolver = "3"
 members = ["crates/*", "apps/*", "tools/ocr-lab", "android", "mobile-ui/kotlin-android/bridge", "mobile-ui/kotlin-android/bindgen", "xtask", "docs/demo/scripts"]
 default-members = ["crates/*", "apps/notecraft", "apps/notecraft-cli", "apps/notecraft-setup", "xtask"]
 # Patched dependencies, not ours: kept out so their own tests run from their folders (NOTECRAFT.md in each).
-exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe", "vendor/epaint", "crates/core", "crates/ui-desktop", "crates/ui-touch", "crates/ui-mobile", "apps/notecraft-touch"]
+exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe", "vendor/epaint", "vendor/usvg", "crates/core", "crates/ui-desktop", "crates/ui-touch", "crates/ui-mobile", "apps/notecraft-touch"]
 
 [workspace.package]
-version = "0.0.42"
+version = "0.0.46"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -99,8 +99,13 @@ accesskit_winit = { path = "vendor/accesskit_winit" }
 # eframe 0.37.0 refuses accesskit with NativeActivity for the same reason; the patch drops that check.
 eframe = { path = "vendor/eframe" }
 # epaint 0.37.0 lays the words of a right-to-left label out left to right when the space between
-# them comes from another face (#857). See its NOTECRAFT.md.
+# them comes from another face (#857), and draws letters that also have a one-colour bitmap in white
+# (#1069). See its NOTECRAFT.md.
 epaint = { path = "vendor/epaint" }
+# usvg 0.45.1, the SVG reader egui_extras draws SVG pictures and diagrams with, puts the glyph after a
+# cluster of several glyphs (Devanagari's रा) on top of it, and draws a variable face at its default
+# instance (Noto Sans Hebrew's is Thin). See its NOTECRAFT.md.
+usvg = { path = "vendor/usvg" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -174,10 +174,107 @@ fn find(chars: &[char], from: usize, pat: &[char]) -> Option<usize> {
     None
 }
 
+/// The backtick runs of a line, as [`tick_runs`] lists them.
+type Ticks = std::collections::HashMap<usize, Vec<usize>>;
+
+/// The end of the code that opens with the `run` backticks at `at`, if it closes.
+fn code_end(ticks: &Ticks, at: usize, run: usize) -> Option<usize> {
+    ticks.get(&run).and_then(|starts| starts.get(starts.partition_point(|&start| start < at + run))).copied()
+}
+
+/// Finds where the emphasis marks of a line close.
+struct Emphasis<'a> {
+    chars: &'a [char],
+    ticks: &'a Ticks,
+    /// [`bracket_closes`] for `chars`.
+    closes: &'a [Option<usize>],
+}
+
+impl Emphasis<'_> {
+    /// Where the mark of `width` characters, whose words start at `from`, closes.
+    ///
+    /// Code, links, pictures and formulas are read whole before any mark around them, as CommonMark
+    /// has it: a mark's character in one closes nothing (issue #1331). When no mark closes that way,
+    /// a backtick before it is a character after all, and the first mark closes.
+    fn close(&self, from: usize, mark: char, width: usize) -> Option<usize> {
+        self.scan(from, mark, width, true).or_else(|| self.scan(from, mark, width, false))
+    }
+
+    /// The end of the code, the link, the picture, the formula or the styled span's tag that starts
+    /// at `at`, inside a `mark` of `width` characters.
+    fn whole(&self, at: usize, mark: char, width: usize) -> Option<usize> {
+        let chars = self.chars;
+        match chars.get(at)? {
+            '`' => {
+                let run = chars.iter().skip(at).take_while(|&&c| c == '`').count();
+                Some(code_end(self.ticks, at, run).unwrap_or(at) + run)
+            }
+            '[' => {
+                let image = at.checked_sub(1).and_then(|before| chars.get(before)) == Some(&'!');
+                parse_link(chars, at, self.closes, image).map(|(_, _, after, _)| after)
+            }
+            '$' => find(chars, at + 1, &['$']).filter(|&end| end > at + 1 && !self.price(at, end, mark, width)).map(|end| end + 1),
+            '<' => font_style_open(chars, at).map(|(_, content)| content),
+            _ => None,
+        }
+    }
+
+    /// Whether the dollar signs at `at` and `end` are not those of a formula, but of a price before the
+    /// end of the mark and one after it (`**$5** or $6`), or on two lines. A run as long as the mark
+    /// ends it. A lone `*` between letters or digits is a multiplication, as in `$x*y$`, unless the
+    /// second dollar sign starts a price: a space before it, or a digit after it.
+    fn price(&self, at: usize, end: usize, mark: char, width: usize) -> bool {
+        let words = slice(self.chars, at, end);
+        let amount = words.last().is_some_and(|c| c.is_whitespace()) || self.chars.get(end + 1).is_some_and(char::is_ascii_digit);
+        let times = |i: usize| width == 1 && !amount && words.get(i + 1).is_some_and(|c| c.is_alphanumeric());
+        words.contains(&'\n') || words.windows(width).enumerate().any(|(i, run)| run.iter().all(|&c| c == mark) && !times(i))
+    }
+
+    /// The next run of `mark` from `at` on: where it starts and how long it is, counted to 4, which
+    /// is enough to tell a mark from a longer run without counting a very long one again and again.
+    fn run(&self, mut at: usize, mark: char, width: usize, whole: bool) -> Option<(usize, usize)> {
+        while let Some(&c) = self.chars.get(at) {
+            if escapes(self.chars, at) {
+                at += 2;
+            } else if c == mark {
+                return Some((at, self.chars.iter().skip(at).take(4).take_while(|&&c| c == mark).count()));
+            } else {
+                at = if whole { self.whole(at, mark, width) } else { None }.unwrap_or(at + 1);
+            }
+        }
+        None
+    }
+
+    /// [`Self::close`], one way or the other. Italic opened inside bold closes before it, so
+    /// `**a*b***` ends with `*` and then `**`, and `***a*b**` is bold with only `a` italic.
+    fn scan(&self, from: usize, mark: char, width: usize, whole: bool) -> Option<usize> {
+        let spaced = |at: Option<usize>| at.and_then(|at| self.chars.get(at)).is_none_or(|c| c.is_whitespace());
+        let mut italic = false;
+        let mut at = from;
+        while let Some((start, len)) = self.run(at, mark, width, whole) {
+            let after_space = spaced(start.checked_sub(1));
+            if len >= width {
+                // A mark between a space and a word opens another one: the end was passed inside what
+                // was read whole.
+                let opens = after_space && !spaced(Some(start + len));
+                return (!whole || !opens).then_some(start + usize::from(italic && len > width));
+            }
+            if mark == '*' && len == 1 {
+                if width == 3 && start > from && !after_space {
+                    return None;
+                }
+                italic = !italic && !spaced(Some(start + 1));
+            }
+            at = start + len;
+        }
+        None
+    }
+}
+
 /// Index whole run starts by length. A closing delimiter must have exactly the
 /// opener's length; repeated unmatched runs must not scan the rest of the input.
-fn tick_runs(chars: &[char]) -> std::collections::HashMap<usize, Vec<usize>> {
-    let mut runs = std::collections::HashMap::<usize, Vec<usize>>::new();
+fn tick_runs(chars: &[char]) -> Ticks {
+    let mut runs = Ticks::new();
     let mut i = 0;
     while i < chars.len() {
         if chars[i] == '`' {
@@ -412,6 +509,7 @@ fn inline(
     // end of the line, so a long run of them took quadratic time.
     let closes = bracket_closes(chars);
     let ticks = tick_runs(chars);
+    let emphasis = Emphasis { chars, ticks: &ticks, closes: &closes };
     let mut out = Vec::new();
     let mut buf = String::new();
     let mut i = 0;
@@ -501,7 +599,7 @@ fn inline(
                 // exactly as many, so a backtick inside it is code (issue #107). A run with no
                 // partner is literal text.
                 let run = chars[i..].iter().take_while(|&&c| c == '`').count();
-                if let Some(end) = ticks.get(&run).and_then(|starts| starts.get(starts.partition_point(|&at| at < i + run))).copied() {
+                if let Some(end) = code_end(&ticks, i, run) {
                     push_text(&mut out, &mut buf, &st, &link);
                     let code: String = slice(chars, i + run, end).iter().collect();
                     // One space each side is padding when both are there, as CommonMark has it,
@@ -535,44 +633,33 @@ fn inline(
             '*' if next == Some('*')
                 && chars.get(i + 2) == Some(&'*')
                 && depth < MAX_DEPTH
-                && find(chars, i + 3, &['*', '*', '*']).is_some_and(|end| end > i + 3) =>
+                && emphasis.close(i + 3, '*', 3).is_some_and(|end| end > i + 3) =>
             {
-                if let Some(end) = find(chars, i + 3, &['*', '*', '*']) {
+                if let Some(end) = emphasis.close(i + 3, '*', 3) {
                     push_text(&mut out, &mut buf, &st, &link);
                     let inner = Style { bold: true, italic: true, ..st.clone() };
                     out.extend(inline(slice(chars, i + 3, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 3, trace.as_deref_mut()));
                     i = end + 3;
                 }
             }
-            '*' | '~' if next == Some(c) && depth < MAX_DEPTH => {
-                let pat = [c, c];
-                match find(chars, i + 2, &pat) {
-                    Some(end) if end > i + 2 => {
-                        push_text(&mut out, &mut buf, &st, &link);
-                        let mut inner = st.clone();
-                        if c == '*' {
-                            inner.bold = true;
-                        } else {
-                            inner.strike = true;
-                        }
-                        out.extend(inline(
-                            slice(chars, i + 2, end),
-                            inner,
-                            link.clone(),
-                            depth + 1,
-                            cell_breaks,
-                            offset + i + 2,
-                            trace.as_deref_mut(),
-                        ));
-                        i = end + 2;
+            '*' | '~' if next == Some(c) && depth < MAX_DEPTH => match emphasis.close(i + 2, c, 2) {
+                Some(end) if end > i + 2 => {
+                    push_text(&mut out, &mut buf, &st, &link);
+                    let mut inner = st.clone();
+                    if c == '*' {
+                        inner.bold = true;
+                    } else {
+                        inner.strike = true;
                     }
-                    _ => {
-                        buf.push(c);
-                        i += 1;
-                    }
+                    out.extend(inline(slice(chars, i + 2, end), inner, link.clone(), depth + 1, cell_breaks, offset + i + 2, trace.as_deref_mut()));
+                    i = end + 2;
                 }
-            }
-            '*' if depth < MAX_DEPTH && next.is_some_and(|n| !n.is_whitespace()) => match find(chars, i + 1, &['*']) {
+                _ => {
+                    buf.push(c);
+                    i += 1;
+                }
+            },
+            '*' if depth < MAX_DEPTH && next.is_some_and(|n| !n.is_whitespace()) => match emphasis.close(i + 1, '*', 1) {
                 Some(end) if end > i + 1 => {
                     push_text(&mut out, &mut buf, &st, &link);
                     let mut inner = st.clone();
@@ -914,7 +1001,7 @@ pub(crate) fn list_marker(line: &str) -> Option<(bool, usize, usize, &str)> {
 
 fn starts_block(line: &str) -> bool {
     let t = line.trim_start();
-    t.starts_with('#') || t.starts_with("```") || t.starts_with('>') || t.starts_with("$$") || list_marker(line).is_some()
+    t.starts_with('#') || backtick_fence(t).is_some() || t.starts_with('>') || t.starts_with("$$") || list_marker(line).is_some()
 }
 
 fn parse_attr(tag: &str, name: &str) -> Option<String> {
@@ -950,6 +1037,42 @@ fn try_parse_img_block(line: &str) -> Option<Block> {
 /// How many backticks `text` starts with.
 pub(crate) fn backtick_run(text: &str) -> usize {
     text.bytes().take_while(|&b| b == b'`').count()
+}
+
+/// The backticks of the fence that `line` opens or closes, or `None` when it is no fence. As
+/// CommonMark has it, no backtick comes after them on the line: one that starts with inline code
+/// written with three backticks or more is a paragraph (issue #1331).
+pub fn backtick_fence(line: &str) -> Option<usize> {
+    let line = line.trim_start();
+    let run = backtick_run(line);
+    (run >= 3 && !line[run..].contains('`')).then_some(run)
+}
+
+/// Follows the lines of a page through its code blocks. A fence closes at one of its own kind, at least
+/// as long and with nothing after it: a shorter one, or one with a language, is part of the code.
+#[derive(Default)]
+pub(crate) struct Fences(Option<(char, usize)>);
+
+impl Fences {
+    /// Whether `line`, the next one, is a fence or inside a code block.
+    pub(crate) fn holds(&mut self, line: &str) -> bool {
+        let line = line.trim();
+        let mark = if line.starts_with('~') { '~' } else { '`' };
+        let run = line.chars().take_while(|&c| c == mark).count();
+        match self.0 {
+            Some((open, length)) => {
+                if mark == open && run >= length && run == line.len() {
+                    self.0 = None;
+                }
+                true
+            }
+            None => {
+                let opens = if mark == '~' { run >= 3 } else { backtick_fence(line).is_some() };
+                self.0 = opens.then_some((mark, run));
+                opens
+            }
+        }
+    }
 }
 
 /// The fence to write round `code`: three backticks, or one more than the longest run that
@@ -1038,10 +1161,9 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
         } else if t.is_empty() {
             // Keep allowing arbitrary whitespace between a marker and its next block.
             i += 1;
-        } else if t.starts_with("```") {
+        } else if let Some(open) = backtick_fence(t) {
             // The fence is as long as its run of backticks, and only a run at least as long,
             // with nothing after it, closes it: a shorter fence inside is part of the code.
-            let open = backtick_run(t);
             let lang = t[open..].trim().to_string();
             let closes = |l: &str| {
                 let l = l.trim();
@@ -1400,6 +1522,72 @@ mod tests {
         assert_eq!(images.len(), 1);
         assert_eq!(&source[images[0].range.clone()], "![end](assets/end.png)");
         assert_eq!(images[0].target, "assets/end.png");
+    }
+
+    #[test]
+    fn a_long_run_of_marks_does_not_rescan_the_line() {
+        // Each mark of the run used to count all those after it, so this was quadratic. A letter
+        // first, so the line is not a rule or a fence.
+        let started = std::time::Instant::now();
+        for mark in ["*", "~"] {
+            let line = format!("x{}", mark.repeat(200_000));
+            assert_eq!(text_of(&parse_inline(&line)), line, "the marks are kept as text");
+        }
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "took {:?}", started.elapsed());
+    }
+
+    /// Issue #1331: the same for italic, where a lone `*` in a formula is a multiplication.
+    #[test]
+    fn italic_closes_after_a_price_and_past_a_multiplication() {
+        let italic = |source: &str| parse_inline(source).iter().filter(|s| s.italic).map(|s| s.text.clone()).collect::<Vec<_>>().join("|");
+        for (source, want) in [
+            ("*$5* or $6", "$5"),
+            ("*$5*or $6 and c*d*", "$5|d"),
+            ("*$5*or$6 and c*d*", "$5|d"),
+            ("*a $2*3$ b*", "a | b"),
+            ("*a $x*y$ b* c", "a | b"),
+        ] {
+            assert_eq!(italic(source), want, "{source}: {:?}", parse_inline(source));
+        }
+    }
+
+    /// Issue #1331: a mark skips what is read whole inside it, so a backtick in a link's address, in
+    /// a formula or in a style opens no code, and a price is not taken for a formula.
+    #[test]
+    fn a_mark_closes_past_code_links_and_maths() {
+        let bold = |source: &str| parse_inline(source).iter().filter(|s| s.bold).map(|s| s.text.clone()).collect::<Vec<_>>().join("|");
+        for (source, want) in [
+            ("**[x](a`b)** and `c`", "x"),
+            ("**[x](a**b)** c", "x"),
+            ("**![x](a`b)** and `c`", "x"),
+            ("**[a`b](u)** and `c`", "a`b"),
+            ("**$a`b$** and `c`", "a`b"),
+            ("**$5** or $6", "$5"),
+            ("**$x*y$ z** or $6", " z"),
+            ("**$5**or $6 and c**d**", "$5|d"),
+            ("**`** $a`b$", "`"),
+            ("**`$a`**`$b`", "$a"),
+            ("**`a**$b`**$x$", "a**$b"),
+            ("**`a**[x](b`**)", "a**[x](b"),
+            ("**before $a`b`c`d$ after** `z`", "before | after"),
+            ("**$a`b$** and `c` **d**", "d"),
+            ("**before $x*y`z$ after** `q` c**d**", "before | after|d"),
+            ("**`** [x](a`b)", "`"),
+            ("**~~$~~`$`**`x`", "$|$"),
+            ("**`a**b`** c", "a**b"),
+            ("**a`b** c", "a`b"),
+            ("**a*b*** c", "a|b"),
+            ("***a*b** c", "a|b"),
+            ("**2 * 3** c", "2 * 3"),
+            ("***2 * 3*** c", "2 * 3"),
+        ] {
+            let spans = parse_inline(source);
+            // Maths and pictures carry no emphasis of their own: their words are as they were.
+            let words = bold(source);
+            let held = spans.iter().any(|s| (s.math || s.image.is_some()) && s.text == want);
+            assert!(words == want || held, "{source}: {spans:?}");
+            assert!(!text_of(&spans).starts_with('*'), "{source}: no mark is left in the words: {spans:?}");
+        }
     }
 
     #[test]

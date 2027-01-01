@@ -92,7 +92,11 @@
 - file: crates/store/src/protect.rs
   find: '(?![\s\S])'
   after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
-- file: crates/store/src/page_templates.rs
+- file: crates/store/src/page_templates/mod.rs
+  find: '(?![\s\S])'
+  after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+# A calendar page reads its own page file back to lay out its tables and boxes.
+- file: crates/store/src/page_templates/calendar.rs
   find: '(?![\s\S])'
   after: "\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
 - file: crates/engine/src/session.rs
@@ -170,10 +174,10 @@
   find: 'self\.path\.canonicalize\(\)'
   replace: 'std::fs::canonicalize(&self.path)'
 # Applying a saved template checks its destination before copying.
-- file: crates/store/src/page_templates.rs
+- file: crates/store/src/page_templates/mod.rs
   find: 'parent\.canonicalize\(\)'
   replace: 'fs::canonicalize(parent)'
-- file: crates/store/src/page_templates.rs
+- file: crates/store/src/page_templates/mod.rs
   find: 'hidden\.is_dir\(\)'
   replace: 'fs::metadata(&hidden).is_ok_and(|m| m.is_dir())'
 - file: crates/store/src/ops.rs

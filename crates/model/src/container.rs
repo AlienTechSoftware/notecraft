@@ -30,6 +30,67 @@ pub struct Container {
     /// The group the box is in (#738), shared with the other boxes and strokes that are picked
     /// up and moved with it; 0 is none. See [`crate::group`].
     pub group: u32,
+    /// The paper drawn behind this box's words (one of [`PAPERS`]), over the page's own; none
+    /// shows the page's paper through it.
+    pub paper: Option<&'static str>,
+    /// The colour behind this box's words, over the page's own; none shows the page's colour.
+    pub colour: Option<BoxColour>,
+    /// How tall the box is drawn at least, in points, so it has room to write before anything is
+    /// written in it; it still grows to hold what it holds. None draws it as tall as its words.
+    pub min_height: Option<f32>,
+}
+
+/// The papers a box can carry: the same names the page's paper (`page.paper`) takes.
+pub const PAPERS: [&str; 14] = [
+    "narrow",
+    "college",
+    "standard",
+    "wide",
+    "grid-small",
+    "grid-medium",
+    "grid-large",
+    "grid-huge",
+    "dots-small",
+    "dots-medium",
+    "dots-large",
+    "dots-triangle",
+    "lines",
+    "grid",
+];
+
+/// The paper `text` names, if it is one a box can carry.
+pub fn paper_id(text: &str) -> Option<&'static str> {
+    let want = text.trim();
+    PAPERS.into_iter().find(|p| *p == want)
+}
+
+/// The colour behind a box, the two ways a page's own colour is given: one of the named colours,
+/// washed into the theme so it reads in light and dark, or an exact colour from More Colours.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BoxColour {
+    Named(crate::NodeColor),
+    Exact([u8; 3]),
+}
+
+/// A box colour as written: a named colour's id, or `#RRGGBB`.
+pub fn parse_colour(text: &str) -> Option<BoxColour> {
+    if let Some(named) = crate::NodeColor::parse(text) {
+        return Some(BoxColour::Named(named));
+    }
+    let hex = text.trim().strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
+    Some(BoxColour::Exact([byte(0)?, byte(2)?, byte(4)?]))
+}
+
+/// The way [`parse_colour`] reads a colour: the name, or `#RRGGBB` in capitals.
+pub fn write_colour(c: BoxColour) -> String {
+    match c {
+        BoxColour::Named(named) => named.id().to_string(),
+        BoxColour::Exact([r, g, b]) => format!("#{r:02X}{g:02X}{b:02X}"),
+    }
 }
 
 /// The narrowest a container may be, so one cannot be dragged into nothing.
@@ -37,7 +98,17 @@ pub const MIN_WIDTH: f32 = 120.0;
 
 impl Container {
     pub fn new(x: f32, y: f32, width: f32, blocks: usize) -> Container {
-        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks, background: false, group: 0 }
+        Container {
+            x: x.max(0.0),
+            y: y.max(0.0),
+            width: width.max(MIN_WIDTH),
+            blocks,
+            background: false,
+            group: 0,
+            paper: None,
+            colour: None,
+            min_height: None,
+        }
     }
 
     /// The same box put somewhere else: its width, blocks, group and background stay as they are.

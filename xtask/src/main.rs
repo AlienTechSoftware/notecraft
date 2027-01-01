@@ -2,7 +2,9 @@
 //! Repository tasks, run as `cargo xtask <task>`.
 //!
 //! ```text
-//! ci        fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check
+//! ci        the local gate: fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check.
+//!           CI runs more (cargo deny, check-branch, PII, script self-tests, voice and Android
+//!           clippy, coverage floor); CONTRIBUTING.md lists the CI-only checks.
 //! fmt       cargo fmt --check
 //! clippy    cargo clippy --workspace --all-targets -- -D warnings
 //! test      cargo test --workspace
@@ -20,8 +22,8 @@
 //!           `--update` writes this run as the new baseline
 //! devx-time PHASE -- COMMAND [ARGS...]  measure a build/test command and report timing regressions
 //! check-branch [--push]  the branch and history checks of quality levels L1 and L2
-//! fmt-staged  cargo fmt --check on the staged Rust files only
-//! fmt-pushed  cargo fmt --check on the Rust files the branch changes against origin/main
+//! fmt-staged  cargo fmt --check on the staged Rust files only, without vendor/
+//! fmt-pushed  cargo fmt --check on the Rust files the branch changes against origin/main, without vendor/
 //! pre-push  run PII and the full CI gate before pushing (opt-in; the pre-push hook runs only the fast checks)
 //! commit-msg FILE        the commit message check, for the commit-msg hook
 //! version   print the workspace version; `version set X.Y.Z[-pre]` changes it
@@ -687,9 +689,13 @@ fn run_test(root: &Path, recorder: &mut devx_timing::Recorder) -> Result<(), Str
     recorder.measure("ui-tests", || cargo(root, &["test", "-p", "notecraft-ui-egui"]))
 }
 
+/// The local gate, in order. CI runs these and more; the CI-only checks are
+/// listed in CONTRIBUTING.md, and a test below keeps that list honest.
+const CI_TASKS: &[&str] = &["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"];
+
 fn run_ci(root: &Path) -> Result<(), String> {
     let mut recorder = devx_timing::Recorder::new(root, "ci");
-    for task in ["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"] {
+    for task in CI_TASKS.iter().copied() {
         println!("\n== {task} ==");
         let result = match task {
             "test" => run_test(root, &mut recorder),
@@ -756,9 +762,11 @@ fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// The Rust files in NUL-separated `git diff --name-only -z` output.
+/// The Rust files in NUL-separated `git diff --name-only -z` output, without
+/// the patched dependencies in `vendor/`: CI's `cargo fmt --all` does not
+/// check them either.
 fn changed_rs_files(output: &str) -> Vec<String> {
-    output.split('\0').filter(|p| p.ends_with(".rs")).map(str::to_string).collect()
+    output.split('\0').filter(|p| p.ends_with(".rs") && !p.starts_with("vendor/")).map(str::to_string).collect()
 }
 
 /// `cargo fmt --check` on the given files, or nothing when the list is empty.
@@ -1170,7 +1178,43 @@ mod tests {
     }
 
     #[test]
+    fn changed_rs_files_leaves_out_vendored_code_as_ci_does() {
+        // `cargo fmt --all`, which CI runs, does not visit `vendor/`: a branch
+        // that changes a patched dependency must pass here too.
+        assert!(changed_rs_files("vendor/winit/src/lib.rs\0").is_empty());
+        // Only the folder at the root is vendored code.
+        let ours = ["crates/x/vendor/a.rs", "vendored/b.rs"];
+        assert_eq!(changed_rs_files("vendor/winit/src/lib.rs\0crates/x/vendor/a.rs\0vendored/b.rs\0"), ours);
+    }
+
+    #[test]
     fn this_repository_passes_its_own_layer_check() {
         assert_eq!(layers(&root()), Ok(()));
+    }
+
+    #[test]
+    fn git_runs_every_hook_on_linux_and_macos() {
+        // Git skips a hook without the executable bit there, and only prints a hint. The mode is
+        // read from the index, so this also holds on Windows, where files have no such bit.
+        let staged = git_output(&root(), &["ls-files", "--stage", ".githooks"]).expect("the hooks' modes");
+        for name in ["pre-commit", "commit-msg", "pre-push"] {
+            assert!(staged.lines().any(|hook| hook.ends_with(&format!("\t.githooks/{name}"))), "{name} is missing: {staged}");
+        }
+        for hook in staged.lines() {
+            assert!(hook.starts_with("100755 "), "run `git update-index --chmod=+x` on this hook: {hook}");
+        }
+    }
+
+    #[test]
+    fn the_ci_only_checks_are_documented() {
+        // `cargo xtask ci` is the local gate, not the whole of CI. Every
+        // CI-only check stays named in CONTRIBUTING.md so a green local run
+        // is never mistaken for a green pull request. Add a CI job, add it
+        // here and there.
+        let contributing = fs::read_to_string(root().join("CONTRIBUTING.md")).expect("CONTRIBUTING.md");
+        for check in ["cargo deny", "check-branch", "PII scan", "script self-tests", "voice feature", "Android clippy", "coverage floor"] {
+            assert!(contributing.contains(check), "CONTRIBUTING.md does not list the CI-only check: {check}");
+            assert!(!CI_TASKS.contains(&check), "{check} is in the local gate; take it off the CI-only list");
+        }
     }
 }

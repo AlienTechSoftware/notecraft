@@ -69,7 +69,7 @@ We would rather name these than pretend they do not exist.
 If you hit a barrier, please tell us. The fastest way is to open an issue on
 GitHub and describe what you were trying to do, what you use (keyboard,
 screen reader, platform), and what happened. You can also report it on the
-NoteCraft Discord: https://discord.gg/KZfCj8SDr
+NoteCraft Discord: https://discord.gg/63P7scMPyt
 
 We treat accessibility reports like bug reports. We will confirm the barrier,
 say what we can do about it, and add it to the list above until it is fixed.

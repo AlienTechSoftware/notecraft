@@ -4,13 +4,16 @@
 //! A diagram lives in a page as text, in either format: a ```` ```mermaid ```` fence in a
 //! Markdown page, `<pre class="diagram">` or `<pre class="mermaid">` (or a `<div>` with that
 //! class) in an HTML page. [`find`] reads them out of a page's text. [`draw`] turns one into an
-//! SVG picture with `mermaid-rs-renderer`, a pure Rust renderer, in the colours of the page.
+//! SVG picture with `mermaid-rs-renderer`, a pure Rust renderer, in the colours of the page. A
+//! Sankey is laid out and drawn by [`sankey`] instead.
 //!
 //! Nothing here is trusted. A source is cut by size before it reaches the renderer, a renderer
 //! that panics is caught, and a failure is an error message, never a crash: the window then shows
 //! the source, which is never lost. This crate has no UI dependency.
 
 use mermaid_rs_renderer::{RenderOptions, Theme, render_with_options};
+
+pub mod sankey;
 
 /// The longest diagram, in characters, that is drawn. The renderer's layout grows quickly with
 /// the size of a graph: a 300-node flowchart took over two seconds in the survey.
@@ -109,6 +112,15 @@ pub fn draw(source: &str, palette: &Palette) -> Result<String, String> {
         && let Some(reason) = web_limit_error(source)
     {
         return Err(reason);
+    }
+    // The renderer's Sankey stacks its bands on top of one another and darkens them on a dark
+    // page, so a Sankey is laid out and drawn here.
+    if sankey::is_sankey(source) {
+        let svg = sankey::draw(source, palette, &Theme::modern().font_family)?;
+        return match size(&svg) {
+            Some((w, h)) if w > 0.0 && h > 0.0 && w <= MAX_SIDE && h <= MAX_SIDE => Ok(svg),
+            _ => Err("The drawing would be too large to show".to_string()),
+        };
     }
     let options = RenderOptions { theme: palette.theme(), ..RenderOptions::default() };
     let owned = source.to_owned();
@@ -209,7 +221,8 @@ fn fences(text: &str, out: &mut Vec<(usize, String)>) {
                 let marker = trimmed.chars().next().filter(|c| *c == '`' || *c == '~');
                 if let Some(m) = marker.filter(|_| indent <= 3) {
                     let n = trimmed.chars().take_while(|c| *c == m).count();
-                    if n >= 3 {
+                    // Backticks with another one after them are inline code, not a fence.
+                    if n >= 3 && (m == '~' || !trimmed[n..].contains(m)) {
                         let lang = trimmed[n..].split_whitespace().next().unwrap_or("");
                         open = Some((m, n, lang.eq_ignore_ascii_case("mermaid"), start, String::new()));
                     }

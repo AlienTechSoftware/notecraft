@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	Zablokowano {n} sekcję.|Zablokowano {n} sekcje.|Zablokowano {n} sekcji.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} nagranie nie ma transkrypcji ze znacznikami czasu, więc jego słowa nie są przeszukiwane.|{n} nagrania nie mają transkrypcji ze znacznikami czasu, więc ich słowa nie są przeszukiwane.|{n} nagrań nie ma transkrypcji ze znacznikami czasu, więc ich słowa nie są przeszukiwane.
 @id	language.name	Polski
-@id	product.about	NoteCraft to otwarty projekt napisany w całości w języku Rust na podstawie oryginalnego, niezależnie napisanego kodu i publicznej dokumentacji. Jego celem jest połączenie znajomej struktury OneNote z lokalnymi, przenośnymi plikami, które można przeglądać, zapisywać w kopiach zapasowych i synchronizować za pomocą wybranych usług i narzędzi.
-@id	product.long_description	NoteCraft to otwartoźródłowe, niezależnie napisane od podstaw odwzorowanie środowiska notatników OneNote. Przechowuje notatniki, sekcje, strony, obrazy i załączniki jako zwykłe foldery i pliki na Twoim urządzeniu. Możesz samodzielnie wybrać sposób ich synchronizacji i tworzenia kopii zapasowych za pomocą zaufanych narzędzi, bez serwera ani konta NoteCraft.
-@id	product.short_description	NoteCraft to otwartoźródłowe, niezależnie napisane od podstaw odwzorowanie środowiska notatników OneNote, oparte na plikach lokalnych. Przechowuj notatki na swoim urządzeniu i synchronizuj je lub twórz ich kopie zapasowe za pomocą wybranych narzędzi.
-@id	product.tagline	Niezależne odwzorowanie OneNote oparte na plikach lokalnych i synchronizacji na własnych zasadach.
+@id	product.about	NoteCraft to otwarty projekt napisany w całości w języku Rust na podstawie oryginalnego, niezależnie napisanego kodu i publicznej dokumentacji. Jego celem jest połączenie znajomej struktury notatników z lokalnymi, przenośnymi plikami, które można przeglądać, zapisywać w kopiach zapasowych i synchronizować za pomocą wybranych usług i narzędzi.
+@id	product.long_description	NoteCraft to otwartoźródłowa aplikacja do notatek i ich porządkowania, zaprojektowana tak, by była prosta w obsłudze i wieloplatformowa. Notatniki, sekcje i strony dają każdemu pomysłowi, spotkaniu i projektowi wyraźne miejsce, więc możesz pisać, szkicować i dołączać pliki, a potem szybko je odnaleźć. Twoje notatki to zwykłe pliki i foldery, które pozostają Twoje, bez zakładania konta, a Ty decydujesz, jak je synchronizować i tworzyć ich kopie zapasowe. Ponieważ kod jest otwarty, każdy może sprawdzić, jak działa aplikacja, zaproponować ulepszenia lub pomóc ją rozwijać.
+@id	product.short_description	NoteCraft to otwartoźródłowa aplikacja do notatek i ich porządkowania, która utrzymuje Twoje notatniki, sekcje i strony w porządku, tak aby łatwo było je znaleźć, a przy tym jest prosta w obsłudze i działa tak samo na każdej platformie.
+@id	product.tagline	Otwartoźródłowa aplikacja do notatek i ich porządkowania, prosta w obsłudze i wieloplatformowa.
 @id	ui.a_bullet_list	Lista punktowana
 @id	ui.a_column_left_of_the_caret_s	Kolumna na lewo od kursora
 @id	ui.a_column_right_of_the_caret_s	Kolumna na prawo od kursora
@@ -19,7 +19,6 @@
 @id	ui.a_link	Łącze
 @id	ui.a_link_to_a_page_or_an_address	Łącze do strony lub adresu
 @id	ui.a_link_to_paste_into_another_page	Łącze do wklejenia na innej stronie
-@id	ui.a_mermaid_diagram_kept_as_its_source	Diagram Mermaid, przechowywany jako kod źródłowy
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Nowy notatnik to folder w {folder} z jedną sekcją i jedną stroną w środku.
 @id	ui.a_new_page_in_this_section	Nowa strona w tej sekcji
 @id	ui.a_new_section_in_the_chosen_notebook	Nowa sekcja w wybranym notatniku
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	Odzyskiwanie załączników
 @id	ui.authors	Autorzy
 @id	ui.auto	Automatycznie
-@id	ui.automatic_system_language	Automatycznie (język systemu)
 @id	ui.back	Wstecz
 @id	ui.back_to_the_notebook	Powrót do notatnika
 @id	ui.back_to_the_page_before_alt_left	Powrót do poprzedniej strony (Alt+Left)
@@ -398,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Używaj systemowego trybu jasnego lub ciemnego
 @id	ui.format	Format
 @id	ui.format_background_2	Formatuj\ntło
+@id	ui.apply_to_current_block_only	Zastosuj tylko do bieżącego bloku
+@id	ui.put_the_caret_in_a_block_first	Najpierw umieść kursor w bloku
+@id	ui.clear_block_background	Wyczyść tło bloku
+@id	ui.block_background_changed	Zmieniono tło bloku
 @id	ui.format_for_this_page	Format tej strony
 @id	ui.format_painter	Malarz formatów
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kliknij słowa, których formatowanie chcesz skopiować
@@ -578,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nowy arkusz GridCraft (niezainstalowany)
 @id	ui.new_notebook	Nowy notatnik
 @id	ui.new_notebook_2	Nowy notatnik...
+@id	ui.new_section_menu	Nowa sekcja...
+@id	ui.new_section_group_menu	Nowa grupa sekcji...
 @id	ui.new_page	Nowa strona
 @id	ui.new_section_button	+ Nowa sekcja
 @id	ui.new_page_button	+ Nowa strona
@@ -829,6 +833,27 @@
 @id	ui.triangle_dots	Kropki trójkątne
 @id	ui.dot_grids	Siatki kropek
 @id	ui.source	Źródło
+@id	ui.delete_object	Usuń
+@id	ui.object	Obiekt
+@id	ui.objects	Obiekty
+@id	ui.object_tip	Kod, diagram, wykres lub równanie, zapisane jako źródło i rysowane na stronie
+@id	ui.object_heading_code	Kod
+@id	ui.object_heading_diagrams	Diagramy
+@id	ui.object_heading_charts	Wykresy
+@id	ui.object_heading_math	Matematyka
+@id	ui.object_code_block	Blok kodu
+@id	ui.object_flowchart	Schemat blokowy
+@id	ui.object_sequence	Diagram sekwencji
+@id	ui.object_state	Diagram stanów
+@id	ui.object_class	Diagram klas
+@id	ui.object_entity	Diagram encji i związków
+@id	ui.object_gantt	Wykres Gantta
+@id	ui.object_mindmap	Mapa myśli
+@id	ui.object_pie	Wykres kołowy
+@id	ui.object_sankey	Diagram Sankeya
+@id	ui.object_equation	Równanie
+@id	ui.show_the_drawing	Pokaż rysunek
+@id	ui.show_the_source_to_change_it	Pokaż źródło, aby je zmienić
 @id	ui.split	Podziel
 @id	ui.spreadsheet	Arkusz kalkulacyjny
 @id	ui.square	Kwadrat
@@ -1058,6 +1083,44 @@
 @id	ui.template_project_overview	Przegląd projektu
 @id	ui.template_to_do_list	Lista zadań
 @id	ui.template_weekly_planner	Planer tygodniowy
+@id	ui.template_category_calendars	Kalendarze
+@id	ui.template_monthly_calendar	Kalendarz miesięczny
+@id	ui.template_monthly_notes	Miesiąc z notatkami
+@id	ui.template_yearly_calendar	Kalendarz roczny
+@id	ui.template_yearly_grid	Siatka roczna
+@id	ui.template_quarterly_calendar	Kwartały
+@id	ui.template_fiscal_year	Rok obrotowy
+@id	ui.calendar_month	Miesiąc
+@id	ui.calendar_year	Rok
+@id	ui.calendar_week_starts_on	Tydzień zaczyna się w
+@id	ui.calendar_colours	Kolory
+@id	ui.calendar_fiscal_start	Rok obrotowy zaczyna się w
+@id	ui.month_calendar	Kalendarz miesięczny
+@id	ui.month_calendar_tip	Wstaw kalendarz miesiąca na tę stronę, po wierszu z kursorem
+@id	ui.year_calendar	Kalendarz roczny
+@id	ui.year_calendar_tip	Wstaw kalendarz roku, dwanaście miesięcy, na tę stronę, po wierszu z kursorem
+@id	ui.insert_month_calendar_title	Wstaw kalendarz miesięczny
+@id	ui.insert_year_calendar_title	Wstaw kalendarz roczny
+@id	ui.calendar_year_starts_in	Rok zaczyna się w
+@id	ui.calendar_style_classic	Klasyczny
+@id	ui.calendar_style_meadow	Łąka
+@id	ui.calendar_style_sunset	Zachód słońca
+@id	ui.calendar_style_berry	Jagoda
+@id	ui.calendar_style_plain	Prosty
+@id	ui.calendar_notes	Notatki
+@id	ui.calendar_notes_hint	Tu wpisz notatki
+@id	ui.calendar_fiscal_year	Rok obrotowy {years}
+@id	ui.calendar_quarter	Kw. {n}: od {from} do {to}
+@id	ui.previous_year	Poprzedni rok
+@id	ui.next_year	Następny rok
+@id	ui.resize_the_template_list	Zmień rozmiar listy szablonów
+@id	ui.weekday_long_0	niedziela
+@id	ui.weekday_long_1	poniedziałek
+@id	ui.weekday_long_2	wtorek
+@id	ui.weekday_long_3	środa
+@id	ui.weekday_long_4	czwartek
+@id	ui.weekday_long_5	piątek
+@id	ui.weekday_long_6	sobota
 @id	ui.insert_space_tip	Przeciągnij w dół strony, aby dodać miejsce, lub w górę, aby je zmniejszyć
 @id	ui.insert_space_how	Przeciągnij w dół w miejscu, gdzie potrzebujesz więcej miejsca, lub w górę, aby je zmniejszyć. Klawisz Esc wyłącza narzędzie.
 @id	ui.pen_keys_typing	Pisanie (Alt+0)
@@ -1357,6 +1420,15 @@
 @id	ui.window_conflict_title	Ta strona została zmieniona w innym miejscu
 @id	ui.window_conflict_detail	Twoje niezapisane zmiany nadal tu są. Zachowaj je jako nową stronę albo odrzuć je i wczytaj ponownie nowszą wersję strony. Rozwiąż ten konflikt przed zamknięciem okna.
 @id	ui.window_export_ink_recovery	Zapisz rysunek odręczny jako obraz do odzyskania
+@id	ui.ink_too_large_title	Ten rysunek jest zbyt duży, aby go zapisać
+@id	ui.ink_too_large_closing	NoteCraft pozostaje otwarty, ponieważ na tej stronie jest niezapisane pismo odręczne.
+@id	ui.ink_too_large_about	Nowe pismo odręczne na tej stronie nie jest zapisywane razem ze stroną. Wymaż jego część lub rysuj dalej na nowej stronie.
+@id	ui.ink_too_large_copy_in_path	Kopia wszystkiego, co tu narysowano, jest przechowywana w {path}
+@id	ui.ink_too_large_protected	Ta sekcja jest chroniona hasłem, więc poza nią nie jest przechowywana żadna kopia. Nowe pismo odręczne zostanie utracone po zamknięciu NoteCraft.
+@id	ui.ink_too_large_back	Wróć
+@id	ui.ink_too_large_discard	Odrzuć nowe pismo odręczne
+@id	ui.ink_too_large_discard_close	Odrzuć nowe pismo odręczne i zamknij
+@id	ui.ink_copies_not_protected_in_path	Kopie odzyskiwania rysunków są przechowywane w {path} i nie mają hasła. Usuń te, które pochodzą z tej sekcji.
 @id	ui.window_keep_copy	Zachowaj moje zmiany jako nową stronę
 @id	ui.window_reload	Odrzuć moje zmiany i wczytaj ponownie
 @id	ui.window_quick_title	Szybkie notatki - NoteCraft
@@ -1520,6 +1592,7 @@
 @id	ui.stickers	Naklejki
 @id	ui.stickers_tip	Umieść naklejkę na stronie
 @id	ui.stickers_gallery	Naklejki
+@id	ui.resize_stickers	Zmień rozmiar naklejek
 @id	ui.sticker_star	Naklejka z gwiazdką
 @id	ui.sticker_heart	Naklejka z sercem
 @id	ui.sticker_check	Naklejka ze znakiem zaznaczenia
@@ -2389,12 +2462,12 @@
 @id	ui.save_pens_tip	Przechowuje Twoje pióra w folderze notatników, dzięki czemu synchronizowany folder przenosi je na inne urządzenia
 @id	ui.load_saved_pens_tip	Zastępuje Twoje pióra piórami zapisanymi w folderze notatników
 @id	ui.cloud_storage	Pamięć w chmurze
-@id	ui.cloud_storage_explainer	Notatnik przechowywany w folderze chmury jest synchronizowany przez aplikację danego dostawcy, a każde urządzenie z tym samym folderem może go otworzyć. NoteCraft wykrywa usługi OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud oraz iCloud Drive.
+@id	ui.cloud_storage_explainer	Notatnik przechowywany w folderze chmury jest synchronizowany przez aplikację danego dostawcy, a każde urządzenie z tym samym folderem może go otworzyć. NoteCraft wykrywa usługi OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud oraz iCloud Drive.
 @id	ui.no_cloud_folder_found	Nie znaleziono folderu chmury na tym komputerze. Zainstaluj aplikację desktopową dostawcy lub wskaż dowolny folder obserwowany przez Twoje narzędzie synchronizacji.
 @id	ui.new_notebook_in_name	Nowy notatnik w {name}
 @id	ui.open_from_name	Otwórz z {name}
 @id	ui.stored_in_name	Przechowywane w {name}
-@id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
+@id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
 @id	ui.send_to_notecraft	Wyślij do NoteCraft
 @id	ui.print_to_notecraft	Drukuj do NoteCraft
@@ -2523,7 +2596,7 @@
 @id	ui.edit_styles_title	Edytuj style
 @id	ui.style_preset_label	Zestaw ustawień
 @id	ui.style_preset_default	Domyślny
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klasyczny
 @id	ui.style_preset_custom	Niestandardowy
 @id	ui.save_preset	Zapisz zestaw ustawień...
 @id	ui.delete_preset	Usuń zestaw ustawień
@@ -2541,3 +2614,29 @@
 @id	ui.style_citation	Odwołanie do źródła
 @id	ui.style_normal	Normalny
 @id	ui.style_numbered_code	Kod z numerami wierszy
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened
+@id	ui.justify_low	Justify Low
+@id	ui.justify_medium	Justify Medium
+@id	ui.justify_high	Justify High
+@id	ui.new_tag	New Tag...
+@id	ui.modify_tag	Modify Tag...
+@id	ui.new_tag_title	New Tag
+@id	ui.modify_tag_title	Modify Tag
+@id	ui.display_name	Display name:
+@id	ui.remove_tag	Remove tag
+@id	ui.undefined	Undefined

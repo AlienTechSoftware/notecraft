@@ -42,6 +42,15 @@ pub enum Kind {
     Moving(u64),
 }
 
+/// How the page's background looks: its paper, its named or exact colour, and its lines' colour.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    pub paper: Option<crate::ribbon::RuleLines>,
+    pub colour: Option<notecraft_model::NodeColor>,
+    pub custom: Option<egui::Color32>,
+    pub rules: Option<notecraft_model::NodeColor>,
+}
+
 /// The page as it stood at one moment.
 #[derive(Clone, Debug)]
 pub struct Step {
@@ -56,13 +65,16 @@ pub struct Step {
     /// Which paragraphs were justified or aligned at this step (issue #258). `None` where the
     /// step did not note them.
     pub justified: Option<notecraft_model::justify::Justified>,
+    /// The page's paper, colour and line colour at this step, so Undo takes a background change
+    /// back (owner, 2026-12-28). `None` where the step did not note them.
+    pub look: Option<Look>,
     pub kind: Kind,
     when: Instant,
 }
 
 impl Step {
     pub fn new(body: String, blocks: Vec<Block>, boxes: Vec<Container>, caret: Option<crate::pageedit::Caret>, kind: Kind) -> Step {
-        Step { body, blocks, boxes, caret, columns: None, justified: None, kind, when: Instant::now() }
+        Step { body, blocks, boxes, caret, columns: None, justified: None, look: None, kind, when: Instant::now() }
     }
 
     /// Roughly what this step weighs, for the cap. The text is most of it.
@@ -167,6 +179,32 @@ impl History {
         }
         self.at += 1;
         self.steps.get(self.at)
+    }
+
+    /// Brings the steps up to date with a change made elsewhere, so that Undo takes back what was
+    /// written here and leaves that change alone. `update` changes one step and says whether it
+    /// could. A step it could not change is dropped with everything beyond it, as Undo would have
+    /// to go through it. So is one that takes the stack over its cap: the steps nearest to the page
+    /// as it is are kept, those to undo before those to redo.
+    pub fn rebase(&mut self, mut update: impl FnMut(&mut Step) -> bool) {
+        let mut weight = self.here().map_or(0, Step::weight);
+        let mut fits = |step: &mut Step| {
+            let kept = update(step) && weight + step.weight() <= MAX_BYTES;
+            weight += if kept { step.weight() } else { 0 };
+            kept
+        };
+        let mut first = self.at;
+        while first > 0 && fits(&mut self.steps[first - 1]) {
+            first -= 1;
+        }
+        // Let go of before the steps to redo grow, so both are never held at once.
+        self.steps.drain(..first);
+        self.at -= first;
+        let mut end = self.at + 1;
+        while end < self.steps.len() && fits(&mut self.steps[end]) {
+            end += 1;
+        }
+        self.steps.truncate(end);
     }
 
     /// How many steps are kept, for the tests and for `ui.inspect`.
@@ -306,6 +344,28 @@ mod tests {
 
     /// A box dragged across the page records a step a frame: they are one step, so one Undo
     /// puts it back where the drag began, and a long drag cannot push the older steps out.
+    /// A large addition from elsewhere goes into every step, so it can take the stack over its cap.
+    #[test]
+    fn a_change_from_elsewhere_keeps_the_stack_inside_its_cap() {
+        let mut h = History::new(step("start", Kind::Edit));
+        for i in 0..40 {
+            h.record(step(&format!("change {i}"), Kind::Edit));
+        }
+        for _ in 0..20 {
+            h.undo();
+        }
+        let addition = "x".repeat(1024 * 1024);
+        h.here_mut().expect("shown").body.push_str(&addition);
+        h.rebase(|step| {
+            step.body.push_str(&addition);
+            true
+        });
+        let weight: usize = h.steps.iter().map(Step::weight).sum();
+        assert!(weight <= MAX_BYTES, "{weight}");
+        assert!(h.here().is_some_and(|s| s.body.starts_with("change 19x")), "the step shown stays");
+        assert!(h.undo().is_some_and(|s| s.body.starts_with("change 18x")), "the nearest steps are the ones kept");
+    }
+
     #[test]
     fn one_drag_is_one_step() {
         let mut h = History::new(step("page", Kind::Edit));

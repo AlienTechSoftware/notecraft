@@ -40,6 +40,11 @@ if git rev-parse --git-dir > /dev/null 2>&1; then
         # Called by the pre-push hook and by CI: scan the changes against
         # the base ref. Fail closed if the ref is missing: scanning the
         # wrong set (or nothing) would silently pass PII through.
+        # An all-zero base is how GitHub reports "no previous commit" on a
+        # first push; scan the whole tree against the empty tree instead.
+        if [[ "$BASE_REF" =~ ^0+$ ]]; then
+            BASE_REF=$(git hash-object -t tree /dev/null)
+        fi
         if ! git rev-parse --verify --quiet "$BASE_REF" > /dev/null 2>&1; then
             echo "check-pii: base ref '$BASE_REF' not found. Run 'git fetch origin' and try again." >&2
             exit 1

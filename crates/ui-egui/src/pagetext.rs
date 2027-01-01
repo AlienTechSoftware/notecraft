@@ -88,7 +88,8 @@ fn merge(mut pieces: Vec<(std::ops::Range<usize>, Style)>, len: usize) -> Vec<(s
 }
 
 fn markdown_pieces(text: &str, out: &mut Vec<(std::ops::Range<usize>, Style)>) {
-    let mut fenced = false;
+    // The backticks of the open fence.
+    let mut fence: Option<usize> = None;
     for (start, line) in line_spans(text) {
         let end = start + line.len();
         let trimmed = line.trim_start();
@@ -101,12 +102,14 @@ fn markdown_pieces(text: &str, out: &mut Vec<(std::ops::Range<usize>, Style)>) {
             inline(text, start + indent + len, end, out);
             continue;
         }
-        if trimmed.starts_with("```") {
-            fenced = !fenced;
-            out.push((start..end, Style::Code));
-            continue;
-        }
-        if fenced {
+        let run = notecraft_formats::markdown::backtick_fence(trimmed);
+        if fence.is_some() || run.is_some() {
+            // A fence closes at one at least as long, with nothing after it.
+            fence = match fence {
+                Some(open) if run.is_some_and(|run| run >= open && run == trimmed.trim_end().len()) => None,
+                Some(open) => Some(open),
+                None => run,
+            };
             out.push((start..end, Style::Code));
             continue;
         }

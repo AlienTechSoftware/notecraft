@@ -11,6 +11,9 @@ use std::sync::{Arc, Mutex};
 #[cfg(any(target_os = "linux", test))]
 #[path = "settings.lnx.rs"]
 mod linux;
+#[cfg(any(target_os = "windows", test))]
+#[path = "settings.win.rs"]
+mod windows;
 
 /// Where the format for a new page came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +53,9 @@ pub fn default_notebooks_dir() -> PathBuf {
     #[cfg(not(target_os = "linux"))]
     {
         let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        #[cfg(target_os = "windows")]
+        return windows::notebooks_dir(&home, windows::documents_dir());
+        #[cfg(not(target_os = "windows"))]
         default_notebooks_dir_for_home(home)
     }
 }

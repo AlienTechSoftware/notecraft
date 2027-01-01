@@ -10,7 +10,7 @@ use crate::app::{modal_backdrop, modal_button, modal_button_enabled, modal_frame
 use crate::theme::Tokens;
 use egui::{Align2, Context, Sense, Ui, vec2};
 use notecraft_model::tag::SYMBOLS;
-use notecraft_model::{CustomTag, NodeColor};
+use notecraft_model::{CustomTag, NodeColor, Tag};
 
 /// Sub-dialog state for New Tag / Modify Tag.
 #[derive(Clone, Debug)]
@@ -78,21 +78,6 @@ impl Dialog {
         let sub_open = self.sub.is_some();
         let backdrop = modal_backdrop(ctx, "custom-tags-backdrop");
 
-        const BUILT_IN_TAGS: &[(&str, &str)] = &[
-            ("✅", "To Do (Ctrl+1)"),
-            ("⭐", "Important (Ctrl+2)"),
-            ("❓", "Question (Ctrl+3)"),
-            ("🟨", "Remember for later (Ctrl+4)"),
-            ("🟩", "Definition (Ctrl+5)"),
-            ("🖍️", "Highlight (Ctrl+6)"),
-            ("👤", "Contact (Ctrl+7)"),
-            ("🏠", "Address (Ctrl+8)"),
-            ("📞", "Phone number (Ctrl+9)"),
-            ("🔗", "Web site to visit"),
-            ("💡", "Idea"),
-            ("❗", "Critical"),
-        ];
-
         egui::Window::new(crate::tl_id!("ui.customize_tags_title"))
             .title_bar(false)
             .order(egui::Order::Foreground)
@@ -113,7 +98,9 @@ impl Dialog {
                         ui.set_min_height(220.0);
                         egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
                             ui.vertical(|ui| {
-                                for (bi, (sym, label)) in BUILT_IN_TAGS.iter().enumerate() {
+                                for (bi, tag) in Tag::ALL.into_iter().enumerate() {
+                                    let sym = crate::ribbon::tag_emoji(tag);
+                                    let label = crate::ribbon::tag_label(tag);
                                     let is_sel = self.selected == Some(Selected::BuiltIn(bi));
                                     if ui.selectable_label(is_sel, format!("{sym}  {label}")).clicked() {
                                         self.selected = Some(Selected::BuiltIn(bi));
@@ -162,8 +149,10 @@ impl Dialog {
                             self.selected = Some(Selected::Custom(i + 1));
                             out.said = Some(format!("{}: {} / {}", self.list[i + 1].name, (i + 1) + 1, self.list.len()));
                         }
-                        let remove_label =
-                            sel.and_then(|i| self.list.get(i)).map(|tag| format!("Remove {}", tag.name)).unwrap_or_else(|| "Remove tag".to_string());
+                        let remove_label = sel
+                            .and_then(|i| self.list.get(i))
+                            .map(|tag| crate::i18n::format_message_id("ui.remove_name", &[("name", &tag.name)]))
+                            .unwrap_or_else(|| crate::tl_id!("ui.remove_tag").to_string());
                         // i18n-exempt: icon glyph; the accessible name is assigned below.
                         let remove = ui.add_enabled(can_remove, egui::Button::new("×"));
                         remove.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, can_remove, remove_label.clone()));
@@ -180,26 +169,24 @@ impl Dialog {
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                    if ui.button("New Tag...").clicked() {
+                    if ui.button(crate::tl_id!("ui.new_tag")).clicked() {
                         self.sub = Some(SubDialog::New(TagEditor::default()));
                     }
                     let can_modify = match self.selected {
-                        Some(Selected::BuiltIn(bi)) => bi < BUILT_IN_TAGS.len(),
+                        Some(Selected::BuiltIn(bi)) => bi < Tag::ALL.len(),
                         Some(Selected::Custom(i)) => i < self.list.len(),
                         None => false,
                     };
-                    // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                    if ui.add_enabled(can_modify, egui::Button::new("Modify Tag...")).clicked() {
+                    if ui.add_enabled(can_modify, egui::Button::new(crate::tl_id!("ui.modify_tag"))).clicked() {
                         match self.selected {
                             Some(Selected::Custom(i)) if i < self.list.len() => {
                                 self.sub = Some(SubDialog::Modify(i, TagEditor::from_tag(&self.list[i])));
                             }
-                            Some(Selected::BuiltIn(bi)) if bi < BUILT_IN_TAGS.len() => {
-                                let (sym, label) = BUILT_IN_TAGS[bi];
+                            Some(Selected::BuiltIn(bi)) if bi < Tag::ALL.len() => {
+                                let tag = Tag::ALL[bi];
                                 self.sub = Some(SubDialog::New(TagEditor {
-                                    name: label.to_string(),
-                                    symbol: sym.to_string(),
+                                    name: crate::ribbon::tag_label(tag),
+                                    symbol: crate::ribbon::tag_emoji(tag).to_string(),
                                     color: NodeColor::ALL[0],
                                     highlight: None,
                                 }));
@@ -233,8 +220,8 @@ impl Dialog {
         if let Some(mut sub) = self.sub.take() {
             let mut keep_sub = true;
             let (title, editor, edit_idx) = match &mut sub {
-                SubDialog::New(ed) => ("New Tag", ed, None),
-                SubDialog::Modify(idx, ed) => ("Modify Tag", ed, Some(*idx)),
+                SubDialog::New(ed) => (crate::tl_id!("ui.new_tag_title"), ed, None),
+                SubDialog::Modify(idx, ed) => (crate::tl_id!("ui.modify_tag_title"), ed, Some(*idx)),
             };
             let mut sub_win_open = true;
             egui::Window::new(title)
@@ -249,17 +236,15 @@ impl Dialog {
                 .show(ctx, |ui| {
                     stay_above(ui, backdrop);
                     modal_title(ui, t, title);
-                    // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                    let name_label = ui.label("Display name:");
+                    let name_label = ui.label(crate::tl_id!("ui.display_name"));
                     ui.add(egui::TextEdit::singleline(&mut editor.name).desired_width(f32::INFINITY)).labelled_by(name_label.id);
                     ui.add_space(6.0);
 
                     ui.horizontal(|ui| {
                         // Symbol popup button
                         ui.vertical(|ui| {
-                            // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                            ui.label("Symbol:");
-                            let resp = picker(ui, 64.0, "Symbol", t, |painter, rect| {
+                            ui.label(format!("{}:", crate::tl_id!("ui.symbol")));
+                            let resp = picker(ui, 64.0, crate::tl_id!("ui.symbol"), t, |painter, rect| {
                                 crate::ribbon::paint_symbol(
                                     painter,
                                     egui::Rect::from_center_size(rect.center() - vec2(5.0, 0.0), vec2(18.0, 18.0)),
@@ -310,7 +295,8 @@ impl Dialog {
                         // Highlight Color popup button
                         ui.vertical(|ui| {
                             ui.label(format!("{}:", crate::tl_id!("ui.text_highlight_colour")));
-                            let hl_name = editor.highlight.map_or_else(|| "None".to_string(), |c| crate::tl!(c.label()).to_string());
+                            let hl_name =
+                                editor.highlight.map_or_else(|| crate::tl_id!("ui.none").to_string(), |c| crate::tl!(c.label()).to_string());
                             let resp = picker(ui, 108.0, crate::tl_id!("ui.text_highlight_colour"), t, |painter, rect| {
                                 let swatch = egui::Rect::from_min_size(rect.left_center() + vec2(6.0, -6.0), vec2(12.0, 12.0));
                                 if let Some(hl) = editor.highlight {
@@ -327,7 +313,7 @@ impl Dialog {
                                 );
                             });
                             egui::Popup::menu(&resp).show(|ui| {
-                                ui.selectable_value(&mut editor.highlight, None, "None");
+                                ui.selectable_value(&mut editor.highlight, None, crate::tl_id!("ui.none"));
                                 for c in NodeColor::ALL {
                                     ui.horizontal(|ui| {
                                         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
@@ -340,11 +326,10 @@ impl Dialog {
                     });
 
                     ui.add_space(6.0);
-                    // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                    ui.label("Preview:");
+                    ui.label(format!("{}:", crate::tl_id!("ui.preview")));
                     egui::Frame::group(ui.style()).show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        let preview_name = if editor.name.trim().is_empty() { "Undefined" } else { editor.name.trim() };
+                        let preview_name = if editor.name.trim().is_empty() { crate::tl_id!("ui.undefined") } else { editor.name.trim() };
                         let mut text = egui::RichText::new(format!("{}  {}", editor.symbol, preview_name)).color(colour_of(ui.ctx(), editor.color));
                         if let Some(hl) = editor.highlight {
                             text = text.background_color(colour_of(ui.ctx(), hl));
@@ -410,6 +395,47 @@ fn picker(ui: &mut Ui, width: f32, label: &str, t: &Tokens, paint: impl FnOnce(&
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tag_dialog_translates_controls_but_preserves_custom_names() {
+        crate::i18n::set_current("he");
+        let ctx = egui::Context::default();
+        crate::fonts::install_once(&ctx);
+        ctx.enable_accesskit();
+        let t = Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
+        let labels = |dlg: &mut Dialog| {
+            let mut frame = || {
+                ctx.run_ui(egui::RawInput::default(), |ui| {
+                    let _ = dlg.show(ui.ctx(), &t);
+                })
+            };
+            // The first frame measures the floating window.
+            frame().textures_delta.clear();
+            let mut out = frame();
+            out.textures_delta.clear();
+            let update = out.platform_output.accesskit_update.expect("tag dialog");
+            update.nodes.iter().filter_map(|(_, n)| n.label().or_else(|| n.value()).map(str::to_owned)).collect::<Vec<_>>()
+        };
+        // The custom name deliberately matches an English catalog string.
+        let mut dlg = Dialog::new(vec![CustomTag::named("Important", &[])]);
+        let main = labels(&mut dlg);
+        for text in ["תגית חדשה...", "עריכת תגית...", "הסר את \u{2068}Important\u{2069}", "חשוב (Ctrl+2)", "קריטי"] {
+            assert!(main.iter().any(|s| s.ends_with(text)), "missing {text} in {main:?}");
+        }
+        dlg.selected = Some(Selected::BuiltIn(0));
+        assert!(labels(&mut dlg).iter().any(|s| s == "הסר תגית"));
+        dlg.sub = Some(SubDialog::New(TagEditor::default()));
+        let editor = labels(&mut dlg);
+        for text in ["תגית חדשה", "שם תצוגה:", "סמל", "צבע גופן", "צבע סימון טקסט", "תצוגה מקדימה:", "לא מוגדר"]
+        {
+            assert!(editor.iter().any(|s| s.ends_with(text)), "missing {text} in {editor:?}");
+        }
+        dlg.sub = Some(SubDialog::Modify(0, TagEditor::from_tag(&dlg.list[0])));
+        let modify = labels(&mut dlg);
+        assert!(modify.iter().any(|s| s == "עריכת תגית"));
+        assert!(modify.iter().any(|s| s.ends_with("  Important")));
+        crate::i18n::set_current("en");
+    }
 
     /// Every symbol a custom tag can take draws in the app's own fonts, not as an empty box.
     #[test]

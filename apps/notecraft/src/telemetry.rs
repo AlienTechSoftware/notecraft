@@ -142,8 +142,11 @@ fn utc_now() -> String {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs().to_string()).unwrap_or_else(|_| "0".into())
 }
 
+/// A value that names a path is replaced whole: keeping the parts between the separators
+/// would keep the user and notebook names the redaction exists to hide. Other values are
+/// kept, with line breaks flattened so one event stays one line.
 fn redact(value: &str) -> String {
-    value.replace(['\\', '/'], "[path]").replace(['\r', '\n'], " ")
+    if value.contains(['\\', '/']) { "[path]".to_string() } else { value.replace(['\r', '\n'], " ") }
 }
 
 fn json_string(value: &str) -> String {
@@ -195,10 +198,23 @@ mod tests {
         let root = std::env::temp_dir().join(format!("notecraft-telemetry-event-{}-{}-{}", std::process::id(), id, nonce));
         let _ = fs::remove_dir_all(&root);
         let session = Session::start(&root, Level::Debug).expect("session");
-        session.record(Level::Warning, "example", &[("path", "C:\\private\\note")]).expect("event");
+        session
+            .record(
+                Level::Warning,
+                "example",
+                &[("path", "C:\\Users\\someone\\Documents\\NoteCraft\\Taxes\\page"), ("unix", "/home/someone/Notes/Taxes"), ("how", "escape")],
+            )
+            .expect("event");
         let text = fs::read_to_string(session.dir.join("events.jsonl")).expect("events");
-        assert!(serde_json::from_str::<serde_json::Value>(text.trim()).is_ok());
-        assert!(!text.contains("C:\\private"));
+        let event: serde_json::Value = serde_json::from_str(text.trim()).expect("event is JSON");
+        // No part of either path survives: not the user name, not the notebook name.
+        for name in ["someone", "Taxes", "Users", "Documents", "home"] {
+            assert!(!text.contains(name), "{name} leaked into {text}");
+        }
+        assert_eq!(event.get("path").and_then(serde_json::Value::as_str), Some("[path]"));
+        assert_eq!(event.get("unix").and_then(serde_json::Value::as_str), Some("[path]"));
+        // A value that is not a path is kept as it was.
+        assert_eq!(event.get("how").and_then(serde_json::Value::as_str), Some("escape"));
         let _ = fs::remove_dir_all(root);
     }
 }

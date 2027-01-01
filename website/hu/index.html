@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="hu" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoteCraft: nyílt forráskódú jegyzetelő és rendszerező alkalmazás</title>
+<meta name="description" content="A NoteCraft egy nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely könnyen használható és többplatformos. A jegyzetfüzetek, szakaszok és oldalak minden ötletnek, megbeszélésnek és projektnek egyértelmű helyet adnak, így írhatsz, vázlatokat készíthetsz, fájlokat csatolhatsz, és gyorsan újra megtalálhatod őket. A jegyzeteid hétköznapi fájlokként és mappákként élnek, amelyek a tiéd maradnak, fiók nélkül, és te döntöd el, hogyan szinkronizálod és mentsd őket. Mivel nyílt forráskódú, bárki megvizsgálhatja, hogyan működik, javaslatot tehet a fejlesztésre, vagy segíthet az építésében.">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/icon-128.png">
+<meta property="og:title" content="NoteCraft: nyílt forráskódú jegyzetelő és rendszerező alkalmazás">
+<meta property="og:description" content="A NoteCraft egy nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely könnyen használható és többplatformos. A jegyzetfüzetek, szakaszok és oldalak minden ötletnek, megbeszélésnek és projektnek egyértelmű helyet adnak, így írhatsz, vázlatokat készíthetsz, fájlokat csatolhatsz, és gyorsan újra megtalálhatod őket. A jegyzeteid hétköznapi fájlokként és mappákként élnek, amelyek a tiéd maradnak, fiók nélkül, és te döntöd el, hogyan szinkronizálod és mentsd őket. Mivel nyílt forráskódú, bárki megvizsgálhatja, hogyan működik, javaslatot tehet a fejlesztésre, vagy segíthet az építésében.">
+<meta property="og:url" content="https://notecraft.cloud/hu/">
+<meta property="og:site_name" content="NoteCraft">
+<meta property="og:image" content="https://notecraft.cloud/assets/social-light.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NoteCraft: nyílt forráskódú jegyzetelő és rendszerező alkalmazás">
+<meta name="twitter:description" content="A NoteCraft egy nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely könnyen használható és többplatformos. A jegyzetfüzetek, szakaszok és oldalak minden ötletnek, megbeszélésnek és projektnek egyértelmű helyet adnak, így írhatsz, vázlatokat készíthetsz, fájlokat csatolhatsz, és gyorsan újra megtalálhatod őket. A jegyzeteid hétköznapi fájlokként és mappákként élnek, amelyek a tiéd maradnak, fiók nélkül, és te döntöd el, hogyan szinkronizálod és mentsd őket. Mivel nyílt forráskódú, bárki megvizsgálhatja, hogyan működik, javaslatot tehet a fejlesztésre, vagy segíthet az építésében.">
+<meta name="twitter:image" content="https://notecraft.cloud/assets/social-light.png">
+<link rel="canonical" href="https://notecraft.cloud/hu/">
+<link rel="alternate" hreflang="en" href="https://notecraft.cloud/en/">
+<link rel="alternate" hreflang="ar" href="https://notecraft.cloud/ar/">
+<link rel="alternate" hreflang="de" href="https://notecraft.cloud/de/">
+<link rel="alternate" hreflang="es" href="https://notecraft.cloud/es/">
+<link rel="alternate" hreflang="fa" href="https://notecraft.cloud/fa/">
+<link rel="alternate" hreflang="fi" href="https://notecraft.cloud/fi/">
+<link rel="alternate" hreflang="fr" href="https://notecraft.cloud/fr/">
+<link rel="alternate" hreflang="he" href="https://notecraft.cloud/he/">
+<link rel="alternate" hreflang="hi" href="https://notecraft.cloud/hi/">
+<link rel="alternate" hreflang="hu" href="https://notecraft.cloud/hu/">
+<link rel="alternate" hreflang="it" href="https://notecraft.cloud/it/">
+<link rel="alternate" hreflang="ja" href="https://notecraft.cloud/ja/">
+<link rel="alternate" hreflang="ka" href="https://notecraft.cloud/ka/">
+<link rel="alternate" hreflang="ko" href="https://notecraft.cloud/ko/">
+<link rel="alternate" hreflang="nl" href="https://notecraft.cloud/nl/">
+<link rel="alternate" hreflang="pl" href="https://notecraft.cloud/pl/">
+<link rel="alternate" hreflang="pt-BR" href="https://notecraft.cloud/pt-BR/">
+<link rel="alternate" hreflang="ru" href="https://notecraft.cloud/ru/">
+<link rel="alternate" hreflang="sv" href="https://notecraft.cloud/sv/">
+<link rel="alternate" hreflang="tr" href="https://notecraft.cloud/tr/">
+<link rel="alternate" hreflang="uk" href="https://notecraft.cloud/uk/">
+<link rel="alternate" hreflang="ur" href="https://notecraft.cloud/ur/">
+<link rel="alternate" hreflang="zh" href="https://notecraft.cloud/zh/">
+<link rel="alternate" hreflang="x-default" href="https://notecraft.cloud/">
+<link rel="stylesheet" href="../styles.css">
+<script>
+// Default is dark (one of the app's real 12 themes), not whatever the OS prefers —
+// set before first paint so there's no flash. See AGENTS.md / theme.js.
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem("notecraft-theme"); } catch (e) {}
+  // A theme removed from the app (purple) falls back to the default.
+  document.documentElement.setAttribute("data-theme", saved && !/-purple$/.test(saved) ? saved : "dark-default");
+})();
+</script>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="../">
+    <img src="../assets/icon-64.png" alt="" width="32" height="32">
+    <span>NoteCraft</span>
+  </a>
+  <div class="nav-right">
+    <a href="https://github.com/AlienTechSoftware/notecraft">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+    <a href="https://discord.gg/63P7scMPyt">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M14 2.5A13.3 13.3 0 0 0 10.8 1.5c-.14.25-.3.59-.42.86a12.3 12.3 0 0 0-3.76 0c-.11-.27-.28-.61-.42-.86A13.3 13.3 0 0 0 2 2.5C.36 5 .1 7.4.26 9.76c1.36 1 2.68 1.6 3.98 2 .32-.44.6-.9.85-1.4-.47-.17-.92-.39-1.35-.64.11-.08.22-.17.33-.25 2.61 1.21 5.44 1.21 8.02 0 .11.08.22.17.33.25-.43.25-.88.47-1.35.64.25.5.53.96.85 1.4 1.3-.4 2.62-1 3.98-2 .2-2.72-.5-5.1-2.1-7.26zM5.68 8.9c-.78 0-1.42-.72-1.42-1.6s.62-1.6 1.42-1.6c.8 0 1.44.73 1.42 1.6 0 .88-.62 1.6-1.42 1.6zm4.64 0c-.78 0-1.42-.72-1.42-1.6s.62-1.6 1.42-1.6c.8 0 1.44.73 1.42 1.6 0 .88-.61 1.6-1.42 1.6z"/></svg>
+      NoteCraft
+    </a>
+    <a href="https://discord.gg/artcraft">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M14 2.5A13.3 13.3 0 0 0 10.8 1.5c-.14.25-.3.59-.42.86a12.3 12.3 0 0 0-3.76 0c-.11-.27-.28-.61-.42-.86A13.3 13.3 0 0 0 2 2.5C.36 5 .1 7.4.26 9.76c1.36 1 2.68 1.6 3.98 2 .32-.44.6-.9.85-1.4-.47-.17-.92-.39-1.35-.64.11-.08.22-.17.33-.25 2.61 1.21 5.44 1.21 8.02 0 .11.08.22.17.33.25-.43.25-.88.47-1.35.64.25.5.53.96.85 1.4 1.3-.4 2.62-1 3.98-2 .2-2.72-.5-5.1-2.1-7.26zM5.68 8.9c-.78 0-1.42-.72-1.42-1.6s.62-1.6 1.42-1.6c.8 0 1.44.73 1.42 1.6 0 .88-.62 1.6-1.42 1.6zm4.64 0c-.78 0-1.42-.72-1.42-1.6s.62-1.6 1.42-1.6c.8 0 1.44.73 1.42 1.6 0 .88-.61 1.6-1.42 1.6z"/></svg>
+      ArtCraft
+    </a>
+    <a href="https://www.reddit.com/r/notecraftai/">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6A1.5 1.5 0 0 1 12.5 11H7l-3 3v-3H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>
+      Reddit
+    </a>
+    <a href="https://playground.daijro.dev/head/notecraft/">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" d="M6.3 4.8v6.4L11 8z"/></svg>
+      Playground
+    </a>
+    <a href="https://github.com/AlienTechSoftware/notecraft#readme">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3.5 1A1.5 1.5 0 0 0 2 2.5v11A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V5.41a1.5 1.5 0 0 0-.44-1.06L10.65 1.44A1.5 1.5 0 0 0 9.59 1H3.5zM9.5 2l3.5 3.5H10a.5.5 0 0 1-.5-.5V2zM4.5 7.5h7v1h-7v-1zm0 2.5h7v1h-7v-1zm0 2.5h4.5v1H4.5v-1z"/></svg>
+      <span data-i18n="docs">Dokumentáció</span>
+    </a>
+    <details class="language-picker">
+      <summary aria-label="Nyelv: hu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg><span>HU</span></summary>
+      <nav class="language-menu" aria-label="Nyelv">
+        <a class="language-auto" href="../?lang=auto">Automatikus: <span data-auto-language>English</span></a>
+        <a href="../en/" lang="en" hreflang="en"><span class="language-badge" aria-hidden="true">EN</span><span dir="ltr">English</span></a>
+        <a href="../ar/" lang="ar" hreflang="ar"><span class="language-badge" aria-hidden="true">AR</span><span dir="rtl">العربية</span></a>
+        <a href="../de/" lang="de" hreflang="de"><span class="language-badge" aria-hidden="true">DE</span><span dir="ltr">Deutsch</span></a>
+        <a href="../es/" lang="es" hreflang="es"><span class="language-badge" aria-hidden="true">ES</span><span dir="ltr">Español</span></a>
+        <a href="../fa/" lang="fa" hreflang="fa"><span class="language-badge" aria-hidden="true">FA</span><span dir="rtl">فارسی</span></a>
+        <a href="../fi/" lang="fi" hreflang="fi"><span class="language-badge" aria-hidden="true">FI</span><span dir="ltr">Suomi</span></a>
+        <a href="../fr/" lang="fr" hreflang="fr"><span class="language-badge" aria-hidden="true">FR</span><span dir="ltr">Français</span></a>
+        <a href="../he/" lang="he" hreflang="he"><span class="language-badge" aria-hidden="true">HE</span><span dir="rtl">עברית</span></a>
+        <a href="../hi/" lang="hi" hreflang="hi"><span class="language-badge" aria-hidden="true">HI</span><span dir="ltr">हिन्दी</span></a>
+        <a href="../hu/" lang="hu" hreflang="hu" aria-current="true"><span class="language-badge" aria-hidden="true">HU</span><span dir="ltr">Magyar</span></a>
+        <a href="../it/" lang="it" hreflang="it"><span class="language-badge" aria-hidden="true">IT</span><span dir="ltr">Italiano</span></a>
+        <a href="../ja/" lang="ja" hreflang="ja"><span class="language-badge" aria-hidden="true">JA</span><span dir="ltr">日本語</span></a>
+        <a href="../ka/" lang="ka" hreflang="ka"><span class="language-badge" aria-hidden="true">KA</span><span dir="ltr">ქართული</span></a>
+        <a href="../ko/" lang="ko" hreflang="ko"><span class="language-badge" aria-hidden="true">KO</span><span dir="ltr">한국어</span></a>
+        <a href="../nl/" lang="nl" hreflang="nl"><span class="language-badge" aria-hidden="true">NL</span><span dir="ltr">Nederlands</span></a>
+        <a href="../pl/" lang="pl" hreflang="pl"><span class="language-badge" aria-hidden="true">PL</span><span dir="ltr">Polski</span></a>
+        <a href="../pt-BR/" lang="pt-BR" hreflang="pt-BR"><span class="language-badge" aria-hidden="true">PT</span><span dir="ltr">Português (Brasil)</span></a>
+        <a href="../ru/" lang="ru" hreflang="ru"><span class="language-badge" aria-hidden="true">RU</span><span dir="ltr">Русский</span></a>
+        <a href="../sv/" lang="sv" hreflang="sv"><span class="language-badge" aria-hidden="true">SV</span><span dir="ltr">Svenska</span></a>
+        <a href="../tr/" lang="tr" hreflang="tr"><span class="language-badge" aria-hidden="true">TR</span><span dir="ltr">Türkçe</span></a>
+        <a href="../uk/" lang="uk" hreflang="uk"><span class="language-badge" aria-hidden="true">UK</span><span dir="ltr">Українська</span></a>
+        <a href="../ur/" lang="ur" hreflang="ur"><span class="language-badge" aria-hidden="true">UR</span><span dir="rtl">اردو</span></a>
+        <a href="../zh/" lang="zh" hreflang="zh"><span class="language-badge" aria-hidden="true">ZH</span><span dir="ltr">中文（简体）</span></a>
+      </nav>
+    </details>
+    <div class="theme-picker">
+      <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themes">
+        <span class="swatch" aria-hidden="true"></span>
+        <span data-i18n="theme">Téma</span>
+      </button>
+      <div class="theme-popover" id="themes" role="group" aria-label="Téma választása"></div>
+    </div>
+    <a href="../demo/" class="cta-small" data-i18n="openDemo">Demó megnyitása</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="hero-icon" src="../assets/icon-256.png" alt="A NoteCraft koala logója" width="140" height="140">
+    <h1>NoteCraft</h1>
+    <p class="tagline" data-i18n="tagline">Nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely könnyen használható és többplatformos.</p>
+    <p class="subtitle" data-i18n="subtitle">A NoteCraft egy nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely rendezetten és könnyen megtalálhatóan tartja a jegyzetfüzeteidet, szakaszaidat és oldalaidat. Felhasználóbarát, és minden platformon ugyanúgy működik.</p>
+
+    <ul class="pills">
+      <li>Rust</li>
+      <li>HTML + Markdown</li>
+      <li data-i18n="pillNoServer">Szerver nélkül</li>
+      <li>Windows, macOS, Linux</li>
+    </ul>
+
+    <img class="testing-badge" src="../assets/badge-testing-needed.png" alt="Tesztelés szükséges" width="380">
+
+    <div class="actions">
+      <a class="btn btn-primary" href="../demo/">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+        <span data-i18n="openLiveDemo">Élő demó megnyitása</span>
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/AlienTechSoftware/notecraft">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        <span data-i18n="star">Csillagozás a GitHubon</span>
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/AlienTechSoftware/notecraft/issues/new/choose" data-i18n="reportIssue">Hiba jelentése</a>
+    </div>
+    <p class="demo-note" data-i18n="demoNote">Ez a demó a jegyzeteket csak ebben a lapon tárolja. Az újratöltés vagy a lap bezárása előtt exportáld a munkádat. A Playgroundon keresd a csak munkamenetre vonatkozó figyelmeztetést. Ha a Files csatlakoztatva van, a Filesban keresd a NoteCraft alatt.</p>
+  </section>
+
+  <section class="celebration" aria-labelledby="celebration-title">
+    <h2 id="celebration-title" data-i18n="celebrationTitle">A közösségi alkalmazások között vagyunk!</h2>
+    <p data-i18n="celebrationText">A NoteCraft hivatalosan is közösségi alkalmazás lett az ArtCraft Launcherben. Köszönet a NoteCraft csapatának és az ArtCraft csapatának.</p>
+    <img class="celebration-banner" src="../assets/community-celebration.png" alt="A NoteCraft ünnepi bannere: A közösségi alkalmazások között vagyunk! A NoteCraft hivatalosan is közösségi alkalmazás lett az ArtCraft Launcherben. Köszönet a NoteCraft csapatának és az ArtCraft csapatának. Próbáld ki a Craft Launcherben, vagy a notecraft.cloud oldalon." width="1600" height="900" loading="lazy">
+    <p class="celebration-cta"><span data-i18n="tryLauncher">Próbáld ki a Craft Launcherben, vagy</span> <a href="../demo/" data-i18n="tryLiveDemoHere">próbáld ki itt az élő demót</a> <a href="https://github.com/AlienTechSoftware/notecraft/releases" data-i18n="andGetRelease">és szerezz be egy kiadást a GitHubon</a>.</p>
+  </section>
+
+  <img class="wordmark-banner" src="../assets/notecraft-wordmark-bubble.png" alt="NoteCraft" width="420">
+
+  <section class="features">
+    <div class="feature">
+      <h3 data-i18n="feature1Title">A fájljaid a tiéd maradnak</h3>
+      <p data-i18n="feature1Text">Minden jegyzetfüzet, szakasz és oldal egy egyszerű mappa a lemezen. Irányíts bármilyen szinkronizáló eszközt, például a Dropboxot, a OneDrive-ot, a Syncthinget vagy a gitet, a mappára, és biztonsági mentést és több eszköz közötti szinkronizálást kapsz, NoteCraft-szerver nélkül.</p>
+    </div>
+    <div class="feature">
+      <h3 data-i18n="feature2Title">Korlátlan egymásba ágyazás</h3>
+      <p data-i18n="feature2Text">A jegyzetfüzetek, szakaszcsoportok, szakaszok és oldalak mind tartalmazhatnak aloldalakat, tetszőleges mélységig.</p>
+    </div>
+    <div class="feature">
+      <h3 data-i18n="feature3Title">HTML vagy Markdown, a te döntésed</h3>
+      <p data-i18n="feature3Text">Az oldalak tiszta HTML-ként vagy CommonMark+GFM-ként (<code>index.md</code>) mentődnek, beállítható oldalanként, szakaszonként, jegyzetfüzetenként vagy globálisan. Bármelyik szerkesztőben megnyitva is értelmes marad.</p>
+    </div>
+    <div class="feature">
+      <h3 data-i18n="feature4Title">Tiszta felépítés, többplatformos</h3>
+      <p data-i18n="feature4Text">Csak nyilvános követelményekből és dokumentációból készült, soha más alkalmazás kódjából vagy visszafejtett bináris fájlokból. Egyetlen Rust-kódbázis, natívan Windowsra, macOS-re és Linuxra.</p>
+    </div>
+  </section>
+
+  <img class="crafting-illustration" src="../assets/koala-crafting.png" alt="Egy koala természeti rajzokból készít kollázst" width="520">
+</main>
+
+<footer>
+  <p class="about-note" data-i18n="aboutNote">A NoteCraft egy teljes egészében Rustban írt projekt, amely nyíltan, önállóan írt eredeti kódból és nyilvános dokumentációból fejlődik. Célja, hogy a megszokott jegyzetfüzet-rendszert helyi, hordozható fájlokkal ötvözze, amelyeket megvizsgálhatsz, menthetsz, és szinkronizálhatsz a választott szolgáltatásokkal és eszközökkel.</p>
+  <p data-i18n="openSource">A NoteCraft nyílt forráskódú, MIT OR Apache-2.0 licenc alatt. Szerzői jog © 2026 AlienTech Software és a NoteCraft közreműködői.</p>
+  <p data-i18n="demoBuiltBy">A böngészős demót a saját CI-rendszerünk építi egy receptből, amelyet az OpenPlaygroundból adaptáltunk; a receptet daijro készítette. Köszönjük, hogy megmutattad: ehhez hasonló natív Rust-alkalmazások telepítés nélkül is futtathatók böngészőben.</p>
+  <p class="trademark" data-i18n="trademark">A NoteCraftot nem a Microsoft készítette, nem hagyta jóvá, és nem támogatja. A OneNote a Microsoft Corporation védjegye. A NoteCraft képes OneNote-szakaszfájlok (.one) importálására.</p>
+</footer>
+
+<script src="../i18n.js"></script>
+<script src="../theme.js"></script>
+</body>
+</html>

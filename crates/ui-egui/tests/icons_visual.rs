@@ -24,7 +24,7 @@ fn gpu() -> std::sync::MutexGuard<'static, ()> {
 
 const CANVAS: f32 = 40.0;
 const SIZE: f32 = 17.0;
-const ALL: [Icon; 73] = [
+const ALL: [Icon; 77] = [
     Icon::Notebook,
     Icon::SectionGroup,
     Icon::SectionGroupOpen,
@@ -48,6 +48,7 @@ const ALL: [Icon; 73] = [
     Icon::Link,
     Icon::Equation,
     Icon::Diagram,
+    Icon::Object,
     Icon::Quote,
     Icon::DirLtr,
     Icon::DirRtl,
@@ -90,6 +91,9 @@ const ALL: [Icon; 73] = [
     Icon::Spreadsheet,
     Icon::Clip,
     Icon::Sticker,
+    Icon::PageBackground,
+    Icon::MonthCalendar,
+    Icon::YearCalendar,
     Icon::Symbol,
     Icon::TableRow,
     Icon::TableColumn,
@@ -141,6 +145,9 @@ fn name(icon: Icon) -> &'static str {
         Icon::Spreadsheet => "spreadsheet",
         Icon::Clip => "clip",
         Icon::Sticker => "sticker",
+        Icon::PageBackground => "page_background",
+        Icon::MonthCalendar => "month_calendar",
+        Icon::YearCalendar => "year_calendar",
         Icon::Symbol => "symbol",
         Icon::TableRow => "table-row",
         Icon::TableColumn => "table-column",
@@ -163,6 +170,7 @@ fn name(icon: Icon) -> &'static str {
         Icon::Link => "link",
         Icon::Equation => "equation",
         Icon::Diagram => "diagram",
+        Icon::Object => "object",
         Icon::Quote => "quote",
         Icon::Bars => "bars",
         Icon::AlignLeft => "align-left",
@@ -302,6 +310,25 @@ fn reference(painter: &Painter, origin: Pos2, color: Color32, icon: Icon, nudge:
             open(&[(14.5, 5.0), (19.0, 5.0), (19.0, 9.5)]),
             open(&[(19.0, 14.5), (19.0, 19.0), (14.5, 19.0)]),
             open(&[(9.5, 19.0), (5.0, 19.0), (5.0, 14.5)]),
+        ],
+        Icon::MonthCalendar => vec![
+            closed(&[(4.0, 5.0), (20.0, 5.0), (20.0, 20.0), (4.0, 20.0)]),
+            seg((4.0, 9.0), (20.0, 9.0)),
+            seg((4.0, 14.5), (20.0, 14.5)),
+            seg((9.5, 9.0), (9.5, 20.0)),
+            seg((14.5, 9.0), (14.5, 20.0)),
+        ],
+        Icon::YearCalendar => vec![
+            open(&[(8.0, 6.0), (8.0, 3.0), (21.0, 3.0), (21.0, 16.0), (18.0, 16.0)]),
+            closed(&[(3.0, 7.0), (17.0, 7.0), (17.0, 21.0), (3.0, 21.0)]),
+            seg((3.0, 11.0), (17.0, 11.0)),
+        ],
+        Icon::PageBackground => vec![
+            closed(&[(3.0, 3.0), (16.0, 3.0), (16.0, 20.0), (3.0, 20.0)]),
+            seg((5.5, 8.0), (13.5, 8.0)),
+            seg((5.5, 11.0), (13.5, 11.0)),
+            seg((5.5, 14.0), (11.0, 14.0)),
+            Shape::circle_filled(at(19.0, 18.0), SIZE * 2.0 / 24.0, color),
         ],
         Icon::Sticker => vec![
             Shape::circle_stroke(at(12.0, 12.0), SIZE * 8.5 / 24.0, stroke),
@@ -498,6 +525,12 @@ fn reference(painter: &Painter, origin: Pos2, color: Color32, icon: Icon, nudge:
             seg((7.0, 9.5), (7.0, 17.0)),
             open(&[(7.0, 17.0), (13.5, 17.0)]),
             open(&[(11.5, 15.5), (13.5, 17.0), (11.5, 18.5)]),
+        ],
+        Icon::Object => vec![
+            closed(&[(3.0, 3.0), (21.0, 3.0), (21.0, 21.0), (3.0, 21.0)]),
+            open(&[(8.5, 6.5), (5.75, 9.25), (8.5, 12.0)]),
+            open(&[(11.0, 6.5), (13.75, 9.25), (11.0, 12.0)]),
+            closed(&[(16.75, 12.75), (19.0, 13.75), (19.75, 15.75), (19.0, 17.75), (16.75, 18.75), (14.5, 17.75), (13.75, 15.75), (14.5, 13.75)]),
         ],
         Icon::Quote => vec![
             open(&[(9.0, 6.0), (5.0, 9.0), (5.0, 13.0), (9.0, 13.0), (9.0, 9.0), (5.0, 9.0)]),

@@ -40,7 +40,7 @@ pub fn in_text(format: PageFormat, text: &str) -> Vec<Reference> {
             if spaces <= 3 && trimmed.as_bytes().first().is_some_and(|b| matches!(b, b'`' | b'~')) {
                 let ch = trimmed.as_bytes()[0];
                 let run = trimmed.bytes().take_while(|b| *b == ch).count();
-                if run >= 3 {
+                if run >= 3 && (ch == b'~' || !trimmed[run..].contains('`')) {
                     match fence {
                         Some((was, count)) if was == ch && run >= count && trimmed[run..].trim().is_empty() => fence = None,
                         None => fence = Some((ch, run)),
@@ -201,7 +201,7 @@ fn block_end(text: &str, i: usize) -> usize {
                 || crate::markdown::list_marker(line).is_some()
                 || trimmed.starts_with('#')
                 || trimmed.starts_with('>')
-                || trimmed.starts_with("```")
+                || crate::markdown::backtick_fence(trimmed).is_some()
                 || trimmed.starts_with("~~~"))
         {
             return at;

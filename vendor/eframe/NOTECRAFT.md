@@ -6,6 +6,11 @@ under MIT or Apache-2.0; NoteCraft takes it under Apache-2.0, whose text is in
 
 Changes:
 
+- `src/web/web_painter_cpu.rs` and `src/web/software_raster.rs` (new), with
+  `WebOptions::software`: a CPU painter onto a 2D canvas, so the web build still
+  draws in a browser that can create neither a WebGPU nor a WebGL context.
+  Paint callbacks are skipped. `apps/notecraft-web` tests the rasterizer
+  natively.
 - `src/lib.rs` no longer refuses the `accesskit` feature together with
   `android-native-activity`. The check was there because `accesskit_winit` could
   only find GameActivity's view. NoteCraft's vendored copy of `accesskit_winit`
