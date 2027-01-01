@@ -5,7 +5,7 @@
 | RFC | 0004 |
 | Title | Co-authoring and conflict resolution with Loro |
 | Status | Draft, for owner review. The library choice (Loro) is the owner's decision (section 6). The design is not accepted. |
-| Version of this RFC | `collab-rfc 0.3-draft` |
+| Version of this RFC | `collab-rfc 0.4-draft` |
 | Versioning | Independent of the app version. This RFC's version changes only when this document changes. |
 | Owner | The NoteCraft owner. Working skills: `nc-dom-ser`, `nc-design-editor`, `nc-arch`. |
 | Affects | `crates/formats` (block model), `crates/store` (page folder), `crates/engine` (save and load), `crates/ui-egui` (editor history), `docs/folder-format.md`, `docs/note-windows.md` |
@@ -193,10 +193,21 @@ This rule applies only to a page that has no collaboration data yet. A page that
 **Two different bases.** If two devices start offline from different page files (one was edited
 by hand first), their bases have different peer ids and both hold the original blocks. Merging
 them could copy those blocks. NoteCraft recognises this case, because the merged document then
-holds more than one base peer id, and does not merge the page automatically. It keeps the
-document with the lowest base id as the page, keeps the other device's work as a new sibling page
-(the same recovery as **Keep my edits as a new page** in `note-windows.md`), and says so. This
-needs two offline first opens of one page from different files, so it should be rare.
+holds more than one base peer id, and does not merge the page automatically. The rule is
+deterministic, so every device reaches the same result on its own and no shared decision file is
+needed:
+
+- The base with the lowest peer id stays with the page.
+- Every change that depends on another base belongs to a sibling page. Its page id is derived
+  from the page id and that base's peer id, so two devices never make two sibling pages for the
+  same base.
+- NoteCraft moves the device folders whose changes depend on the other base into the sibling
+  page's `collab/` folder, and says so (the same recovery as **Keep my edits as a new page** in
+  `note-windows.md`). Both histories are kept.
+- A chunk that arrives later and depends on the other base is moved the same way, so the split is
+  never made twice and later edits reach the page they belong to.
+
+This needs two offline first opens of one page from different files, so it should be rare.
 
 The prototype must show that Loro merges two identical base states into one, and that two
 different bases are detected (section 9).
@@ -241,10 +252,13 @@ frontiers, written as a short text value). On open:
    The difference between that rendering and the file is applied as a local edit: changed blocks
    first, then the text inside a changed block. This is a three-way merge with a known base, so
    text that arrived from another device is neither deleted nor added twice (R9).
-   Two devices may see the same hand-edited file. So that they do not both add the same edit, the
-   edit is written under a peer id derived from the recorded version and a hash of the file's
-   bytes, with fixed change numbers and timestamps, as the base is in section 7.3. Both devices
-   then produce the same changes, and Loro keeps one copy.
+   Two devices may see the same hand-edited file. So that they do not both add the same edit,
+   each device builds the edit the same way: it forks the document at the recorded version (Loro
+   `fork_at`), applies the difference there under a peer id derived from the recorded version and
+   a hash of the file's bytes, with fixed change numbers and timestamps and with the ids of new
+   blocks derived from that hash and their position, and only then imports those changes into its
+   current document. Both devices start from the same state and produce the same changes, whatever
+   else each has merged since, and Loro keeps one copy.
 4. **The page file has no recorded version.** If the page has no collaboration data, it predates
    collaboration and section 7.3 applies. If it has, another tool or a restore replaced the file.
    There is no known base to diff against, so deletions cannot be told from text that was never
@@ -288,8 +302,13 @@ edit is taken in as one and then removed. A copy that cannot be checked is kept,
   snapshot plus recent chunks, not a growing list of snapshots (R8).
 - History may be trimmed in a snapshot, but only below the oldest version that is still needed:
   the oldest version any device folder shows it has merged, and the oldest version recorded by
-  the page file or an ink file. A device that was offline can then still merge, and a recorded
-  version can still be checked out. Section 7.6 case 5 covers a version trimmed anyway, for
+  the page file or an ink file. A recorded version can then still be checked out, and every device
+  whose folder is visible can still merge.
+- A device that is not yet visible, for example one that has been offline since before the trim,
+  may have edits based on trimmed history. Loro cannot merge them, and they are never dropped.
+  That device's folder holds its own history, so NoteCraft loads its document on its own and
+  handles it as a second base (section 7.3): the work is kept as a sibling page, and the user
+  decides what to copy across. Section 7.6 case 5 covers a version trimmed anyway, for
   example by an older copy of NoteCraft. The compaction rule (age, size or both) is set by the
   prototype.
 - The collaboration folder counts toward the page's size limit, as the page file does today.
@@ -356,8 +375,12 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
      without, and check which copies are removed (section 7.6).
    - Start two offline devices from different page files, and check that the two bases are
      detected and the second device's work is kept as a sibling page (section 7.3).
-   - Let two devices take in the same hand-edited file, and check that the edit appears once
-     (section 7.6, case 3).
+   - Let two devices take in the same hand-edited file while each has merged different changes,
+     and check that the edit appears once (section 7.6, case 3).
+   - Reopen a page after two bases were split, and check that no second sibling page is made
+     (section 7.3).
+   - Trim history, then bring back a device whose edits are based on the trimmed part, and check
+     that its work is kept as a sibling page (section 7.7).
    - Replace the page file of a page that has collaboration data with one that has no recorded
      version, and with one whose version was trimmed, and check that neither is overwritten
      (section 7.6, cases 4 and 5).
@@ -385,7 +408,8 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 1. Table merges: a new row and a new column made at the same time.
 2. Compaction rule for device files: by age, size or both.
 3. Whether the page title moves into the document or stays in the page head.
-4. How a device that has been offline for a long time, with trimmed history elsewhere, rejoins.
+4. Whether a device that rejoins after a trim (section 7.7) should get more help than a sibling
+   page, for example a block-by-block comparison.
 
 ## 12. What was checked
 
@@ -406,3 +430,4 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 | `collab-rfc 0.1-draft` | 2026-12-31 | First draft. Records the owner's choice of Loro. |
 | `collab-rfc 0.2-draft` | 2027-01-01 | Review fixes: one file per writer so processes on one device never share a file; a deterministic base for the first open; page files record the version they were rendered from, so late files are not taken as hand edits; head lines and markup outside the block model; conflict copies of rendered files; locked sections excluded from automatic merging. R4 and the Stage 2 condition now expect conflict copies of rendered files. |
 | `collab-rfc 0.3-draft` | 2027-01-01 | Second review fixes: two different bases are detected and kept apart; the same hand edit seen on two devices is added once; a page with collaboration data never gets a second base; a trimmed recorded version keeps the file and asks; block-position head lines are stored per block id; ink files record their version; compaction removes the older snapshot and trims only history no device still needs. |
+| `collab-rfc 0.4-draft` | 2027-01-01 | Third review fixes: the split of two bases is deterministic and lasting; a shared hand edit is built from the recorded version on a fork; a device whose edits rest on trimmed history is kept as a sibling page, never dropped. |
