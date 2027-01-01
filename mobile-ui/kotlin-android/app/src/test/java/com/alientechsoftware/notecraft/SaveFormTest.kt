@@ -22,38 +22,17 @@ class SaveFormTest {
     private val table = Block("table", head = listOf(listOf(Span("A"))), rows = listOf(listOf(listOf(Span("1")))))
 
     @Test
-    fun emptyLinesAreLeftOutAndTheLooksAfterThemKeepTheirBlocks() {
-        val ed = editor(listOf(Block.paragraph("One"), Block.paragraph(""), Block.paragraph("Two"), Block("quote"), table))
-        ed.blocks[2] = ed.blocks[2].copy(mark = "center")
-        ed.blocks[4] = table.copy(look = TableLook(borderless = true))
-        assertEquals(listOf("One", "Two", ""), ed.blocksForSave().map { it.plainText })
-        assertEquals("1:center", ed.justifyLine())
-        assertEquals("2:!", ed.columnsLine())
-    }
-
-    @Test
-    fun aLineOfOnlySpacesIsLeftOutAsTheReaderLeavesItOut() {
-        val ed = editor(listOf(Block.paragraph("One"), Block.paragraph("  \t"), Block("quote", spans = listOf(Span(" "))), Block.paragraph("Two"), table))
+    fun emptyLinesAreSavedAndTheLooksAfterThemKeepTheirBlocks() {
+        val ed = editor(listOf(Block.paragraph("One"), Block.paragraph(""), Block.paragraph("  \t"), Block.paragraph("Two"), Block("quote"), table))
         ed.blocks[3] = ed.blocks[3].copy(mark = "center")
-        ed.blocks[4] = table.copy(look = TableLook(borderless = true))
-        assertEquals(listOf("One", "Two", ""), ed.blocksForSave().map { it.plainText })
-        assertEquals("1:center", ed.justifyLine())
-        assertEquals("2:!", ed.columnsLine())
-        // Spaces with a mark on them are written as more than spaces, and read back.
-        val marked = editor(listOf(Block.paragraph("One"), Block("paragraph", spans = listOf(Span(" ", colour = "#c00000"))), Block.paragraph("Two")))
-        assertEquals(3, marked.blocksForSave().size)
-        // In CMGFM a quote of spaces is read back as a quote.
-        val cmgfm = PageEditor(
-            PageDoc(
-                path = "page", format = "cmgfm", title = "T", hasTitle = true, readOnly = false, editable = true, dir = null, body = "",
-                blocks = listOf(Block.paragraph("One"), Block("quote", spans = listOf(Span(" "))), Block.paragraph(" ")), boxes = null, boxesInText = false,
-            ),
-        )
-        assertEquals(listOf("One", " "), cmgfm.blocksForSave().map { it.plainText })
+        ed.blocks[5] = table.copy(look = TableLook(borderless = true))
+        assertEquals(listOf("One", "", "  \t", "Two", "", ""), ed.blocksForSave().map { it.plainText })
+        assertEquals("3:center", ed.justifyLine())
+        assertEquals("5:!", ed.columnsLine())
     }
 
     @Test
-    fun aLineWithOnlyAPictureOrATagIsNoEmptyLine() {
+    fun aLineWithOnlyAPictureOrATagIsSaved() {
         val picture = Block("paragraph", spans = listOf(Span("", image = "assets/a.png")))
         val tagged = Block.paragraph("").copy(tag = "important")
         val ed = editor(listOf(picture, tagged, Block.paragraph("End")))
@@ -74,9 +53,9 @@ class SaveFormTest {
         ed.redo()
         assertEquals(listOf(3, 1), ed.boxes()!!.map { it.blocks })
         assertEquals(4L, ed.boxes()!!.first().group)
-        // an empty line left out of a save is left out of its box's count too
+        // an empty line is one of its box's blocks
         ed.blocks[1] = Block.paragraph("")
-        assertEquals(listOf(2, 1), ed.boxes()!!.map { it.blocks })
+        assertEquals(listOf(3, 1), ed.boxes()!!.map { it.blocks })
     }
 
     @Test

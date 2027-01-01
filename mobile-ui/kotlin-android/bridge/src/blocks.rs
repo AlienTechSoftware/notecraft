@@ -343,41 +343,24 @@ mod tests {
         }
     }
 
-    /// An empty line is written but not read back as a block, while an empty heading or list
-    /// item is. The app numbers its alignment and table looks by the blocks as they are read
-    /// back, so it leaves empty paragraphs and quotes out of a save (`PageEditor.savedPlaces`);
-    /// this says when the page formats stop agreeing with that.
+    /// An empty line is read back as a block, as an empty heading, quote or list item is, and so is
+    /// one of only spaces. The app numbers its alignment and table looks by its blocks and saves
+    /// them all; this says when the page formats stop agreeing with that.
     #[test]
-    fn an_empty_line_is_not_read_back_but_an_empty_heading_or_item_is() {
-        for (kind, kept) in [("paragraph", false), ("heading", true), ("item", true)] {
-            let app = json!([
-                {"t": "paragraph", "spans": [{"text": "a"}]},
-                {"t": kind, "spans": [], "level": 1, "ordered": false, "number": 0, "task": null, "depth": 0},
-                {"t": "paragraph", "spans": [{"text": "b"}]},
-            ]);
-            for format in [PageFormat::Html, PageFormat::Cmgfm] {
-                let written = boxes::write(format, &blocks_from_json(&app), None);
-                let (back, _) = boxes::read(format, &written);
-                assert_eq!(back.len(), if kept { 3 } else { 2 }, "{kind} {format:?}: {written:?}");
-            }
-        }
-        // A line of only spaces is read back as no line too, and so is a quote of them in HTML;
-        // in CMGFM `> ` starts a quote, so there it is read back.
-        for text in [" ", "  \t ", "\u{a0}"] {
-            for (kind, format, kept) in [
-                ("paragraph", PageFormat::Html, false),
-                ("paragraph", PageFormat::Cmgfm, false),
-                ("quote", PageFormat::Html, false),
-                ("quote", PageFormat::Cmgfm, true),
-            ] {
+    fn an_empty_line_is_read_back_as_a_block() {
+        for text in ["", " ", "  \t ", "\u{a0}"] {
+            for kind in ["paragraph", "heading", "quote", "item"] {
+                let spans = if text.is_empty() { json!([]) } else { json!([{"text": text}]) };
                 let app = json!([
                     {"t": "paragraph", "spans": [{"text": "a"}]},
-                    {"t": kind, "spans": [{"text": text}]},
+                    {"t": kind, "spans": spans, "level": 1, "ordered": false, "number": 0, "task": null, "depth": 0},
                     {"t": "paragraph", "spans": [{"text": "b"}]},
                 ]);
-                let written = boxes::write(format, &blocks_from_json(&app), None);
-                let (back, _) = boxes::read(format, &written);
-                assert_eq!(back.len(), if kept { 3 } else { 2 }, "{kind} {text:?} {format:?}: {written:?}");
+                for format in [PageFormat::Html, PageFormat::Cmgfm] {
+                    let written = boxes::write(format, &blocks_from_json(&app), None);
+                    let (back, _) = boxes::read(format, &written);
+                    assert_eq!(back.len(), 3, "{kind} {text:?} {format:?}: {written:?}");
+                }
             }
         }
     }
