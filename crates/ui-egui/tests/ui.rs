@@ -2336,7 +2336,7 @@ fn drawing_over_text_keeps_ink_above_the_page_without_editing_words() {
 
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect overlay drawing");
     assert_eq!(state.pointer("/ink/strokes").and_then(Value::as_u64), Some(1), "the overlay owns the drag: {state}");
-    let body_after = h.state().body().unwrap_or_default().replace("<img src=\"ink.svg\" alt=\"Ink\">", "");
+    let body_after = h.state().body().unwrap_or_default().replace("<p><img src=\"ink.svg\" alt=\"Ink\"></p>", "");
     let normalize = |html: &str| notecraft_formats::html::to_markdown(html).replace("\n\n- [ ]", "\n- [ ]");
     assert_eq!(normalize(&body_after), normalize(&text), "drawing leaves the page words unchanged apart from its ink reference");
     assert_eq!(
@@ -33241,21 +33241,21 @@ fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
         type_chars(&mut h, " 2*3*4=");
         ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
         settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", ""], "{format:?}");
         assert_eq!(look_at(&mut h)["page"]["caret"]["block"], json!(1), "{format:?}: the caret is on the new line");
         type_chars(&mut h, "next");
         assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", "next"], "{format:?}");
         ask(&mut h, "ui.undo", json!({})).expect("undo the typing");
         settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", ""], "{format:?}");
         ask(&mut h, "ui.undo", json!({})).expect("undo the answer");
         settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4="], "{format:?}: the sum stays");
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=", ""], "{format:?}: the sum stays");
         let caret = look_at(&mut h)["page"]["caret"].clone();
         assert_eq!(caret["block"], json!(1), "{format:?}: and so does the new line: {caret}");
         ask(&mut h, "ui.redo", json!({})).expect("redo");
         settle(&mut h);
-        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24"], "{format:?}");
+        assert_eq!(calculator_lines(&h, format), ["Total 2*3*4=24", ""], "{format:?}");
     }
 }
 

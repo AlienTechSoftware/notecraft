@@ -48,6 +48,7 @@ rules below; they must not become hidden editor-only state.
 | Semantic model | CMGFM serialization | HTML body serialization |
 |---|---|---|
 | `Heading`, `Paragraph`, `Quote`, `Rule` | Markdown heading, text, quote, thematic break | `h1`-`h6`, `p`, `blockquote`, `hr` |
+| An empty `Paragraph` (a line left empty) | a line of invisible characters (U+2063 U+200B U+2063), as more blank lines mean nothing in Markdown | `<p></p>`; an empty `p` in a list, a quote or a cell is not a line of its own |
 | `Item` | Bullet/number marker, task marker, indentation | `ul`/`ol`, `li`, task glyph, nested lists |
 | `Code` | Fenced block; `mermaid` identifies a diagram; `123\|rust` numbers the lines ([code-blocks.md](code-blocks.md)) | `pre`, with a class identifying the language or diagram |
 | `MathBlock` | `$$` display-math fence | `p.math` |

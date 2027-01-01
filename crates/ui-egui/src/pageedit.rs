@@ -4534,7 +4534,14 @@ pub fn copied_span(blocks: &[Block], across: Across) -> Option<Vec<Block>> {
     for index in across.blocks() {
         let block = blocks.get(index)?;
         let text = block_text(block);
-        let Some((a, b)) = across.covering(index, text.len()) else { continue };
+        let Some((a, b)) = across.covering(index, text.len()) else {
+            // A line left empty between the others is picked with them (issue #1370).
+            let ((first, _), (last, _)) = across.ends();
+            if (first + 1..last).contains(&index) && matches!(block, Block::Paragraph(spans, _) if spans.iter().all(|s| s.text.is_empty())) {
+                result.push(Block::Paragraph(Vec::new(), Vec::new()));
+            }
+            continue;
+        };
         let picked = text.get(a..b)?;
         let fragment = match block {
             Block::Code { lang, .. } => Block::Code { lang: lang.clone(), text: picked.to_owned(), emoji: Vec::new() },

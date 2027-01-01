@@ -159,33 +159,11 @@ class PageEditor(val doc: PageDoc) {
         changed()
     }
 
-    /** The boxes as a save writes them: each holds its blocks, less the empty lines left out ([savedPlaces]). */
+    /** The boxes as a save writes them, each with the blocks it holds now. */
     fun boxes(): List<PageBox>? {
-        val counts = boxCounts?.toMutableList() ?: return null
+        val counts = boxCounts ?: return null
         val original = doc.boxes ?: return null
-        val places = savedPlaces()
-        for (i in blocks.indices) if (places[i] < 0) boxOf(i)?.let { b -> counts[b] = (counts[b] - 1).coerceAtLeast(0) }
         return original.mapIndexed { i, b -> b.copy(blocks = counts.getOrElse(i) { 0 }) }
-    }
-
-    /**
-     * Where each block lands among the blocks a save writes and the page reads back, or -1. An
-     * empty line (a paragraph or quote with nothing in it, or only spaces) is written but not read
-     * back as a block, so a save leaves it out, and the alignment and table looks, which go by
-     * position, are numbered without it: a centred line or a coloured table after an empty line
-     * keeps its look when the page is opened again.
-     */
-    private fun savedPlaces(): IntArray {
-        var next = 0
-        return IntArray(blocks.size) { i -> if (emptyLine(blocks[i])) -1 else next++ }
-    }
-
-    private fun emptyLine(b: Block): Boolean {
-        if ((b.kind != "paragraph" && b.kind != "quote") || b.tag != null || b.emoji.isNotEmpty()) return false
-        if (b.spans.all { it.text.isEmpty() && it.image == null }) return true
-        // Only spaces, with no marks on them, read back as no line too; but a quote of them in
-        // CMGFM is read back (`> ` starts a quote).
-        return !(b.kind == "quote" && doc.format == "cmgfm") && b.spans.all { it.copy(text = "") == BARE && it.text.all(Char::isWhitespace) }
     }
 
     /** Adds [by] blocks to box [box]'s count (nothing when the page keeps no boxes). */
@@ -975,13 +953,10 @@ class PageEditor(val doc: PageDoc) {
     // ---- saving ----
 
     /**
-     * The blocks as the page keeps them: each tag written back into its line as the marker word,
-     * and the empty lines left out ([savedPlaces]).
+     * The blocks as the page keeps them: each tag written back into its line as the marker word.
+     * An empty line is a block too, and is read back as one.
      */
-    fun blocksForSave(): List<Block> {
-        val places = savedPlaces()
-        return blocks.filterIndexed { i, _ -> places[i] >= 0 }.map(::withTagWritten)
-    }
+    fun blocksForSave(): List<Block> = blocks.map(::withTagWritten)
 
     private fun withTagWritten(b: Block): Block {
         val tag = b.tag ?: return b
@@ -1013,12 +988,9 @@ class PageEditor(val doc: PageDoc) {
     }
 
     /** The tables' looks as page.columns takes them, each by where its table is in what a save writes. */
-    fun columnsLine(): String {
-        val places = savedPlaces()
-        return TableLook.write(
-            blocks.withIndex().mapNotNull { (i, b) -> b.look?.takeIf { b.kind == "table" && !it.bare && places[i] >= 0 }?.let { places[i] to it } }.toMap(),
-        )
-    }
+    fun columnsLine(): String = TableLook.write(
+        blocks.withIndex().mapNotNull { (i, b) -> b.look?.takeIf { b.kind == "table" && !it.bare }?.let { i to it } }.toMap(),
+    )
 
     /** Cell Color: the caret's cell given [shade] (one of the nine named colours), or none. */
     fun setCellShade(shade: String?) {
@@ -1043,18 +1015,14 @@ class PageEditor(val doc: PageDoc) {
 
     /** The blocks' alignment and room, as page.justify takes it, numbered as a save writes the blocks. */
     fun justifyLine(): String {
-        val places = savedPlaces()
         val out = mutableListOf<String>()
-        blocks.forEachIndexed { i, b -> if (places[i] >= 0) b.mark?.let { out += if (it == "medium") "${places[i]}" else "${places[i]}:$it" } }
-        blocks.forEachIndexed { i, b -> if (places[i] >= 0) b.spacing?.let { out += "s${places[i]}=$it" } }
+        blocks.forEachIndexed { i, b -> b.mark?.let { out += if (it == "medium") "$i" else "$i:$it" } }
+        blocks.forEachIndexed { i, b -> b.spacing?.let { out += "s$i=$it" } }
         return out.joinToString(", ")
     }
 
     companion object {
         val ALIGNS = setOf("left", "center", "right")
-
-        /** A span with no marks, link or picture. */
-        private val BARE = Span("")
 
         private val DATE_LINE = Regex("""(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{1,2} \p{L}+ \d{4}, \d{1,2}:\d{2}""")
 

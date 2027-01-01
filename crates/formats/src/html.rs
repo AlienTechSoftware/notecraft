@@ -473,8 +473,10 @@ struct Writer {
     in_cell: bool,
     rows_in_table: usize,
     quote: bool,
-    /// Output position immediately after an emoji marker on an open paragraph.
-    emoji_paragraph_start: Option<usize>,
+    /// Where the words of the open quote start in `out`, so one left empty is kept.
+    quote_start: Option<usize>,
+    /// Where the words of the open paragraph start in `out`, so one left empty is kept.
+    paragraph_start: Option<usize>,
     /// The stored data and raw-ink links of the drawing whose `<figure>` is open (RFC 0003).
     drawing: Option<(String, String)>,
 }
@@ -599,7 +601,7 @@ impl Writer {
                     names.join(" ")
                 ));
                 if name == "p" {
-                    self.emoji_paragraph_start = Some(self.out.len());
+                    self.paragraph_start = Some(self.out.len());
                 }
             }
         }
@@ -644,19 +646,21 @@ impl Writer {
                     self.push("\n");
                 }
                 if name == "p"
-                    && let Some(start) = self.emoji_paragraph_start.take()
+                    && let Some(start) = self.paragraph_start.take()
                     && self.out.get(start..).is_some_and(|body| body.trim().is_empty())
                 {
-                    // Give the marked empty paragraph an explicit body, so ordinary
-                    // whitespace in externally edited Markdown keeps its old meaning.
-                    self.push(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
+                    // Give the empty paragraph an explicit body, so ordinary whitespace in
+                    // externally edited Markdown keeps its old meaning.
+                    self.push(crate::markdown::EMPTY_PARAGRAPH);
                     self.push("\n");
                 }
                 if name == "blockquote" {
                     self.quote = false;
+                    // A quote with nothing in it is a line too, and its prefix is all it has.
+                    let empty = self.quote_start.take() == Some(self.out.len());
                     // A paragraph end leaves a quote prefix ready for another paragraph.
                     // Drop that unused prefix when the blockquote itself ends.
-                    if self.out.ends_with("> ") {
+                    if !empty && self.out.ends_with("> ") {
                         self.out.truncate(self.out.len().saturating_sub(2));
                     }
                 }
@@ -667,10 +671,18 @@ impl Writer {
                 self.push("$$\n");
                 self.in_math_block = true;
             }
-            ("p" | "div", false) => self.block_break(),
+            ("p" | "div", false) => {
+                self.block_break();
+                // A paragraph with nothing in it is a line the writer left empty (issue #1370). In a
+                // list, a quote or a cell it is only how the words there are wrapped.
+                if name == "p" && !self.in_cell && !self.in_pre && !self.quote && self.lists.is_empty() {
+                    self.paragraph_start = Some(self.out.len());
+                }
+            }
             ("blockquote", false) => {
                 self.quote = true;
                 self.block_break();
+                self.quote_start = Some(self.out.len());
             }
             ("br", _) => self.line_break(attrs),
             ("hr", _) => {
@@ -935,6 +947,29 @@ mod tests {
         let out = replace_inner(PAGE, "<p>new</p>");
         assert!(out.contains("<title>A &amp; B</title>"));
         assert_eq!(inner(&out), "<p>new</p>");
+    }
+
+    /// Issue #1370: a line left empty is a paragraph of the page. Inside a list, a quote or a cell
+    /// an empty paragraph is only how the words there are wrapped.
+    #[test]
+    fn a_line_left_empty_is_read_back() {
+        let blocks = |html: &str| crate::markdown::parse(&to_markdown(html));
+        for empty in ["<p></p>", "<p> </p>", "<p>&nbsp;</p>", "<p><br></p>", "<p class=\"x\">\n</p>"] {
+            let read = blocks(&format!("{empty}<p>a</p>{empty}{empty}<table><tr><td>b</td></tr></table>{empty}"));
+            assert_eq!(read.len(), 6, "{empty}: {read:?}");
+            for at in [0, 2, 3, 5] {
+                assert_eq!(read[at], crate::markdown::Block::Paragraph(Vec::new(), Vec::new()), "{empty}: {read:?}");
+            }
+        }
+        for html in [
+            "<ul><li><p></p><p>a</p></li></ul>",
+            "<blockquote><p></p><p>a</p></blockquote>",
+            "<table><tr><td><p></p><p>a</p></td></tr></table>",
+            "<div></div><div>a</div>",
+        ] {
+            let read = blocks(html);
+            assert!(!read.iter().any(|b| matches!(b, crate::markdown::Block::Paragraph(spans, _) if spans.is_empty())), "{html}: {read:?}");
+        }
     }
 
     #[test]

@@ -16102,10 +16102,8 @@ impl NoteCraftApp {
         // A selection across lines ends here, so Delete cannot take the lines it covered.
         ed.across = None;
         let mut at = ed.caret.as_ref().map(|c| c.block + 1).unwrap_or(ed.blocks.len()).min(ed.blocks.len());
-        // On an empty line the calendar takes its place: an empty line is not kept in the page's
-        // text, and the widths saved for the calendar would then name the block after it.
-        // In first and the empty line out after, so the calendar is counted in the empty line's
-        // box (CodeRabbit on #1343).
+        // On an empty line the calendar takes its place. In first and the empty line out after, so
+        // the calendar is counted in the empty line's box (CodeRabbit on #1343).
         let empty = at.checked_sub(1).filter(|&b| {
             matches!(ed.blocks.get(b), Some(notecraft_formats::Block::Paragraph(spans, marks)) if marks.is_empty() && spans.iter().all(|s| s.text.trim().is_empty()))
         });
@@ -27701,6 +27699,26 @@ mod literal_formatting_tests {
         assert_eq!(pageedit::blocks_to_paste(app.pending_copy.as_deref().expect("text")), copied);
     }
 
+    /// Issue #1370: the lines left empty inside a selection are copied with the words round them,
+    /// and not the one the selection only reaches.
+    #[test]
+    fn copying_across_blocks_keeps_the_empty_lines_between() {
+        let line = |text: &str| {
+            let spans = if text.is_empty() { Vec::new() } else { vec![Span { text: text.into(), ..Default::default() }] };
+            Block::Paragraph(spans, Vec::new())
+        };
+        let blocks = vec![line("one"), line(""), line(""), line("two"), line("")];
+        for format in notecraft_model::PageFormat::ALL {
+            let (_temp, mut app, _path) = opened_literal_page(&blocks, format);
+            app.editor.as_mut().expect("editor").across = Some(pageedit::Across { from: (0, 0), to: (4, 0) });
+            app.clipboard("copy");
+            assert_eq!(app.pending_copy.as_deref(), Some("one\n\n\ntwo"), "{format:?}");
+            let html = app.pending_copy_html.as_deref().expect("html");
+            assert_eq!(pageedit::pasted_blocks(pageedit::pasted(html)), blocks[..4], "{format:?}: {html}");
+            assert_eq!(pageedit::blocks_to_paste("one\n\n\ntwo"), blocks[..4], "{format:?}");
+        }
+    }
+
     #[test]
     fn copying_across_blocks_keeps_literal_delimiters() {
         let blocks = vec![
@@ -28427,6 +28445,89 @@ mod table_width_tests {
         h.state_mut().save();
         let saved = notecraft_store::page::table_columns(&page).expect("saved widths");
         assert_eq!(saved.of(2), Some([210.0, 290.0].as_slice()), "the page's file follows: {saved:?}");
+    }
+
+    /// Issue #1370: lines left empty were not read back from a page's file, and what was kept by
+    /// block number for a table or a line below them no longer fitted it.
+    #[test]
+    fn empty_lines_come_back_and_the_layout_below_them_stays() {
+        use notecraft_model::{PageFormat, justify::Align};
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let t = notecraft_store::testing::TempDir::new("layout-empty-lines");
+            let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+            settings.set("privacy_welcome_seen", "true").expect("settings");
+            let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+            let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+            let (page, other, body) = match format {
+                PageFormat::Html => {
+                    (sample.html_page, sample.md_page, "<p>Alpha</p><table><tr><th>Wide</th></tr><tr><td>A</td></tr></table><p>Last</p>")
+                }
+                PageFormat::Cmgfm => (sample.md_page, sample.html_page, "Alpha\n\n| Wide |\n| --- |\n| A |\n\nLast\n"),
+            };
+            notecraft_store::page::save_body(&page, body).expect("fixture");
+            let mut app = NoteCraftApp::new(session);
+            app.open_path(&page.to_string_lossy());
+            let mut h = egui_kittest::Harness::builder()
+                .with_size(vec2(1400.0, 800.0))
+                .with_accessibility_check(false)
+                .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+            settle(&mut h);
+            let at_end_of = |h: &mut H, block: usize| {
+                let ed = h.state_mut().editor.as_mut().expect("editor");
+                let text = pageedit::caret_text(&ed.blocks[block]);
+                let end = text.chars().count();
+                let (selection, place) = ((end, end), Some(end));
+                ed.caret = Some(pageedit::Caret { block, text, focus: true, selection, place, cell: None, span: None, inline: None });
+                settle(h);
+            };
+            let layout = |h: &H| {
+                let ed = h.state().editor.as_ref().expect("editor");
+                let table = ed.blocks.iter().position(|b| matches!(b, notecraft_formats::Block::Table { .. })).expect("a table");
+                let kept = (ed.columns.of(table).map(<[f32]>::to_vec), ed.columns.borders_hidden(table), ed.columns.align(table, (1, 0)));
+                (table, kept, ed.justified.align_of(table + 1))
+            };
+            let reopened = |h: &mut H| {
+                for page in [&other, &page] {
+                    h.state_mut().open_path(&page.to_string_lossy());
+                    settle(h);
+                }
+            };
+            let kept = (Some(vec![210.0]), true, Some(tablecols::Align::Right));
+
+            at_end_of(&mut h, 0);
+            for _ in 0..2 {
+                h.key_press(egui::Key::Enter);
+                settle(&mut h);
+            }
+            {
+                let ed = h.state_mut().editor.as_mut().expect("editor");
+                ed.columns.set(3, 0, 210.0, &[160.0]);
+                ed.columns.set_borders(3, true);
+                ed.columns.set_align(3, &[(1, 0)], Some(tablecols::Align::Right));
+                ed.justified.set_align(4, Some(Align::Center));
+            }
+            h.state_mut().save_block_marks((true, true));
+            settle(&mut h);
+            let kept = (3, kept, Some(Align::Center));
+            assert_eq!(layout(&h), kept, "{format:?}: two empty lines above");
+            reopened(&mut h);
+            assert_eq!(layout(&h), kept, "{format:?}: opened again");
+            let words = |h: &H, block: usize| pageedit::caret_text(&h.state().editor.as_ref().expect("editor").blocks[block]);
+            assert_eq!([words(&h, 1), words(&h, 2)], ["", ""], "{format:?}: the empty lines are there");
+
+            // Words on one of them, and the last word taken off it, leave the rest as it is.
+            at_end_of(&mut h, 1);
+            h.event(egui::Event::Text("x".into()));
+            settle(&mut h);
+            h.state_mut().save_in_background();
+            reopened(&mut h);
+            assert_eq!((words(&h, 1).as_str(), layout(&h)), ("x", kept.clone()), "{format:?}: words on an empty line");
+            at_end_of(&mut h, 1);
+            h.key_press(egui::Key::Backspace);
+            settle(&mut h);
+            reopened(&mut h);
+            assert_eq!((words(&h, 1).as_str(), layout(&h)), ("", kept), "{format:?}: the line is empty again");
+        }
     }
 }
 
