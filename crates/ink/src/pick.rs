@@ -27,9 +27,9 @@ const CLOSING_TOUCH_FLOOR: f32 = 2.0;
 const CLOSING_TRAVEL: f32 = 8.0;
 const OPEN_LASSO_MAJORITY: f32 = 0.65;
 
-/// Every stroke caught by a lasso, allowing an open `C`-shaped lasso when `allow_partial_majority`
-/// is reflected by `inside` (at least 65% of readings and the stroke's centre enclosed, or all
-/// readings enclosed).
+/// Every stroke caught by a lasso, allowing an open `C`-shaped lasso: a stroke is caught
+/// when all of its readings are enclosed, or when at least 65% of its readings and the
+/// centre of its box are enclosed. See [`inside_with`] for the closed-loop form.
 pub fn inside(drawing: &Drawing, loop_: &[(f32, f32)]) -> Vec<usize> {
     inside_with(drawing, loop_, false)
 }
@@ -191,10 +191,14 @@ pub fn touching(drawing: &Drawing, rect: (f32, f32, f32, f32)) -> Vec<usize> {
         .collect()
 }
 
-/// Whether a closed path goes round a point,/// Whether a closed path goes round a point, by counting the times a ray leaving the point
+/// Whether a closed path goes round a point, by counting the times a ray leaving the point
 /// crosses it: an odd number means inside. The path is treated as closed whether or not its
-/// last point meets its first, because a hand drawing a loop rarely closes it exactly.
+/// last point meets its first, because a hand drawing a loop rarely closes it exactly. An
+/// empty path encloses nothing.
 pub fn encloses(loop_: &[(f32, f32)], x: f32, y: f32) -> bool {
+    if loop_.is_empty() {
+        return false;
+    }
     let mut inside = false;
     let mut j = loop_.len() - 1;
     for i in 0..loop_.len() {
@@ -448,6 +452,7 @@ mod tests {
         // A hand never closes a loop exactly, and it must not have to.
         let open = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 1.0)];
         assert!(encloses(&open, 5.0, 5.0));
+        assert!(!encloses(&[], 5.0, 5.0), "an empty path encloses nothing");
     }
 
     #[test]
