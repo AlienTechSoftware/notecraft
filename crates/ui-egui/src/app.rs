@@ -12173,9 +12173,13 @@ impl NoteCraftApp {
         if requested || source || pageedit::is_copied(&text) || !self.clipboard.text().is_some_and(|held| same(&held)) {
             return;
         }
-        let new = self.formatted_clipboard();
+        let mut new = self.formatted_clipboard();
+        // Cells go into the table's cells, also when the clipboard has them as text alone.
+        if in_cell && new.is_empty() {
+            new = pageedit::blocks_to_paste(&text);
+        }
         // What a cell cannot hold as it was copied stays in it as plain text.
-        if in_cell && !pageedit::fits_in_a_cell(&new, &self.clipboard.html().unwrap_or_default(), &text) {
+        if in_cell && pageedit::pasted_cells(&new).is_none() && !pageedit::fits_in_a_cell(&new, &self.clipboard.html().unwrap_or_default(), &text) {
             return;
         }
         if self.paste_blocks(new) {
@@ -12345,10 +12349,20 @@ impl NoteCraftApp {
 
     /// Pastes `new` blocks at the caret, or after the last block. False, with nothing done,
     /// when there is nothing to paste or the page cannot be written.
-    fn paste_blocks(&mut self, new: Vec<notecraft_formats::Block>) -> bool {
+    fn paste_blocks(&mut self, mut new: Vec<notecraft_formats::Block>) -> bool {
         let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable) else { return false };
         if new.is_empty() {
             return false;
+        }
+        if ed.caret.as_ref().is_some_and(|c| c.cell.is_some())
+            && ed.across.is_none_or(|a| a.inside_one_block())
+            && let Some(mut cells) = pageedit::pasted_cells(&new)
+        {
+            if cells.len() != 1 || cells[0].len() != 1 {
+                return self.paste_into_cells(cells);
+            }
+            // One cell is words like any other: they go in at the caret.
+            new = vec![notecraft_formats::Block::Paragraph(cells.remove(0).remove(0), Vec::new())];
         }
         // A paste is a step of its own, so one Undo takes it back (issue #564).
         Self::remember_edit(ed);
@@ -12364,6 +12378,31 @@ impl NoteCraftApp {
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
         self.save_block_marks((marks.0 || removed.0, marks.1 || removed.1));
+        true
+    }
+
+    /// Pastes cells copied from a table or a spreadsheet into the table the caret is in, each into a
+    /// cell of its own from the caret's on. One step of the history.
+    fn paste_into_cells(&mut self, cells: Vec<Vec<Vec<notecraft_formats::Span>>>) -> bool {
+        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && !ed.locked) else { return false };
+        Self::remember_edit(ed);
+        let Some(caret) = ed.caret.as_mut() else { return false };
+        let at = caret.block;
+        let Some(block) = ed.blocks.get_mut(at) else { return false };
+        let Some(last) = pageedit::paste_cells(block, caret, cells) else { return false };
+        // Words put in a cell a merged one covers would not be seen, so that one is split first.
+        let first = caret.cell.unwrap_or_default();
+        let merged: Vec<(usize, usize)> = (ed.columns.spans(at).iter())
+            .filter(|((r, c), (h, w))| *r <= last.0 && r + h > first.0 && *c <= last.1 && c + w > first.1)
+            .map(|(cell, _)| *cell)
+            .collect();
+        for cell in &merged {
+            ed.columns.split(at, *cell);
+        }
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        self.save_block_marks((!merged.is_empty(), false));
         true
     }
 
@@ -15707,7 +15746,7 @@ impl NoteCraftApp {
         if ed.across.is_some_and(|a| !a.inside_one_block()) {
             return true;
         }
-        ed.caret.as_ref().is_some_and(|c| c.selection.0 != c.selection.1)
+        ed.caret.as_ref().is_some_and(|c| c.selection.0 != c.selection.1 || pageedit::cell_range(c).is_some())
     }
 
     fn clipboard_key_hit(input: &egui::InputState, want: Key) -> bool {
@@ -15908,6 +15947,27 @@ impl NoteCraftApp {
                 Self::mark_dirty_from_blocks(ed);
                 Self::remember_edit(ed);
                 self.save_block_marks(marks);
+            }
+            self.say(if cut { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
+            return;
+        }
+        // Cells picked in a table: each keeps its place, for a table here or in another program.
+        if let Some(caret) = ed.caret.as_mut()
+            && let Some(block) = ed.blocks.get(caret.block)
+            && let Some((table, text)) = pageedit::copied_cells(block, caret)
+        {
+            self.pending_copy = Some(text);
+            self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&[table]));
+            if cut {
+                Self::remember_step(ed);
+                if let Some(caret) = ed.caret.as_mut()
+                    && let Some(block) = ed.blocks.get_mut(caret.block)
+                {
+                    pageedit::clear_cells(block, caret);
+                }
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+                Self::remember_edit(ed);
             }
             self.say(if cut { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
             return;

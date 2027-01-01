@@ -33913,7 +33913,12 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
 
     /// A page with a table between two lines, open in a window.
     fn open(format: PageFormat) -> (TempDir, Harness<'static, NoteCraftApp>, std::path::PathBuf) {
+        open_with(format, &MemoryBoard::new())
+    }
+
+    fn open_with(format: PageFormat, board: &MemoryBoard) -> (TempDir, Harness<'static, NoteCraftApp>, std::path::PathBuf) {
         let (t, app, s) = sample_app("ui-table-menu");
+        let app = app.with_clipboard(Box::new(board.clone()));
         let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
         let (page, body) = match format {
             PageFormat::Cmgfm => (s.md_page, "before\n\n| Alpha | Beta |\n| --- | --- |\n| one | two |\n| three | four |\n\nafter\n"),
@@ -34026,6 +34031,123 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
                 ctrl(&mut h, "Z");
                 assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["one", "two"], ["three", "four"]]], "{format:?} {key}: Ctrl+Z");
             }
+        }
+    }
+
+    /// Drags from the cell that reads `from` to the one that reads `to`, which picks the cells between.
+    fn pick_cells(h: &mut Harness<'_, NoteCraftApp>, from: &str, to: &str) {
+        let (from, to) = (cell(h, from), cell(h, to));
+        for (method, at) in [("ui.press", from), ("ui.move", from.lerp(to, 0.5)), ("ui.move", to), ("ui.release", to)] {
+            ask(h, method, json!({"x": at.x, "y": at.y})).expect(method);
+            pump(h);
+        }
+        settle(h);
+    }
+
+    /// Picked cells are copied as cells, for a table here or in a spreadsheet, and go back into the
+    /// cells of a table from the caret's on. The table grows when they do not fit.
+    #[test]
+    fn picked_cells_are_copied_cut_and_pasted_cell_by_cell() {
+        use notecraft_ui_egui::clipboard::Board as _;
+        for format in [PageFormat::Cmgfm, PageFormat::Html] {
+            for by_event in [false, true] {
+                let mut board = MemoryBoard::new();
+                let (_t, mut h, page) = open_with(format, &board);
+                let start = tables(&h, format);
+                let paste = |h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard| {
+                    if by_event {
+                        h.event(egui::Event::Paste(board.read_text()));
+                        settle(h);
+                    } else {
+                        ctrl(h, "V");
+                    }
+                };
+                pick_cells(&mut h, "one", "four");
+                press_copy(&mut h, &board, "C");
+                assert_eq!(board.read_text(), "one\ttwo\nthree\tfour", "{format:?}");
+                assert!(board.html().is_some_and(|html| html.contains("<td>four</td>")), "{format:?}: {:?}", board.html());
+                assert_eq!(tables(&h, format), start, "{format:?}: a copy changes nothing");
+
+                // From the last cell on: a row and a column are missing.
+                let at = cell(&h, "four");
+                click(&mut h, at, "left");
+                paste(&mut h, &board);
+                let grown = [[["Alpha", "Beta", ""], ["one", "two", ""], ["three", "one", "two"], ["", "three", "four"]]];
+                assert_eq!(tables(&h, format), grown, "{format:?} by event: {by_event}");
+                h.state_mut().save();
+                let saved = notecraft_store::page::load_page(&page).expect("load").body;
+                assert!(saved.contains("before") && saved.contains("after"), "{saved}");
+                ctrl(&mut h, "Z");
+                assert_eq!(tables(&h, format), start, "{format:?}: one Ctrl+Z takes the paste back");
+
+                // Cut empties them at once, and only them.
+                pick_cells(&mut h, "one", "three");
+                press_copy(&mut h, &board, "X");
+                let cut = [[["Alpha", "Beta"], ["", "two"], ["", "four"]]];
+                assert_eq!(board.read_text(), "one\nthree", "{format:?}");
+                assert_eq!(tables(&h, format), cut, "{format:?}");
+                let at = cell(&h, "two");
+                click(&mut h, at, "left");
+                paste(&mut h, &board);
+                assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["", "one"], ["", "three"]]], "{format:?} by event: {by_event}");
+                ctrl(&mut h, "Z");
+                assert_eq!(tables(&h, format), cut, "{format:?}");
+                ctrl(&mut h, "Z");
+                assert_eq!(tables(&h, format), start, "{format:?}: one Ctrl+Z takes the cut back");
+            }
+        }
+    }
+
+    /// Cells keep the formats of their words, and words on two lines stay in one cell.
+    #[test]
+    fn copied_cells_keep_their_formats_and_lines() {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app("ui-table-copy-formats");
+        let mut h = sized_harness(app.with_clipboard(Box::new(board.clone())), LIGHT, egui::vec2(1600.0, 900.0));
+        let body = "<table><tr><th>Alpha</th><th>Beta</th></tr><tr><td><b>one</b></td><td>two<br>lines</td></tr><tr><td>three</td><td>four</td></tr></table>";
+        notecraft_store::page::save_body(&s.html_page, body).expect("fixture");
+        h.state_mut().open_path(&s.html_page.to_string_lossy());
+        settle(&mut h);
+        pick_cells(&mut h, "one", "Beta");
+        press_copy(&mut h, &board, "C");
+        assert_eq!(board.read_text(), "Alpha\tBeta\none\t\"two\nlines\"");
+        let at = cell(&h, "three");
+        click(&mut h, at, "left");
+        ctrl(&mut h, "V");
+        let blocks = h.state().editor_blocks();
+        let Some(Block::Table { rows, .. }) = blocks.iter().find(|b| matches!(b, Block::Table { .. })) else { panic!("the table") };
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[2], rows[0], "the same words in the same formats");
+        assert!(rows[2][0][0].bold, "{rows:?}");
+    }
+
+    /// Cells of a spreadsheet, which some give as text alone, go into cells too; one cell alone goes
+    /// in at the caret as words, and a table pasted outside a table stays a table of its own.
+    #[test]
+    fn cells_of_a_spreadsheet_go_into_cells() {
+        for format in [PageFormat::Cmgfm, PageFormat::Html] {
+            let mut board = MemoryBoard::new();
+            let (_t, mut h, _page) = open_with(format, &board);
+            board.put_text("1\t2\n3\t4\n");
+            let at = cell(&h, "one");
+            click(&mut h, at, "left");
+            h.event(egui::Event::Paste(board.read_text()));
+            settle(&mut h);
+            let filled = [["Alpha", "Beta"], ["1", "2"], ["3", "4"]];
+            assert_eq!(tables(&h, format), [filled], "{format:?}");
+
+            use notecraft_ui_egui::clipboard::Board as _;
+            board.set_html("<table><tr><td>!</td></tr></table>", "!").expect("one cell");
+            ask(&mut h, "ui.key", json!({"key": "End"})).expect("End");
+            settle(&mut h);
+            ctrl(&mut h, "V");
+            assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["1!", "2"], ["3", "4"]]], "{format:?}: one cell is words");
+
+            board.put_text("5\t6\n7\t8");
+            let at = cell(&h, "after");
+            click(&mut h, at, "left");
+            ctrl(&mut h, "V");
+            assert_eq!(tables(&h, format).len(), 2, "{format:?}: a table of its own");
         }
     }
 

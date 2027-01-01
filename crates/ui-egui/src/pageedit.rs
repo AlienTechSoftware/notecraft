@@ -317,6 +317,73 @@ pub fn cell_range(caret: &Caret) -> Option<((usize, usize), (usize, usize))> {
     Some(((from.0.min(to.0), from.1.min(to.1)), (from.0.max(to.0), from.1.max(to.1))))
 }
 
+/// Empties the picked cells of the table `block`. False, with nothing done, when none are picked.
+pub fn clear_cells(block: &mut Block, caret: &mut Caret) -> bool {
+    let Some(((r0, c0), (r1, c1))) = cell_range(caret) else { return false };
+    for cell in (r0..=r1).flat_map(|r| (c0..=c1).map(move |c| (r, c))) {
+        set_cell_text(block, cell, "");
+    }
+    // The caret is in the first of them and holds its words, which go back into the cell when the
+    // caret leaves it.
+    caret.text.clear();
+    caret.inline = None;
+    caret.selection = (0, 0);
+    true
+}
+
+/// The picked cells of the table `block` as a table of their own, and as the text other programs
+/// take: a tab between two cells and a line for a row, as a spreadsheet writes them.
+pub fn copied_cells(block: &Block, caret: &Caret) -> Option<(Block, String)> {
+    let ((r0, c0), (r1, c1)) = cell_range(caret)?;
+    let rows: Vec<Vec<Vec<Span>>> =
+        (r0..=r1).map(|r| (c0..=c1).map(|c| cell_spans(block, (r, c)).map(<[Span]>::to_vec).unwrap_or_default()).collect()).collect();
+    let words = |cell: &Vec<Span>| {
+        let text = notecraft_formats::render::blocks_to_text(&[Block::Paragraph(cell.clone(), Vec::new())]);
+        // Words on several lines would be read as several rows without the quotes.
+        if text.contains(['\n', '\r', '\t']) { format!("\"{}\"", text.replace('"', "\"\"")) } else { text }
+    };
+    let text = rows.iter().map(|row| row.iter().map(words).collect::<Vec<_>>().join("\t")).collect::<Vec<_>>().join("\n");
+    Some((Block::Table { head: Vec::new(), rows, emoji: Vec::new() }, text))
+}
+
+/// The cells of a paste that is one table and nothing else, a row at a time.
+pub fn pasted_cells(pasted: &[Block]) -> Option<Vec<Vec<Vec<Span>>>> {
+    let mut with_words = pasted.iter().filter(|block| !is_empty_line(block));
+    let (Some(Block::Table { head, rows, .. }), None) = (with_words.next(), with_words.next()) else { return None };
+    // A table without a heading row has an empty one.
+    Some(std::iter::once(head).chain(rows).filter(|row| !row.is_empty()).cloned().collect())
+}
+
+/// Puts `cells` into the table `block`, the first at the caret's cell or at the first one picked and
+/// the others beside and below it, over what is there. The table gets the rows and columns it lacks.
+/// The caret stays in that first cell. Returns the last cell written.
+pub fn paste_cells(block: &mut Block, caret: &mut Caret, cells: Vec<Vec<Vec<Span>>>) -> Option<(usize, usize)> {
+    let (row, column) = cell_range(caret).map(|(first, _)| first).or(caret.cell)?;
+    let Block::Table { head, rows, .. } = block else { return None };
+    let (height, width) = (cells.len(), cells.iter().map(Vec::len).max().unwrap_or(0));
+    if height == 0 || width == 0 {
+        return None;
+    }
+    let columns = rows.iter().map(Vec::len).fold(head.len(), usize::max).max(column + width);
+    let missing = (row + height).saturating_sub(1 + rows.len());
+    rows.extend(std::iter::repeat_with(Vec::new).take(missing));
+    for line in std::iter::once(head).chain(rows.iter_mut()) {
+        line.resize(columns, Vec::new());
+    }
+    for (r, line) in cells.into_iter().enumerate() {
+        for (c, spans) in line.into_iter().enumerate() {
+            if let Some(cell) = cell_spans_mut(block, (row + r, column + c)) {
+                *cell = spans;
+            }
+        }
+    }
+    let text = cell_text(block, (row, column)).unwrap_or_default();
+    let end = text.chars().count();
+    let at = caret.block;
+    *caret = Caret { block: at, text, focus: true, selection: (end, end), place: Some(end), cell: Some((row, column)), span: None, inline: None };
+    Some((row + height - 1, column + width - 1))
+}
+
 /// Which way a selection reaches from the cell the caret is in, for the Table tab's
 /// Select buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -5980,24 +6047,8 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
             changed.caret = true;
         }
         Action::ClearCells(i) => {
-            let Some(((r0, c0), (r1, c1))) = caret.as_ref().and_then(cell_range) else { return };
-            if let Some(b) = blocks.get_mut(i) {
-                for r in r0..=r1 {
-                    for c in c0..=c1 {
-                        if cell_text(b, (r, c)).is_some() {
-                            set_cell_text(b, (r, c), "");
-                        }
-                    }
-                }
-                changed.blocks = true;
-            }
-            // The caret is in the first of them and holds its words, which go back into the cell when
-            // the caret leaves it.
-            if let Some(caret) = caret.as_mut() {
-                caret.text.clear();
-                caret.inline = None;
-                caret.selection = (0, 0);
-            }
+            let (Some(caret), Some(block)) = (caret.as_mut(), blocks.get_mut(i)) else { return };
+            changed.blocks |= clear_cells(block, caret);
         }
         Action::AddRow(i) => {
             if let Some(Block::Table { head, rows, .. }) = blocks.get_mut(i) {
