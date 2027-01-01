@@ -1026,6 +1026,11 @@
 @id	ui.symbol	기호
 @id	ui.symbols	기호들
 @id	ui.table_3	표
+@id	ui.table_select	선택
+@id	ui.table_delete	삭제
+@id	ui.table_properties	속성
+@id	ui.table_hide_borders	테두리 숨기기
+@id	ui.table_show_borders	테두리 표시
 @id	ui.tables	표들
 @id	ui.tabs_layout	탭 레이아웃
 @id	ui.tag_tag	{tag} 태그

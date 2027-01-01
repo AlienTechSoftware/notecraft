@@ -836,7 +836,10 @@ browser build has not been tried on a physical phone.
   columns can be added either side of the caret and taken out, and the heading row and the
   last column stay. A drag across cells picks the block between them, which Delete empties
   and the tab's Select Table, Select Rows and Select Columns pick the same way; deleting
-  rows or columns with a block picked takes all of them. A table is drawn with lines round
+  rows or columns with a block picked takes all of them. A right click in a cell, or Shift+F10,
+  has the same actions in a Table submenu: insert, select, delete, merge and split, and the
+  borders and the alignment under Properties; shading and sorting are on the tab only (issue
+  #1355). A table is drawn with lines round
   its cells, which the tab's Hide Borders turns off and on for the table the caret is in, and
   only that one; the page keeps the choice with the column widths (below). A column is a fixed width and
   stays that width when the box around it is resized, the way OneNote's does; a border

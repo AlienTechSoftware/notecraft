@@ -870,6 +870,11 @@
 @id	ui.symbol	Symboli
 @id	ui.symbols	Symbolit
 @id	ui.table_3	Taulukko
+@id	ui.table_select	Valitse
+@id	ui.table_delete	Poista
+@id	ui.table_properties	Ominaisuudet
+@id	ui.table_hide_borders	Piilota reunaviivat
+@id	ui.table_show_borders	Näytä reunaviivat
 @id	ui.tables	Taulukot
 @id	ui.tabs_layout	Välilehtiasettelu
 @id	ui.tag_tag	Tunniste {tag}

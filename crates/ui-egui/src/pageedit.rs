@@ -2034,8 +2034,7 @@ fn table(
     // A table that reads right to left starts at its top right (owner, 2026-12-29): its first
     // column is the rightmost and the columns run leftwards, as the page's own lines do. The
     // file is not changed; only where the columns are drawn.
-    let header: String = head.iter().flatten().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
-    let rtl = notecraft_model::direction_in(&header, page).is_rtl();
+    let rtl = table_is_rtl(head, page);
     // The column in each place across the screen, left to right.
     let slot = |c: usize| if rtl { columns - 1 - c } else { c };
     let table_width: f32 = screen_widths.iter().sum();
@@ -2310,8 +2309,12 @@ fn table(
     {
         crate::pagemenu::offer_cells(ui, picked.unwrap_or((cell, cell)));
     }
-    if pressed && !on_border {
-        ui.memory_mut(|m| match over {
+    if pressed {
+        // A press in a menu over the table is the menu's: a slip of the pointer there must not
+        // pick other cells than the ones the menu is about to act on. A press on a column's
+        // border is for its width. Neither starts a drag or carries on the one before.
+        let here = at.is_some_and(|p| ui.ctx().layer_id_at(p) == Some(ui.layer_id()));
+        ui.memory_mut(|m| match over.filter(|_| here && !on_border) {
             Some(cell) => {
                 m.data.insert_temp(anchor_id, cell);
             }
@@ -2403,6 +2406,13 @@ fn table(
 
     ui.add_space(6.0);
     action
+}
+
+/// Whether the table with these headings reads from right to left. Words in a cell given no
+/// alignment of its own are then at the right.
+pub fn table_is_rtl(head: &[Vec<Span>], page: Option<notecraft_model::Dir>) -> bool {
+    let header: String = head.iter().flatten().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
+    notecraft_model::direction_in(&header, page).is_rtl()
 }
 
 /// A table's merged cells by where they are on the screen: mirrored on a right-to-left table,

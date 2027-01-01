@@ -1075,6 +1075,11 @@
 @id	ui.symbol	סמל
 @id	ui.symbols	@plural:סמל|סמלים
 @id	ui.table_3	טבלה
+@id	ui.table_select	בחר
+@id	ui.table_delete	מחק
+@id	ui.table_properties	מאפיינים
+@id	ui.table_hide_borders	הסתרת גבולות
+@id	ui.table_show_borders	הצגת גבולות
 @id	ui.tables	@plural:טבלה|טבלאות
 @id	ui.tabs_layout	פריסת לשוניות
 @id	ui.tag_tag	תגית {tag}

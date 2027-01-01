@@ -1026,6 +1026,11 @@
 @id	ui.symbol	علامت
 @id	ui.symbols	علامتیں
 @id	ui.table_3	جدول
+@id	ui.table_select	منتخب کریں
+@id	ui.table_delete	حذف کریں
+@id	ui.table_properties	خصوصیات
+@id	ui.table_hide_borders	بارڈر چھپائیں
+@id	ui.table_show_borders	بارڈر دکھائیں
 @id	ui.tables	جدول
 @id	ui.tabs_layout	ٹیبز لے آؤٹ
 @id	ui.tag_tag	{tag} ٹیگ

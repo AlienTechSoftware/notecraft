@@ -870,6 +870,11 @@
 @id	ui.symbol	სიმბოლო
 @id	ui.symbols	სიმბოლოები
 @id	ui.table_3	ცხრილი
+@id	ui.table_select	მონიშვნა
+@id	ui.table_delete	წაშლა
+@id	ui.table_properties	თვისებები
+@id	ui.table_hide_borders	საზღვრების დამალვა
+@id	ui.table_show_borders	საზღვრების ჩვენება
 @id	ui.tables	ცხრილები
 @id	ui.tabs_layout	ჩანართებიანი განლაგება
 @id	ui.tag_tag	ტეგი: {tag}

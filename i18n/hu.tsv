@@ -870,6 +870,11 @@
 @id	ui.symbol	Szimbólum
 @id	ui.symbols	Szimbólumok
 @id	ui.table_3	Táblázat
+@id	ui.table_select	Kijelölés
+@id	ui.table_delete	Törlés
+@id	ui.table_properties	Tulajdonságok
+@id	ui.table_hide_borders	Szegélyek elrejtése
+@id	ui.table_show_borders	Szegélyek megjelenítése
 @id	ui.tables	Táblázatok
 @id	ui.tabs_layout	Lapfül-elrendezés
 @id	ui.tag_tag	{tag} címke

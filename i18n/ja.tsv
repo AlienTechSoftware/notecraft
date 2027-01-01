@@ -1026,6 +1026,11 @@
 @id	ui.symbol	記号
 @id	ui.symbols	記号
 @id	ui.table_3	表
+@id	ui.table_select	選択
+@id	ui.table_delete	削除
+@id	ui.table_properties	プロパティ
+@id	ui.table_hide_borders	罫線を非表示
+@id	ui.table_show_borders	罫線を表示
 @id	ui.tables	表
 @id	ui.tabs_layout	タブレイアウト
 @id	ui.tag_tag	{tag} タグ

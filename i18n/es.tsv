@@ -1026,6 +1026,11 @@
 @id	ui.symbol	Símbolo
 @id	ui.symbols	Símbolos
 @id	ui.table_3	Tabla
+@id	ui.table_select	Seleccionar
+@id	ui.table_delete	Eliminar
+@id	ui.table_properties	Propiedades
+@id	ui.table_hide_borders	Ocultar bordes
+@id	ui.table_show_borders	Mostrar bordes
 @id	ui.tables	Tablas
 @id	ui.tabs_layout	Diseño con pestañas
 @id	ui.tag_tag	etiqueta {tag}
