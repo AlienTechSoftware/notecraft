@@ -5,7 +5,7 @@
 | RFC | 0004 |
 | Title | Co-authoring and conflict resolution with Loro |
 | Status | Draft, for owner review. The library choice (Loro) is the owner's decision (section 6). The design is not accepted. |
-| Version of this RFC | `collab-rfc 0.5-draft` |
+| Version of this RFC | `collab-rfc 0.6-draft` |
 | Versioning | Independent of the app version. This RFC's version changes only when this document changes. |
 | Owner | The NoteCraft owner. Working skills: `nc-dom-ser`, `nc-design-editor`, `nc-arch`. |
 | Affects | `crates/formats` (block model), `crates/ui-egui` (editor history), a new mapping crate at L2 or below |
@@ -168,6 +168,11 @@ page would be a second source of truth for the same structure and would break R2
 - Tables as a list of rows, each a list of cell blocks. How a new row and a new column made at the
   same time meet is open (section 11).
 
+A page whose markup does not survive the trip through blocks is already read-only in the live
+view today (`page-model.md` section 3). Collaboration keeps that rule: such a page is not given a
+page document, its file is never rewritten from one, and NoteCraft says why. It takes part again
+once the markup is fixed in the code view. R3 and R9 apply to the pages that do round-trip.
+
 The mapping code lives in a crate at layer L2 or below, with no UI dependency (R7).
 
 ### 7.3 Editor, undo and redo
@@ -259,3 +264,4 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 | `collab-rfc 0.3-draft` | 2027-01-01 | Second review fixes: two different bases are detected and kept apart; the same hand edit seen on two devices is added once; a page with collaboration data never gets a second base; a trimmed recorded version keeps the file and asks; block-position head lines are stored per block id; ink files record their version; compaction removes the older snapshot and trims only history no device still needs. |
 | `collab-rfc 0.4-draft` | 2027-01-01 | Third review fixes: the split of two bases is deterministic and lasting; a shared hand edit is built from the recorded version on a fork; a device whose edits rest on trimmed history is kept as a sibling page, never dropped. |
 | `collab-rfc 0.5-draft` | 2027-01-01 | Trimmed to the owner's request: requirements, options, the choice of Loro, the page document and the Editor. Storage on disk and sync between processes and devices move to a later RFC (section 8). R13 added: as few extra files as possible, each with a way to be removed. |
+| `collab-rfc 0.6-draft` | 2027-01-01 | A page whose markup does not survive the trip through blocks stays out of collaboration and is never rewritten (section 7.2). |
