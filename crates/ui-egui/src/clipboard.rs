@@ -300,7 +300,7 @@ fn windows_offer(offer: &Offer) -> Result<(), String> {
     raw::empty().map_err(|e| e.to_string())?;
     raw::set_without_clear(formats::CF_UNICODETEXT, &utf16_text(&offer.text)).map_err(|e| e.to_string())?;
     if offer.notecraft_source {
-        put_registered(NOTECRAFT_SOURCE_FORMAT, offer.text.as_bytes())?;
+        put_registered(NOTECRAFT_SOURCE_FORMAT, &source_bytes(&offer.text))?;
     }
     if let Some(html) = &offer.html {
         put_registered("HTML Format", &cf_html(html))?;
@@ -325,7 +325,27 @@ fn windows_notecraft_source() -> Option<String> {
     let _open = clipboard_win::Clipboard::new_attempts(10).ok()?;
     let mut bytes = Vec::new();
     clipboard_win::raw::get_vec(id.get(), &mut bytes).ok()?;
-    String::from_utf8(bytes).ok().filter(|text| !text.is_empty())
+    source_from_bytes(&bytes)
+}
+
+/// The stored form of a NoteCraft object's source: its byte length as four little-endian bytes,
+/// then the text. The length is kept because the clipboard hands back the whole block, which can be
+/// larger than the text.
+#[cfg(any(windows, test))]
+fn source_bytes(text: &str) -> Vec<u8> {
+    let length = u32::try_from(text.len()).unwrap_or(u32::MAX);
+    let mut out = length.to_le_bytes().to_vec();
+    out.extend_from_slice(text.as_bytes());
+    out
+}
+
+/// The source read back from its stored form, taking exactly the length it was stored with.
+#[cfg(any(windows, test))]
+fn source_from_bytes(bytes: &[u8]) -> Option<String> {
+    let (head, rest) = bytes.split_first_chunk::<4>()?;
+    let length = usize::try_from(u32::from_le_bytes(*head)).ok()?;
+    let text = rest.get(..length)?;
+    String::from_utf8(text.to_vec()).ok().filter(|text| !text.is_empty())
 }
 
 /// Writes `data` under a format the system names, so other programs find it by that name.
@@ -600,6 +620,16 @@ mod offer_tests {
         assert_eq!(u16::from_le_bytes(data[14..16].try_into().unwrap_or([0; 2])), 32, "32 bits a pixel");
         assert_eq!(&data[40..48], &[255, 0, 0, 255, 255, 255, 255, 255], "the bottom row first, blue then white, as BGRA");
         assert_eq!(&data[48..56], &[0, 0, 255, 255, 0, 255, 0, 255], "then the top row, red then green");
+    }
+
+    #[test]
+    fn a_source_reads_back_exactly_even_with_padding_after_it() {
+        let text = "flowchart TD\n  A --> B";
+        let mut block = source_bytes(text);
+        block.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(source_from_bytes(&block).as_deref(), Some(text));
+        assert_eq!(source_from_bytes(&source_bytes("")), None, "an empty source is no source");
+        assert_eq!(source_from_bytes(&[9, 0, 0, 0, b'a']), None, "a length past the end is no source");
     }
 
     #[test]

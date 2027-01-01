@@ -33718,6 +33718,7 @@ fn paste_of_a_copied_diagram_puts_its_source_in_the_page_not_a_picture() {
     board.clone().set_offer(&offer).expect("clipboard");
     ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
     settle(&mut h);
+    assert!(board.clone().has_picture(), "the copy's picture is on the clipboard, so a paste could take it");
     let pictures_before = h.state().body().unwrap_or_default().matches("![").count();
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
     settle(&mut h);

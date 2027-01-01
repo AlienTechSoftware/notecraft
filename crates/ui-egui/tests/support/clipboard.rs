@@ -99,9 +99,16 @@ impl Board for MemoryBoard {
     }
 
     fn set_offer(&mut self, offer: &Offer) -> Result<(), String> {
+        // The picture is kept as PNG, as the app reads it back, so it is readable through the boundary.
+        let picture = offer.picture.as_ref().and_then(|raw| {
+            let buffer = image::RgbaImage::from_raw(raw.width, raw.height, raw.rgba.clone())?;
+            let mut png = Vec::new();
+            image::DynamicImage::ImageRgba8(buffer).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+            Some((png, raw.width, raw.height))
+        });
         if let Ok(mut held) = self.0.lock() {
             held.text = Some(offer.text.clone());
-            held.picture = None;
+            held.picture = picture;
             held.html = offer.html.clone();
             held.offer = Some(offer.clone());
             held.generation += 1;

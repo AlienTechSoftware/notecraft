@@ -15592,7 +15592,9 @@ impl NoteCraftApp {
                 self.paste_plain();
                 return;
             }
-            let raw = self.clipboard.picture_raw();
+            // A copy of a NoteCraft object pastes its source (paste_here), not the picture it also
+            // carries for other programs.
+            let raw = if self.clipboard.notecraft_source().is_some() { None } else { self.clipboard.picture_raw() };
             match (raw, self.editor.as_ref().map(|e| e.dir.clone())) {
                 (Some(raw), Some(dir)) => self.paste_raw_picture(&dir, raw),
                 (Some(_), None) => self.say(crate::tl_id!("ui.open_a_page_first")),
