@@ -44,13 +44,18 @@ fn elsewhere() -> Option<PathBuf> {
     newest_appimage(&craft_update::detect::linux::appimage_dirs())
 }
 
-/// The newest GridCraft AppImage in `dirs` that may be run. A download is not executable until the
-/// user makes it so, and until then GridCraft cannot be started.
+/// The newest GridCraft AppImage in `dirs` that can be started here. A download is not executable
+/// until the user makes it so, and one for another processor does not run. Only a name with a
+/// version says which processor it is for, as in `gridcraft-0.20.0-linux-x86_64.AppImage`.
 #[cfg(target_os = "linux")]
 fn newest_appimage(dirs: &[PathBuf]) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
-    let may_run = |file: &PathBuf| std::fs::metadata(file).is_ok_and(|m| m.permissions().mode() & 0o111 != 0);
-    craft_update::detect::linux::appimages_in(&craft_update::suite::GRIDCRAFT, dirs).into_iter().map(|(file, _)| file).find(may_run)
+    let here = format!("-linux-{}", std::env::consts::ARCH);
+    let runs_here =
+        |file: &Path| file.file_stem().and_then(|name| name.to_str()).is_some_and(|name| !name.contains("-linux-") || name.ends_with(&here));
+    let may_run = |file: &Path| std::fs::metadata(file).is_ok_and(|m| m.permissions().mode() & 0o111 != 0);
+    let found = craft_update::detect::linux::appimages_in(&craft_update::suite::GRIDCRAFT, dirs);
+    found.into_iter().map(|(file, _)| file).find(|file| runs_here(file) && may_run(file))
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -125,28 +130,33 @@ mod tests {
         assert_eq!(found_in(std::iter::empty(), "gridcraft.exe"), None);
     }
 
-    /// Issue #1364: the newest version that may be run is taken, whichever folder it is in.
+    /// Issue #1364: the newest version that can be started is taken, whichever folder it is in.
     #[cfg(target_os = "linux")]
     #[test]
     fn the_newest_appimage_that_may_be_run_is_found() {
         use std::os::unix::fs::PermissionsExt;
+        let here = std::env::consts::ARCH;
+        let other = if here == "x86_64" { "aarch64" } else { "x86_64" };
         let t = notecraft_store::testing::TempDir::new("gridcraft-appimage");
         let (apps, bin) = (t.path().join("Applications"), t.path().join("bin"));
         let dirs = [apps.clone(), t.path().join("missing"), bin.clone()];
         assert_eq!(newest_appimage(&dirs), None, "nothing is invented");
-        let add = |dir: &Path, name: &str, mode: u32| {
+        let add = |dir: &Path, name: String, mode: u32| {
             std::fs::create_dir_all(dir).expect("dir");
             let file = dir.join(name);
             std::fs::write(&file, b"not really").expect("file");
             std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).expect("mode");
             file
         };
-        add(&apps, "wordcraft-0.22.0-linux-x86_64.AppImage", 0o755);
-        add(&apps, "gridcraft-0.22.0-linux-x86_64.AppImage", 0o644);
-        assert_eq!(newest_appimage(&dirs), None, "another app, and a file that may not be run");
-        let old = add(&apps, "gridcraft-0.9.0-linux-x86_64.AppImage", 0o755);
+        add(&apps, format!("wordcraft-0.22.0-linux-{here}.AppImage"), 0o755);
+        add(&apps, format!("gridcraft-0.22.0-linux-{here}.AppImage"), 0o644);
+        add(&apps, format!("gridcraft-0.23.0-linux-{other}.AppImage"), 0o755);
+        assert_eq!(newest_appimage(&dirs), None, "another app, a file that may not be run, and one for another processor");
+        let plain = add(&bin, "gridcraft.appimage".into(), 0o755);
+        assert_eq!(newest_appimage(&dirs), Some(plain), "a name with no version does not say");
+        let old = add(&apps, format!("gridcraft-0.9.0-linux-{here}.AppImage"), 0o755);
         assert_eq!(newest_appimage(&dirs), Some(old));
-        let new = add(&bin, "gridcraft-0.20.0-linux-x86_64.AppImage", 0o755);
+        let new = add(&bin, format!("gridcraft-0.20.0-linux-{here}.AppImage"), 0o755);
         assert_eq!(newest_appimage(&dirs), Some(new), "0.20 is newer than 0.9");
     }
 
