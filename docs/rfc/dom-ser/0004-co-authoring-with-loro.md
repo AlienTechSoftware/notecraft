@@ -5,7 +5,7 @@
 | RFC | 0004 |
 | Title | Co-authoring and conflict resolution with Loro |
 | Status | Draft, for owner review. The library choice (Loro) is the owner's decision (section 6). The design is not accepted. |
-| Version of this RFC | `collab-rfc 0.6-draft` |
+| Version of this RFC | `collab-rfc 0.7-draft` |
 | Versioning | Independent of the app version. This RFC's version changes only when this document changes. |
 | Owner | The NoteCraft owner. Working skills: `nc-dom-ser`, `nc-design-editor`, `nc-arch`. |
 | Affects | `crates/formats` (block model), `crates/ui-egui` (editor history), a new mapping crate at L2 or below |
@@ -71,7 +71,7 @@ Three lines hold the design together:
 | R1 | Concurrent edits to different parts of a page merge without a prompt. Edits to the same part keep both sides or merge by a documented rule. No silent loss. |
 | R2 | Notebooks, section groups, sections and pages stay plain folders (`folder-format.md` section 1). |
 | R3 | `index.html` or `index.md` is always written from the merged result and stays readable by any tool. |
-| R4 | Works over any folder sync tool, without losing work when the tool keeps conflict copies. The storage RFC says how (section 8). |
+| R4 | Works over any folder sync tool. NoteCraft's own collaboration data never gives the tool a reason to make a conflict copy. The page file stays a plain file that any device may write, so a tool can still copy it; when it does, no work is lost. The storage RFC says how (section 8). |
 | R5 | Offline first. No account, no server. |
 | R6 | Every edit that needs undo and redo is an Editor command and registers in the Editor's history. Undo takes back this author's own edits only. |
 | R7 | Permissive licence that `deny.toml` accepts, a Rust core, active upkeep, and no UI dependency below layer L6. |
@@ -167,6 +167,12 @@ page would be a second source of truth for the same structure and would break R2
   of stroke id to stroke, so adding and erasing strokes merge cleanly.
 - Tables as a list of rows, each a list of cell blocks. How a new row and a new column made at the
   same time meet is open (section 11).
+- Attachments and pictures: the block holds the file's name and its attributes. The file itself
+  stays an ordinary file in the page folder and is not in the document. Two devices that add files
+  with the same name are a storage question (section 8).
+- Math, code and diagram blocks hold their source as plain text without marks, so two people
+  editing one formula or one diagram merge by characters, as in any text. Whether the result is
+  still valid source is checked when the block is drawn, as today.
 
 A page whose markup does not survive the trip through blocks is already read-only in the live
 view today (`page-model.md` section 3). Collaboration keeps that rule: such a page is not given a
@@ -183,7 +189,11 @@ The mapping code lives in a crate at layer L2 or below, with no UI dependency (R
   author's edits, never another person's.
 - The current history stores whole page states. It stays until the new path replaces it, so undo
   behaves the same during the migration.
-- Nothing else writes to the page document. A change that skips the Editor is a bug.
+- Nothing else writes to the page document, with one exception: an edit made outside NoteCraft
+  (R9) is taken in by a single import step that the Editor owns. The import is recorded as its own
+  history entry, separate from the local author's undo. When and how the import runs is a storage
+  question (section 8, question 4).
+- A change that skips the Editor, or the import step, is a bug.
 
 ### 7.4 Page versions, ids and metadata
 
@@ -192,6 +202,9 @@ The mapping code lives in a crate at layer L2 or below, with no UI dependency (R
 - Block and page ids must be unique across devices before pages merge across devices. The ULID
   change planned in `folder-format.md` is a prerequisite.
 - `_node.toml` and other key and value files follow section 5.4, outside the CRDT.
+- Each running copy of NoteCraft picks a random Loro peer id when it starts and never stores it.
+  A cloned machine, or settings restored on a second device, therefore never shares a peer id
+  with another writer, which would corrupt a merge.
 
 ## 8. Left to the storage RFC
 
@@ -209,6 +222,10 @@ RFC:
    `notecraft-cli check` reports the ones that remain (today it does not report ink copies).
 6. How far history can be trimmed without stranding a device that has been offline.
 7. How protected sections, which are one sealed file, are handled.
+8. What the stored history reveals. Loro keeps deleted text, peer ids and times until history is
+   trimmed, so a shared or synced notebook carries more than the page shows. The storage RFC says
+   what is kept, for how long, and how a user removes it.
+9. Two devices that add an attachment with the same file name.
 
 Earlier drafts of this RFC (up to `collab-rfc 0.4-draft`, in this pull request's history) held one
 possible answer to each. They are a starting point for that RFC, not a decision.
@@ -222,11 +239,17 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 2. Merge two documents in memory: the same paragraph, different paragraphs, a moved block, a
    delete against an edit, a table cell, ink strokes, and a justified block next to an insert.
    Check that both sides converge and the written HTML and Markdown stay valid.
-3. Measure document size over a simulated week of typing, with and without trimming, and load
+3. Move the same block on both sides at once, to different places, and move one block while the
+   other side edits it. Check that the block appears once and no edit is lost. This is the first
+   reason for choosing Loro (section 6) and is not yet checked (section 12).
+4. Measure document size over a simulated week of typing, with and without trimming, and load
    time for a large page. Run the same tests on Automerge for comparison.
-4. Wire `UndoManager` behind one Editor command (typing) and check that Undo takes back only this
+5. Measure the cost of the dependency: the size of the release app, of a WebAssembly build, and
+   clean and incremental build times, with Loro added and with Automerge added. About 132 crates
+   against about 54 is the real price of the choice, so it needs numbers.
+6. Wire `UndoManager` behind one Editor command (typing) and check that Undo takes back only this
    author's edits.
-5. Run `cargo deny` with Loro added and list any licence or advisory findings.
+7. Run `cargo deny` with Loro added and list any licence or advisory findings.
 
 ## 10. Risks
 
@@ -265,3 +288,4 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 | `collab-rfc 0.4-draft` | 2027-01-01 | Third review fixes: the split of two bases is deterministic and lasting; a shared hand edit is built from the recorded version on a fork; a device whose edits rest on trimmed history is kept as a sibling page, never dropped. |
 | `collab-rfc 0.5-draft` | 2027-01-01 | Trimmed to the owner's request: requirements, options, the choice of Loro, the page document and the Editor. Storage on disk and sync between processes and devices move to a later RFC (section 8). R13 added: as few extra files as possible, each with a way to be removed. |
 | `collab-rfc 0.6-draft` | 2027-01-01 | A page whose markup does not survive the trip through blocks stays out of collaboration and is never rewritten (section 7.2). |
+| `collab-rfc 0.7-draft` | 2027-01-01 | Review fixes: R4 states both halves (collaboration data never causes copies; copies of the page file lose no work); attachments, math, code and diagrams in section 7.2; outside edits enter through one import step; random peer id per running copy; history privacy and attachment names added to section 8; same-block moves and app size and build time added to the prototype. |
