@@ -321,12 +321,12 @@ pub(crate) fn code_span(text: &str) -> String {
     code_span_beside(text, &[])
 }
 
-/// [`code_span`] in a line whose formulas and addresses have runs of `beside` backticks: a delimiter
-/// of none of those lengths, as one of them could be taken for its partner. The first length that is
-/// free, so one very long run does not make every delimiter as long.
+/// [`code_span`] in a line whose formulas, addresses and font names have runs of `beside` backticks
+/// (sorted): a delimiter of none of those lengths, as one of them could be taken for its partner. The
+/// first length that is free, so one very long run does not make every delimiter as long.
 fn code_span_beside(text: &str, beside: &[usize]) -> String {
     let mut length = tick_lengths(text).max().unwrap_or_default() + 1;
-    while beside.contains(&length) {
+    while beside.binary_search(&length).is_ok() {
         length += 1;
     }
     let ticks = "`".repeat(length);
@@ -394,7 +394,8 @@ struct Literal {
     bracket: bool,
     tag: bool,
     editor: bool,
-    /// The lengths of the runs of backticks in the line's formulas and addresses, each once.
+    /// The lengths of the runs of backticks in the line's formulas, addresses and font names, sorted,
+    /// each once.
     beside: Vec<usize>,
 }
 
@@ -413,9 +414,11 @@ impl Literal {
         let linked = spans.iter().any(|s| s.link.is_some() || s.image.is_some());
         // A delimiter in code, in an address or in a formula is a partner for one in the words.
         let held = |c: char| {
-            spans.iter().any(|s| ((s.math || s.code) && s.text.contains(c)) || s.link.iter().chain(&s.image).any(|target| target.contains(c)))
+            spans.iter().any(|s| {
+                ((s.math || s.code) && s.text.contains(c)) || s.link.iter().chain(&s.image).chain(&s.font_family).any(|target| target.contains(c))
+            })
         };
-        let held_ticks = spans.iter().flat_map(|s| s.math.then_some(&s.text).into_iter().chain(&s.link).chain(&s.image));
+        let held_ticks = spans.iter().flat_map(|s| s.math.then_some(&s.text).into_iter().chain(&s.link).chain(&s.image).chain(&s.font_family));
         let mut beside: Vec<usize> = held_ticks.flat_map(|text| tick_lengths(text)).collect();
         beside.sort_unstable();
         beside.dedup();
@@ -896,6 +899,20 @@ mod tests {
         let markdown = spans_to_markdown(&spans);
         assert!(markdown.len() < 20_000, "{} bytes", markdown.len());
         assert_eq!(crate::markdown::parse_inline(&markdown), spans);
+    }
+
+    /// Issue #1331: a delimiter in a font's name is no partner for one in the text or for code.
+    #[test]
+    fn a_delimiter_in_a_font_name_is_not_the_partner_of_one_in_the_text() {
+        for c in ["`", "*", "~", "$"] {
+            let font = Span { text: "a".into(), bold: true, font_family: Some(format!("a{c}b")), ..Span::default() };
+            let literal = Span { text: c.into(), italic: true, ..Span::default() };
+            let code = Span { text: "x".into(), code: true, ..Span::default() };
+            for spans in [vec![literal.clone(), font.clone()], vec![font.clone(), literal], vec![code.clone(), font.clone()], vec![font, code]] {
+                let markdown = spans_to_markdown(&spans);
+                assert_eq!(crate::markdown::parse_inline(&markdown), spans, "{markdown}");
+            }
+        }
     }
 
     /// Issue #1331: any mix of bold, italic, strikethrough and code on three neighbours, with no space
