@@ -5,7 +5,7 @@
 | RFC | 0004 |
 | Title | Co-authoring and conflict resolution with Loro |
 | Status | Draft, for owner review. The library choice (Loro) is the owner's decision (section 6). The design is not accepted. |
-| Version of this RFC | `collab-rfc 0.1-draft` |
+| Version of this RFC | `collab-rfc 0.2-draft` |
 | Versioning | Independent of the app version. This RFC's version changes only when this document changes. |
 | Owner | The NoteCraft owner. Working skills: `nc-dom-ser`, `nc-design-editor`, `nc-arch`. |
 | Affects | `crates/formats` (block model), `crates/store` (page folder), `crates/engine` (save and load), `crates/ui-egui` (editor history), `docs/folder-format.md`, `docs/note-windows.md` |
@@ -53,7 +53,7 @@ Three lines hold the design together:
 
 ### 3.2 Non-goals for this RFC
 
-- Live transport between devices, presence and remote cursors. Section 7.11 notes the options;
+- Live transport between devices, presence and remote cursors. Section 7.12 notes the options;
   a later RFC decides.
 - Accounts, sharing permissions and a server.
 - Putting the notebook tree in a CRDT.
@@ -66,13 +66,13 @@ Three lines hold the design together:
 | R1 | Concurrent edits to different parts of a page merge without a prompt. Edits to the same part keep both sides or merge by a documented rule. No silent loss. |
 | R2 | Notebooks, section groups, sections and pages stay plain folders (`folder-format.md` section 1). |
 | R3 | `index.html` or `index.md` is always written from the merged result and stays readable by any tool. |
-| R4 | Works over any folder sync tool. NoteCraft must not cause the tool to make conflict copies. |
+| R4 | Works over any folder sync tool. The collaboration data itself never gives the tool a reason to make a conflict copy. Conflict copies of files rendered from it (the page file, ink files) are expected; NoteCraft recognises them and removes them only when they hold no edit that the merged document lacks (section 7.6). |
 | R5 | Offline first. No account, no server. |
 | R6 | Every edit that needs undo and redo is an Editor command and registers in the Editor's history. Undo takes back this author's own edits only. |
 | R7 | Permissive licence that `deny.toml` accepts, a Rust core, active upkeep, and no UI dependency below layer L6. |
 | R8 | Storage stays bounded. History can be trimmed, and a page's collaboration data has a size limit like the page file. |
 | R9 | Edits made outside NoteCraft (the code view, another editor) are taken in as edits, not lost or overwritten. |
-| R10 | Protected sections seal the collaboration data as they seal the page. |
+| R10 | Protected sections seal the collaboration data as they seal the page. Until a later RFC, locked sections are not merged automatically (section 7.8). |
 | R11 | Cross-platform. No OS-specific behaviour. |
 | R12 | Blocks and pages have ids that are unique across devices (the ULID change already planned in `folder-format.md` section 3). |
 
@@ -156,19 +156,42 @@ my-page/
   index.html                  the page file, written from the merged result
   .notecraft/
     collab/
-      <device-id>.loro        changes made on one device; only that device writes it
-      <device-id>.loro
+      <device-id>/            only this device writes here
+        <writer>-<n>.loro     one chunk of changes; created new, never rewritten
+        snapshot-<n>.loro     a compacted snapshot (section 7.7)
+      <device-id>/
     versions/                 unchanged
 ```
 
 - Each install gets a random device id, kept in the global settings file (never inside a
   notebook, as `folder-format.md` section 7 requires).
-- A device writes only its own file. Two devices never write the same file, so a sync tool has
-  nothing to make a conflict copy of (R4).
+- A device writes only inside its own folder. Two devices never write the same file, so the
+  collaboration data gives a sync tool nothing to make a conflict copy of (R4).
+- Every running copy of NoteCraft is a separate writer with its own Loro peer id, even on one
+  device. A writer never changes a file that exists: each save creates a new chunk file with a
+  name no other writer can pick, using the standard library's create-new open, which fails
+  rather than replaces. Two processes on one device therefore never write the same file, and no
+  cross-process lock is needed. The single-instance work in issue #1286 makes a second process
+  rarer but is not relied on.
 - On open, NoteCraft reads every file in `collab/`, merges them, and shows the result. On save, it
-  appends its own changes to its own file and writes the page file from the merged document.
+  writes its new chunk and then writes the page file from the merged document.
 
-### 7.3 What the page document holds
+### 7.3 Starting from an existing page
+
+The first time a page is opened with collaboration on, its current page file becomes the base
+state. Two devices may do this offline, from the same page file, before either has seen the
+other's files. Their bases must not become two copies of every block.
+
+Rule: the base is built deterministically. It uses a reserved peer id derived from the page id
+and a hash of the page file's bytes, and the same fixed change numbers and timestamps on every
+device. Two devices that start from the same page file produce identical changes with identical
+ids, and Loro keeps one copy of a change it already has. Two devices that start from different
+page files produce different bases, and the difference is handled as an outside edit
+(section 7.6).
+
+The prototype must show that Loro merges two identical base states into one (section 9).
+
+### 7.4 What the page document holds
 
 - The page's blocks as a movable list. Each block is a map: a stable id, its kind, its attributes,
   and its text as Loro rich text with marks for bold, italic, links and the rest.
@@ -180,7 +203,7 @@ my-page/
 
 The mapping code lives in a crate at layer L2 or below, with no UI dependency (R7).
 
-### 7.4 Editor, undo and redo
+### 7.5 Editor, undo and redo
 
 - Every change to page content is an Editor command, as `nc-design-editor` requires. The command
   turns the user's action into Loro changes and registers them in the Editor's history.
@@ -190,38 +213,76 @@ The mapping code lives in a crate at layer L2 or below, with no UI dependency (R
   same during the migration.
 - Nothing else writes to the page document. A change that skips the Editor is a bug.
 
-### 7.5 Edits made outside NoteCraft
+### 7.6 Edits made outside NoteCraft, and files that arrive late
 
-When the page file on disk does not match what the merged document would write, the difference
-is applied as a local edit: changed blocks first, then the text inside a changed block. The file
-is not overwritten blindly (R9).
+A folder sync tool does not deliver the page file and the collaboration files together, so a page
+file that differs from the merged document is not always a hand edit. Each page file that
+NoteCraft writes records, in its head, the collaboration version it was rendered from (the Loro
+frontiers, written as a short text value). On open:
 
-### 7.6 Size and history
+1. **The recorded version is one this device has not received yet.** Another device wrote the
+   page file and its chunk files have not arrived. NoteCraft shows the page from the page file,
+   read-only for merging, and waits. Nothing is diffed and nothing is written until the chunks
+   arrive.
+2. **The page file matches what NoteCraft renders at its recorded version** (Loro `checkout`). It
+   is an ordinary rendering, possibly older than the merged document. NoteCraft writes the page
+   file again from the merged document. Nothing is taken in as an edit.
+3. **The page file differs from the rendering at its recorded version.** Someone edited it by hand.
+   The difference between that rendering and the file is applied as a local edit: changed blocks
+   first, then the text inside a changed block. This is a three-way merge with a known base, so
+   text that arrived from another device is neither deleted nor added twice (R9).
+4. **The page file has no recorded version.** It predates collaboration or was replaced by another
+   tool. It is handled as in section 7.3.
 
-- Each device file is compacted from time to time into a trimmed snapshot. The rule (age, size
-  or both) is set by the prototype.
+Some hand edits fall outside the block model:
+
+- **The page head.** Each head line is kept in the document as a key and value map, merged per key
+  with the newest change winning. A changed head line is taken in that way.
+- **Markup that does not survive the trip through blocks.** The page is already read-only in the
+  live view today (`page-model.md` section 3). Collaboration does the same: NoteCraft does not
+  write that page file from the document, keeps the file as it is, and says why. The page merges
+  again once the markup is fixed in the code view.
+
+**Conflict copies of rendered files.** If a sync tool keeps two copies of a page file or an ink
+file (for example `index (1).html`), NoteCraft checks each copy as above. A copy that matches a
+rendering of a version the merged document already contains is removed. A copy that holds a hand
+edit is taken in as one and then removed. A copy that cannot be checked is kept, and
+`notecraft-cli check` goes on reporting it.
+
+### 7.7 Size and history
+
+- A writer compacts its own device folder from time to time. It writes a new snapshot file that
+  contains the chunks it read, and then deletes exactly those chunk files and nothing else. A
+  chunk that another process created meanwhile is not in the list, so it stays. History can be
+  trimmed in the snapshot. The rule (age, size or both) is set by the prototype.
 - The collaboration folder counts toward the page's size limit, as the page file does today.
 
-### 7.7 Protected sections
+### 7.8 Protected sections
 
 A locked section seals its pages' collaboration files with the page. Nothing in `collab/` stays
 readable while the section is locked (R10).
 
-### 7.8 Page versions
+A locked section is one sealed file (`folder-format.md` section 4.1). If two devices each unlock,
+edit and lock the same section offline, both rewrite that file and the sync tool keeps two
+copies. This RFC does not merge them: protected sections are an exception to automatic merging,
+and the copies are handled as today. Merging them while keeping the content protected is for a
+later RFC.
+
+### 7.9 Page versions
 
 `.notecraft/versions` keeps working as today. Using Loro's `checkout` for versions is a possible
 later change, not part of this RFC.
 
-### 7.9 Ids
+### 7.10 Ids
 
 Block and page ids must be unique across devices before Stage 2. The ULID change planned in
 `folder-format.md` is a prerequisite.
 
-### 7.10 Metadata
+### 7.11 Metadata
 
 `_node.toml` and other key and value files follow section 5.4, outside the CRDT.
 
-### 7.11 Live transport (later)
+### 7.12 Live transport (later)
 
 Stage 2 carries changes through files only. Live editing between devices needs a transport, for
 example a peer-to-peer QUIC library or a small relay that forwards Loro updates. That choice,
@@ -236,7 +297,7 @@ this RFC.
 |---|---|---|
 | 0 | Prototype outside the workspace (section 9) | The owner accepts the measurements |
 | 1 | Windows and processes on one machine share a page through `collab/` | The window merge in `note-windows.md` is replaced and its tests pass on the new path |
-| 2 | Devices through a folder sync tool | Two machines edit one notebook offline and merge with no conflict copies |
+| 2 | Devices through a folder sync tool | Two machines edit one notebook offline and merge. Conflict copies of rendered files are removed as section 7.6 says; none hold lost work |
 | 3 | Live transport | A separate RFC |
 
 ## 9. Prototype plan (Stage 0)
@@ -248,6 +309,14 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 2. Simulate two devices on one shared folder: the same paragraph, different paragraphs, a moved
    block, a delete against an edit, a table cell, and ink strokes. Check that both sides converge
    and the written HTML and Markdown stay valid.
+   - Start from one existing page on two devices that are offline, build the base on each,
+     merge, and check that each original block appears once (section 7.3).
+   - Deliver the chunk files before the page file, and the page file before the chunk files.
+     Check that no text is lost or doubled in either order (section 7.6).
+   - Run two processes on one device that save and compact at the same time, and check that no
+     change is lost (section 7.7).
+   - Make a sync conflict copy of the page file and of an ink file, one with a hand edit and one
+     without, and check which copies are removed (section 7.6).
 3. Measure file growth over a simulated week of typing, with and without trimming, and load time
    for a large page. Run the same tests on Automerge for comparison.
 4. Wire `UndoManager` behind one Editor command (typing) and check that Undo takes back only this
@@ -288,3 +357,4 @@ A crate under `poc/`, not part of the workspace, like the earlier notebook proof
 | Version | Date | Change |
 |---|---|---|
 | `collab-rfc 0.1-draft` | 2026-12-31 | First draft. Records the owner's choice of Loro. |
+| `collab-rfc 0.2-draft` | 2027-01-01 | Review fixes: one file per writer so processes on one device never share a file; a deterministic base for the first open; page files record the version they were rendered from, so late files are not taken as hand edits; head lines and markup outside the block model; conflict copies of rendered files; locked sections excluded from automatic merging. R4 and the Stage 2 condition now expect conflict copies of rendered files. |
