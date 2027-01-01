@@ -11797,8 +11797,15 @@ impl NoteCraftApp {
     /// Puts a copied diagram on the clipboard as one item: its source as text, and its drawing as
     /// HTML and as a picture. Where the clipboard refuses, its text goes on as it always did.
     fn copy_object(&mut self, ctx: &egui::Context, copy: crate::objectview::ObjectCopy) {
-        let html = copy.svg.as_deref().and_then(|svg| std::str::from_utf8(svg).ok()).map(str::to_string);
         let picture = copy.svg.as_deref().and_then(picture_of);
+        // The HTML carries the drawing as a PNG picture, not as SVG: an editor that reads HTML
+        // (OneNote among them) takes a picture in HTML, and passes over inline SVG.
+        let html = picture.as_ref().and_then(|raw| {
+            let (width, height) = (raw.width / 2, raw.height / 2);
+            let png = crate::clipboard::encode_picture(raw.clone())?;
+            let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png.png);
+            Some(format!("<img src=\"data:image/png;base64,{data}\" width=\"{width}\" height=\"{height}\" alt=\"Diagram\">"))
+        });
         let offer = crate::clipboard::Offer { text: copy.text.clone(), html, picture, notecraft_source: true };
         if self.clipboard.set_offer(&offer).is_err() {
             ctx.copy_text(copy.text);

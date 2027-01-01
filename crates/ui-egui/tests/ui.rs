@@ -33852,7 +33852,7 @@ fn copy_on_a_diagram_puts_its_source_drawing_and_picture_on_the_clipboard() {
     let offer = board.offer().expect("the copy reached the clipboard");
     assert_eq!(offer.text, source, "the source is the text");
     let html = offer.html.expect("the drawing is given as HTML");
-    assert!(html.contains("<svg"), "the drawing is inline SVG in the HTML: {html}");
+    assert!(html.contains("<img src=\"data:image/png;base64,"), "the drawing is a PNG picture in the HTML: {html}");
     let picture = offer.picture.expect("the drawing is given as a picture");
     assert!(picture.width > 0 && picture.height > 0, "the picture has a size: {}x{}", picture.width, picture.height);
 }
