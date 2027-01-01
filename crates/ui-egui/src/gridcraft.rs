@@ -15,13 +15,15 @@ use std::path::{Path, PathBuf};
 ///
 /// Looked for in the places an installed app is: on the PATH, in the folders the Windows
 /// installer and the ArtCraft Launcher use, and on Windows wherever the installer recorded
-/// it, so a copy installed to a folder of the user's choosing is found too (issue #997).
+/// it, so a copy installed to a folder of the user's choosing is found too (issue #997). On Linux
+/// an AppImage is looked for last: its file name has its version, so it is never just `gridcraft`
+/// (issue #1364).
 /// Nothing is run to find out; the window asks once, when it opens.
 pub fn installed() -> Option<PathBuf> {
     let name = if cfg!(target_os = "windows") { "gridcraft.exe" } else { "gridcraft" };
     let on_path = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
     found_in(on_path.iter().chain(known_homes().iter()), name)
-        .or_else(registered)
+        .or_else(elsewhere)
         // macOS keeps an app in a bundle, with the binary inside it.
         .or_else(|| {
             let bundle = PathBuf::from("/Applications/GridCraft.app/Contents/MacOS/gridcraft");
@@ -32,12 +34,27 @@ pub fn installed() -> Option<PathBuf> {
 /// Where the Windows installer recorded GridCraft: its `App Paths` entry, or the folder of its
 /// uninstall record. A GridCraft installed to `D:\Tools` is found here and nowhere else.
 #[cfg(windows)]
-fn registered() -> Option<PathBuf> {
+fn elsewhere() -> Option<PathBuf> {
     craft_update::detect::windows::registered_exe(&craft_update::suite::GRIDCRAFT)
 }
 
-#[cfg(not(windows))]
-fn registered() -> Option<PathBuf> {
+/// The newest GridCraft AppImage in the folders AppImages are kept in.
+#[cfg(target_os = "linux")]
+fn elsewhere() -> Option<PathBuf> {
+    newest_appimage(&craft_update::detect::linux::appimage_dirs())
+}
+
+/// The newest GridCraft AppImage in `dirs` that may be run. A download is not executable until the
+/// user makes it so, and until then GridCraft cannot be started.
+#[cfg(target_os = "linux")]
+fn newest_appimage(dirs: &[PathBuf]) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let may_run = |file: &PathBuf| std::fs::metadata(file).is_ok_and(|m| m.permissions().mode() & 0o111 != 0);
+    craft_update::detect::linux::appimages_in(&craft_update::suite::GRIDCRAFT, dirs).into_iter().map(|(file, _)| file).find(may_run)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn elsewhere() -> Option<PathBuf> {
     None
 }
 
@@ -106,6 +123,31 @@ mod tests {
         assert_eq!(found_in(dirs.iter(), "gridcraft.exe"), Some(here.join("gridcraft.exe")));
         assert_eq!(found_in(dirs.iter(), "something-else.exe"), None, "nothing is invented");
         assert_eq!(found_in(std::iter::empty(), "gridcraft.exe"), None);
+    }
+
+    /// Issue #1364: the newest version that may be run is taken, whichever folder it is in.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_newest_appimage_that_may_be_run_is_found() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = notecraft_store::testing::TempDir::new("gridcraft-appimage");
+        let (apps, bin) = (t.path().join("Applications"), t.path().join("bin"));
+        let dirs = [apps.clone(), t.path().join("missing"), bin.clone()];
+        assert_eq!(newest_appimage(&dirs), None, "nothing is invented");
+        let add = |dir: &Path, name: &str, mode: u32| {
+            std::fs::create_dir_all(dir).expect("dir");
+            let file = dir.join(name);
+            std::fs::write(&file, b"not really").expect("file");
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).expect("mode");
+            file
+        };
+        add(&apps, "wordcraft-0.22.0-linux-x86_64.AppImage", 0o755);
+        add(&apps, "gridcraft-0.22.0-linux-x86_64.AppImage", 0o644);
+        assert_eq!(newest_appimage(&dirs), None, "another app, and a file that may not be run");
+        let old = add(&apps, "gridcraft-0.9.0-linux-x86_64.AppImage", 0o755);
+        assert_eq!(newest_appimage(&dirs), Some(old));
+        let new = add(&bin, "gridcraft-0.20.0-linux-x86_64.AppImage", 0o755);
+        assert_eq!(newest_appimage(&dirs), Some(new), "0.20 is newer than 0.9");
     }
 
     #[test]
