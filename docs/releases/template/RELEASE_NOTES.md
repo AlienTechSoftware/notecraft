@@ -7,8 +7,8 @@
 
 ## About NoteCraft
 
-NoteCraft is an open-source, clean-room recreation of the OneNote notebook experience, built around
-local files. Keep your notes on your device and sync or back them up with the tools you choose.
+NoteCraft is an open-source note-taking and organization app that keeps your notebooks, sections
+and pages tidy and easy to find, built to be user-friendly and to work the same across platforms.
 
 ## Release preview
 

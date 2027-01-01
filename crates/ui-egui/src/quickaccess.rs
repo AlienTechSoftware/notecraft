@@ -203,12 +203,12 @@ pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens, pane
             }
         }
         floating::menu_separator(ui, t);
-        let place = if config.below { "Show Above the Ribbon" } else { "Show Below the Ribbon" };
+        let place = if config.below { crate::tl_id!("ui.show_above_the_ribbon") } else { crate::tl_id!("ui.show_below_the_ribbon") };
         if floating::menu_row(ui, None, place, t).clicked() {
             config.below = !config.below;
             changed = true;
         }
-        let hide = if config.hidden { "Show Quick Access Toolbar" } else { "Hide Quick Access Toolbar" };
+        let hide = if config.hidden { crate::tl_id!("ui.show_quick_access_toolbar") } else { crate::tl_id!("ui.hide_quick_access_toolbar") };
         if floating::menu_row(ui, None, hide, t).clicked() {
             config.hidden = !config.hidden;
             changed = true;

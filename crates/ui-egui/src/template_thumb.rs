@@ -20,8 +20,8 @@ pub enum Mark {
     Number,
     /// A to-do item: a box, filled when checked.
     Check { checked: bool },
-    /// A table, as the number of rows it has.
-    Table { rows: usize },
+    /// A table, as its rows (the header one of them) and its columns, drawn as a small grid.
+    Table { rows: usize, columns: usize },
     /// A blank line: a gap.
     Gap,
 }
@@ -32,9 +32,12 @@ pub fn marks(body: &str) -> Vec<Mark> {
     for raw in body.lines() {
         let line = raw.trim();
         if line.starts_with('|') {
+            // The line under the header (`| --- |`) only says where the header ends.
+            let rule = line.contains('-') && line.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '));
             match out.last_mut() {
-                Some(Mark::Table { rows }) => *rows += 1,
-                _ => out.push(Mark::Table { rows: 1 }),
+                Some(Mark::Table { rows, .. }) if !rule => *rows += 1,
+                Some(Mark::Table { .. }) => {}
+                _ => out.push(Mark::Table { rows: 1, columns: line.trim_matches('|').split('|').count() }),
             }
             continue;
         }
@@ -93,6 +96,24 @@ pub struct Colours {
 }
 
 /// Paints the template's page into `rect`: the paper, then its marks from the top down, stopping
+/// A card name too wide for its card, as two lines: broken at the space nearest its middle, or
+/// whole when it is one word.
+pub fn split_name(name: &str) -> (&str, Option<&str>) {
+    let middle = name.chars().count() / 2;
+    let space = name.char_indices().enumerate().filter(|(_, (_, c))| *c == ' ').min_by_key(|(n, _)| n.abs_diff(middle)).map(|(_, (at, _))| at);
+    match space {
+        Some(at) => (&name[..at], Some(&name[at + 1..])),
+        None => (name, None),
+    }
+}
+
+/// The icon a built-in template's card shows in its corner, as `(name, svg)`, if it has one.
+pub fn badge(id: &str) -> Option<(&'static str, &'static [u8])> {
+    id.strip_prefix("builtin:")
+        .and_then(notecraft_store::page_templates::calendar_card)
+        .map(|_| -> (&'static str, &'static [u8]) { ("calendar", include_bytes!("../assets/fluent-color/calendar.svg")) })
+}
+
 /// where the page ends. A right-to-left layout draws the marks from the right edge.
 pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: Colours, rtl: bool, picture: Option<&str>) {
     let painter = ui.painter().clone();
@@ -177,9 +198,29 @@ pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: C
                 painter.line_segment(span(y, 5.0, inner.width() - 5.0), Stroke::new(1.2, colours.words));
                 y += 4.5;
             }
-            Mark::Table { rows } => {
-                let h = (rows as f32) * 3.0;
-                let table = Rect::from_min_max(pos2(inner.left(), y), pos2(inner.right(), (y + h).min(inner.bottom())));
+            Mark::Table { rows, columns } => {
+                // A small grid: the header row tinted like a heading, a line under each row and
+                // between columns, as many as fit.
+                let row_h = 4.0;
+                let h = (rows as f32 * row_h).min(inner.bottom() - y);
+                let table = Rect::from_min_max(pos2(inner.left(), y), pos2(inner.right(), y + h));
+                let thin = Stroke::new(0.5, colours.words);
+                painter.rect_filled(
+                    Rect::from_min_max(table.min, pos2(table.right(), (y + row_h).min(table.bottom()))),
+                    0.0,
+                    colours.heading.gamma_multiply(0.35),
+                );
+                for r in 1..rows {
+                    let at = y + r as f32 * row_h;
+                    if at < table.bottom() {
+                        painter.line_segment([pos2(table.left(), at), pos2(table.right(), at)], thin);
+                    }
+                }
+                let columns = columns.clamp(1, 8);
+                for c in 1..columns {
+                    let at = table.left() + table.width() * c as f32 / columns as f32;
+                    painter.line_segment([pos2(at, table.top()), pos2(at, table.bottom())], thin);
+                }
                 painter.rect_stroke(table, 0.0, Stroke::new(0.6, colours.words), egui::StrokeKind::Inside);
                 y += h + 2.0;
             }
@@ -237,9 +278,13 @@ mod tests {
     }
 
     #[test]
-    fn a_table_is_one_mark_with_its_rows_counted() {
+    fn a_table_is_one_mark_with_its_rows_and_columns_counted() {
         let got = marks("| Term | Meaning |\n| --- | --- |\n|  |  |\n");
-        assert_eq!(got, vec![Mark::Table { rows: 3 }]);
+        assert_eq!(got, vec![Mark::Table { rows: 2, columns: 2 }], "the line under the header is not a row");
+        let month = marks(
+            "| S | M | T | W | T | F | S |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| 8 | 9 | 10 | 11 | 12 | 13 | 14 |\n",
+        );
+        assert_eq!(month, vec![Mark::Table { rows: 3, columns: 7 }]);
     }
 
     #[test]
@@ -252,6 +297,28 @@ mod tests {
                 assert!(!got.is_empty(), "{} has words, so it has marks", template.id);
             }
         }
+    }
+
+    #[test]
+    fn the_calendars_carry_the_calendar_icon_and_the_others_none() {
+        for template in BUILT_IN {
+            let id = format!("builtin:{}", template.id);
+            let got = badge(&id).map(|(name, _)| name);
+            let want = notecraft_store::page_templates::calendar_card(template.id).map(|_| "calendar");
+            assert_eq!(got, want, "{id}");
+        }
+        assert_eq!(badge("saved:monthly-calendar"), None, "a saved template draws its own page");
+    }
+
+    #[test]
+    fn a_long_card_name_breaks_at_the_space_nearest_its_middle() {
+        assert_eq!(split_name("Monthly with Notes"), ("Monthly", Some("with Notes")));
+        assert_eq!(split_name("Monthly Calendar"), ("Monthly", Some("Calendar")));
+        assert_eq!(split_name("Arabesque Edge (RTL)"), ("Arabesque", Some("Edge (RTL)")));
+        assert_eq!(split_name("Quarters"), ("Quarters", None), "one word stays whole");
+        assert_eq!(split_name("شهري مع ملاحظات"), ("شهري مع", Some("ملاحظات")), "split on a character boundary");
+        assert_eq!(split_name("月間とメモ"), ("月間とメモ", None), "no space, no break");
+        assert_eq!(split_name(""), ("", None));
     }
 
     #[test]

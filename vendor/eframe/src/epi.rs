@@ -562,6 +562,12 @@ pub struct WebOptions {
     /// Maximum rate at which to repaint. This can be used to artificially reduce the repaint rate below
     /// vsync in order to save resources.
     pub max_fps: Option<u32>,
+
+    /// Draw with the CPU onto a 2D canvas, ignoring [`Self::renderer`].
+    ///
+    /// For browsers that can create neither a WebGPU nor a WebGL context. Paint
+    /// callbacks are not drawn.
+    pub software: bool,
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -583,6 +589,8 @@ impl Default for WebOptions {
             wgpu_options: egui_wgpu::WgpuConfiguration::default(),
 
             dithering: true,
+
+            software: false,
 
             should_stop_propagation: Box::new(|_| true),
             should_prevent_default: Box::new(|_| true),

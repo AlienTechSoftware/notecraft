@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} खंड लॉक किया गया।|{n} खंड लॉक किए गए।
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} रिकॉर्डिंग का कोई समयबद्ध ट्रांसक्रिप्ट नहीं है, इसलिए उसके शब्द नहीं खोजे जाते।|{n} रिकॉर्डिंग का कोई समयबद्ध ट्रांसक्रिप्ट नहीं है, इसलिए उनके शब्द नहीं खोजे जाते।
 @id	language.name	हिन्दी
-@id	product.about	NoteCraft एक शुद्ध Rust प्रोजेक्ट है, जिसे सार्वजनिक दस्तावेज़ों और स्वतंत्र रूप से लिखे गए मूल कोड के आधार पर खुले तौर पर विकसित किया जाता है। इसका उद्देश्य OneNote की परिचित व्यवस्था को स्थानीय, पोर्टेबल फ़ाइलों के साथ जोड़ना है, जिन्हें आप देख सकते हैं, बैकअप ले सकते हैं और अपनी पसंद की सेवाओं व टूल से सिंक कर सकते हैं।
-@id	product.long_description	NoteCraft OneNote नोटबुक अनुभव का एक ओपन-सोर्स, स्वतंत्र क्लीन-रूम पुनर्निर्माण है। नोटबुक, सेक्शन, पेज, तस्वीरें और अटैचमेंट आपके डिवाइस पर सामान्य फ़ोल्डरों और फ़ाइलों के रूप में रहते हैं। आप अपने भरोसेमंद टूल से सिंक और बैकअप का तरीका चुन सकते हैं; NoteCraft सर्वर या अकाउंट की ज़रूरत नहीं है।
-@id	product.short_description	NoteCraft OneNote नोटबुक अनुभव का एक ओपन-सोर्स, स्वतंत्र क्लीन-रूम पुनर्निर्माण है, जो स्थानीय फ़ाइलों पर आधारित है। अपने नोट्स अपने डिवाइस पर रखें और अपनी पसंद के टूल से उन्हें सिंक या बैकअप करें।
-@id	product.tagline	OneNote के अनुभव का स्वतंत्र क्लीन-रूम पुनर्निर्माण: स्थानीय फ़ाइलें और आपकी पसंद का सिंक।
+@id	product.about	NoteCraft एक शुद्ध Rust प्रोजेक्ट है, जिसे सार्वजनिक दस्तावेज़ों और स्वतंत्र रूप से लिखे गए मूल कोड के आधार पर खुले तौर पर विकसित किया जाता है। इसका उद्देश्य नोटबुक की परिचित व्यवस्था को स्थानीय, पोर्टेबल फ़ाइलों के साथ जोड़ना है, जिन्हें आप देख सकते हैं, बैकअप ले सकते हैं और अपनी पसंद की सेवाओं व टूल से सिंक कर सकते हैं।
+@id	product.long_description	NoteCraft नोट लेने और उन्हें व्यवस्थित करने का एक ओपन-सोर्स ऐप है, जिसे इस्तेमाल में आसान और क्रॉस-प्लेटफ़ॉर्म बनाया गया है। नोटबुक, सेक्शन और पेज हर विचार, मीटिंग और प्रोजेक्ट को एक साफ़ जगह देते हैं, ताकि आप लिख सकें, स्केच बना सकें और फ़ाइलें जोड़ सकें, और फिर भी सब कुछ जल्दी ढूँढ सकें। आपके नोट्स साधारण फ़ाइलों और फ़ोल्डरों के रूप में रहते हैं जो आपके ही रहते हैं, किसी खाते की ज़रूरत नहीं होती, और उन्हें कैसे सिंक और बैकअप करना है, यह आप चुनते हैं। क्योंकि यह ओपन-सोर्स है, कोई भी देख सकता है कि यह कैसे काम करता है, सुधार सुझा सकता है या इसे बनाने में मदद कर सकता है।
+@id	product.short_description	NoteCraft नोट लेने और उन्हें व्यवस्थित करने का एक ओपन-सोर्स ऐप है, जो आपकी नोटबुक, सेक्शन और पेज को सुव्यवस्थित और आसानी से मिलने लायक रखता है, और जिसे इस्तेमाल में आसान और हर प्लेटफ़ॉर्म पर एक जैसा काम करने के लिए बनाया गया है।
+@id	product.tagline	नोट लेने और उन्हें व्यवस्थित करने का एक ओपन-सोर्स ऐप, जिसे इस्तेमाल में आसान और क्रॉस-प्लेटफ़ॉर्म बनाया गया है।
 @id	ui.a_bullet_list	एक बुलेट सूची
 @id	ui.a_column_left_of_the_caret_s	केरेट के बाईं ओर एक कॉलम
 @id	ui.a_column_right_of_the_caret_s	केरेट के दाईं ओर एक कॉलम
@@ -19,7 +19,6 @@
 @id	ui.a_link	एक लिंक
 @id	ui.a_link_to_a_page_or_an_address	एक पृष्ठ या पते का लिंक
 @id	ui.a_link_to_paste_into_another_page	दूसरे पृष्ठ में पेस्ट करने के लिए एक लिंक
-@id	ui.a_mermaid_diagram_kept_as_its_source	एक Mermaid आरेख, अपने स्रोत के रूप में संरक्षित
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	एक नई नोटबुक {folder} में एक फ़ोल्डर है, जिसके अंदर एक खंड और एक पृष्ठ है।
 @id	ui.a_new_page_in_this_section	इस खंड में एक नया पृष्ठ
 @id	ui.a_new_section_in_the_chosen_notebook	चुनी गई नोटबुक में एक नया खंड
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	संलग्नक पुनर्प्राप्ति
 @id	ui.authors	लेखक
 @id	ui.auto	स्वचालित
-@id	ui.automatic_system_language	स्वचालित (सिस्टम भाषा)
 @id	ui.back	वापस
 @id	ui.back_to_the_notebook	नोटबुक पर वापस जाएं
 @id	ui.back_to_the_page_before_alt_left	पिछले पृष्ठ पर वापस (Alt+Left)
@@ -554,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	सिस्टम की लाइट या डार्क सेटिंग का पालन करें
 @id	ui.format	प्रारूप
 @id	ui.format_background_2	\n पृष्ठभूमि के लिए प्रारूप
+@id	ui.apply_to_current_block_only	केवल वर्तमान ब्लॉक पर लागू करें
+@id	ui.put_the_caret_in_a_block_first	पहले कर्सर को किसी ब्लॉक में रखें
+@id	ui.clear_block_background	ब्लॉक पृष्ठभूमि साफ़ करें
+@id	ui.block_background_changed	ब्लॉक पृष्ठभूमि बदली गई
 @id	ui.format_for_this_page	इस पृष्ठ के लिए प्रारूप
 @id	ui.format_painter	फॉर्मेट पेन्टर
 @id	ui.click_in_the_words_whose_formatting_to_copy	उन शब्दों में क्लिक करें जिनका प्रारूपण कॉपी करना है
@@ -734,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	नया GridCraft स्प्रेडशीट (स्थापित नहीं)
 @id	ui.new_notebook	नई नोटबुक
 @id	ui.new_notebook_2	नई नोटबुक...
+@id	ui.new_section_menu	नया अनुभाग...
+@id	ui.new_section_group_menu	नया अनुभाग समूह...
 @id	ui.new_page	नया पृष्ठ
 @id	ui.new_section_button	+ नया खंड
 @id	ui.new_page_button	+ नया पृष्ठ
@@ -985,6 +989,27 @@
 @id	ui.triangle_dots	त्रिकोणीय बिंदु
 @id	ui.dot_grids	बिंदु ग्रिड
 @id	ui.source	स्रोत
+@id	ui.delete_object	हटाएँ
+@id	ui.object	ऑब्जेक्ट
+@id	ui.objects	ऑब्जेक्ट
+@id	ui.object_tip	कोड, आरेख, चार्ट या समीकरण, जो अपने स्रोत के रूप में रखा जाता है और पेज पर बनाया जाता है
+@id	ui.object_heading_code	कोड
+@id	ui.object_heading_diagrams	आरेख
+@id	ui.object_heading_charts	चार्ट
+@id	ui.object_heading_math	गणित
+@id	ui.object_code_block	कोड ब्लॉक
+@id	ui.object_flowchart	फ़्लोचार्ट
+@id	ui.object_sequence	अनुक्रम आरेख
+@id	ui.object_state	अवस्था आरेख
+@id	ui.object_class	क्लास आरेख
+@id	ui.object_entity	एंटिटी-रिलेशनशिप आरेख
+@id	ui.object_gantt	गैंट चार्ट
+@id	ui.object_mindmap	माइंड मैप
+@id	ui.object_pie	पाई चार्ट
+@id	ui.object_sankey	सैंकी चार्ट
+@id	ui.object_equation	समीकरण
+@id	ui.show_the_drawing	चित्र दिखाएँ
+@id	ui.show_the_source_to_change_it	बदलने के लिए स्रोत दिखाएँ
 @id	ui.split	विभाजित करें
 @id	ui.spreadsheet	स्प्रेडशीट
 @id	ui.square	वर्ग
@@ -1879,6 +1904,7 @@
 @id	ui.stickers	स्टिकर
 @id	ui.stickers_tip	पृष्ठ पर एक स्टिकर लगाएं
 @id	ui.stickers_gallery	स्टिकर
+@id	ui.resize_stickers	स्टिकर का आकार बदलें
 @id	ui.sticker_star	तारा स्टिकर
 @id	ui.sticker_heart	दिल स्टिकर
 @id	ui.sticker_check	सही का निशान स्टिकर
@@ -1949,6 +1975,44 @@
 @id	ui.template_project_overview	परियोजना अवलोकन
 @id	ui.template_college_ruled	रूल्ड
 @id	ui.template_weekly_planner	साप्ताहिक योजनाकार
+@id	ui.template_category_calendars	कैलेंडर
+@id	ui.template_monthly_calendar	मासिक कैलेंडर
+@id	ui.template_monthly_notes	नोट्स के साथ मासिक
+@id	ui.template_yearly_calendar	वार्षिक कैलेंडर
+@id	ui.template_yearly_grid	वार्षिक ग्रिड
+@id	ui.template_quarterly_calendar	तिमाहियाँ
+@id	ui.template_fiscal_year	वित्तीय वर्ष
+@id	ui.calendar_month	महीना
+@id	ui.calendar_year	वर्ष
+@id	ui.calendar_week_starts_on	सप्ताह शुरू होता है
+@id	ui.calendar_colours	रंग
+@id	ui.calendar_fiscal_start	वित्तीय वर्ष शुरू होता है
+@id	ui.month_calendar	मासिक कैलेंडर
+@id	ui.month_calendar_tip	कर्सर वाली पंक्ति के बाद इस पेज में एक महीने का कैलेंडर डालें
+@id	ui.year_calendar	वार्षिक कैलेंडर
+@id	ui.year_calendar_tip	कर्सर वाली पंक्ति के बाद इस पेज में बारह महीनों का कैलेंडर डालें
+@id	ui.insert_month_calendar_title	मासिक कैलेंडर डालें
+@id	ui.insert_year_calendar_title	वार्षिक कैलेंडर डालें
+@id	ui.calendar_year_starts_in	वर्ष शुरू होता है
+@id	ui.calendar_style_classic	क्लासिक
+@id	ui.calendar_style_meadow	घास का मैदान
+@id	ui.calendar_style_sunset	सूर्यास्त
+@id	ui.calendar_style_berry	बेरी
+@id	ui.calendar_style_plain	सादा
+@id	ui.calendar_notes	नोट्स
+@id	ui.calendar_notes_hint	अपने नोट्स यहाँ लिखें
+@id	ui.calendar_fiscal_year	वित्तीय वर्ष {years}
+@id	ui.calendar_quarter	तिमाही {n}: {from} से {to}
+@id	ui.previous_year	पिछला वर्ष
+@id	ui.next_year	अगला वर्ष
+@id	ui.resize_the_template_list	टेम्पलेट सूची का आकार बदलें
+@id	ui.weekday_long_0	रविवार
+@id	ui.weekday_long_1	सोमवार
+@id	ui.weekday_long_2	मंगलवार
+@id	ui.weekday_long_3	बुधवार
+@id	ui.weekday_long_4	गुरुवार
+@id	ui.weekday_long_5	शुक्रवार
+@id	ui.weekday_long_6	शनिवार
 @id	ui.insert_space_tip	जगह बढ़ाने के लिए पृष्ठ पर नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर
 @id	ui.insert_space_how	जहाँ अधिक जगह चाहिए वहाँ नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर। Esc उपकरण को रख देता है।
 @id	ui.pen_keys_typing	टाइपिंग (Alt+0)
@@ -2387,12 +2451,12 @@
 @id	ui.save_pens_tip	आपके पेन नोटबुक फ़ोल्डर में रखता है, ताकि सिंक किया गया फ़ोल्डर उन्हें आपके अन्य डिवाइस तक ले जाए
 @id	ui.load_saved_pens_tip	आपके पेन को नोटबुक फ़ोल्डर में सहेजे गए पेन से बदल देता है
 @id	ui.cloud_storage	क्लाउड स्टोरेज
-@id	ui.cloud_storage_explainer	क्लाउड फ़ोल्डर में रखी नोटबुक उस प्रदाता के अपने ऐप से सिंक होती है, और उसी फ़ोल्डर वाला हर डिवाइस उसे खोल सकता है। NoteCraft OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud और iCloud Drive खोजता है।
+@id	ui.cloud_storage_explainer	क्लाउड फ़ोल्डर में रखी नोटबुक उस प्रदाता के अपने ऐप से सिंक होती है, और उसी फ़ोल्डर वाला हर डिवाइस उसे खोल सकता है। NoteCraft OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud और iCloud Drive खोजता है।
 @id	ui.no_cloud_folder_found	इस कंप्यूटर पर कोई क्लाउड फ़ोल्डर नहीं मिला। प्रदाता का डेस्कटॉप ऐप स्थापित करें, या कोई भी ऐसा फ़ोल्डर ब्राउज़ करें जिस पर आपका सिंक टूल नज़र रखता है।
 @id	ui.new_notebook_in_name	{name} में नई नोटबुक
 @id	ui.open_from_name	{name} से खोलें
 @id	ui.stored_in_name	{name} में संग्रहीत
-@id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
+@id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
 @id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।
 @id	ui.send_to_notecraft	NoteCraft को भेजें
 @id	ui.print_to_notecraft	NoteCraft में प्रिंट करें

@@ -3,7 +3,7 @@
 //! shares with other programs. This is the one exemption to the no-mocks rule (see `AGENTS.md`);
 //! it lives here, in the test folder, and product code has no hook for it.
 
-use notecraft_ui_egui::clipboard::{Board, Picture};
+use notecraft_ui_egui::clipboard::{Board, Offer, Picture};
 use std::sync::{Arc, Mutex};
 
 /// An in-memory clipboard. Clones share one clipboard, so a test keeps one clone to put text on
@@ -16,6 +16,7 @@ struct Held {
     text: Option<String>,
     html: Option<String>,
     picture: Option<(Vec<u8>, u32, u32)>,
+    offer: Option<Offer>,
     generation: u64,
 }
 
@@ -37,12 +38,19 @@ impl MemoryBoard {
         }
     }
 
+    /// The whole item the last offer put on the clipboard, text, HTML and picture together, if
+    /// the last thing put there was an offer.
+    pub fn offer(&self) -> Option<Offer> {
+        self.0.lock().ok().and_then(|held| held.offer.clone())
+    }
+
     /// Puts plain text on the clipboard, as another program would.
     pub fn put_text(&self, text: &str) {
         if let Ok(mut held) = self.0.lock() {
             held.text = Some(text.to_string());
             held.picture = None;
             held.html = None;
+            held.offer = None;
             held.generation += 1;
         }
     }
@@ -80,6 +88,29 @@ impl Board for MemoryBoard {
             held.text = Some(text.to_string());
             held.picture = None;
             held.html = Some(html.to_string());
+            held.offer = None;
+            held.generation += 1;
+        }
+        Ok(())
+    }
+
+    fn notecraft_source(&mut self) -> Option<String> {
+        self.0.lock().ok().and_then(|held| held.offer.as_ref().filter(|o| o.notecraft_source).map(|o| o.text.clone()))
+    }
+
+    fn set_offer(&mut self, offer: &Offer) -> Result<(), String> {
+        // The picture is kept as PNG, as the app reads it back, so it is readable through the boundary.
+        let picture = offer.picture.as_ref().and_then(|raw| {
+            let buffer = image::RgbaImage::from_raw(raw.width, raw.height, raw.rgba.clone())?;
+            let mut png = Vec::new();
+            image::DynamicImage::ImageRgba8(buffer).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+            Some((png, raw.width, raw.height))
+        });
+        if let Ok(mut held) = self.0.lock() {
+            held.text = Some(offer.text.clone());
+            held.picture = picture;
+            held.html = offer.html.clone();
+            held.offer = Some(offer.clone());
             held.generation += 1;
         }
         Ok(())

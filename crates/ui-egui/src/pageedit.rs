@@ -74,6 +74,34 @@ pub fn reveal_caret(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(id, true));
 }
 
+/// Tells the page that the caret's line has another number than when it was last drawn, though
+/// nobody moved the caret: lines came or went above it. Its text box is another one to egui.
+pub(crate) fn caret_line_moved(ctx: &egui::Context) {
+    let id = caret_line_moved_id(ctx);
+    ctx.data_mut(|d| d.insert_temp(id, true));
+}
+
+fn caret_line_moved_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("caret-line-moved", ctx.viewport_id()))
+}
+
+/// Hands the keyboard and the cursor from the text box the caret's line had to `id`, the one it has
+/// now. Called before that box reads this frame's keys, so a letter typed in this frame is not lost.
+/// A search box or another control that has the keyboard keeps it.
+fn keep_typing_in(ctx: &egui::Context, id: egui::Id) {
+    let moved = caret_line_moved_id(ctx);
+    if !ctx.data_mut(|d| d.remove_temp::<bool>(moved)).unwrap_or(false) {
+        return;
+    }
+    let Some(old) = caret_widget(ctx).filter(|old| *old != id) else { return };
+    if let Some(state) = egui::TextEdit::load_state(ctx, old) {
+        state.store(ctx, id);
+    }
+    if ctx.memory(|m| m.has_focus(old)) {
+        ctx.memory_mut(|m| m.request_focus(id));
+    }
+}
+
 fn reveal_caret_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("reveal-caret", ctx.viewport_id()))
 }
@@ -155,7 +183,9 @@ impl Caret {
         self.inline.clone().unwrap_or_else(|| InlineEdit::new(block, true)).parse(text)
     }
 
-    /// A clipboard fragment from the semantic line, including literal/image identity.
+    /// A clipboard fragment from the semantic line, including literal/image identity. The lines of
+    /// a table's cell are paragraphs of their own, because a line break inside a paragraph is only
+    /// a space in the clipboard's HTML (issue #1206).
     pub fn copied_blocks(&self, block: &Block) -> Option<Vec<Block>> {
         let a = self.selection.0.min(self.selection.1);
         let b = self.selection.0.max(self.selection.1);
@@ -170,7 +200,27 @@ impl Caret {
             _ => {
                 let mut caret = self.clone();
                 let spans = caret.ensure_inline(block).selected(&self.text, a..b)?;
-                Some(vec![Block::Paragraph(spans, Vec::new())])
+                if self.cell.is_none() {
+                    return Some(vec![Block::Paragraph(spans, Vec::new())]);
+                }
+                let (mut lines, mut line) = (Vec::new(), Vec::new());
+                for span in spans {
+                    if span.image.is_some() {
+                        line.push(span);
+                        continue;
+                    }
+                    for (i, words) in span.text.split('\n').enumerate() {
+                        if i > 0 {
+                            lines.push(Block::Paragraph(std::mem::take(&mut line), Vec::new()));
+                        }
+                        let words = words.strip_suffix('\r').unwrap_or(words);
+                        if !words.is_empty() {
+                            line.push(Span { text: words.into(), ..span.clone() });
+                        }
+                    }
+                }
+                lines.push(Block::Paragraph(line, Vec::new()));
+                Some(lines)
             }
         }
     }
@@ -1005,7 +1055,7 @@ pub fn link_caret_range(blocks: &mut [Block], caret: &mut Caret, (start, end, hr
 /// the caret keep their own formatting. The first line replaces the selection; with more than
 /// one line, each further line is a new paragraph after the caret's block and the last one
 /// takes the words that followed the caret, where the caret is left. In a table's cell the
-/// lines are joined with spaces. Returns how many blocks went in after the caret's block.
+/// lines stay lines of that cell. Returns how many blocks went in after the caret's block.
 pub fn insert_plain_lines(blocks: &mut Vec<Block>, caret: &mut Caret, lines: &[&str]) -> usize {
     let at = caret.block;
     let Some(block) = blocks.get_mut(at) else { return 0 };
@@ -1020,7 +1070,7 @@ pub fn insert_plain_lines(blocks: &mut Vec<Block>, caret: &mut Caret, lines: &[&
     };
     let joined;
     let lines = if caret.cell.is_some() && lines.len() > 1 {
-        joined = lines.join(" ");
+        joined = lines.join("\n");
         vec![joined.as_str()]
     } else {
         lines.to_vec()
@@ -1192,6 +1242,115 @@ fn caret_on_edge_row(text: &str, caret: egui::text::CCursor, drawn: Option<&(std
     }
 }
 
+/// The arrow key pressed on its own this frame. With Shift it picks words, and with the others it
+/// is another command.
+fn plain_arrow(input: &egui::InputState) -> Option<Key> {
+    input.events.iter().find_map(|event| match event {
+        egui::Event::Key { key: key @ (Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight), pressed: true, modifiers, .. }
+            if modifiers.is_none() =>
+        {
+            Some(*key)
+        }
+        _ => None,
+    })
+}
+
+/// Takes the arrow keys out of this frame once one has moved the caret to another block. The block it
+/// went to may be drawn later in the same frame, in the next note container, and would answer the
+/// same press and pass the caret on (issue #1337).
+fn spend_arrow(ui: &Ui, action: &Action) {
+    if matches!(action, Action::Move(_) | Action::MoveStart(_) | Action::ArriveInCell(..) | Action::LineAfter(_)) {
+        take_arrows(ui);
+    }
+}
+
+/// Leaves no arrow key pressed for whatever is drawn or asked after this in the frame.
+pub(crate) fn take_arrows(ui: &Ui) {
+    ui.input_mut(|input| {
+        input.events.retain(|event| {
+            !matches!(event, egui::Event::Key { key: Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight, pressed: true, .. })
+        });
+    });
+}
+
+/// The caret in block `to`, reached with an arrow key from a picture above it (`down`) or below it.
+pub(crate) fn caret_from_picture(blocks: &mut Vec<Block>, to: usize, down: bool, cols: &notecraft_model::tablecols::Widths) -> Option<Caret> {
+    let mut caret = None;
+    apply(go_into(blocks, to, down, cols), blocks, &mut caret, &mut Changed::default());
+    caret
+}
+
+/// Whether `arrow` goes out of a cell drawn as `galley`, from where its caret was `before` the key
+/// (issue #1337). Left and Right first let go of the words picked, as they do in any text.
+fn arrow_leaves(arrow: Key, galley: &egui::Galley, before: egui::text::CCursorRange) -> bool {
+    let row = galley.layout_from_cursor(before.primary).row;
+    match arrow {
+        Key::ArrowUp => row == 0,
+        Key::ArrowDown => row + 1 >= galley.rows.len(),
+        Key::ArrowLeft => before.is_empty() && before.primary.index.0 == 0,
+        Key::ArrowRight => before.is_empty() && before.primary.index.0 >= galley.end().index.0,
+        _ => false,
+    }
+}
+
+/// The cell an arrow key goes to from `cell`: above or below in the same column, or for Right and
+/// Left the next or the previous one in reading order, as Tab goes. The caret goes through a cell's
+/// words in that order too, so one key held down goes through every cell, whichever way each of them
+/// reads. A merged cell is one cell (issue #298). None at the table's edge.
+fn cell_beside(block: &Block, i: usize, cell: (usize, usize), arrow: Key, cols: &notecraft_model::tablecols::Widths) -> Option<(usize, usize)> {
+    let (rows, _) = table_size(block)?;
+    let ((top, column), (tall, _)) = cols.span(i, cell).unwrap_or((cell, (1, 1)));
+    match arrow {
+        Key::ArrowUp => Some(cols.owner(i, (top.checked_sub(1)?, column))),
+        Key::ArrowDown => Some(top + tall.max(1)).filter(|row| *row < rows).map(|row| cols.owner(i, (row, column))),
+        _ => {
+            let back = arrow == Key::ArrowLeft;
+            let mut to = next_cell(block, cell, back)?;
+            while cols.covered(i, to) {
+                to = next_cell(block, to, back)?;
+            }
+            Some(to)
+        }
+    }
+}
+
+/// Puts the caret in block `to`, which it reaches going `down` the page or up it. A table has no
+/// line of its own: the caret goes in the first cell of its first row, or of its last (issue #1337).
+fn go_into(blocks: &[Block], to: usize, down: bool, cols: &notecraft_model::tablecols::Widths) -> Action {
+    match blocks.get(to).and_then(table_size) {
+        Some((rows, columns)) if rows > 0 && columns > 0 => {
+            let row = if down { 0 } else { rows - 1 };
+            Action::ArriveInCell(to, cols.owner(to, (row, 0)), !down)
+        }
+        _ if down => Action::MoveStart(to),
+        _ => Action::Move(to),
+    }
+}
+
+/// Where Up or Down goes from the edge of the table at `i` (issue #1337): to the picture or the line
+/// beside it, or to a new line under a table that ends the page. Left and Right stay in the table.
+fn leave_table(
+    blocks: &[Block],
+    i: usize,
+    arrow: Key,
+    shown_title: &str,
+    cols: &notecraft_model::tablecols::Widths,
+    changed: &mut Changed,
+) -> Option<Action> {
+    let down = match arrow {
+        Key::ArrowDown => true,
+        Key::ArrowUp => false,
+        _ => return None,
+    };
+    let image = if down { next_whole_block_image(blocks, i, shown_title) } else { previous_whole_block_image(blocks, i, shown_title) };
+    if let Some(image) = image {
+        changed.select_object = Some((image, "image".to_string()));
+        return None;
+    }
+    let beside = adjacent_writable(blocks, i, down, shown_title).map(|to| go_into(blocks, to, down, cols));
+    beside.or_else(|| down.then_some(Action::LineAfter(i)))
+}
+
 /// The caret in the text box `id` before this frame's key presses, with the side of a soft
 /// wrap it was on; at the start when it has none.
 fn caret_cursor(ctx: &egui::Context, id: egui::Id) -> egui::text::CCursor {
@@ -1279,6 +1438,63 @@ pub fn set_kind(blocks: &mut [Block], at: usize, kind: &str) -> bool {
     true
 }
 
+/// Gives every line of words in `lines` the style `kind`, for a selection across lines (issue
+/// #1305). When every one of them has it already, the same style turns them all back into
+/// ordinary text, as it does for one line; otherwise only the lines without it change, so a
+/// mixed selection ends up all one style. Code and equations are left as they are. False when
+/// no line changed.
+/// Code picked for several lines makes them one code block, a line of code for each, not a
+/// block for each line (owner, 2026-12-31). Lines of words, empty lines and code already there
+/// are taken in; with anything else among them (a table, a picture, a diagram), or when they
+/// are all code already, nothing is done here and `None` comes back. Otherwise the block they
+/// became is at the first line's place, and the count of blocks taken out after it comes back.
+pub fn merge_lines_into_code(blocks: &mut Vec<Block>, lines: std::ops::RangeInclusive<usize>, kind: &str) -> Option<(usize, usize)> {
+    if !matches!(kind, "codeblock" | "codenumbers") {
+        return None;
+    }
+    let (first, last) = (*lines.start(), (*lines.end()).min(blocks.len().checked_sub(1)?));
+    if last <= first {
+        return None;
+    }
+    let taken = &blocks[first..=last];
+    let code = |b: &Block| matches!(b, Block::Code { lang, .. } if !crate::preview::is_diagram(lang));
+    let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
+    if !taken.iter().all(|b| code(b) || words(b)) || taken.iter().all(code) {
+        return None;
+    }
+    let mut rows: Vec<String> = taken
+        .iter()
+        .map(|b| match b {
+            Block::Code { text, .. } => text.trim_end_matches('\n').to_string(),
+            other => block_text(other),
+        })
+        .collect();
+    // Empty lines at either end are not part of the code.
+    while rows.first().is_some_and(|r| r.trim().is_empty()) {
+        rows.remove(0);
+    }
+    while rows.last().is_some_and(|r| r.trim().is_empty()) {
+        rows.pop();
+    }
+    let merged = Block::Code { lang: notecraft_formats::markdown::NUMBERED.to_string(), text: rows.join("\n"), emoji: Vec::new() };
+    blocks.splice(first..=last, [merged]);
+    renumber(blocks);
+    Some((first, last - first))
+}
+
+pub fn set_kind_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, kind: &str) -> bool {
+    let words = |b: &Block| matches!(b, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. });
+    let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(words)).collect();
+    let all = targets.iter().all(|i| blocks.get(*i).is_some_and(|b| block_kind(b) == kind));
+    let mut changed = false;
+    for i in targets {
+        if (all || blocks.get(i).is_some_and(|b| block_kind(b) != kind)) && set_kind(blocks, i, kind) {
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Puts a tag on the line the caret is in, or takes it off. To Do is a task list item;
 /// every other tag is a marker word at the start of the line ([`notecraft_model::Tag`]).
 /// Asking for the tag that is already there removes it, the way OneNote toggles a tag.
@@ -1311,6 +1527,26 @@ pub fn set_tag(blocks: &mut [Block], at: usize, tag: Tag) -> bool {
         set_block_text(b, &text);
     }
     true
+}
+
+/// Puts a tag on every line of words in `lines`, or takes it off, for a selection across lines
+/// or a box (issue #1308): when every line that can take the tag has it already, the tag comes
+/// off them all, as it does for one line; otherwise only the lines without it get it, so a mixed
+/// selection ends up all tagged. A to-do line carries no other tag, so it is left out of every tag
+/// but its own; code and equations are left out of all of them. False when no line changed.
+pub fn set_tag_lines(blocks: &mut [Block], lines: std::ops::RangeInclusive<usize>, tag: Tag) -> bool {
+    let words = |b: &Block| !matches!(b, Block::Code { .. } | Block::MathBlock(_, _)) && is_one_line_of_words(b);
+    let can = |b: &Block| words(b) && (tag == Tag::ToDo || !matches!(b, Block::Item { task: Some(_), .. }));
+    let has = |b: &Block| tag_of(b).0 == Some(tag);
+    let targets: Vec<usize> = lines.filter(|i| blocks.get(*i).is_some_and(can)).collect();
+    let all = targets.iter().all(|i| blocks.get(*i).is_some_and(has));
+    let mut changed = false;
+    for i in targets {
+        if (all || blocks.get(i).is_some_and(|b| !has(b))) && set_tag(blocks, i, tag) {
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// Which way the paragraph in block `at` reads: a mark at its start, or `None` to let the
@@ -1396,7 +1632,7 @@ pub fn without_marks(text: &str) -> String {
     spans
         .iter()
         .map(|s| match &s.image {
-            Some(src) => format!("![{}]({src})", s.text),
+            Some(src) => notecraft_formats::render::markdown_image(&s.text, src),
             None if s.math => format!("${}$", s.text),
             None => s.text.clone(),
         })
@@ -1733,6 +1969,8 @@ fn table(
     // Borders belong to the table, not to the app: this one is told, the others are not (issue #161).
     let borders = !cols.borders_hidden(i);
     let mut action = None;
+    // A click that followed a link in a cell is not also a click into that cell.
+    let mut followed = false;
     let here = caret.as_ref().filter(|c| c.block == i).and_then(|c| c.cell);
     // Read before any cell is drawn: a text box takes Tab for itself as it is shown, so
     // asking afterwards never sees it, and Tab did nothing in a table at all.
@@ -1741,7 +1979,8 @@ fn table(
     // if that widget held the keyboard when the frame began.
     let search_owns_keys = ui.ctx().memory(|memory| memory.has_focus(search_id) || memory.had_focus_last_frame(search_id));
     // A dialog owns Tab, Escape and deletion while the cell waits for focus to return.
-    let (tab, shift, escape, rub) = if live && !search_owns_keys && !crate::app::modal_open(ui.ctx()) {
+    let live_keys = live && !search_owns_keys && !crate::app::modal_open(ui.ctx());
+    let (tab, shift, escape, rub) = if live_keys {
         ui.input(|i| {
             (i.key_pressed(Key::Tab), i.modifiers.shift, i.key_pressed(Key::Escape), i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
         })
@@ -1792,6 +2031,14 @@ fn table(
         })
         .collect();
     let screen_widths: Vec<f32> = widths.iter().map(|w| w * zoom).collect();
+    // A table that reads right to left starts at its top right (owner, 2026-12-29): its first
+    // column is the rightmost and the columns run leftwards, as the page's own lines do. The
+    // file is not changed; only where the columns are drawn.
+    let header: String = head.iter().flatten().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
+    let rtl = notecraft_model::direction_in(&header, page).is_rtl();
+    // The column in each place across the screen, left to right.
+    let slot = |c: usize| if rtl { columns - 1 - c } else { c };
+    let table_width: f32 = screen_widths.iter().sum();
 
     // Laid out by hand rather than with a grid, because a grid gives every column the
     // same width and these are each their own. Rows butt up against each other, and the
@@ -1807,7 +2054,7 @@ fn table(
         ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
         for r in 0..=rows.len() {
             tops.push(ui.cursor().min.y);
-            ui.horizontal_top(|ui| {
+            let mut row = |ui: &mut Ui| {
                 ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                 for (c, &w) in screen_widths.iter().enumerate() {
                     let cell = (r, c);
@@ -1828,7 +2075,10 @@ fn table(
                     let halign = match cols.align(i, cell) {
                         Some(notecraft_model::tablecols::Align::Center) => egui::Align::Center,
                         Some(notecraft_model::tablecols::Align::Right) => egui::Align::RIGHT,
-                        Some(notecraft_model::tablecols::Align::Left) | None => egui::Align::LEFT,
+                        Some(notecraft_model::tablecols::Align::Left) => egui::Align::LEFT,
+                        // Words start where the table's lines do: at the right on a right-to-left table.
+                        None if rtl => egui::Align::RIGHT,
+                        None => egui::Align::LEFT,
                     };
                     ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(egui::Align::LEFT), |ui| {
                         ui.set_min_width(w);
@@ -1846,6 +2096,7 @@ fn table(
                                 let Some(caret) = caret.as_mut() else { return };
                                 caret.ensure_inline(block);
                                 let id = ui.make_persistent_id(("table-cell", i, r, c));
+                                keep_typing_in(ui.ctx(), id);
                                 changed.mark = formatting_key(ui, id);
                                 // The cell's words are drawn with their formatting, the way
                                 // the finished cell beside them is; the buffer stays the
@@ -1853,29 +2104,50 @@ fn table(
                                 let mut live = caret.inline.clone().unwrap_or_default();
                                 let strong = r == 0;
                                 let colour = if strong { t.strong } else { ui.style().visuals.text_color() };
+                                let selection = caret.selection;
                                 let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                                     live.parse(text.as_str());
                                     let job = preview::edit_job(ui, live.spans(), 14.5 * zoom, colour, t, page, width.max(1.0));
-                                    ui.fonts_mut(|f| f.layout_job(job))
+                                    let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+                                    keep_picked_shown(ui, id, &mut galley, selection);
+                                    galley
                                 };
                                 let at = (i, caret.text.clone(), caret.selection);
+                                // Read before the box takes the arrow keys and moves its own caret.
+                                let arrow = if live_keys && ui.memory(|m| m.has_focus(id)) { ui.input(plain_arrow) } else { None };
+                                let before = arrow.and_then(|_| egui::TextEdit::load_state(ui.ctx(), id)).and_then(|state| state.cursor.char_range());
                                 // The cell is part of where the caret is (issue #1026): moving from one
                                 // empty cell to another changes neither the words nor the selection, and
                                 // the blink went on from the old cell, sometimes dark for half a blink.
                                 note_caret_widget(ui.ctx(), id);
                                 let out = steady_blink(ui, (at.0, (r, c), &at.1, at.2), |ui| {
-                                    egui::TextEdit::singleline(&mut GraphemeBuffer(&mut caret.text))
+                                    // Enter and Alt+Enter start a new line in the cell, and the row
+                                    // grows with it (issue #1206).
+                                    egui::TextEdit::multiline(&mut GraphemeBuffer(&mut caret.text))
                                         .id(id)
                                         .frame(egui::Frame::NONE)
+                                        .desired_rows(1)
                                         .horizontal_align(halign)
                                         .desired_width(inner)
                                         .font(egui::FontId::proportional(14.5 * zoom))
                                         .layouter(&mut layouter)
                                         .show(ui)
                                 });
-                                let restore_range = caret.focus && caret.selection.0 != caret.selection.1;
+                                // Words put in by a command, a paste say, leave the caret after them.
+                                let restore_range = caret.focus && (caret.place.take().is_some() || caret.selection.0 != caret.selection.1);
+                                if let (Some(arrow), Some(before)) = (arrow, before)
+                                    && arrow_leaves(arrow, &out.galley, before)
+                                {
+                                    action = Some(match cell_beside(block, i, cell, arrow, cols) {
+                                        Some(to) => Action::ArriveInCell(i, to, matches!(arrow, Key::ArrowUp | Key::ArrowLeft)),
+                                        None => Action::LeaveTable(i, arrow),
+                                    });
+                                }
                                 if caret.focus {
                                     out.response.request_focus();
+                                    if restore_range {
+                                        out.response.scroll_to_me(None);
+                                    }
                                     caret.focus = false;
                                 }
                                 if restore_range {
@@ -1908,22 +2180,51 @@ fn table(
                                 // The whole cell's width, so the words can sit at either end of it
                                 // or in its middle.
                                 let sense = if live { Sense::click() } else { Sense::hover() };
-                                let resp = ui
+                                // Laid out here, as the label would lay it out, so the letter
+                                // under the pointer can be found: a link in a cell is followed
+                                // with a click, as one in a line of text is (issue #1268).
+                                let (resp, link) = ui
                                     .with_layout(egui::Layout::top_down(halign), |ui| {
-                                        ui.add(egui::Label::new(job).halign(halign).sense(sense).selectable(false).wrap())
+                                        let mut job = job;
+                                        job.wrap.max_width = ui.available_width();
+                                        job.halign = halign;
+                                        job.justify = ui.layout().horizontal_justify();
+                                        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+                                        let resp = ui.add(egui::Label::new(galley.clone()).sense(sense).selectable(false));
+                                        let origin = match galley.job.halign {
+                                            egui::Align::LEFT => resp.rect.left_top(),
+                                            egui::Align::Center => resp.rect.center_top(),
+                                            egui::Align::RIGHT => resp.rect.right_top(),
+                                        };
+                                        let link = resp
+                                            .hover_pos()
+                                            .or(resp.interact_pointer_pos())
+                                            .and_then(|p| preview::link_at_letter(&galley, spans, p - origin));
+                                        (resp, link)
                                     })
                                     .inner;
                                 if live && resp.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+                                    ui.ctx().set_cursor_icon(if link.is_some() { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
                                 }
                                 if live && resp.clicked() {
-                                    action = Some(Action::EnterCell(i, cell));
+                                    match link {
+                                        Some(href) => {
+                                            changed.link = Some(href);
+                                            followed = true;
+                                        }
+                                        None => action = Some(Action::EnterCell(i, cell)),
+                                    }
                                 }
                             }
                         });
                     });
                 }
-            });
+            };
+            if rtl {
+                ui.allocate_ui_with_layout(vec2(table_width, 0.0), egui::Layout::right_to_left(egui::Align::Min), |ui| row(ui));
+            } else {
+                ui.horizontal_top(|ui| row(ui));
+            }
         }
         bottom = ui.cursor().min.y;
         let used = egui::Rect::from_min_max(egui::pos2(left, tops[0]), egui::pos2(left + screen_widths.iter().sum::<f32>(), bottom));
@@ -1932,10 +2233,12 @@ fn table(
     ui.advance_cursor_after_rect(egui::Rect::from_min_max(egui::pos2(left, tops[0]), egui::pos2(left + screen_widths.iter().sum::<f32>(), bottom)));
 
     // The lines of the table, which are also where a cell begins and ends.
-    let edge_x: Vec<f32> = (0..=columns).map(|c| left + screen_widths.iter().take(c).sum::<f32>()).collect();
+    // In screen order, left to right: a right-to-left table's last column first.
+    let across: Vec<f32> = (0..columns).map(|s| screen_widths[slot(s)]).collect();
+    let edge_x: Vec<f32> = (0..=columns).map(|s| left + across.iter().take(s).sum::<f32>()).collect();
     let mut edge_y: Vec<f32> = tops.clone();
     edge_y.push(bottom);
-    let cell_rect = |r: usize, c: usize| match (edge_x.get(c), edge_x.get(c + 1), edge_y.get(r), edge_y.get(r + 1)) {
+    let cell_rect = |r: usize, c: usize| match (edge_x.get(slot(c)), edge_x.get(slot(c) + 1), edge_y.get(r), edge_y.get(r + 1)) {
         (Some(x0), Some(x1), Some(y0), Some(y1)) => Some(egui::Rect::from_min_max(egui::pos2(*x0, *y0), egui::pos2(*x1, *y1))),
         _ => None,
     };
@@ -1973,7 +2276,7 @@ fn table(
 
     if !live {
         if borders {
-            table_borders(ui, &edge_x, &edge_y, t, zoom, cols.spans(i));
+            table_borders(ui, &edge_x, &edge_y, t, zoom, &screen_spans(cols.spans(i), columns, rtl));
         }
         ui.add_space(6.0);
         return None;
@@ -1983,8 +2286,12 @@ fn table(
     // started in is remembered across frames, because the pointer may be over any cell by
     // the time it is let go, and a press on its own is still only a click.
     let anchor_id = ui.make_persistent_id(("table-drag", i));
-    let on_border =
-        ui.ctx().pointer_latest_pos().is_some_and(|p| edge_x.iter().skip(1).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom);
+    let on_border = ui.ctx().pointer_latest_pos().is_some_and(|p| {
+        // The handles are each column's trailing edge: all but the first line, or all but the
+        // last on a right-to-left table.
+        let handles = edge_x.iter().enumerate().filter(|(k, _)| if rtl { *k < columns } else { *k > 0 });
+        handles.map(|(_, x)| x).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom
+    });
     let (pressed, down, at) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.interact_pos()));
     let over = at.and_then(|p| where_.iter().find(|(_, r)| r.contains(p)).map(|(c, _)| *c));
     if ui.input(|input| input.pointer.secondary_clicked())
@@ -2042,7 +2349,7 @@ fn table(
     }
 
     if borders {
-        table_borders(ui, &edge_x, &edge_y, t, zoom, cols.spans(i));
+        table_borders(ui, &edge_x, &edge_y, t, zoom, &screen_spans(cols.spans(i), columns, rtl));
     }
 
     // The borders are handles as well as lines: a drag on one changes the width of the
@@ -2050,7 +2357,9 @@ fn table(
     // the cells so the few pixels round a line answer to the drag and not to the words.
     let mut on_handle = false;
     for c in 0..columns {
-        let Some(&x) = edge_x.get(c + 1) else { continue };
+        // A column's handle is its trailing edge: its right edge, or its left on a right-to-left
+        // table, where a drag to the left makes it wider.
+        let Some(&x) = edge_x.get(if rtl { slot(c) } else { c + 1 }) else { continue };
         let handle = egui::Rect::from_min_max(egui::pos2(x - GRAB * zoom, edge_y[0]), egui::pos2(x + GRAB * zoom, bottom));
         let grip = ui.interact(handle, ui.make_persistent_id(("table-column", i, c)), Sense::drag());
         if grip.hovered() || grip.dragged() {
@@ -2058,7 +2367,8 @@ fn table(
             ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
         }
         if grip.dragged() {
-            let want = widths[c] + grip.drag_delta().x / zoom;
+            let moved = if rtl { -grip.drag_delta().x } else { grip.drag_delta().x };
+            let want = widths[c] + moved / zoom;
             cols.set(i, c, want, &widths);
             changed.columns = true;
         }
@@ -2080,6 +2390,7 @@ fn table(
     let clicked = ui.input(|i| i.pointer.primary_clicked());
     if action.is_none()
         && clicked
+        && !followed
         && !on_border
         && !on_handle
         && let (Some(p), Some(cell)) = (at, over)
@@ -2092,6 +2403,12 @@ fn table(
 
     ui.add_space(6.0);
     action
+}
+
+/// A table's merged cells by where they are on the screen: mirrored on a right-to-left table,
+/// whose first column is drawn rightmost.
+fn screen_spans(spans: &[((usize, usize), (usize, usize))], columns: usize, rtl: bool) -> Vec<((usize, usize), (usize, usize))> {
+    spans.iter().map(|&((r, c), (h, w))| if rtl { ((r, columns.saturating_sub(c + w)), (h, w)) } else { ((r, c), (h, w)) }).collect()
 }
 
 /// The borders of a table, which it has unless they are turned off: OneNote draws a plain grey
@@ -2183,6 +2500,16 @@ fn note_caret_widget(ctx: &egui::Context, id: egui::Id) {
 pub(crate) fn caret_widget(ctx: &egui::Context) -> Option<egui::Id> {
     let key = egui::Id::new(("page-caret-widget", ctx.viewport_id()));
     ctx.data(|d| d.get_temp::<egui::Id>(key))
+}
+
+/// egui paints what is picked only while its box has the keyboard. The page goes on showing it
+/// while a control has the keyboard, the ribbon's size box say, because that control acts on those
+/// words (issue #1051).
+fn keep_picked_shown(ui: &Ui, id: egui::Id, galley: &mut std::sync::Arc<egui::Galley>, (at, anchor): (usize, usize)) {
+    if at != anchor && !ui.memory(|m| m.has_focus(id)) {
+        let range = egui::text::CCursorRange::two(egui::text::CCursor::new(anchor), egui::text::CCursor::new(at));
+        egui::text_selection::visuals::paint_text_selection(galley, ui.visuals(), &range, None);
+    }
 }
 
 /// egui blinks a text cursor from the last time the field itself was clicked or typed in. A field
@@ -2425,7 +2752,20 @@ pub fn code_newline(text: &str, sel: (usize, usize), lang: &str) -> (String, usi
 
 /// What a change from a code block's header row does. Wrapping is a setting of this device,
 /// not of the page: it goes to the frame's data, where the window keeps it from (#898).
+/// A diagram or an equation: shown as its drawing, its source opened from the switch in its
+/// header or by a double-click, not by a single click, which picks it.
+fn opens_source_on_double_click(block: &Block) -> bool {
+    crate::objectview::Kind::of(block).is_some_and(|k| k.views().len() > 1)
+}
+
 fn code_edit_action(ui: &Ui, block: usize, edit: crate::preview::CodeEdit) -> Option<Action> {
+    if edit == crate::preview::CodeEdit::Delete {
+        // Taken out by the page's boxes, as a picked object is, so the box it is in and the
+        // layout saved for the blocks after it stay in step (containers.rs).
+        ui.data_mut(|d| d.insert_temp(crate::containers::delete_object_request_id(), block));
+        ui.ctx().request_repaint();
+        return None;
+    }
     if let crate::preview::CodeEdit::Wrap(on) = edit {
         ui.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), on));
         ui.ctx().request_repaint();
@@ -2666,6 +3006,20 @@ pub fn link_markup(text: &str, address: &str) -> String {
     let words = if words.is_empty() { address.to_string() } else { words };
     let address = link_destination(address);
     format!("[{words}]({address})")
+}
+
+/// [`link_markup`] for a link named after a file (#1268). A file's name is words, not markup,
+/// so its other marks (`$`, `*`, `` ` ``, `_`, `\`) are quoted and `$5$.mp3` stays `$5$.mp3`
+/// rather than an equation; the brackets are still left out of the words.
+pub fn file_link_markup(name: &str, address: &str) -> String {
+    let mut words = String::with_capacity(name.len());
+    for c in name.chars().filter(|c| !matches!(c, '[' | ']')) {
+        if c.is_ascii_punctuation() {
+            words.push('\\');
+        }
+        words.push(c);
+    }
+    link_markup(&words, address)
 }
 
 /// The destination stored for a link, independent of how its display label is written.
@@ -3073,7 +3427,9 @@ pub fn show_blocks(
     // Resolving the viewport ID also locks the context. Do it before reading egui memory.
     let search = search_id(ui.ctx());
     let search_has_keys = ui.memory(|memory| memory.has_focus(search));
-    if let Some(at) = caret.as_ref().map(|c| c.block).filter(|_| !search_has_keys) {
+    // In code or an equation's source the text box takes a paste as typed text, at the caret.
+    let in_source = |at: &usize| matches!(blocks.get(*at), Some(Block::Code { .. } | Block::MathBlock(..)));
+    if let Some(at) = caret.as_ref().filter(|c| c.cell.is_none()).map(|c| c.block).filter(|at| !search_has_keys && !in_source(at)) {
         let pastes: Vec<String> = ui.input(|i| {
             i.events
                 .iter()
@@ -3144,7 +3500,10 @@ pub fn show_blocks(
         }
         if matches!(block, Block::Table { .. }) {
             if let Some(what) = table(ui, &block, i, caret, t, page, cols, &mut changed, zoom, true) {
-                action = Some(what);
+                action = match what {
+                    Action::LeaveTable(i, arrow) => leave_table(blocks, i, arrow, shown_title, cols, &mut changed),
+                    what => Some(what),
+                };
             }
             // A place found in one of its cells is brought into view (issue #526): the table
             // shows the cell itself; this is for one whose cell it could not place.
@@ -3180,6 +3539,9 @@ pub fn show_blocks(
             let rich = spans_of(&block).is_some();
             let mut live = inline.clone();
             let colour = if is_page_stamp(blocks, i) { t.muted } else { style_colour };
+            let id = ui.make_persistent_id(("page-block", i));
+            keep_typing_in(ui.ctx(), id);
+            let picked = c.selection;
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
                     live.parse(text.as_str());
@@ -3189,7 +3551,9 @@ pub fn show_blocks(
                     pagetext::inline_job_with_fonts(ui.ctx(), text.as_str(), size, strong, t, width, page)
                 };
                 pagetext::floor_lines(ui.ctx(), &mut job, floor);
-                ui.fonts_mut(|f| f.layout_job(job))
+                let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+                keep_picked_shown(ui, id, &mut galley, picked);
+                galley
             };
             let mut at_start = false;
             let mut at_end = false;
@@ -3201,7 +3565,6 @@ pub fn show_blocks(
             // The laid-out words and where they were drawn, to find the caret's line again once
             // its place is settled for this frame.
             let mut drawn_words: Option<(std::sync::Arc<egui::Galley>, egui::Pos2)> = None;
-            let id = ui.make_persistent_id(("page-block", i));
             changed.mark = formatting_key(ui, id);
             // A line that reads right to left is written from the right: its bullet, box or
             // tag mark sits on the right, and the words hang from that edge.
@@ -3278,13 +3641,13 @@ pub fn show_blocks(
                         if let Some(image) = previous_whole_block_image(blocks, i, shown_title) {
                             changed.select_object = Some((image, "image".to_string()));
                         } else {
-                            action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
+                            action = adjacent_writable(blocks, i, false, shown_title).map(|to| go_into(blocks, to, false, cols));
                         }
                     } else if down && caret_on_last_line(&c.text, caret_char(ui.ctx(), id)) {
                         if let Some(image) = next_whole_block_image(blocks, i, shown_title) {
                             changed.select_object = Some((image, "image".to_string()));
                         } else {
-                            action = adjacent_writable(blocks, i, true, shown_title).map(Action::MoveStart);
+                            action = adjacent_writable(blocks, i, true, shown_title).map(|to| go_into(blocks, to, true, cols));
                         }
                     }
                 }
@@ -3300,25 +3663,16 @@ pub fn show_blocks(
                 room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
+                    spend_arrow(ui, &a);
                     apply_keeping_widths(a, blocks, caret, &mut changed, cols, justified);
                 }
                 continue;
             }
-            // A diagram being edited stays drawn above its source, and follows what is typed. Its
-            // header row stays above it, where the finished block has it (#898).
-            let diagram = matches!(&block, Block::Code { lang, .. } if crate::preview::is_diagram(lang));
-            let diagram_numbered = matches!(&block, Block::Code { lang, .. } if notecraft_formats::markdown::code_lang(lang).0);
-            if diagram {
-                egui::Frame::new().fill(t.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", diagram_numbered, &c.text, t, zoom, rtl, true) {
-                        code_edit = Some(edit);
-                    }
-                    crate::diagramview::show_zoomed(ui, &c.text, t, zoom);
-                });
-                ui.add_space(4.0);
-            }
+            // Code, a diagram or an equation being written in shows its source, in the same object
+            // box the finished block is drawn in (objectview.rs), header row and all (#898). The
+            // switch in a diagram's or an equation's header goes back to the drawing, which leaves
+            // the block.
+            let mut back_to_drawing = false;
             let resp = ui
                 .with_layout(row, |ui| {
                     if let Some(done) = lead(ui, &block, t) {
@@ -3384,24 +3738,21 @@ pub fn show_blocks(
                             Block::Code { lang, .. } => Some(notecraft_formats::markdown::code_lang(lang).1.to_string()),
                             _ => None,
                         };
-                        let numbered = matches!(&block, Block::Code { lang, .. } if notecraft_formats::markdown::code_lang(lang).0);
-                        let card = if language.is_some() {
-                            crate::codeview::code_card(t)
-                        } else {
-                            egui::Frame::new().fill(t.code_bg).corner_radius(6.0).inner_margin(8.0)
+                        // Copy copies what the box holds when it is drawn; the field below changes it.
+                        let source = c.text.clone();
+                        let kind = crate::objectview::Kind::of(&block).unwrap_or(crate::objectview::Kind::Math);
+                        let numbered = matches!(kind, crate::objectview::Kind::Code { numbered: true, .. } | crate::objectview::Kind::Diagram { numbered: true });
+                        let object = crate::objectview::ObjectBox {
+                            block: i,
+                            kind,
+                            text: &source,
+                            view: kind.view(true),
+                            tokens: t,
+                            zoom,
+                            rtl: page.is_some_and(notecraft_model::Dir::is_rtl),
+                            editable: true,
                         };
-                        // Top to bottom from the left, the header over the code, as in the finished
-                        // block: in the row's own layout the header would sit beside the code and push
-                        // it along.
-                        card.show(ui, |ui| {
-                            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                                ui.set_width(ui.available_width());
-                                if let Some(language) = language.as_ref().filter(|_| !diagram) {
-                                    let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                                    if let (Some(edit), _) = crate::preview::code_header(ui, i, language, numbered, &c.text, t, zoom, rtl, true) {
-                                        code_edit = Some(edit);
-                                    }
-                                }
+                        let shown = object.show(ui, |ui| {
                                 let at = (i, c.text.clone(), c.selection);
                                 // Long lines wrap or scroll as in the finished block (#898).
                                 let wrap_lines = crate::preview::code_wrap(ui.ctx());
@@ -3463,10 +3814,14 @@ pub fn show_blocks(
                                         edit.show(ui)
                                     }
                                 })
-                            })
-                            .inner
-                        })
-                        .inner
+                        });
+                        if let Some(edit) = shown.edit {
+                            code_edit = Some(edit);
+                        }
+                        // Escape in a diagram's or an equation's source goes back to the drawing too.
+                        let escaped = kind.views().len() > 1 && ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Escape));
+                        back_to_drawing = escaped || shown.switch_to == Some(crate::objectview::View::Drawn);
+                        shown.inner
                     } else {
                         if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
                             && let Some(range) = state.cursor.char_range()
@@ -3706,6 +4061,9 @@ pub fn show_blocks(
             if let Some(edit) = code_edit {
                 action = code_edit_action(ui, i, edit);
             }
+            if back_to_drawing {
+                action = Some(Action::Leave);
+            }
             if resp.changed() || code_keyed {
                 // What was typed goes into the block at once, so the page and the file
                 // follow the caret without waiting for it to leave the block.
@@ -3757,20 +4115,20 @@ pub fn show_blocks(
                     if let Some(image) = previous_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
-                        action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
+                        action = adjacent_writable(blocks, i, false, shown_title).map(|to| go_into(blocks, to, false, cols));
                     }
                 } else if down && (!multiline || caret_on_edge_row(&c.text, caret_cursor(ui.ctx(), id), drawn_words.as_ref(), true)) {
                     if let Some(image) = next_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
-                        action = adjacent_writable(blocks, i, true, shown_title).map(Action::MoveStart);
+                        action = adjacent_writable(blocks, i, true, shown_title).map(|to| go_into(blocks, to, true, cols));
                         // Code at the end of the page: Down goes on to a new line after it (#898).
                         if action.is_none() && matches!(block, Block::Code { .. }) {
                             action = Some(Action::LineAfter(i));
                         }
                     }
                 } else if multiline && left && selection.is_some_and(|(a, b)| a == 0 && b == 0) {
-                    action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
+                    action = adjacent_writable(blocks, i, false, shown_title).map(|to| go_into(blocks, to, false, cols));
                 } else if right {
                     let at_end = selection.is_some_and(|(a, b)| a == b && a == c.text.chars().count());
                     let boundary = ui.data(|data| data.get_temp::<(usize, usize)>(image_boundary_id()));
@@ -3971,10 +4329,16 @@ pub fn show_blocks(
                 action = Some(Action::SetTask(i, done));
             } else if let Some(edit) = out.code_edit.clone() {
                 action = code_edit_action(ui, i, edit);
+            } else if out.open_source || (!out.header_hit && resp.double_clicked() && opens_source_on_double_click(&block)) {
+                // The switch, or a double-click on the drawing: the caret goes in, which shows the
+                // diagram's or the equation's source to change.
+                action = Some(Action::MoveTo(i, None));
             } else if out.header_hit {
                 // The chip or Copy took the press; the caret stays where it was.
-            } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) {
-                // A click on a link follows it; anywhere else it puts the caret there.
+            } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) && !opens_source_on_double_click(&block) {
+                // A click on a link follows it; anywhere else it puts the caret there. A diagram or
+                // an equation is shown as its drawing: a click picks it, as a picture is picked, and
+                // its source opens from the switch or a double-click.
                 let link = (!contains_inline_image(&block)).then(|| resp.interact_pointer_pos().and_then(|p| link_at(ui, p))).flatten();
                 match link {
                     Some(href) => changed.link = Some(href),
@@ -3996,6 +4360,7 @@ pub fn show_blocks(
     // line height left for them; nothing drawn after this is to find it.
     preview::clear_room(ui.ctx());
     if let Some(a) = action {
+        spend_arrow(ui, &a);
         apply_keeping_widths(a, blocks, caret, &mut changed, cols, justified);
     }
     changed
@@ -4172,10 +4537,35 @@ pub fn copied_span(blocks: &[Block], across: Across) -> Option<Vec<Block>> {
                 let edit = InlineEdit::new(block, false);
                 let prefix = text.chars().count() - Tag::split(&text).1.chars().count();
                 let range = edit.visible_pos_of_source(a).saturating_sub(prefix)..edit.visible_pos_of_source(b).saturating_sub(prefix);
-                Block::Paragraph(edit.slice(range).spans().to_vec(), Vec::new())
+                let spans = edit.slice(range).spans().to_vec();
+                match block {
+                    // A list line keeps its mark: a to-do box, a number or a bullet (#1107).
+                    Block::Item { ordered, number, task, depth, style, .. } => {
+                        Block::Item { ordered: *ordered, number: *number, task: *task, depth: *depth, spans, emoji: Vec::new(), style: style.clone() }
+                    }
+                    _ => Block::Paragraph(spans, Vec::new()),
+                }
             }
         };
         result.push(fragment);
+    }
+    // Sub-lines copied without their parent start at the margin, as a saved page reads them back.
+    let mut above: Vec<usize> = Vec::new();
+    for block in &mut result {
+        let Block::Item { depth, .. } = block else {
+            above.clear();
+            continue;
+        };
+        while above.last().is_some_and(|&top| top >= *depth) {
+            above.pop();
+        }
+        above.push(*depth);
+        *depth = above.len() - 1;
+    }
+    // Words from a single line paste into the line at the caret, so they carry no mark.
+    if let [Block::Item { spans, .. }] = result.as_slice() {
+        let spans = spans.clone();
+        result = vec![Block::Paragraph(spans, Vec::new())];
     }
     (!result.is_empty()).then_some(result)
 }
@@ -4356,6 +4746,11 @@ enum Action {
     ClickBelow,
     /// Put the caret in a cell of a table.
     EnterCell(usize, (usize, usize)),
+    /// Put the caret in a cell of a table from an arrow key: at the end of its words or, when
+    /// false, at their start (issue #1337).
+    ArriveInCell(usize, (usize, usize), bool),
+    /// An arrow key past the table's edge (issue #1337): to the block above or below it.
+    LeaveTable(usize, Key),
     /// What was typed in a cell goes into the table.
     SetCell(usize, (usize, usize), String),
     /// Add a row to the end of a table and put the caret in its first cell.
@@ -4378,7 +4773,7 @@ enum Action {
 /// is turned back into one here. Several lines with no tabs become several paragraphs, which
 /// is the other thing a one-line paste gets wrong. Several lines written in Markdown, as chat
 /// assistants copy them, are read as Markdown.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum Pasted {
     /// Leave it to the text box: it belongs inside the line.
     Inline,
@@ -4390,6 +4785,8 @@ pub enum Pasted {
     Markup(String),
     /// Markdown, ready for the page reader: headings, lists, quotes, code and tables.
     Markdown(String),
+    /// Blocks already made: plain lines with to-do boxes among them.
+    Blocks(Vec<Block>),
 }
 
 /// True for text that is really HTML. The apps that copy a table put an HTML flavour on the
@@ -4472,6 +4869,9 @@ pub fn pasted(text: &str) -> Pasted {
     if let Some(markdown) = notecraft_formats::pasted_text::markdown(&text) {
         return Pasted::Markdown(markdown);
     }
+    if let Some(blocks) = notecraft_formats::pasted_text::to_do_lines(&text) {
+        return Pasted::Blocks(blocks);
+    }
     if lines.iter().any(|l| l.contains('\t')) {
         let rows: Vec<Vec<String>> = lines.iter().map(|l| l.split('\t').map(|c| c.trim().to_string()).collect()).collect();
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
@@ -4511,14 +4911,32 @@ pub fn remember_copied(markdown: &str, blocks: &[Block]) {
     COPIED.with(|c| *c.borrow_mut() = Some((same_clipboard_text(markdown), blocks.to_vec())));
 }
 
+/// Forgets the copied blocks. Called when a section is sealed: the cache does not record which
+/// section the blocks came from, so no copied blocks stay in memory past a lock. Pasting the same
+/// clipboard text afterwards reads it as text, as a paste from another app would. The system
+/// clipboard itself is left alone; clearing it on seal is a separate product decision.
+pub fn forget_copied() {
+    COPIED.with(|c| *c.borrow_mut() = None);
+}
+
 /// What pasting `text` puts in the page: the blocks that were copied, when `text` is still what they
 /// put on the clipboard; otherwise the text read as paragraphs, a table, Markdown or a fragment
 /// of HTML.
 /// Nothing when it is one line of words, which goes into the line the caret is in.
 pub fn blocks_to_paste(text: &str) -> Vec<Block> {
+    copied_blocks_for(text).unwrap_or_else(|| pasted_blocks(pasted(text)))
+}
+
+/// Whether `text` is what the blocks last copied in this window put on the clipboard.
+pub fn is_copied(text: &str) -> bool {
+    copied_blocks_for(text).is_some()
+}
+
+fn copied_blocks_for(text: &str) -> Option<Vec<Block>> {
     let want = same_clipboard_text(text);
-    let copied = COPIED.with(|c| c.borrow().as_ref().filter(|(t, _)| *t == want).map(|(_, b)| b.clone()));
-    copied.unwrap_or_else(|| pasted_blocks(pasted(text)))
+    // A copied box is remembered by its Markdown, but its plain text is what the clipboard holds.
+    let is_plain = |b: &[Block]| want.contains('\n') && same_clipboard_text(&notecraft_formats::render::blocks_to_text(b)) == want;
+    COPIED.with(|c| c.borrow().as_ref().filter(|(t, b)| *t == want || is_plain(b)).map(|(_, b)| b.clone()))
 }
 
 /// Puts `new` into the page after block `at`, or in place of it if it is empty, with the caret after
@@ -4553,6 +4971,56 @@ pub fn merge_formatting(mut blocks: Vec<Block>) -> Vec<Block> {
     blocks
 }
 
+/// What stands for an empty line in the clipboard's HTML: a character that shows nothing. The page
+/// reader drops a paragraph with no words in it.
+const EMPTY_LINE: &str = "\u{2063}";
+
+/// The clipboard's HTML for the words copied from one block or cell. Among several lines of a cell,
+/// one that is empty or only spaces is kept for [`pasted_blocks`] to read back (issue #1206).
+pub fn copied_html(copied: &[Block]) -> String {
+    let mut blocks = copied.to_vec();
+    if blocks.len() > 1 {
+        for block in &mut blocks {
+            if let Block::Paragraph(spans, _) = block
+                && spans.iter().all(|span| span.image.is_none() && span.text.trim().is_empty())
+            {
+                *spans = vec![Span { text: EMPTY_LINE.into(), ..Default::default() }];
+            }
+        }
+    }
+    notecraft_formats::render::blocks_to_html(&blocks)
+}
+
+/// The clipboard's `text` for a table's cell, without the one line break many programs end a copy
+/// with. A copy whose `html` marks an empty line is NoteCraft's own, and its line breaks all stay.
+pub fn without_final_break<'a>(text: &'a str, html: Option<&str>) -> &'a str {
+    if html.is_some_and(|html| html.contains(EMPTY_LINE)) {
+        return text;
+    }
+    let line = text.strip_suffix('\n').unwrap_or(text);
+    line.strip_suffix('\r').unwrap_or(line)
+}
+
+/// Words copied from within a line keep the space before or after them, which the page reader drops
+/// at the ends of a paragraph. `text` is the clipboard's plain text for the same words.
+pub fn keep_outer_spaces(pasted: &mut [Block], text: &str) {
+    let [Block::Paragraph(spans, _)] = pasted else { return };
+    let words = spans.iter().map(|span| span.text.as_str()).collect::<String>();
+    let line = text.trim_matches(['\r', '\n']);
+    if words.trim().is_empty() || !words.split_whitespace().eq(line.split_whitespace()) {
+        return;
+    }
+    let spaces = |n: usize| Span { text: " ".repeat(n), ..Default::default() };
+    let before = line.len() - line.trim_start_matches(' ').len();
+    let after = line.len() - line.trim_end_matches(' ').len();
+    if before > 0 && !words.starts_with(char::is_whitespace) {
+        spans.insert(0, spaces(before));
+    }
+    if after > 0 && !words.ends_with(char::is_whitespace) {
+        spans.push(spaces(after));
+    }
+}
+
 pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
     match p {
         Pasted::Inline => Vec::new(),
@@ -4561,9 +5029,18 @@ pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
         // cleaned first: browsers, Word and OneNote write emphasis, sizes, colours and lists
         // as inline styles that the page reader does not take as they are.
         Pasted::Markup(html) => {
-            notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)))
+            let mut blocks = notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)));
+            for block in &mut blocks {
+                if let Block::Paragraph(spans, _) = block
+                    && matches!(spans.as_slice(), [only] if only.text == EMPTY_LINE)
+                {
+                    spans.clear();
+                }
+            }
+            blocks
         }
         Pasted::Markdown(markdown) => notecraft_formats::markdown::parse(&markdown),
+        Pasted::Blocks(blocks) => blocks,
         Pasted::Paragraphs(lines) => lines.into_iter().map(|l| Block::Paragraph(parse_inline(&l), Vec::new())).collect(),
         Pasted::Table(mut rows) => {
             if rows.is_empty() {
@@ -4913,8 +5390,9 @@ pub fn write_rtl(
     let anchor = anchor.min(c.text.len());
     c.selection = (chars_of(&c.text, at), chars_of(&c.text, anchor));
 
-    // What is selected, painted behind the words, one rectangle per run it covers.
-    if resp.has_focus() && anchor != at {
+    // What is selected, painted behind the words, one rectangle per run it covers. It stays while
+    // another control has the keyboard (issue #1051).
+    if anchor != at {
         let shapes: Vec<egui::Shape> = crate::bidi::selection(ui, &c.text, &pieces, anchor, at, size, width, page)
             .into_iter()
             .map(|r| {
@@ -4963,14 +5441,96 @@ fn commit(blocks: &mut [Block], caret: &mut Option<Caret>) {
     }
 }
 
-fn inline_paste_spans<'a>(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &'a [Block]) -> Option<&'a [Span]> {
+/// Whether `block` is a line with no words, whose place a paste takes. A table, a picture, a drawing
+/// and a rule have no words of their own either, but they are not empty lines and stay (issue #1206).
+fn is_empty_line(block: &Block) -> bool {
+    !matches!(block, Block::Table { .. } | Block::Image { .. } | Block::Drawing { .. } | Block::Rule(_)) && block_text(block).trim().is_empty()
+}
+
+/// Whether a table's cell holds all of `pasted`, line for line as in `text`, the plain text of the
+/// same words, where `html` is what `pasted` was read from. A list or a picture goes under the
+/// table, and the page reader drops empty lines and the breaks within a paragraph, so none fits.
+pub fn fits_in_a_cell(pasted: &[Block], html: &str, text: &str) -> bool {
+    let holds = |block: &Block| matches!(block, Block::Paragraph(line, emoji) if emoji.is_empty() && line.iter().all(|span| span.image.is_none()));
+    // The empty lines before the first line with words, between each two, and after the last.
+    let gaps = |lines: &mut dyn Iterator<Item = bool>| {
+        lines.fold(vec![0usize], |mut gaps, filled| {
+            if filled {
+                gaps.push(0);
+            } else if let Some(last) = gaps.last_mut() {
+                *last += 1;
+            }
+            gaps
+        })
+    };
+    let words = |b: &Block| !block_text(b).trim_matches(|c: char| c.is_whitespace() || EMPTY_LINE.contains(c)).is_empty();
+    let (blocks, lines) = (gaps(&mut pasted.iter().map(words)), gaps(&mut text.lines().map(|line| !line.trim().is_empty())));
+    // A browser puts an empty line of its own between two paragraphs.
+    let same = |(at, (&block, &line)): (usize, (&usize, &usize))| line == block || (at > 0 && at + 1 < blocks.len() && line == 2 * block + 1);
+    blocks.len() > 1
+        && pasted.iter().all(holds)
+        && blocks.len() == lines.len()
+        && blocks.iter().zip(&lines).enumerate().all(same)
+        && !breaks_a_line(&notecraft_formats::pasted_html::clean(html))
+}
+
+/// Whether `html` has an empty paragraph, or a line break that shows. One break at the end of a
+/// paragraph does not show, nor does the one browsers put after all they copy.
+fn breaks_a_line(html: &str) -> bool {
+    let (mut opened, mut words, mut breaks) = (false, false, 0);
+    let mut rest = html;
+    while !rest.is_empty() {
+        let (text, tail) = rest.split_once('<').unwrap_or((rest, ""));
+        if !text.replace("&nbsp;", " ").trim().is_empty() {
+            if breaks > 0 {
+                return true;
+            }
+            words = true;
+        }
+        let (tag, tail) = tail.split_once('>').unwrap_or((tail, ""));
+        rest = tail;
+        let (close, name) = tag.strip_prefix('/').map_or((false, tag), |name| (true, name));
+        match name.split([' ', '/']).next().unwrap_or_default().to_ascii_lowercase().as_str() {
+            "br" => breaks += 1,
+            "p" | "div" => {
+                if (close && opened && !words) || (words && breaks > 1) {
+                    return true;
+                }
+                (opened, words, breaks) = (!close, false, 0);
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The words a paste puts in at the caret, with how many of the pasted blocks they are, or `None`
+/// when it all goes in as blocks of its own. A table's cell takes the paragraphs up to the first
+/// block it cannot hold, such as a list or a picture, as lines of the cell (issue #1206). That block
+/// and what follows it go under the table, so everything stays in the order it was copied in.
+fn inline_paste_spans(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &[Block]) -> Option<(Vec<Span>, usize)> {
+    if caret.is_some_and(|c| c.block == at && c.cell.is_some() && c.span.is_none()) {
+        let (mut spans, mut taken) = (Vec::new(), 0);
+        for block in pasted {
+            let Block::Paragraph(line, emoji) = block else { break };
+            if !emoji.is_empty() || line.iter().any(|span| span.image.is_some()) {
+                break;
+            }
+            if taken > 0 {
+                spans.push(Span { text: "\n".into(), ..Default::default() });
+            }
+            spans.extend_from_slice(line);
+            taken += 1;
+        }
+        return (!spans.is_empty()).then_some((spans, taken));
+    }
     let [Block::Paragraph(spans, emoji)] = pasted else { return None };
     (emoji.is_empty()
         && !spans.is_empty()
         && !spans.iter().any(|span| span.text.contains(['\r', '\n']))
         && caret.is_some_and(|c| c.block == at && c.cell.is_none())
         && blocks.get(at).and_then(spans_of).is_some())
-    .then_some(spans.as_slice())
+    .then(|| (spans.clone(), 1))
 }
 
 /// [`apply`], and the table widths the page keeps move with their tables when the action puts
@@ -4995,12 +5555,14 @@ fn apply_keeping_widths(
         Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
         Action::JoinBack(at) => Some((Some((*at, true)), *at)),
         Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
-        Action::Paste(at, pasted) if inline_paste_spans(blocks, caret.as_ref(), *at, pasted).is_some() => None,
-        Action::Paste(at, _) => {
-            // An empty line is replaced by what is pasted; otherwise it goes in after the line.
-            let empty = blocks.get(*at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
-            Some(if empty { (Some((*at, false)), *at) } else { (None, *at + 1) })
-        }
+        Action::Paste(at, pasted) => match inline_paste_spans(blocks, caret.as_ref(), *at, pasted) {
+            Some((_, taken)) => (taken < pasted.len()).then_some((None, *at + 1)),
+            None => {
+                // An empty line is replaced by what is pasted; otherwise it goes in after the line.
+                let empty = blocks.get(*at).is_some_and(is_empty_line);
+                Some(if empty { (Some((*at, false)), *at) } else { (None, *at + 1) })
+            }
+        },
         _ => None,
     };
     apply_committed(action, blocks, caret, changed);
@@ -5128,7 +5690,7 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                     crate::preview::CodeEdit::Language(_) => None,
                     crate::preview::CodeEdit::Numbered(on) => Some((on, language.to_string())),
                     // Kept by the window, from the frame's data (see `code_edit_action`).
-                    crate::preview::CodeEdit::Wrap(_) => None,
+                    crate::preview::CodeEdit::Wrap(_) | crate::preview::CodeEdit::Delete => None,
                 };
                 if let Some((numbered, language)) = new {
                     *lang = if numbered { format!("{NUMBERED}{language}") } else { language };
@@ -5157,25 +5719,31 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
         // Enter splits the line at the caret, the way it does in Word and OneNote: what is
         // before the caret stays, what is after it moves down with the caret. At the very
         // start of a line that means an empty line above and the words drop.
-        Action::Paste(at, pasted) => {
+        Action::Paste(at, mut pasted) => {
             // A copied inline selection arrives from the HTML clipboard as one
             // paragraph. Splice its semantic spans, not a new block or plain text.
-            if let Some(spans) = inline_paste_spans(blocks, caret.as_ref(), at, &pasted)
+            if let Some((spans, taken)) = inline_paste_spans(blocks, caret.as_ref(), at, &pasted)
                 && let Some(c) = caret.as_mut()
                 && let Some(block) = blocks.get_mut(at)
             {
-                let mut current = c.inline.take().unwrap_or_else(|| InlineEdit::new(block, true));
+                let mut current = c.ensure_inline(block).clone();
                 let _ = current.parse(&c.text);
                 let len = current.text().chars().count();
                 let from = c.selection.0.min(c.selection.1).min(len);
                 let to = c.selection.0.max(c.selection.1).min(len);
-                let inserted = InlineEdit::from_spans(spans);
+                let inserted = InlineEdit::from_spans(&spans);
                 let end = from + inserted.text().chars().count();
                 let mut result = current.slice(0..from);
                 result.join(inserted);
                 result.join(current.slice(to..len));
                 let text = result.text().to_owned();
-                result.write(block, &text);
+                if let Some(cell) = c.cell {
+                    if let Some(value) = cell_spans_mut(block, cell) {
+                        *value = result.spans().to_vec();
+                    }
+                } else {
+                    result.write(block, &text);
+                }
                 c.text = text;
                 c.selection = (end, end);
                 c.place = Some(end);
@@ -5183,11 +5751,27 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
                 c.inline = Some(result);
                 changed.blocks = true;
                 changed.caret = true;
-                return;
+                pasted.drain(..taken);
+                if pasted.is_empty() {
+                    return;
+                }
+            }
+            // The words picked in the line go first, as they do for words pasted into it.
+            if let Some(c) = caret.as_mut().filter(|c| c.block == at && c.cell.is_none() && c.selection.0 != c.selection.1)
+                && let Some(block) = blocks.get_mut(at).filter(|b| spans_of(b).is_some())
+            {
+                let mut current = c.ensure_inline(block).clone();
+                let _ = current.parse(&c.text);
+                let len = current.text().chars().count();
+                let (from, to) = (c.selection.0.min(c.selection.1).min(len), c.selection.0.max(c.selection.1).min(len));
+                let mut result = current.slice(0..from);
+                result.join(current.slice(to..len));
+                let text = result.text().to_owned();
+                result.write(block, &text);
             }
             // What was pasted goes in after the line the caret is in, unless that line is
             // empty, in which case it takes its place. The caret lands after the last of it.
-            let empty = blocks.get(at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
+            let empty = blocks.get(at).is_some_and(is_empty_line);
             let start = if empty { at } else { at + 1 };
             if empty {
                 blocks.remove(at);
@@ -5363,6 +5947,15 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
             *caret = Some(Caret { block: i, text, focus: true, selection: (0, 0), place: None, cell: Some(cell), span: None, inline: None });
             changed.caret = true;
         }
+        Action::ArriveInCell(i, cell, end) => {
+            let text = blocks.get(i).and_then(|b| cell_text(b, cell)).unwrap_or_default();
+            let at = if end { text.chars().count() } else { 0 };
+            *caret = Some(Caret { block: i, text, focus: true, selection: (at, at), place: Some(at), cell: Some(cell), span: None, inline: None });
+            changed.caret = true;
+        }
+        // The page's own lines answer it where it is made (`leave_table`), as only they know what
+        // is above and below.
+        Action::LeaveTable(..) => {}
         Action::Select(i, from, to) => {
             let text = blocks.get(i).and_then(|b| cell_text(b, from)).unwrap_or_default();
             // No focus asked for: a block of cells is picked, not written in.
@@ -5806,6 +6399,31 @@ mod code_keys_tests {
 mod tests {
     use super::code_tab;
 
+    /// Issue #1324: a cell takes formatted paragraphs only when no line is lost on the way.
+    #[test]
+    fn a_cell_takes_a_formatted_paste_only_with_all_its_lines() {
+        for (html, text, fits) in [
+            ("<p>x <b>y</b></p>", "x y", true),
+            ("<p>x</p><p><b>y</b></p>", "x\n\ny", true),
+            ("<p>x</p>\n<p><b>y</b></p>\n", "x\r\ny\r\n", true),
+            ("<div><div>x</div><div><b>y</b></div></div>", "x\ny", true),
+            // A break that does not show: at the end of a paragraph, and after a browser's copy.
+            ("<p>x<br></p><p><b>y</b></p><br class=\"Apple-interchange-newline\">", "x\n\ny", true),
+            ("<p><br><b>x</b></p>", "\nx", false),
+            ("<p>x<br><b>y</b></p>", "x\ny", false),
+            ("<p>x<br><br></p><p><b>y</b></p>", "x\n\n\ny", false),
+            ("<p>x</p><p><br><b>y</b></p>", "x\n\ny", false),
+            ("<p>x</p><p><br></p><p><b>y</b></p>", "x\n\ny", false),
+            ("<p>x</p><p>&nbsp;</p><p><b>y</b></p>", "x\n\ny", false),
+            ("<p>x</p><p><b>y</b></p>", "x\n\n\ny", false),
+            ("<p><b>x</b></p>", "x\n\n", false),
+            ("<ul><li>x</li></ul>", "x", false),
+            ("", "", false),
+        ] {
+            assert_eq!(fits_in_a_cell(&pasted_blocks(pasted(html)), html, text), fits, "{html} {text:?}");
+        }
+    }
+
     /// Issue #898: Tab and Shift+Tab in a code block, on the text alone.
     #[test]
     fn code_tab_indents_to_the_next_stop_and_outdents_the_lines_selected() {
@@ -5975,6 +6593,17 @@ mod tests {
         for bad in ["", "  ", "javascript:alert(1)", "JavaScript:x", "data:text/html,x", "vbscript:x", "a\nb"] {
             assert!(!linkable_address(bad), "{bad:?}");
         }
+    }
+
+    /// Issue #1268: a file's name keeps every mark as words, including ones a file system may
+    /// not allow (`*`, `\`), which the dialog tests cannot create on every platform.
+    #[test]
+    fn a_file_link_keeps_the_name_as_words() {
+        let spans = parse_inline(&file_link_markup("$5$ *take* `two` _mix_ \\ a [b].mp3", "assets/x.mp3"));
+        assert_eq!(spans.len(), 1, "one run of words: {spans:?}");
+        assert_eq!(spans[0].text, "$5$ *take* `two` _mix_ \\ a b.mp3", "every mark kept, the brackets left out");
+        assert!(!spans[0].math && !spans[0].italic && !spans[0].code, "plain words: {spans:?}");
+        assert_eq!(spans[0].link.as_deref(), Some("assets/x.mp3"));
     }
 
     /// Issue #540: a web address typed then followed by a space becomes a link, its display
@@ -7083,6 +7712,68 @@ A note to self.
     }
 
     #[test]
+    fn a_tag_picked_for_several_lines_reaches_every_line() {
+        // Issue #1308: Ctrl+1 to Ctrl+9 and the ribbon tag every selected line.
+        let mut b = blocks("one\n\ntwo\n\n```\ncode\n```\n\nthree\n");
+        assert!(set_tag_lines(&mut b, 0..=3, Tag::Important));
+        let tags: Vec<Option<Tag>> = b.iter().map(|x| tag_of(x).0).collect();
+        assert_eq!(tags, [Some(Tag::Important), Some(Tag::Important), None, Some(Tag::Important)], "code is left alone: {b:?}");
+        // All of them have it: the same tag comes off every one.
+        assert!(set_tag_lines(&mut b, 0..=3, Tag::Important));
+        assert!(b.iter().all(|x| tag_of(x).0.is_none()), "{b:?}");
+        // To Do makes each line a to-do; another tag then leaves those lines alone.
+        assert!(set_tag_lines(&mut b, 0..=1, Tag::ToDo));
+        assert!(b.iter().take(2).all(|x| matches!(x, Block::Item { task: Some(false), .. })), "{b:?}");
+        assert!(!set_tag_lines(&mut b, 0..=1, Tag::Question), "a to-do line carries no other tag");
+        // A mixed selection ends up all tagged rather than swapping each line, words kept.
+        let mut m = blocks("alpha\n\nbeta\n");
+        set_tag(&mut m, 1, Tag::Idea);
+        assert!(set_tag_lines(&mut m, 0..=1, Tag::Idea));
+        assert_eq!(m.iter().map(|x| tag_of(x).0).collect::<Vec<_>>(), [Some(Tag::Idea), Some(Tag::Idea)]);
+        assert_eq!(tag_of(&m[0]).1.trim(), "alpha");
+    }
+
+    #[test]
+    fn code_picked_for_several_lines_makes_one_code_block() {
+        let mut b = blocks("before\n\nfn main() {\n\nprintln!(\"Hello\");\n\n}\n\nafter\n");
+        let lines = b.len();
+        assert_eq!(merge_lines_into_code(&mut b, 1..=3, "codeblock"), Some((1, 2)));
+        assert_eq!(b.len(), lines - 2);
+        assert_eq!(block_kind(&b[1]), "codenumbers", "numbered, as code made from a line is");
+        assert_eq!(block_text(&b[0]), "before");
+        assert_eq!(block_text(&b[2]), "after");
+        let Block::Code { text, .. } = &b[1] else { panic!("code: {b:?}") };
+        assert_eq!(text, "fn main() {\nprintln!(\"Hello\");\n}", "a line of code for each line");
+        // All code already: nothing here, so the style turns it back as for one line.
+        assert_eq!(merge_lines_into_code(&mut b, 1..=1, "codeblock"), None);
+        // A table among the lines: nothing here.
+        let mut t = blocks("one\n\n| a |\n|---|\n| 1 |\n\ntwo\n");
+        assert_eq!(merge_lines_into_code(&mut t, 0..=2, "codeblock"), None);
+        // Another style: nothing here.
+        assert_eq!(merge_lines_into_code(&mut b, 0..=2, "h1"), None);
+    }
+
+    #[test]
+    fn a_style_picked_for_several_lines_reaches_every_line() {
+        // Issue #1305: only the last selected line took the style.
+        let mut b = blocks("one\n\ntwo\n\n```\ncode\n```\n\nthree\n");
+        assert!(set_kind_lines(&mut b, 0..=3, "h1"));
+        let kinds: Vec<&str> = b.iter().map(block_kind).collect();
+        assert_eq!(kinds, ["h1", "h1", "codeblock", "h1"], "every line of words, and the code left alone: {b:?}");
+        // All of them have it: the same style takes it off every one, as for one line.
+        assert!(set_kind_lines(&mut b, 0..=3, "h1"));
+        assert_eq!(b.iter().map(block_kind).collect::<Vec<_>>(), ["p", "p", "codeblock", "p"]);
+        // A mixed selection ends up all one style rather than swapping each line.
+        set_kind(&mut b, 1, "quote");
+        assert!(set_kind_lines(&mut b, 0..=1, "quote"));
+        assert_eq!(b.iter().take(2).map(block_kind).collect::<Vec<_>>(), ["quote", "quote"]);
+        // The words themselves are kept.
+        assert_eq!(block_text(&b[3]), "three");
+        // Nothing to style: nothing changes.
+        assert!(!set_kind_lines(&mut b, 2..=2, "h1"));
+    }
+
+    #[test]
     fn sort_selected_lines_uses_visible_boundaries_and_words() {
         for tail in ["**Apple**", "#idea Apple"] {
             let mut b = blocks(&format!("#idea Zulu\n\norange\n\n{tail}\n"));
@@ -7243,6 +7934,24 @@ A note to self.
             b[0]
         );
         assert_eq!(caret.map(|c| (c.block, c.selection)), Some((0, (10, 10))));
+    }
+
+    /// Issue #1337: the arrow keys take a merged cell as one cell, and stop at the table's edges.
+    #[test]
+    fn the_arrow_keys_step_over_a_merged_cell() {
+        use egui::Key;
+        let b = blocks("| a | b | c |\n| --- | --- | --- |\n| d | e | f |\n| g | h | i |\n");
+        let mut cols = notecraft_model::tablecols::Widths::default();
+        // a, b, d and e are one cell.
+        cols.merge(0, (0, 0), (1, 1)).expect("merge");
+        let to = |cell, arrow| super::cell_beside(&b[0], 0, cell, arrow, &cols);
+        assert_eq!(to((0, 0), Key::ArrowDown), Some((2, 0)));
+        assert_eq!(to((2, 1), Key::ArrowUp), Some((0, 0)));
+        assert_eq!(to((0, 0), Key::ArrowRight), Some((0, 2)));
+        assert_eq!(to((0, 2), Key::ArrowRight), Some((1, 2)));
+        assert_eq!(to((1, 2), Key::ArrowLeft), Some((0, 2)));
+        assert_eq!((to((0, 2), Key::ArrowUp), to((2, 0), Key::ArrowDown)), (None, None));
+        assert_eq!((to((0, 0), Key::ArrowLeft), to((2, 2), Key::ArrowRight)), (None, None));
     }
 
     #[test]
@@ -7901,6 +8610,7 @@ code
         // What comes back is the blocks, not lines of words with their marks showing.
         assert_eq!(blocks_to_paste(&markdown), original);
         assert_eq!(blocks_to_paste(&markdown.replace('\n', "\r\n")), original, "whatever the line ends of the clipboard");
+        assert_eq!(blocks_to_paste(&notecraft_formats::render::blocks_to_text(&original)), original, "and from the plain text of a box copy");
         assert!(blocks_to_paste(&markdown).iter().any(|b| matches!(b, Block::Heading { .. })), "the heading is still a heading");
         assert!(blocks_to_paste(&markdown).iter().any(|b| matches!(b, Block::Code { lang, .. } if lang == "mermaid")), "and the diagram a diagram");
         // Other text, even one that starts alike, is read as the text it is.
@@ -7909,6 +8619,32 @@ code
         assert!(blocks_to_paste("one line of words").is_empty(), "one line goes into the line the caret is in");
         let lines = blocks_to_paste("first\nsecond");
         assert_eq!(lines.len(), 2, "two lines are two blocks");
+        let boxed = blocks_to_paste("note\n[ ] milk");
+        assert!(matches!(boxed.as_slice(), [Block::Paragraph(..), Block::Item { task: Some(false), .. }]), "{boxed:?}");
+    }
+
+    #[test]
+    fn forgotten_copied_blocks_are_read_as_clipboard_text_again() {
+        // A drawing copied from a page: its ink data is in the blocks, not in the Markdown that
+        // went on the clipboard, so the two pastes can be told apart.
+        let original = vec![
+            Block::Paragraph(parse_inline("secret words"), Vec::new()),
+            Block::Drawing {
+                alt: "ink".to_string(),
+                svg: "assets/ink.svg".to_string(),
+                data: "assets/ink.json".to_string(),
+                raw: "assets/ink.bin".to_string(),
+                emoji: Vec::new(),
+            },
+        ];
+        let markdown = notecraft_formats::render::blocks_to_markdown(&original);
+        remember_copied(&markdown, &original);
+        assert_eq!(blocks_to_paste(&markdown), original, "while remembered, the blocks come back whole");
+        // Sealing a section forgets them, so the same clipboard text pastes as text alone.
+        forget_copied();
+        let pasted = blocks_to_paste(&markdown);
+        assert_ne!(pasted, original);
+        assert!(!pasted.iter().any(|b| matches!(b, Block::Drawing { .. })), "no drawing is restored: {pasted:?}");
     }
 
     #[test]

@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	ננעל {n} מקטע.|ננעלו {n} מקטעים.|ננעלו {n} מקטעים.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	יש {n} הקלטה ללא תמליל מתוזמן, ולכן המילים שלה אינן נכללות בחיפוש.|יש {n} הקלטות ללא תמליל מתוזמן, ולכן המילים שלהן אינן נכללות בחיפוש.|יש {n} הקלטות ללא תמליל מתוזמן, ולכן המילים שלהן אינן נכללות בחיפוש.
 @id	language.name	עברית
-@id	product.about	NoteCraft הוא פרויקט Rust טהור, שמפותח בגלוי על בסיס קוד שנכתב באופן עצמאי ותיעוד ציבורי. מטרתו לשלב את הארגון המוכר של OneNote עם קבצים מקומיים וניידים שאפשר לעיין בהם, לגבות ולסנכרן באמצעות השירותים והכלים שתבחרו.
-@id	product.long_description	NoteCraft הוא מימוש מחדש בקוד פתוח ועצמאי של חוויית המחברות של OneNote, שנעשה בשיטת clean-room. מחברות, מקטעים, עמודים, תמונות וקבצים מצורפים נשמרים כתיקיות וקבצים רגילים במכשיר שלכם. בחרו בעצמכם איך לסנכרן ולגבות אותם בעזרת כלים שאתם כבר סומכים עליהם, בלי שרת או חשבון של NoteCraft.
-@id	product.short_description	NoteCraft הוא מימוש מחדש בקוד פתוח ועצמאי של חוויית המחברות של OneNote, שנעשה בשיטת clean-room ומתבסס על קבצים מקומיים. שמרו את ההערות במכשיר שלכם וסנכרנו או גבו אותן בכלים שתבחרו.
-@id	product.tagline	מימוש עצמאי מחדש של חוויית OneNote: קבצים מקומיים וסנכרון לבחירתכם.
+@id	product.about	NoteCraft הוא פרויקט Rust טהור, שמפותח בגלוי על בסיס קוד שנכתב באופן עצמאי ותיעוד ציבורי. מטרתו לשלב את ארגון מוכר של מחברות עם קבצים מקומיים וניידים שאפשר לעיין בהם, לגבות ולסנכרן באמצעות השירותים והכלים שתבחרו.
+@id	product.long_description	NoteCraft היא אפליקציה בקוד פתוח לכתיבת הערות ולארגונן, שנבנתה כדי להיות ידידותית למשתמש וחוצת פלטפורמות. מחברות, קטעים ודפים נותנים לכל רעיון, פגישה ופרויקט מקום ברור, כך שאפשר לכתוב, לשרטט ולצרף קבצים ועדיין למצוא הכול שוב במהירות. ההערות שלכם נשמרות כקבצים ותיקיות רגילים שנשארים שלכם, בלי צורך בחשבון, ואתם בוחרים איך לסנכרן ולגבות אותן. מכיוון שהקוד פתוח, כל אחד יכול לבדוק איך היא עובדת, להציע שיפורים או לעזור לבנות אותה.
+@id	product.short_description	NoteCraft היא אפליקציה בקוד פתוח לכתיבת הערות ולארגונן, ששומרת על המחברות, הקטעים והדפים שלכם מסודרים וקלים למציאה, ונבנתה כדי להיות ידידותית למשתמש ולעבוד באותו אופן בכל הפלטפורמות.
+@id	product.tagline	אפליקציה בקוד פתוח לכתיבת הערות ולארגונן, ידידותית למשתמש וחוצת פלטפורמות.
 @id	ui.a_bullet_list	רשימה עם נקודות
 @id	ui.a_column_left_of_the_caret_s	הוספת עמודה משמאל לעמודה שבה נמצא סמן הכתיבה
 @id	ui.a_column_right_of_the_caret_s	הוספת עמודה מימין לעמודה שבה נמצא סמן הכתיבה
@@ -19,7 +19,6 @@
 @id	ui.a_link	קישור
 @id	ui.a_link_to_a_page_or_an_address	קישור לדף או לכתובת
 @id	ui.a_link_to_paste_into_another_page	קישור להדבקה בדף אחר
-@id	ui.a_mermaid_diagram_kept_as_its_source	תרשים Mermaid, שמור כמקור שלו
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	מחברת חדשה היא תיקייה בתוך {folder}, ובה מקטע אחד ודף אחד.
 @id	ui.a_new_page_in_this_section	דף חדש במקטע זה
 @id	ui.a_new_section_in_the_chosen_notebook	מקטע חדש במחברת שנבחרה
@@ -69,7 +68,6 @@
 @id	ui.attachment_recovery	שחזור קבצים מצורפים
 @id	ui.authors	מחברים
 @id	ui.auto	אוטומטי
-@id	ui.automatic_system_language	אוטומטי (שפת המערכת)
 @id	ui.back	חזרה
 @id	ui.all_backups	כל הגיבויים
 @id	ui.android_no_file_picker	Android עדיין לא יכול להציג את חלון הקבצים הזה. המחברות נמצאות ב-Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
@@ -603,6 +601,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	התאם להגדרת המערכת (בהיר/כהה)
 @id	ui.format	פורמט
 @id	ui.format_background_2	עיצוב\nהרקע
+@id	ui.apply_to_current_block_only	החל על הבלוק הנוכחי בלבד
+@id	ui.put_the_caret_in_a_block_first	הצב תחילה את הסמן בבלוק
+@id	ui.clear_block_background	נקה את רקע הבלוק
+@id	ui.block_background_changed	רקע הבלוק שונה
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
 @id	ui.click_in_the_words_whose_formatting_to_copy	מקמו את סמן הכתיבה בטקסט שממנו תרצו להעתיק את העיצוב
@@ -783,6 +785,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	גיליון GridCraft חדש (לא מותקן)
 @id	ui.new_notebook	מחברת חדשה
 @id	ui.new_notebook_2	מחברת חדשה...
+@id	ui.new_section_menu	מקטע חדש...
+@id	ui.new_section_group_menu	קבוצת מקטעים חדשה...
 @id	ui.new_page	דף חדש
 @id	ui.new_section_button	+ מקטע חדש
 @id	ui.new_page_button	+ דף חדש
@@ -1034,6 +1038,27 @@
 @id	ui.triangle_dots	רשת משולשת
 @id	ui.dot_grids	רשתות נקודות
 @id	ui.source	מקור
+@id	ui.delete_object	מחיקה
+@id	ui.object	אובייקט
+@id	ui.objects	אובייקטים
+@id	ui.object_tip	קוד, דיאגרמה, תרשים או משוואה, שמורים כמקור ומצוירים בדף
+@id	ui.object_heading_code	קוד
+@id	ui.object_heading_diagrams	דיאגרמות
+@id	ui.object_heading_charts	תרשימים
+@id	ui.object_heading_math	מתמטיקה
+@id	ui.object_code_block	בלוק קוד
+@id	ui.object_flowchart	תרשים זרימה
+@id	ui.object_sequence	דיאגרמת רצף
+@id	ui.object_state	דיאגרמת מצבים
+@id	ui.object_class	דיאגרמת מחלקות
+@id	ui.object_entity	דיאגרמת ישויות וקשרים
+@id	ui.object_gantt	תרשים גאנט
+@id	ui.object_mindmap	מפת חשיבה
+@id	ui.object_pie	תרשים עוגה
+@id	ui.object_sankey	תרשים סנקי
+@id	ui.object_equation	משוואה
+@id	ui.show_the_drawing	הצגת הציור
+@id	ui.show_the_source_to_change_it	הצגת המקור כדי לשנות אותו
 @id	ui.split	פצל
 @id	ui.spreadsheet	גיליון נתונים
 @id	ui.square	ריבוע
@@ -1469,6 +1494,7 @@
 @id	ui.stickers	מדבקות
 @id	ui.stickers_tip	הוסף מדבקה לדף
 @id	ui.stickers_gallery	מדבקות
+@id	ui.resize_stickers	שינוי גודל המדבקות
 @id	ui.sticker_star	מדבקת כוכב
 @id	ui.sticker_heart	מדבקת לב
 @id	ui.sticker_check	מדבקת סימן וי
@@ -1539,6 +1565,44 @@
 @id	ui.template_project_overview	סקירת פרויקט
 @id	ui.template_college_ruled	דף עם שורות בריווח בינוני
 @id	ui.template_weekly_planner	תכנון שבועי
+@id	ui.template_category_calendars	לוחות שנה
+@id	ui.template_monthly_calendar	לוח שנה חודשי
+@id	ui.template_monthly_notes	חודשי עם הערות
+@id	ui.template_yearly_calendar	לוח שנה שנתי
+@id	ui.template_yearly_grid	רשת שנתית
+@id	ui.template_quarterly_calendar	רבעונים
+@id	ui.template_fiscal_year	שנת כספים
+@id	ui.calendar_month	חודש
+@id	ui.calendar_year	שנה
+@id	ui.calendar_week_starts_on	השבוע מתחיל ביום
+@id	ui.calendar_colours	צבעים
+@id	ui.calendar_fiscal_start	שנת הכספים מתחילה ב
+@id	ui.month_calendar	לוח חודשי
+@id	ui.month_calendar_tip	הוסף לוח שנה של חודש לדף זה, אחרי השורה שבה הסמן
+@id	ui.year_calendar	לוח שנתי
+@id	ui.year_calendar_tip	הוסף לוח של שנה, שנים עשר חודשים, לדף זה, אחרי השורה שבה הסמן
+@id	ui.insert_month_calendar_title	הוספת לוח חודשי
+@id	ui.insert_year_calendar_title	הוספת לוח שנתי
+@id	ui.calendar_year_starts_in	השנה מתחילה ב
+@id	ui.calendar_style_classic	קלאסי
+@id	ui.calendar_style_meadow	אחו
+@id	ui.calendar_style_sunset	שקיעה
+@id	ui.calendar_style_berry	פרי יער
+@id	ui.calendar_style_plain	פשוט
+@id	ui.calendar_notes	הערות
+@id	ui.calendar_notes_hint	כתבו כאן את ההערות
+@id	ui.calendar_fiscal_year	שנת כספים {years}
+@id	ui.calendar_quarter	רבעון {n}: {from} עד {to}
+@id	ui.previous_year	השנה הקודמת
+@id	ui.next_year	השנה הבאה
+@id	ui.resize_the_template_list	שנה את גודל רשימת התבניות
+@id	ui.weekday_long_0	ראשון
+@id	ui.weekday_long_1	שני
+@id	ui.weekday_long_2	שלישי
+@id	ui.weekday_long_3	רביעי
+@id	ui.weekday_long_4	חמישי
+@id	ui.weekday_long_5	שישי
+@id	ui.weekday_long_6	שבת
 @id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
 @id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
 @id	ui.pen_keys_typing	הקלדה (Alt+0)
@@ -2354,11 +2418,11 @@
 @id	ui.new_page_size_tip	משמש לטקסט שאתם מקלידים בדף חדש. דפים קיימים שומרים על הגודל שלהם.
 @id	ui.stored_in_name	מאוחסנת ב-{name}
 @id	ui.cloud_storage	אחסון בענן
-@id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ו-iCloud Drive.
+@id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud ו-iCloud Drive.
 @id	ui.no_cloud_folder_found	לא נמצאה במחשב הזה תיקיית ענן. התקינו את אפליקציית שולחן העבודה של ספק השירות, או בחרו תיקייה כלשהי שתוכנת הסנכרון שלכם מסנכרנת.
 @id	ui.new_notebook_in_name	מחברת חדשה ב-{name}
 @id	ui.open_from_name	פתח מ-{name}
-@id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
+@id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
 @id	ui.new_notebook_goes_in_folder	המחברת נוצרת ב-{folder}.
 @id	ui.choose	בחר…
 @id	ui.folder	תיקייה
@@ -2521,7 +2585,7 @@
 @id	ui.edit_styles_title	עריכת סגנונות
 @id	ui.style_preset_label	ערכת סגנונות
 @id	ui.style_preset_default	ברירת מחדל
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	קלאסי
 @id	ui.style_preset_custom	מותאמת אישית
 @id	ui.save_preset	שמור ערכת סגנונות...
 @id	ui.delete_preset	מחק ערכת סגנונות
@@ -2539,3 +2603,13 @@
 @id	ui.style_citation	מראה מקום
 @id	ui.style_normal	רגיל
 @id	ui.style_numbered_code	קוד ממוספר
+@id	ui.justify_low	יישור לשני הצדדים ברמה נמוכה
+@id	ui.justify_medium	יישור לשני הצדדים ברמה בינונית
+@id	ui.justify_high	יישור לשני הצדדים ברמה גבוהה
+@id	ui.new_tag	תגית חדשה...
+@id	ui.modify_tag	עריכת תגית...
+@id	ui.new_tag_title	תגית חדשה
+@id	ui.modify_tag_title	עריכת תגית
+@id	ui.display_name	שם תצוגה:
+@id	ui.remove_tag	הסר תגית
+@id	ui.undefined	לא מוגדר

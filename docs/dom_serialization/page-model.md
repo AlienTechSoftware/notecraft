@@ -51,10 +51,10 @@ rules below; they must not become hidden editor-only state.
 | `Item` | Bullet/number marker, task marker, indentation | `ul`/`ol`, `li`, task glyph, nested lists |
 | `Code` | Fenced block; `mermaid` identifies a diagram; `123\|rust` numbers the lines ([code-blocks.md](code-blocks.md)) | `pre`, with a class identifying the language or diagram |
 | `MathBlock` | `$$` display-math fence | `p.math` |
-| `Table` | GFM table | `table`, rows, header and data cells |
+| `Table` | GFM table; a line break in a cell is `<br>` | `table`, rows, header and data cells; a line break in a cell is `<br>` |
 | `Image` and inline image `Span` | Markdown image/link syntax | `img` with `src` and `alt` |
 | Inline `Span` marks, links and font size | Emphasis, code, strike, math and links; font size uses `<span style="font-size: Npt">` | `b`, `i`, `s`, `code`, `span.math`, `a`, and a `span` with `font-size` |
-| `Container` layout | `div.nc-box` with `data-x`, `data-y`, `data-width` and optional `data-background` | `div.nc-box` with the same data attributes and browser positioning style |
+| `Container` layout | `div.nc-box` with `data-x`, `data-y`, `data-width` and optional `data-background`, `data-group`, `data-paper`, `data-color` and `data-min-height` | `div.nc-box` with the same data attributes and browser positioning style |
 | `block.emoji` (on any block) | an HTML comment line above the block: `<!-- nc-emoji: 😀 👍 -->`; no line when the block has none | a `data-nc-emoji="😀 👍"` attribute on the block's element (`li` for an item); the HTML reader turns it into the same comment line |
 
 The writers are `render::blocks_to_markdown` / `spans_to_markdown` (CMGFM) and

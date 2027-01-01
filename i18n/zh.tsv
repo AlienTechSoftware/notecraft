@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	已锁定 {n} 个章节。
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} 个录音没有带时间的转录稿，因此不会搜索其中的文字。
 @id	language.name	中文（简体）
-@id	product.about	NoteCraft 是一个纯 Rust 开源项目，依据公开文档和独立编写的代码公开开发。它旨在将 OneNote 熟悉的组织方式与本地、可移植的文件结合，让你可以查看和备份笔记，并通过自己选择的服务和工具同步。
-@id	product.long_description	NoteCraft 是开源项目，以洁净室方式独立重建 OneNote 的笔记本体验。笔记本、分区、页面、图片和附件都以普通文件夹和文件的形式保存在你的设备上。你可以使用信任的工具，自主选择同步和备份方式，无需 NoteCraft 服务器或账户。
-@id	product.short_description	NoteCraft 是开源项目，以洁净室方式独立重建 OneNote 笔记本体验，并以本地文件为核心。笔记保存在你的设备上，同步和备份方式由你选择。
-@id	product.tagline	独立重建 OneNote 的笔记体验：文件保存在本地，同步方式由你选择。
+@id	product.about	NoteCraft 是一个纯 Rust 开源项目，依据公开文档和独立编写的代码公开开发。它旨在将熟悉的笔记本组织方式与本地、可移植的文件结合，让你可以查看和备份笔记，并通过自己选择的服务和工具同步。
+@id	product.long_description	NoteCraft 是一款开源的笔记与整理应用，简单易用，跨平台运行。笔记本、分区和页面为每个想法、会议和项目都安排了清晰的位置，你可以书写、绘图、附加文件，之后仍能很快找到它们。你的笔记以普通文件和文件夹的形式保存，始终属于你，无需注册账户，同步和备份方式由你决定。因为它是开源的，任何人都可以查看它的工作原理、提出改进建议或参与开发。
+@id	product.short_description	NoteCraft 是一款开源的笔记与整理应用，让你的笔记本、分区和页面井井有条、易于查找，并且简单易用，在各个平台上的体验都一致。
+@id	product.tagline	一款开源的笔记与整理应用，简单易用，跨平台运行。
 @id	ui.a_bullet_list	项目符号列表
 @id	ui.a_column_left_of_the_caret_s	光标左侧的一列
 @id	ui.a_column_right_of_the_caret_s	光标右侧的一列
@@ -19,7 +19,6 @@
 @id	ui.a_link	链接
 @id	ui.a_link_to_a_page_or_an_address	指向页面或地址的链接
 @id	ui.a_link_to_paste_into_another_page	可粘贴到其他页面的链接
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid 图表，保留其源代码
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	新笔记本是 {folder} 中的一个文件夹，内含一个章节和一个页面。
 @id	ui.a_new_page_in_this_section	在此章节中新建页面
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	在页面旁新建电子表格，在 GridCraft 中打开
@@ -68,7 +67,6 @@
 @id	ui.attachment_recovery	附件恢复
 @id	ui.authors	作者
 @id	ui.auto	自动
-@id	ui.automatic_system_language	自动（系统语言）
 @id	ui.back	返回
 @id	ui.back_to_the_notebook	返回笔记本
 @id	ui.back_to_the_page_before_alt_left	返回上一页（Alt+左箭头）
@@ -265,6 +263,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	跟随系统浅色或深色设置
 @id	ui.format	格式
 @id	ui.format_background_2	格式\n背景
+@id	ui.apply_to_current_block_only	仅应用于当前块
+@id	ui.put_the_caret_in_a_block_first	请先将光标放在一个块中
+@id	ui.clear_block_background	清除块背景
+@id	ui.block_background_changed	块背景已更改
 @id	ui.format_for_this_page	此页面的格式
 @id	ui.format_painter	格式刷
 @id	ui.forward	前进
@@ -431,6 +433,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	新建 GridCraft 电子表格（未安装）
 @id	ui.new_notebook	新建笔记本
 @id	ui.new_notebook_2	新建笔记本...
+@id	ui.new_section_menu	新建分区...
+@id	ui.new_section_group_menu	新建分区组...
 @id	ui.new_page	新建页面
 @id	ui.new_page_2	新建页面...
 @id	ui.new_page_cmd_n	新建页面 (Cmd+N)
@@ -666,6 +670,27 @@
 @id	ui.triangle_dots	三角形圆点
 @id	ui.dot_grids	点阵
 @id	ui.source	来源
+@id	ui.delete_object	删除
+@id	ui.object	对象
+@id	ui.objects	对象
+@id	ui.object_tip	代码、图示、图表或公式，以源文本保存并在页面中绘制
+@id	ui.object_heading_code	代码
+@id	ui.object_heading_diagrams	图示
+@id	ui.object_heading_charts	图表
+@id	ui.object_heading_math	数学
+@id	ui.object_code_block	代码块
+@id	ui.object_flowchart	流程图
+@id	ui.object_sequence	时序图
+@id	ui.object_state	状态图
+@id	ui.object_class	类图
+@id	ui.object_entity	实体关系图
+@id	ui.object_gantt	甘特图
+@id	ui.object_mindmap	思维导图
+@id	ui.object_pie	饼图
+@id	ui.object_sankey	桑基图
+@id	ui.object_equation	公式
+@id	ui.show_the_drawing	显示图形
+@id	ui.show_the_source_to_change_it	显示源文本以便修改
 @id	ui.split	拆分
 @id	ui.spreadsheet	电子表格
 @id	ui.square	方形
@@ -875,6 +900,44 @@
 @id	ui.template_project_overview	项目概览
 @id	ui.template_college_ruled	横线
 @id	ui.template_weekly_planner	周计划
+@id	ui.template_category_calendars	日历
+@id	ui.template_monthly_calendar	月历
+@id	ui.template_monthly_notes	月历和笔记
+@id	ui.template_yearly_calendar	年历
+@id	ui.template_yearly_grid	年度网格
+@id	ui.template_quarterly_calendar	季度
+@id	ui.template_fiscal_year	财政年度
+@id	ui.calendar_month	月份
+@id	ui.calendar_year	年份
+@id	ui.calendar_week_starts_on	每周开始于
+@id	ui.calendar_colours	颜色
+@id	ui.calendar_fiscal_start	财年开始于
+@id	ui.month_calendar	月历
+@id	ui.month_calendar_tip	在光标所在行之后，把一个月的日历放进此页
+@id	ui.year_calendar	年历
+@id	ui.year_calendar_tip	在光标所在行之后，把十二个月的年历放进此页
+@id	ui.insert_month_calendar_title	插入月历
+@id	ui.insert_year_calendar_title	插入年历
+@id	ui.calendar_year_starts_in	年份开始于
+@id	ui.calendar_style_classic	经典
+@id	ui.calendar_style_meadow	草地
+@id	ui.calendar_style_sunset	日落
+@id	ui.calendar_style_berry	浆果
+@id	ui.calendar_style_plain	朴素
+@id	ui.calendar_notes	笔记
+@id	ui.calendar_notes_hint	在此写下笔记
+@id	ui.calendar_fiscal_year	财年 {years}
+@id	ui.calendar_quarter	第{n}季度：{from}至{to}
+@id	ui.previous_year	上一年
+@id	ui.next_year	下一年
+@id	ui.resize_the_template_list	调整模板列表大小
+@id	ui.weekday_long_0	星期日
+@id	ui.weekday_long_1	星期一
+@id	ui.weekday_long_2	星期二
+@id	ui.weekday_long_3	星期三
+@id	ui.weekday_long_4	星期四
+@id	ui.weekday_long_5	星期五
+@id	ui.weekday_long_6	星期六
 @id	ui.template_category_business	商务
 @id	ui.template_pale_yellow_page	浅黄页面
 @id	ui.template_mint_page	薄荷页面
@@ -1401,6 +1464,15 @@
 @id	ui.window_conflict_title	此页面已在别处更改
 @id	ui.window_conflict_detail	你未保存的更改仍在此处。可将其保留为新页面，或放弃更改并重新加载较新的页面。请在关闭窗口前解决此问题。
 @id	ui.window_export_ink_recovery	将墨迹绘图保存为恢复用图片
+@id	ui.ink_too_large_title	此绘图过大，无法保存
+@id	ui.ink_too_large_closing	NoteCraft 保持打开，因为此页面有未保存的墨水。
+@id	ui.ink_too_large_about	此页面上的新墨水未随页面一起保存。请擦除部分墨水，或在新页面上继续绘制。
+@id	ui.ink_too_large_copy_in_path	此处绘制的所有内容的副本保存在 {path}
+@id	ui.ink_too_large_protected	此章节受密码保护，因此不会在章节外保留副本。NoteCraft 关闭时，新墨水将丢失。
+@id	ui.ink_too_large_back	返回
+@id	ui.ink_too_large_discard	放弃新墨水
+@id	ui.ink_too_large_discard_close	放弃新墨水并关闭
+@id	ui.ink_copies_not_protected_in_path	绘图的恢复副本保存在 {path}，没有密码保护。请删除来自此章节的副本。
 @id	ui.window_keep_copy	将我的编辑保留为新页面
 @id	ui.window_reload	放弃我的编辑并重新加载
 @id	ui.window_quick_title	快速笔记 - NoteCraft
@@ -1562,6 +1634,7 @@
 @id	ui.stickers	贴纸
 @id	ui.stickers_tip	在页面上放置贴纸
 @id	ui.stickers_gallery	贴纸
+@id	ui.resize_stickers	调整贴纸大小
 @id	ui.sticker_star	星星贴纸
 @id	ui.sticker_heart	爱心贴纸
 @id	ui.sticker_check	对勾贴纸
@@ -2389,12 +2462,12 @@
 @id	ui.save_pens_tip	将你的笔保存在笔记本文件夹中，这样同步文件夹会将它们带到你的其他设备
 @id	ui.load_saved_pens_tip	用笔记本文件夹中保存的笔替换你的笔
 @id	ui.cloud_storage	云存储
-@id	ui.cloud_storage_explainer	保存在云文件夹中的笔记本由该服务商自己的应用同步，任何拥有相同文件夹的设备都可以打开它。NoteCraft 会查找 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud 和 iCloud Drive。
+@id	ui.cloud_storage_explainer	保存在云文件夹中的笔记本由该服务商自己的应用同步，任何拥有相同文件夹的设备都可以打开它。NoteCraft 会查找 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud 和 iCloud Drive。
 @id	ui.no_cloud_folder_found	在此计算机上未找到云文件夹。请安装服务商的桌面应用，或浏览到你的同步工具所监视的任意文件夹。
 @id	ui.new_notebook_in_name	在 {name} 中新建笔记本
 @id	ui.open_from_name	从 {name} 打开
 @id	ui.stored_in_name	存储在 {name}
-@id	ui.cloud_notebooks_info	云文件夹（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）中的笔记本由该服务商的应用同步。NoteCraft 本身从不上传任何内容。
+@id	ui.cloud_notebooks_info	云文件夹（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive）中的笔记本由该服务商的应用同步。NoteCraft 本身从不上传任何内容。
 @id	ui.new_notebook_goes_in_folder	笔记本将创建在 {folder} 中。
 @id	ui.send_to_notecraft	发送到 NoteCraft
 @id	ui.print_to_notecraft	打印到 NoteCraft
@@ -2523,7 +2596,7 @@
 @id	ui.edit_styles_title	编辑样式
 @id	ui.style_preset_label	预设
 @id	ui.style_preset_default	默认
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	经典
 @id	ui.style_preset_custom	自定义
 @id	ui.save_preset	保存预设...
 @id	ui.delete_preset	删除预设
@@ -2541,3 +2614,29 @@
 @id	ui.style_citation	引证
 @id	ui.style_normal	正文
 @id	ui.style_numbered_code	带行号的代码
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened
+@id	ui.justify_low	Justify Low
+@id	ui.justify_medium	Justify Medium
+@id	ui.justify_high	Justify High
+@id	ui.new_tag	New Tag...
+@id	ui.modify_tag	Modify Tag...
+@id	ui.new_tag_title	New Tag
+@id	ui.modify_tag_title	Modify Tag
+@id	ui.display_name	Display name:
+@id	ui.remove_tag	Remove tag
+@id	ui.undefined	Undefined

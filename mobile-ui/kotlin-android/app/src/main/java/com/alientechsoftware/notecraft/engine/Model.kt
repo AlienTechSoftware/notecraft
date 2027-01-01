@@ -272,17 +272,36 @@ data class FileCard(val src: String, val name: String, val alt: String) {
 }
 
 /**
- * A box on the page: where it is and how many of the page's blocks, in order, it holds, and the
- * group the desktop moves it with (0 for none), kept as it came.
+ * A box on the page: where it is and how many of the page's blocks, in order, it holds, the
+ * group the desktop moves it with (0 for none), and its own paper, colour and least height
+ * (null for none), all kept as they came so a save on the phone takes nothing off.
  */
-data class PageBox(val x: Double, val y: Double, val width: Double, val blocks: Int, val background: Boolean, val group: Long = 0) {
+data class PageBox(
+    val x: Double,
+    val y: Double,
+    val width: Double,
+    val blocks: Int,
+    val background: Boolean,
+    val group: Long = 0,
+    val paper: String? = null,
+    val color: String? = null,
+    val minHeight: Double? = null,
+) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("x", x); put("y", y); put("width", width); put("blocks", blocks); put("background", background); put("group", group)
+        paper?.let { put("paper", it) }
+        color?.let { put("color", it) }
+        minHeight?.let { put("min_height", it) }
     }
 
     companion object {
         fun parse(o: JSONObject) =
-            PageBox(o.optDouble("x", 0.0), o.optDouble("y", 0.0), o.optDouble("width", 120.0), o.optInt("blocks"), o.optBoolean("background"), o.optLong("group", 0))
+            PageBox(
+                o.optDouble("x", 0.0), o.optDouble("y", 0.0), o.optDouble("width", 120.0), o.optInt("blocks"), o.optBoolean("background"), o.optLong("group", 0),
+                paper = o.optString("paper").takeIf { o.has("paper") && !o.isNull("paper") && it.isNotEmpty() },
+                color = o.optString("color").takeIf { o.has("color") && !o.isNull("color") && it.isNotEmpty() },
+                minHeight = if (o.has("min_height") && !o.isNull("min_height")) o.optDouble("min_height") else null,
+            )
     }
 }
 

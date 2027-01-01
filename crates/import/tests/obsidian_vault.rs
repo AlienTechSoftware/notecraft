@@ -624,3 +624,55 @@ fn a_link_with_an_old_folder_path_finds_the_note_by_name() {
         assert_eq!(report.unresolved_links, 1, "{format:?}");
     }
 }
+
+#[test]
+fn a_long_single_child_chain_plans_in_linear_time() {
+    // Thirty folders, each holding only the next, with a note at the bottom.
+    // Planning used to ask every subfolder twice, so the work doubled at each
+    // level and a chain like this looked hung before any page was written.
+    let tmp = TempDir::new("obsidian_deep_chain");
+    let vault = tmp.path().join("Vault");
+    let dest = tmp.path().join("notebooks");
+    let rel = format!("{}/Note.md", vec!["f"; 30].join("/"));
+    write(&vault, &rel, b"deep\n");
+
+    let report = import(&vault, &dest, PageFormat::Html);
+    assert_eq!(report.pages, 1);
+    assert_eq!(report.sections_imported, 1);
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+}
+
+#[test]
+fn a_folder_holding_one_section_is_a_group_not_a_section() {
+    // Outer has no notes of its own, only Inner, which plans as a section.
+    // That makes Outer a group holding Inner, not a section named Outer.
+    let tmp = TempDir::new("obsidian_group_of_one");
+    let vault = tmp.path().join("Vault");
+    let dest = tmp.path().join("notebooks");
+    write(&vault, "Outer/Inner/Note.md", b"hello\n");
+
+    let report = import(&vault, &dest, PageFormat::Html);
+    assert_eq!(report.pages, 1);
+    let nb = child(&dest, "Vault", NodeKind::Notebook);
+    let outer = child(&nb, "Outer", NodeKind::SectionGroup);
+    let inner = child(&outer, "Inner", NodeKind::Section);
+    let _note = child(&inner, "Note", NodeKind::Page);
+}
+
+#[test]
+fn notes_past_the_depth_cap_are_named_in_the_report() {
+    // A note 66 folders deep is past the walk's depth cap. It still does not
+    // import, but the report now names the folder that was left out.
+    let tmp = TempDir::new("obsidian_too_deep");
+    let vault = tmp.path().join("Vault");
+    let dest = tmp.path().join("notebooks");
+    write(&vault, "Home.md", b"home\n");
+    let rel = format!("{}/Note.md", vec!["f"; 66].join("/"));
+    write(&vault, &rel, b"too deep\n");
+
+    let report = import(&vault, &dest, PageFormat::Html);
+    assert_eq!(report.pages, 1);
+    assert_eq!(report.skipped.len(), 1, "{:?}", report.skipped);
+    assert_eq!(report.skipped[0].reason, "nested too deeply");
+    assert_eq!(report.skipped[0].label.split('/').count(), 65, "{}", report.skipped[0].label);
+}

@@ -160,6 +160,7 @@ impl NoteCraftApp {
             self.crop = None;
         }
         self.section_locks.forget_pictures = true;
+        crate::pageedit::forget_copied();
         notecraft_store::search::forget_under(section);
         if self.selected.as_ref().is_some_and(|s| s.starts_with(section)) {
             self.selected = Some(section.to_path_buf());
@@ -298,6 +299,8 @@ impl NoteCraftApp {
         protect::protect(section, password).map_err(|e| e.to_string())?;
         self.sealed(section);
         self.say(crate::tl_id!("ui.section_protected"));
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.warn_of_open_ink_copies();
         Ok(())
     }
 

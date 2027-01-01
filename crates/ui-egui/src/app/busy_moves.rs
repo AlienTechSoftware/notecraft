@@ -120,7 +120,12 @@ impl NoteCraftApp {
     pub(crate) fn save_to_close(&mut self) -> bool {
         let moved = self.finish_moves();
         self.save();
-        moved && !self.is_dirty() && !self.page_conflict
+        let can_close = moved && !self.is_dirty() && !self.page_conflict;
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        if !can_close {
+            self.ask_about_large_ink(true);
+        }
+        can_close
     }
 
     pub(super) fn reparent_page(&mut self, path: &Path, command: &'static str) {

@@ -23,7 +23,9 @@
 //! - On the notebooks list and the page list a finger taps a row, drags to scroll, and held
 //!   still and lifted in place opens the row's menu without clicking it first (issue #792).
 //! - A second finger turns a held or panning finger into a two-finger gesture: egui's own pinch
-//!   and two-finger scroll take it from there.
+//!   and two-finger scroll take it from there. So does one that comes within a long press of a
+//!   lone finger that works on the ink (a line, the eraser, a shape, the lasso): that finger's
+//!   press is let go and what it did is dropped (issue #901).
 //! - A pen (a contact that reports a finite force) always writes. Every finger on the glass when it
 //!   comes down, and every finger that comes down while it is down, is a palm: it is cancelled
 //!   and goes no further until it lifts. When a finger was there first, the window layer follows
@@ -45,6 +47,9 @@ pub const LONG_PRESS: f64 = 0.5;
 pub(crate) enum Drag {
     Pointer,
     Ink,
+    /// The eraser, a shape or the lasso: a mouse, which a second finger takes back as it does
+    /// a line.
+    Tool,
     Pan,
     PanOrClick,
     /// A list's rows (the notebooks list, the page list; issue #792): a tap clicks, a drag scrolls,
@@ -79,7 +84,19 @@ enum Finger {
     /// As the window layer sends it: a mouse.
     /// `still` is where a long press made it a mouse, while it has not travelled from there: lifted
     /// so, it opens the page's menu (issue #714).
-    Mouse { last: Pos2, ink_start: Option<Pos2>, still: Option<Pos2> },
+    Mouse { last: Pos2, ink: Option<Ink>, still: Option<Pos2> },
+}
+
+/// A finger's press that works on the ink.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Ink {
+    /// Where and when the finger came down.
+    start: Pos2,
+    since: f64,
+    /// Whether it draws a line, which keeps fingers drawing once a pen arrives.
+    line: bool,
+    /// Whether a finger had already drawn in this window before this one.
+    inked_before: bool,
 }
 
 /// The pen on the glass.
@@ -126,6 +143,8 @@ pub struct Router {
     fingers: Vec<(TouchId, Finger)>,
     pen: Option<Pen>,
     finger_has_inked: bool,
+    /// Set when a second finger takes back a press the page has seen.
+    drop_stroke: bool,
     /// Where a long press asked for the page's menu this frame, sent as a right click at the end.
     menu_at: Option<Pos2>,
     /// Whether a stylus held still and lifted opens the page's menu: set by the window when a pen
@@ -221,7 +240,7 @@ impl Router {
                 }
                 *finger = Finger::Mouse {
                     last: start,
-                    ink_start: (drag == Drag::Ink && press.is_some()).then_some(start),
+                    ink: (drag == Drag::Ink && press.is_some()).then_some(Ink { start, since, line: true, inked_before: self.finger_has_inked }),
                     still: (drag != Drag::Ink).then_some(start),
                 };
             }
@@ -247,6 +266,12 @@ impl Router {
     /// A finger has been used to draw in this window, so keep that available when a pen arrives.
     pub(crate) fn finger_has_inked(&self) -> bool {
         self.finger_has_inked
+    }
+
+    /// Whether a second finger has just taken back a press the page has seen: the window then
+    /// drops what that press did. True once.
+    pub(crate) fn take_dropped_stroke(&mut self) -> bool {
+        std::mem::take(&mut self.drop_stroke)
     }
 
     /// Whether any finger is on the glass now, a palm included.
@@ -321,7 +346,16 @@ impl Router {
         let state = self.finger(id);
         match phase {
             TouchPhase::Start => {
-                let others = self.fingers.iter().any(|(_, f)| matches!(f, Finger::Held { .. } | Finger::Panning { .. } | Finger::Gesture));
+                // A finger that has only just begun on the ink is half of a two-finger scroll. One
+                // that has been at it longer goes on. Only a finger alone on the glass
+                // counts: a later one beside it pressed nothing, and takes nothing back.
+                let alone = self.fingers.iter().filter(|(_, f)| *f != Finger::Palm).count() == 1;
+                let fresh = |ink: Ink| alone && time - ink.since < LONG_PRESS;
+                let others = self.fingers.iter().any(|(_, f)| match *f {
+                    Finger::Held { .. } | Finger::Panning { .. } | Finger::Gesture => true,
+                    Finger::Mouse { ink, .. } => ink.is_some_and(fresh),
+                    Finger::Palm => false,
+                });
                 out.push(event);
                 if others {
                     // A second finger: the first one's pan, if it had begun, stops where it is,
@@ -333,6 +367,15 @@ impl Router {
                                 *finger = Finger::Gesture;
                             }
                             Finger::Held { .. } => *finger = Finger::Gesture,
+                            Finger::Mouse { last, ink: Some(ink), .. } if fresh(*ink) => {
+                                // A press made in this very call has not reached the page: what
+                                // the page has in hand then is an earlier stroke, which stays.
+                                self.drop_stroke |=
+                                    !out.iter().any(|e| matches!(e, Event::PointerButton { button: PointerButton::Primary, pressed: true, .. }));
+                                out.push(press_event(*last, false, Modifiers::NONE));
+                                self.finger_has_inked = ink.inked_before;
+                                *finger = Finger::Gesture;
+                            }
                             _ => {}
                         }
                     }
@@ -344,12 +387,18 @@ impl Router {
                     self.set(id, Finger::Held { start: pos, since: time, press: None, drag, type_tap });
                     Follow::Hold(id)
                 } else {
-                    self.set(id, Finger::Mouse { last: pos, ink_start: (drag == Drag::Ink).then_some(pos), still: None });
+                    let ink = matches!(drag, Drag::Ink | Drag::Tool).then_some(Ink {
+                        start: pos,
+                        since: time,
+                        line: drag == Drag::Ink,
+                        inked_before: self.finger_has_inked,
+                    });
+                    self.set(id, Finger::Mouse { last: pos, ink, still: None });
                     Follow::Pass
                 }
             }
             TouchPhase::Move => match state {
-                Some(Finger::Held { start, drag, press, .. }) if start.distance(pos) > SLOP => {
+                Some(Finger::Held { start, since, drag, press, .. }) if start.distance(pos) > SLOP => {
                     out.push(event);
                     if drag.pans() {
                         out.push(wheel(Vec2::ZERO, TouchPhase::Start));
@@ -357,12 +406,19 @@ impl Router {
                         self.set(id, Finger::Panning { last: pos });
                         return Follow::MovesOnly;
                     }
+                    let mut ink = None;
                     if let Some(modifiers) = press {
                         out.push(Event::PointerMoved(start));
                         out.push(press_event(start, true, modifiers));
+                        ink = matches!(drag, Drag::Ink | Drag::Tool).then_some(Ink {
+                            start,
+                            since,
+                            line: drag == Drag::Ink,
+                            inked_before: self.finger_has_inked,
+                        });
                         self.finger_has_inked |= drag == Drag::Ink;
                     }
-                    self.set(id, Finger::Mouse { last: pos, ink_start: None, still: None });
+                    self.set(id, Finger::Mouse { last: pos, ink, still: None });
                     Follow::Pass
                 }
                 Some(Finger::Held { .. }) => {
@@ -380,11 +436,11 @@ impl Router {
                     Follow::MovesOnly
                 }
                 Some(Finger::Palm) => Follow::Drop,
-                Some(Finger::Mouse { ink_start, still, .. }) => {
+                Some(Finger::Mouse { ink, still, .. }) => {
                     out.push(event);
-                    self.finger_has_inked |= ink_start.is_some_and(|start| start.distance(pos) > SLOP);
+                    self.finger_has_inked |= ink.is_some_and(|ink| ink.line && ink.start.distance(pos) > SLOP);
                     let still = still.filter(|at| at.distance(pos) <= SLOP);
-                    self.set(id, Finger::Mouse { last: pos, ink_start, still });
+                    self.set(id, Finger::Mouse { last: pos, ink, still });
                     Follow::Pass
                 }
                 None => {
@@ -905,6 +961,59 @@ mod tests {
         assert!(!wheels(&dragged).is_empty(), "a drag scrolls: {dragged:?}");
         assert_eq!(primaries(&dragged), 0, "and clicks nothing: {dragged:?}");
         assert!(secondary_clicks(&dragged).is_empty());
+    }
+
+    /// Issue #901: where fingers draw, the second finger of a two-finger scroll takes back the
+    /// first one's press, and egui's gesture has both. A second finger long after leaves the
+    /// stroke alone.
+    #[test]
+    fn a_second_finger_takes_back_a_drawing_fingers_stroke() {
+        let target = |_| (Drag::Ink, false);
+        let mut r = Router::default();
+        let mut down = finger(TouchPhase::Start, AT);
+        r.route(&mut down, 0.0, target);
+        assert_eq!(presses(&down), vec![(AT, true)], "one finger draws at once");
+        let along = AT + Vec2::new(0.0, 10.0);
+        let mut moved = finger(TouchPhase::Move, along);
+        r.route(&mut moved, 0.02, target);
+        let other = AT + Vec2::new(80.0, 0.0);
+        let mut second = contact(2, TouchPhase::Start, other, None, false);
+        r.route(&mut second, 0.04, target);
+        assert_eq!(presses(&second), vec![(along, false)], "the first finger lets go");
+        assert!(r.take_dropped_stroke(), "and its stroke is dropped");
+        assert!(!r.finger_has_inked(), "a scroll is not drawing");
+        assert_eq!(r.finger(TouchId(1)), Some(Finger::Gesture));
+        assert_eq!(r.finger(TouchId(2)), Some(Finger::Gesture));
+
+        let mut r = Router::default();
+        r.route(&mut finger(TouchPhase::Start, AT), 0.0, target);
+        let mut late = contact(2, TouchPhase::Start, other, None, false);
+        r.route(&mut late, LONG_PRESS + 0.1, target);
+        assert!(presses(&late).is_empty() && !r.take_dropped_stroke(), "{late:?}");
+        // Nor does a third contact right after it, as a resting hand lands.
+        let mut third = contact(3, TouchPhase::Start, other, None, false);
+        r.route(&mut third, LONG_PRESS + 0.2, target);
+        assert!(presses(&third).is_empty() && !r.take_dropped_stroke(), "{third:?}");
+
+        // One finger lifts and two come down in one frame: the page has not yet seen the first
+        // lift, so what it holds is that finger's finished stroke, and nothing is dropped.
+        let mut r = Router::default();
+        r.route(&mut finger(TouchPhase::Start, AT), 0.0, target);
+        let mut frame = finger(TouchPhase::End, AT);
+        frame.extend(contact(2, TouchPhase::Start, other, None, true));
+        frame.extend(contact(3, TouchPhase::Start, other, None, false));
+        r.route(&mut frame, 0.1, target);
+        assert_eq!(presses(&frame), vec![(AT, false), (other, true), (other, false)]);
+        assert!(!r.take_dropped_stroke(), "the finished stroke stays: {frame:?}");
+
+        // The eraser, a shape and the lasso are taken back too, and keep no finger drawing.
+        let tool = |_| (Drag::Tool, false);
+        let mut r = Router::default();
+        r.route(&mut finger(TouchPhase::Start, AT), 0.0, tool);
+        r.route(&mut finger(TouchPhase::Move, along), 0.02, tool);
+        assert!(!r.finger_has_inked(), "rubbing out is not drawing");
+        r.route(&mut contact(2, TouchPhase::Start, other, None, false), 0.04, tool);
+        assert!(r.take_dropped_stroke());
     }
 
     /// A finger that draws (an ink tool for fingers) opens no menu: its press is ink.

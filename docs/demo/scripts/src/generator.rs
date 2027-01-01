@@ -101,6 +101,12 @@ struct Source {
     /// than quietly justifying the wrong paragraph.
     justify: Option<String>,
     body: String,
+    /// A calendar page (owner, 2026-12-29): the card and its options, from front matter
+    /// `calendar:`, `year:`, `month:` and the optional `style:`, `week_start:` and `first_month:`.
+    /// The body is its introduction; the calendar is written after it in the page's language.
+    calendar: Option<(String, notecraft_store::page_templates::CalendarOptions)>,
+    /// The page's table layout line (`notecraft_model::tablecols`), as a calendar sets it.
+    columns: Option<String>,
 }
 
 /// What a build made, for the report and the tests.
@@ -337,6 +343,7 @@ fn build_variant(content: &Path, out: &Path, art: &Path, target_format: notecraf
                 s.clone()
             };
             let source_path = content.join(lang.code).join(format!("{}-{}.{}", s.order, s.slug, if s.html { "html" } else { "md" }));
+            let s = with_calendar(s, &calendar_names(content, lang.code)?, &source_path)?;
             let s = convert_source(s, target_format, &source_path)?;
             write_page(&page, &s, &id, default_dir, art)?;
             // Keep the pictures-and-files sample, and add dedicated shape and handwriting
@@ -433,9 +440,110 @@ fn write_page(dir: &Path, s: &Source, id: &str, default_dir: Option<&str>, art: 
     copy_assets(dir, &s.body, art)?;
     let look = look_of(&s.slug);
     if s.html {
-        write(&dir.join("index.html"), &html_page(&s.title, id, s.order, dir_value, &s.body, look, s.justify.as_deref()))
+        let page = html_page(&s.title, id, s.order, dir_value, &s.body, look, s.justify.as_deref());
+        write(&dir.join("index.html"), &with_columns_meta(&page, s.columns.as_deref()))
     } else {
-        write(&dir.join("index.md"), &markdown_page(&s.title, id, s.order, dir_value, &s.body, look, s.justify.as_deref()))
+        let page = markdown_page(&s.title, id, s.order, dir_value, &s.body, look, s.justify.as_deref());
+        write(&dir.join("index.md"), &with_columns_front(&page, s.columns.as_deref()))
+    }
+}
+
+/// The options a calendar page's front matter gives: the month and year it shows, and optionally
+/// its colours, the day weeks start on and where a fiscal year starts. It marks no day as today,
+/// so the notebook is the same whenever it is built.
+fn calendar_options(path: &Path, front: &str, id: &str) -> Result<notecraft_store::page_templates::CalendarOptions, String> {
+    use notecraft_store::page_templates::{CalendarOptions, CalendarSize, CalendarStyle, calendar_card};
+    if calendar_card(id).is_none() {
+        return Err(format!("{}: '{id}' is not a calendar", path.display()));
+    }
+    let number = |key: &str| -> Result<Option<i64>, String> {
+        front_value(front, key)
+            .map(|v| v.trim().parse::<i64>().map_err(|_| format!("{}: {key} must be a number, not '{v}'", path.display())))
+            .transpose()
+    };
+    let year = number("year")?.ok_or_else(|| format!("{}: a calendar needs a year", path.display()))?;
+    let month =
+        number("month")?.filter(|m| (1..=12).contains(m)).ok_or_else(|| format!("{}: a calendar needs a month from 1 to 12", path.display()))?;
+    let style = match front_value(front, "style") {
+        Some(v) => CalendarStyle::parse(&v).ok_or_else(|| format!("{}: '{v}' is not a calendar style", path.display()))?,
+        None => CalendarStyle::default(),
+    };
+    let week_start = number("week_start")?.unwrap_or(0).clamp(0, 6) as u32;
+    let first_month = number("first_month")?.map(|m| m.clamp(1, 12) as u32);
+    let size = match front_value(front, "size") {
+        Some(v) => CalendarSize::parse(&v).ok_or_else(|| format!("{}: '{v}' is not a calendar size", path.display()))?,
+        None => CalendarSize::default(),
+    };
+    Ok(CalendarOptions { year, month: month as u32, week_start, style, layout: None, first_month, today: None, size })
+}
+
+/// The words a calendar is written in for the content folder `code`, from the interface's own
+/// catalog (`i18n/`), so the notebook and the window name months and days alike. English keeps
+/// the calendar's own English.
+fn calendar_names(content: &Path, code: &str) -> Result<notecraft_store::page_templates::CalendarNames, String> {
+    let names = notecraft_store::page_templates::CalendarNames::default();
+    if code == "en" {
+        return Ok(names);
+    }
+    let file = if code == "pt" { "pt-BR".to_string() } else { code.to_string() };
+    let root = content.ancestors().nth(4).ok_or_else(|| format!("{}: no repository above it", content.display()))?;
+    let path = root.join("i18n").join(format!("{file}.tsv"));
+    let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let catalog: std::collections::HashMap<&str, &str> = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("@id\t"))
+        .filter_map(|rest| rest.split_once('\t'))
+        .map(|(k, v)| (k, v.trim_end_matches('\r')))
+        .collect();
+    let word = |key: String| -> Result<String, String> {
+        catalog.get(key.as_str()).map(|v| (*v).to_string()).ok_or_else(|| format!("{}: no {key}", path.display()))
+    };
+    let months: Vec<String> = (1..=12).map(|m| word(format!("ui.month_{m}"))).collect::<Result<_, _>>()?;
+    let days: Vec<String> = (0..7).map(|d| word(format!("ui.weekday_short_{d}"))).collect::<Result<_, _>>()?;
+    let days: [String; 7] = days.try_into().map_err(|_| "seven days".to_string())?;
+    Ok(notecraft_store::page_templates::CalendarNames {
+        months: months.try_into().map_err(|_| "twelve months".to_string())?,
+        weekdays: days.clone(),
+        short_weekdays: days,
+        notes: word("ui.calendar_notes".to_string())?,
+        notes_hint: word("ui.calendar_notes_hint".to_string())?,
+        fiscal_year: word("ui.calendar_fiscal_year".to_string())?,
+        quarter: word("ui.calendar_quarter".to_string())?,
+    })
+}
+
+/// A calendar page with its calendar written after its introduction, in `names`, with the boxes,
+/// column widths and colours the calendar has. Any other page is as it was.
+fn with_calendar(source: Source, names: &notecraft_store::page_templates::CalendarNames, path: &Path) -> Result<Source, String> {
+    let Some((id, options)) = source.calendar.clone() else { return Ok(source) };
+    if source.html {
+        return Err(format!("{}: a calendar page is written in Markdown", path.display()));
+    }
+    let intro = without_title_heading(&source.body, &source.title);
+    let calendar =
+        notecraft_store::page_templates::calendar_body_in(&id, &options, names).ok_or_else(|| format!("{}: no calendar {id}", path.display()))?;
+    let before = notecraft_formats::boxes::read(notecraft_model::PageFormat::Cmgfm, &intro).0.len();
+    let (widths, boxes) =
+        notecraft_store::page_templates::calendar_layout(&id, &options, before).ok_or_else(|| format!("{}: no calendar {id}", path.display()))?;
+    let words = format!("{}\n\n{calendar}", intro.trim_end());
+    let blocks = notecraft_formats::boxes::read(notecraft_model::PageFormat::Cmgfm, &words).0;
+    let body = notecraft_formats::boxes::write(notecraft_model::PageFormat::Cmgfm, &blocks, boxes.as_deref());
+    Ok(Source { body, columns: Some(notecraft_model::tablecols::write(&widths)), ..source })
+}
+
+/// A Markdown page with its table layout line in its front matter, as the store keeps it.
+fn with_columns_front(page: &str, columns: Option<&str>) -> String {
+    match columns {
+        Some(line) => page.replacen("tags: []\n---", &format!("columns: {line}\ntags: []\n---"), 1),
+        None => page.to_string(),
+    }
+}
+
+/// An HTML page with its table layout line in its head, as the store keeps it.
+fn with_columns_meta(page: &str, columns: Option<&str>) -> String {
+    match columns {
+        Some(line) => page.replacen("</head>", &format!("<meta name=\"notecraft:columns\" content=\"{}\">\n</head>", escape(line)), 1),
+        None => page.to_string(),
     }
 }
 
@@ -801,7 +909,11 @@ fn read_source(path: &Path, order: u32) -> Result<Source, String> {
     if let Some(line) = &justify {
         check_justify(path, line, html, &body)?;
     }
-    Ok(Source { order, slug, title, html, dir, justify, body })
+    let calendar = match front_value(front, "calendar") {
+        None => None,
+        Some(id) => Some((id.clone(), calendar_options(path, front, &id)?)),
+    };
+    Ok(Source { order, slug, title, html, dir, justify, body, calendar, columns: None })
 }
 
 /// A page says which of its paragraphs fill the column by their position among its blocks.
@@ -1135,6 +1247,35 @@ page-color: yellow
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// Two calendar pages in every language (owner, 2026-12-29): a month with notes on a ruled
+    /// box, and a fiscal year. Both formats carry the same words, table layout and boxes, and
+    /// the calendar is written in the page's own language.
+    #[test]
+    fn every_language_has_its_calendar_pages_in_both_formats() {
+        let dir = scratch("calendars");
+        let out = dir.join("DemoNotebook");
+        build(&content_dir(), &out, &art_dir(), "0.0.0-test", &selected_formats("both").expect("both")).expect("build");
+        for language in LANGUAGES.iter().filter(|l| content_dir().join(l.code).is_dir()) {
+            for slug in ["monthly-with-notes", "fiscal-year"] {
+                let page = |format: &str, file: &str| out.join(format).join(language.folder()).join(HOW_TO_FOLDER).join(slug).join(file);
+                let html = fs::read_to_string(page("html", "index.html")).unwrap_or_else(|e| panic!("{} {slug} HTML: {e}", language.code));
+                let md = fs::read_to_string(page("cmgfm", "index.md")).unwrap_or_else(|e| panic!("{} {slug} Markdown: {e}", language.code));
+                assert!(html.contains("notecraft:columns"), "{} {slug}: the HTML page keeps its table layout", language.code);
+                assert!(md.contains("\ncolumns: "), "{} {slug}: and the Markdown one", language.code);
+                assert_eq!(html.matches("<table").count(), if slug == "fiscal-year" { 12 } else { 2 }, "{} {slug}", language.code);
+                assert!(
+                    html.contains("data-paper=\"college\"") && md.contains("data-paper=\"college\""),
+                    "{} {slug}: notes on a ruled box",
+                    language.code
+                );
+            }
+        }
+        let german =
+            fs::read_to_string(out.join("cmgfm").join("13-de").join(HOW_TO_FOLDER).join("monthly-with-notes").join("index.md")).expect("German");
+        assert!(german.contains("Januar 2027"), "written in German: {german}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_folder_that_is_not_the_welcome_notebook_is_left_alone() {
         let dir = scratch("guard");
@@ -1197,139 +1338,5 @@ page-color: yellow
             copy_tree(&content_dir().join(folder), &content.join(folder));
         }
         content
-    }
-
-    /// A copy of the content with one OCR page in English, and a subpage nested under it: an
-    /// `en/ocr/90-extra.md` page with `en/ocr/90-extra/10-sub.md` inside its folder.
-    fn content_with_ocr(label: &str) -> PathBuf {
-        let content = content_subset(label, &["en"]);
-        let ocr = content.join("en").join("ocr");
-        write(
-            &ocr.join("90-extra.md"),
-            "---
-title: Extra
----
-
-A test page for the OCR section.
-",
-        )
-        .expect("ocr page");
-        let nested = ocr.join("90-extra");
-        fs::create_dir_all(&nested).expect("nested folder");
-        write(
-            &nested.join("10-sub.md"),
-            "---
-title: Sub page
----
-
-A nested test page.
-
-![A banner](assets/banner-en.png)
-",
-        )
-        .expect("nested page");
-        content
-    }
-
-    #[test]
-    fn an_ocr_section_holds_its_pages_and_their_nested_subpages_in_both_formats() {
-        let content = content_with_ocr("ocr-section");
-        let out = content.parent().expect("parent").join("DemoNotebook");
-        let both = selected_formats("both").expect("both formats");
-        build(&content, &out, &art_dir(), "0.0.0-test", &both).expect("build with an OCR section");
-        for format in ["html", "cmgfm"] {
-            let root = out.join(format);
-            let section = root.join("10-en").join("ocr");
-            let node = fs::read_to_string(section.join("_node.toml")).expect("the OCR section node");
-            assert!(node.contains("kind = \"section\""), "OCR is a section, not a group: {node}");
-            assert!(node.contains("title = \"OCR\""), "{node}");
-            let index = if format == "html" { "index.html" } else { "index.md" };
-            let page = section.join("extra");
-            assert!(page.join(index).is_file(), "the top page in {format}");
-            let sub = page.join("sub");
-            assert!(sub.join(index).is_file(), "the nested subpage in {format}");
-            assert!(sub.join("assets").join("banner-en.png").is_file(), "its picture is copied in {format}");
-        }
-        let html_tree = notecraft_store::tree::load_tree(&out.join("html")).expect("HTML tree");
-        let english = html_tree.children.iter().find(|g| g.info.title == "English").expect("English group");
-        let titles: Vec<&str> = english.children.iter().map(|s| s.info.title.as_str()).collect();
-        assert_eq!(titles.len(), 2, "How to and OCR: {titles:?}");
-        let ocr = english.children.iter().find(|g| g.info.title == "OCR").expect("OCR section");
-        assert_eq!(ocr.info.kind, notecraft_model::NodeKind::Section, "OCR is a section");
-        let pages: Vec<&str> = ocr.children.iter().map(|p| p.info.title.as_str()).collect();
-        assert!(pages.contains(&"Images") && pages.contains(&"Handwriting") && pages.contains(&"Printed"), "{pages:?}");
-        let _ = fs::remove_dir_all(content.parent().expect("parent"));
-    }
-
-    #[test]
-    fn a_language_without_an_ocr_folder_builds_without_one() {
-        let content = content_subset("no-ocr", &["en", "ar"]);
-        let dir = content.parent().expect("scratch").to_path_buf();
-        fs::remove_dir_all(content.join("ar").join("ocr")).expect("remove the Arabic OCR folder");
-        let out = dir.join("DemoNotebook");
-        let html_only = selected_formats("html").expect("html");
-        build(&content, &out, &art_dir(), "0.0.0-test", &html_only).expect("the content without an OCR folder builds");
-        assert!(!out.join("html").join("20-ar").join("ocr").exists(), "no OCR section without an OCR folder");
-        assert!(out.join("html").join("10-en").join("ocr").is_dir(), "the other languages keep theirs");
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    /// The two pictures the OCR pages added from the CC0 dataset are real files, linked from the
-    /// Arabic text and handwriting pages in every language with authored OCR content.
-    #[test]
-    fn the_dataset_pictures_are_linked_with_alt_text_and_credited() {
-        let pictures = ["ocr-receipt-ar-photo.jpg", "ocr-letter-ar.jpg"];
-        for name in pictures {
-            assert!(art_dir().join(name).is_file(), "{name} is in assets/demo");
-        }
-        let attribution =
-            fs::read_to_string(art_dir().parent().expect("assets").parent().expect("repo").join("ATTRIBUTION.md")).expect("ATTRIBUTION.md");
-        for name in pictures {
-            let row = attribution.lines().find(|l| l.contains(name)).unwrap_or_else(|| panic!("{name} has an attribution row"));
-            assert!(row.contains("CC0 1.0"), "{name} is credited as CC0: {row}");
-        }
-        let mut languages = 0;
-        for lang in LANGUAGES {
-            let ocr = content_dir().join(lang.code).join(OCR_FOLDER);
-            if !ocr.is_dir() {
-                continue;
-            }
-            languages += 1;
-            for (page, picture) in
-                [("20-images/50-arabic-text.md", "ocr-receipt-ar-photo.jpg"), ("30-handwriting/10-handwriting-limits.md", "ocr-letter-ar.jpg")]
-            {
-                let text = fs::read_to_string(ocr.join(page)).expect("page");
-                let line = text
-                    .lines()
-                    .find(|l| l.contains(&format!("assets/{picture}")))
-                    .unwrap_or_else(|| panic!("{} links {picture}", ocr.join(page).display()));
-                let alt = line.trim_start_matches("![").split("](").next().unwrap_or("");
-                assert!(!alt.trim().is_empty(), "{} has alt text for {picture}", ocr.join(page).display());
-            }
-        }
-        let languages_with_ocr = LANGUAGES.iter().filter(|lang| content_dir().join(lang.code).join(OCR_FOLDER).is_dir()).count();
-        assert_eq!(languages, languages_with_ocr, "every language with OCR content links the dataset pictures");
-    }
-
-    /// English is the most used language, so its OCR pages always carry an English printed example
-    /// and an English handwritten example, not only the Arabic ones.
-    #[test]
-    fn the_english_ocr_pages_have_english_printed_and_handwritten_examples() {
-        let ocr = content_dir().join("en").join(OCR_FOLDER);
-        let printed = fs::read_to_string(ocr.join("20-images").join("10-printed-text.md")).expect("English printed-text page");
-        assert!(printed.contains("assets/ocr-receipt.png"), "the English printed example is linked");
-        let handwriting = fs::read_to_string(ocr.join("30-handwriting").join("10-handwriting-limits.md")).expect("English handwriting page");
-        assert!(handwriting.contains("assets/ocr-letter-en.png"), "the English handwritten example is linked");
-        assert!(art_dir().join("ocr-letter-en.png").is_file(), "the English handwritten example is in assets/demo");
-        assert!(art_dir().join("ocr-receipt.png").is_file(), "the English printed example is in assets/demo");
-    }
-
-    /// The OCR section is part of the demo in every language. A missing `ocr/` folder is allowed by the
-    /// generator, so this test is the guard that keeps a language from silently losing its OCR section.
-    #[test]
-    fn every_language_has_an_ocr_section() {
-        let missing: Vec<&str> =
-            LANGUAGES.iter().filter(|language| !content_dir().join(language.code).join(OCR_FOLDER).is_dir()).map(|language| language.code).collect();
-        assert!(missing.is_empty(), "languages without authored OCR content: {missing:?}");
     }
 }

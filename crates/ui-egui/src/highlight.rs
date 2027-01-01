@@ -878,7 +878,8 @@ fn markdown(text: &str, base: usize, out: &mut Vec<Span>) {
         let marker = trimmed.chars().next().filter(|c| *c == '`' || *c == '~');
         if let Some(m) = marker.filter(|_| indent <= 3) {
             let len = trimmed.chars().take_while(|c| *c == m).count();
-            if len >= 3 {
+            // Backticks with another one after them are inline code, not a fence.
+            if len >= 3 && (m == '~' || !trimmed[len..].contains(m)) {
                 let info = trimmed[len..].trim();
                 let word = info.split_whitespace().next().unwrap_or("");
                 push(out, base, at + indent, at + indent + len, Class::Meta);

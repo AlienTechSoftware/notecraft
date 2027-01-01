@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} sezione bloccata.|{n} sezioni bloccate.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} registrazione non ha una trascrizione temporizzata, quindi le sue parole non vengono cercate.|{n} registrazioni non hanno una trascrizione temporizzata, quindi le loro parole non vengono cercate.
 @id	language.name	Italiano
-@id	product.about	NoteCraft è un progetto interamente in Rust, sviluppato apertamente a partire da codice originale scritto in modo indipendente e da documentazione pubblica. Il suo obiettivo è unire l'organizzazione familiare di OneNote a file locali e portatili che puoi ispezionare, di cui puoi eseguire il backup e che puoi sincronizzare con i servizi e gli strumenti che preferisci.
-@id	product.long_description	NoteCraft è una ricreazione open source e clean-room dell'esperienza dei taccuini di OneNote. Conserva taccuini, sezioni, pagine, immagini e allegati come normali cartelle e file sul tuo dispositivo. Puoi scegliere come sincronizzarli ed eseguirne il backup con strumenti di cui già ti fidi, senza un server o un account NoteCraft.
-@id	product.short_description	NoteCraft è una ricreazione indipendente e open source dell'esperienza dei taccuini di OneNote, basata sui file locali. Conserva le tue note sul tuo dispositivo e sincronizzale o eseguine il backup con gli strumenti che scegli.
-@id	product.tagline	Una ricreazione indipendente di OneNote per file locali e sincronizzazione alle tue condizioni.
+@id	product.about	NoteCraft è un progetto interamente in Rust, sviluppato apertamente a partire da codice originale scritto in modo indipendente e da documentazione pubblica. Il suo obiettivo è unire un'organizzazione familiare a taccuini a file locali e portatili che puoi ispezionare, di cui puoi eseguire il backup e che puoi sincronizzare con i servizi e gli strumenti che preferisci.
+@id	product.long_description	NoteCraft è un'app open source per prendere appunti e organizzarli, pensata per essere facile da usare e multipiattaforma. Taccuini, sezioni e pagine danno a ogni idea, riunione e progetto un posto chiaro, così puoi scrivere, disegnare e allegare file e ritrovare tutto in fretta. Le tue note sono normali file e cartelle che restano tuoi, senza bisogno di un account, e scegli tu come sincronizzarle e farne il backup. Essendo open source, chiunque può vedere come funziona, suggerire miglioramenti o aiutare a costruirla.
+@id	product.short_description	NoteCraft è un'app open source per prendere appunti e organizzarli che mantiene i tuoi taccuini, le sezioni e le pagine in ordine e facili da trovare, pensata per essere facile da usare e funzionare allo stesso modo su tutte le piattaforme.
+@id	product.tagline	Un'app open source per prendere appunti e organizzarli, facile da usare e multipiattaforma.
 @id	ui.a_bullet_list	Un elenco puntato
 @id	ui.a_column_left_of_the_caret_s	Una colonna a sinistra del cursore
 @id	ui.a_column_right_of_the_caret_s	Una colonna a destra del cursore
@@ -19,7 +19,6 @@
 @id	ui.a_link	Un collegamento
 @id	ui.a_link_to_a_page_or_an_address	Un collegamento a una pagina o un indirizzo
 @id	ui.a_link_to_paste_into_another_page	Un collegamento da incollare in un'altra pagina
-@id	ui.a_mermaid_diagram_kept_as_its_source	Un diagramma della sirena, mantenuto come fonte
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Un nuovo taccuino è una cartella in {folder}, con una sezione e una pagina al suo interno.
 @id	ui.a_new_page_in_this_section	Una nuova pagina in questa sezione
 @id	ui.a_new_section_in_the_chosen_notebook	Una nuova sezione nel taccuino scelto
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	Recupero allegato
 @id	ui.authors	Autori
 @id	ui.auto	Automatico
-@id	ui.automatic_system_language	Automatico (lingua di sistema)
 @id	ui.back	Indietro
 @id	ui.back_to_the_notebook	Torna al taccuino
 @id	ui.back_to_the_page_before_alt_left	Torna alla pagina precedente (Alt+Sinistra)
@@ -398,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Segui l'impostazione chiaro o scuro del sistema
 @id	ui.format	Formatta
 @id	ui.format_background_2	Formatta\nSfondo
+@id	ui.apply_to_current_block_only	Applica solo al blocco corrente
+@id	ui.put_the_caret_in_a_block_first	Posiziona prima il cursore in un blocco
+@id	ui.clear_block_background	Cancella sfondo del blocco
+@id	ui.block_background_changed	Sfondo del blocco modificato
 @id	ui.format_for_this_page	Formatta per questa pagina
 @id	ui.format_painter	Copia formato
 @id	ui.click_in_the_words_whose_formatting_to_copy	Fai clic sulle parole di cui copiare la formattazione
@@ -578,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nuovo foglio di calcolo GridCraft (non installato)
 @id	ui.new_notebook	Nuovo taccuino
 @id	ui.new_notebook_2	Nuovo taccuino...
+@id	ui.new_section_menu	Nuova sezione...
+@id	ui.new_section_group_menu	Nuovo gruppo di sezioni...
 @id	ui.new_page	Nuova pagina
 @id	ui.new_section_button	+ Nuovo sezione
 @id	ui.new_page_button	+ Nuova pagina
@@ -829,6 +833,27 @@
 @id	ui.triangle_dots	Punti triangolari
 @id	ui.dot_grids	Griglie di punti
 @id	ui.source	Origine
+@id	ui.delete_object	Elimina
+@id	ui.object	Oggetto
+@id	ui.objects	Oggetti
+@id	ui.object_tip	Codice, un diagramma, un grafico o un'equazione, conservato come sorgente e disegnato nella pagina
+@id	ui.object_heading_code	Codice
+@id	ui.object_heading_diagrams	Diagrammi
+@id	ui.object_heading_charts	Grafici
+@id	ui.object_heading_math	Matematica
+@id	ui.object_code_block	Blocco di codice
+@id	ui.object_flowchart	Diagramma di flusso
+@id	ui.object_sequence	Diagramma di sequenza
+@id	ui.object_state	Diagramma degli stati
+@id	ui.object_class	Diagramma delle classi
+@id	ui.object_entity	Diagramma entità-relazione
+@id	ui.object_gantt	Diagramma di Gantt
+@id	ui.object_mindmap	Mappa mentale
+@id	ui.object_pie	Grafico a torta
+@id	ui.object_sankey	Diagramma di Sankey
+@id	ui.object_equation	Equazione
+@id	ui.show_the_drawing	Mostra il disegno
+@id	ui.show_the_source_to_change_it	Mostra la sorgente per modificarla
 @id	ui.split	Dividi
 @id	ui.spreadsheet	Foglio di calcolo
 @id	ui.square	Quadrato
@@ -1058,6 +1083,44 @@
 @id	ui.template_project_overview	Panoramica del progetto
 @id	ui.template_to_do_list	Elenco attività
 @id	ui.template_weekly_planner	Agenda settimanale
+@id	ui.template_category_calendars	Calendari
+@id	ui.template_monthly_calendar	Calendario mensile
+@id	ui.template_monthly_notes	Mensile con note
+@id	ui.template_yearly_calendar	Calendario annuale
+@id	ui.template_yearly_grid	Griglia annuale
+@id	ui.template_quarterly_calendar	Trimestri
+@id	ui.template_fiscal_year	Anno fiscale
+@id	ui.calendar_month	Mese
+@id	ui.calendar_year	Anno
+@id	ui.calendar_week_starts_on	La settimana inizia di
+@id	ui.calendar_colours	Colori
+@id	ui.calendar_fiscal_start	L'anno fiscale inizia a
+@id	ui.month_calendar	Calendario mensile
+@id	ui.month_calendar_tip	Inserisci il calendario di un mese in questa pagina, dopo la riga del cursore
+@id	ui.year_calendar	Calendario annuale
+@id	ui.year_calendar_tip	Inserisci il calendario di un anno, dodici mesi, in questa pagina, dopo la riga del cursore
+@id	ui.insert_month_calendar_title	Inserisci calendario mensile
+@id	ui.insert_year_calendar_title	Inserisci calendario annuale
+@id	ui.calendar_year_starts_in	L'anno inizia a
+@id	ui.calendar_style_classic	Classico
+@id	ui.calendar_style_meadow	Prato
+@id	ui.calendar_style_sunset	Tramonto
+@id	ui.calendar_style_berry	Bacca
+@id	ui.calendar_style_plain	Semplice
+@id	ui.calendar_notes	Note
+@id	ui.calendar_notes_hint	Scrivi qui le tue note
+@id	ui.calendar_fiscal_year	Anno fiscale {years}
+@id	ui.calendar_quarter	T{n}: da {from} a {to}
+@id	ui.previous_year	Anno precedente
+@id	ui.next_year	Anno successivo
+@id	ui.resize_the_template_list	Ridimensiona l'elenco dei modelli
+@id	ui.weekday_long_0	domenica
+@id	ui.weekday_long_1	lunedì
+@id	ui.weekday_long_2	martedì
+@id	ui.weekday_long_3	mercoledì
+@id	ui.weekday_long_4	giovedì
+@id	ui.weekday_long_5	venerdì
+@id	ui.weekday_long_6	sabato
 @id	ui.insert_space_tip	Trascina la pagina verso il basso per aggiungere spazio o verso l'alto per toglierla
 @id	ui.insert_space_how	Trascina verso il basso dove desideri più spazio o verso l'alto per togliere spazio. Esc mette giù lo strumento.
 @id	ui.pen_keys_typing	Digitando (Alt+0)
@@ -1357,6 +1420,15 @@
 @id	ui.window_conflict_title	Questa pagina è cambiata altrove
 @id	ui.window_conflict_detail	Le modifiche non salvate sono ancora qui. Conservali come una nuova pagina oppure scartali e ricarica la pagina più recente. Risolvi questo problema prima di chiudere la finestra.
 @id	ui.window_export_ink_recovery	Salva il disegno a inchiostro come immagine di recupero
+@id	ui.ink_too_large_title	Questo disegno è troppo grande per essere salvato
+@id	ui.ink_too_large_closing	NoteCraft resta aperto perché questa pagina contiene inchiostro non salvato.
+@id	ui.ink_too_large_about	Il nuovo inchiostro di questa pagina non viene salvato con la pagina. Cancella un po' di inchiostro o continua a disegnare in una nuova pagina.
+@id	ui.ink_too_large_copy_in_path	Una copia di tutto ciò che è disegnato qui è conservata in {path}
+@id	ui.ink_too_large_protected	Questa sezione è protetta da password, quindi non ne viene conservata alcuna copia all'esterno. Il nuovo inchiostro andrà perso alla chiusura di NoteCraft.
+@id	ui.ink_too_large_back	Torna indietro
+@id	ui.ink_too_large_discard	Elimina il nuovo inchiostro
+@id	ui.ink_too_large_discard_close	Elimina il nuovo inchiostro e chiudi
+@id	ui.ink_copies_not_protected_in_path	Le copie di recupero dei disegni sono conservate in {path} e non hanno password. Elimina quelle che provengono da questa sezione.
 @id	ui.window_keep_copy	Mantieni le mie modifiche come una nuova pagina
 @id	ui.window_reload	Elimina le mie modifiche e ricarica
 @id	ui.window_quick_title	Note rapide - NoteCraft
@@ -1520,6 +1592,7 @@
 @id	ui.stickers	Adesivi
 @id	ui.stickers_tip	Metti un adesivo sulla pagina
 @id	ui.stickers_gallery	Adesivi
+@id	ui.resize_stickers	Ridimensiona gli adesivi
 @id	ui.sticker_star	Adesivo stella
 @id	ui.sticker_heart	Adesivo cuore
 @id	ui.sticker_check	Adesivo segno di spunta
@@ -2389,12 +2462,12 @@
 @id	ui.save_pens_tip	Mantiene le penne nella cartella dei taccuini, quindi una cartella sincronizzata le trasporta sugli altri dispositivi
 @id	ui.load_saved_pens_tip	Sostituisce le penne con quelle salvate nella cartella dei taccuini
 @id	ui.cloud_storage	Archiviazione nel cloud
-@id	ui.cloud_storage_explainer	Un taccuino conservato in una cartella cloud viene sincronizzato dall'app del provider e ogni dispositivo con la stessa cartella può aprirlo. NoteCraft cerca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.cloud_storage_explainer	Un taccuino conservato in una cartella cloud viene sincronizzato dall'app del provider e ogni dispositivo con la stessa cartella può aprirlo. NoteCraft cerca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud e iCloud Drive.
 @id	ui.no_cloud_folder_found	Nessuna cartella cloud trovata su questo computer. Installa l'app desktop del provider o cerca qualsiasi cartella controllata dallo strumento di sincronizzazione.
 @id	ui.new_notebook_in_name	Nuovo taccuino in {name}
 @id	ui.open_from_name	Apri da {name}
 @id	ui.stored_in_name	Memorizzato in {name}
-@id	ui.cloud_notebooks_info	Un taccuino in una cartella cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) viene sincronizzato dall'app di quel provider. NoteCraft stesso non carica mai nulla.
+@id	ui.cloud_notebooks_info	Un taccuino in una cartella cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) viene sincronizzato dall'app di quel provider. NoteCraft stesso non carica mai nulla.
 @id	ui.new_notebook_goes_in_folder	Il taccuino è stato realizzato in {folder}.
 @id	ui.send_to_notecraft	Invia a NoteCraft
 @id	ui.print_to_notecraft	Stampa a NoteCraft
@@ -2523,7 +2596,7 @@
 @id	ui.edit_styles_title	Modifica stili
 @id	ui.style_preset_label	Preimpostazione
 @id	ui.style_preset_default	Predefinito
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Classico
 @id	ui.style_preset_custom	Personalizzato
 @id	ui.save_preset	Salva preimpostazione...
 @id	ui.delete_preset	Elimina preimpostazione
@@ -2541,3 +2614,29 @@
 @id	ui.style_citation	Citazione bibliografica
 @id	ui.style_normal	Normale
 @id	ui.style_numbered_code	Codice con numeri di riga
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened
+@id	ui.justify_low	Justify Low
+@id	ui.justify_medium	Justify Medium
+@id	ui.justify_high	Justify High
+@id	ui.new_tag	New Tag...
+@id	ui.modify_tag	Modify Tag...
+@id	ui.new_tag_title	New Tag
+@id	ui.modify_tag_title	Modify Tag
+@id	ui.display_name	Display name:
+@id	ui.remove_tag	Remove tag
+@id	ui.undefined	Undefined

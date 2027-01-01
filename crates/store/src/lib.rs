@@ -20,6 +20,7 @@ pub mod error;
 pub mod export;
 pub mod fingerprint;
 pub mod links;
+pub mod objects;
 pub mod ops;
 pub mod page;
 pub mod page_templates;
