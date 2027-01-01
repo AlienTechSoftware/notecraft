@@ -199,8 +199,6 @@ impl NoteCraftApp {
                         // the saved body back can discard the empty line the user just clicked.
                         if page.body != ed.saved_body {
                             ed.body = page.body.clone();
-                            // The lines with nothing on them go, and the numbers after them follow.
-                            (ed.columns, ed.justified) = ed.as_read_back(&ed.columns, &ed.justified);
                             ed.blocks = notecraft_formats::boxes::read(ed.format, &ed.body).0;
                             if let Some(caret) = &mut ed.caret
                                 && caret.cell.is_none()
@@ -494,8 +492,7 @@ impl NoteCraftApp {
         // body, layout and title before putting its live drawing into the sibling. A refused
         // body write must not mix this drawing with the source's words.
         let body = ed.body_to_save();
-        let (columns, justified) = ed.as_read_back(&ed.columns, &ed.justified);
-        notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&columns), Some(&justified))
+        notecraft_store::page::save_body_with_layout(&copy, &body, None, None, Some(&ed.columns), Some(&ed.justified))
             .map_err(|e| partial(crate::tl_id!("ui.window_copy_step_text_layout"), &e))?;
         let before_title = match ed.format {
             PageFormat::Html => body.trim_matches('\n'),
@@ -527,13 +524,11 @@ impl NoteCraftApp {
             ed.blocks = blocks;
             ed.arranged = boxes.is_some();
             ed.boxes = boxes.unwrap_or_default();
-            // These blocks came from the file, so what is kept for them is by its numbers.
-            (ed.columns, ed.justified) = (columns, justified);
         }
         let (changed, (cols, justified)) = Self::name_ink(ed);
         let reconciled = changed.then(|| ed.body_to_save());
-        let kept = ed.as_read_back(&ed.columns, &ed.justified);
-        let (cols, justified) = (cols.then_some(kept.0), justified.then_some(kept.1));
+        let cols = cols.then(|| ed.columns.clone());
+        let justified = justified.then(|| ed.justified.clone());
         (ed.body, ed.blocks, ed.boxes, ed.columns, ed.justified, ed.arranged) = original;
         ed.ink_files = ink_files;
         if let Some(body) = reconciled {

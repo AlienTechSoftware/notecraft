@@ -1082,15 +1082,16 @@ pub(crate) fn code_fence(code: &str) -> String {
     "`".repeat(longest.max(2) + 1)
 }
 
-/// A marked empty paragraph needs an explicit, non-whitespace body. The invisible
-/// sequence also survives an older reader/writer, which sees it as literal text.
-pub(crate) const EMPTY_EMOJI_PARAGRAPH: &str = "\u{2063}\u{200b}\u{2063}";
+/// An empty paragraph needs an explicit, non-whitespace body, as more blank lines mean nothing in
+/// Markdown. The invisible sequence also survives an older reader/writer, which sees it as
+/// literal text.
+pub(crate) const EMPTY_PARAGRAPH: &str = "\u{2063}\u{200b}\u{2063}";
 
 /// A paragraph made entirely of marker sequences. Writers add one sequence when
 /// serializing a literal repetition, so one means empty and two means one literal.
-pub(crate) fn empty_emoji_sequences(mut text: &str) -> Option<usize> {
+pub(crate) fn empty_sequences(mut text: &str) -> Option<usize> {
     let mut count = 0;
-    while let Some(rest) = text.strip_prefix(EMPTY_EMOJI_PARAGRAPH) {
+    while let Some(rest) = text.strip_prefix(EMPTY_PARAGRAPH) {
         count += 1;
         text = rest;
     }
@@ -1151,11 +1152,8 @@ fn parse_body(src: &str, mut trace: Option<&mut Vec<ImageSource>>) -> Vec<Block>
             i += 1;
             continue;
         }
-        if !pending.is_empty()
-            && out.len() == pending_at
-            && let Some(count) = empty_emoji_sequences(t)
-        {
-            let spans = if count == 1 { Vec::new() } else { vec![Span { text: EMPTY_EMOJI_PARAGRAPH.repeat(count - 1), ..Span::default() }] };
+        if let Some(count) = empty_sequences(t) {
+            let spans = if count == 1 { Vec::new() } else { vec![Span { text: EMPTY_PARAGRAPH.repeat(count - 1), ..Span::default() }] };
             out.push(Block::Paragraph(spans, std::mem::take(&mut pending)));
             i += 1;
         } else if t.is_empty() {

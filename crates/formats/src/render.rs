@@ -26,10 +26,10 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 out.push_str(&spans_to_markdown(spans));
                 out.push('\n');
             }
-            Block::Paragraph(spans, emoji) => {
+            Block::Paragraph(spans, _) => {
                 let text = spans_to_markdown(spans);
-                if text.is_empty() && !emoji.is_empty() {
-                    out.push_str(crate::markdown::EMPTY_EMOJI_PARAGRAPH);
+                if text.trim().is_empty() {
+                    out.push_str(crate::markdown::EMPTY_PARAGRAPH);
                 } else {
                     out.push_str(&escape_block_start(&text));
                 }
@@ -1370,5 +1370,35 @@ fn b() {}"
         let html = blocks_to_html(&blocks);
         assert_eq!(parse(&markdown), blocks, "CMGFM round-trips nested formatting: {markdown}");
         assert_eq!(parse(&html::to_markdown(&html)), blocks, "HTML round-trips nested formatting: {html}");
+    }
+
+    /// Issue #1370: lines left empty come back where they were, in both formats.
+    #[test]
+    fn empty_lines_are_kept_where_they_are() {
+        let empty = || Block::Paragraph(Vec::new(), Vec::new());
+        let line = |text: &str| Block::Paragraph(vec![Span { text: text.into(), ..Span::default() }], Vec::new());
+        let item = || Block::Item {
+            ordered: false,
+            number: 0,
+            task: None,
+            depth: 0,
+            spans: vec![Span { text: "item".into(), ..Span::default() }],
+            emoji: Vec::new(),
+            style: None,
+        };
+        let table = || Block::Table { head: vec![Vec::new()], rows: vec![vec![Vec::new()]], emoji: Vec::new() };
+        let quote = || Block::Quote(Vec::new(), Vec::new());
+        for blocks in [
+            vec![empty()],
+            vec![empty(), empty(), line("a"), empty(), empty(), table(), empty(), line("b"), empty()],
+            vec![item(), empty(), item(), empty(), quote(), empty(), Block::Rule(Vec::new()), empty()],
+        ] {
+            let markdown = blocks_to_markdown(&blocks);
+            assert_eq!(parse(&markdown), blocks, "CMGFM:\n{markdown}");
+            let html = blocks_to_html(&blocks);
+            assert_eq!(parse(&html::to_markdown(&html)), blocks, "HTML:\n{html}");
+        }
+        // More blank lines written by hand still mean nothing.
+        assert_eq!(parse("a\n\n\n\n\nb\n").len(), 2);
     }
 }
