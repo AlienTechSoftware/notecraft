@@ -13,10 +13,13 @@
 
 use std::collections::HashSet;
 
-/// How many events one file gives, and how many steps one repeat rule is followed for: a
-/// daily meeting for a hundred years.
+/// How many events one file gives, and how many repeat steps one [`between`] call follows
+/// in all. The steps are counted from the window asked for, not from each event's first
+/// day: a daily meeting that started in 1900 is jumped to the window arithmetically, so a
+/// day view of a full calendar file costs a few steps an event, and the budget only bites
+/// on a window or a file far larger than a day view.
 const MAX_EVENTS: usize = 5_000;
-const MAX_STEPS: i64 = 40_000;
+const MAX_STEPS: i64 = 200_000;
 
 /// When something happens, as the file said it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -373,6 +376,118 @@ fn plus_months(start: &When, months: i64) -> Option<When> {
     })
 }
 
+/// `a / b` rounded up, for a positive `b`; never below zero.
+fn ceil_div(a: i64, b: i64) -> i64 {
+    if a <= 0 { 0 } else { (a - 1) / b + 1 }
+}
+
+fn gcd(a: i64, b: i64) -> i64 {
+    let (mut a, mut b) = (a.abs(), b.abs());
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a.max(1)
+}
+
+/// How many of the first `steps` steps land in one of `months` (0 = January), where step
+/// `k` is in month `first_month + k * step_months`, months counted from year 0. The pattern
+/// repeats every `12 / gcd(step_months, 12)` steps, so this is arithmetic, not a walk.
+fn month_hits(first_month: i64, step_months: i64, steps: i64, months: &[i64]) -> i64 {
+    if steps <= 0 {
+        return 0;
+    }
+    let period = 12 / gcd(step_months, 12);
+    let hits_in = |n: i64| (0..n).filter(|k| months.contains(&(first_month + k * step_months).rem_euclid(12))).count() as i64;
+    steps / period * hits_in(period) + hits_in(steps % period)
+}
+
+/// How many of `first, first + step, ...` (n values, step positive) a positive `q` divides.
+fn divisible_hits(first: i64, step: i64, n: i64, q: i64) -> i64 {
+    if n <= 0 || first.rem_euclid(gcd(step, q)) != 0 {
+        return 0;
+    }
+    let period = q / gcd(step, q);
+    let Some(t0) = (0..period).find(|t| (first + t * step).rem_euclid(q) == 0) else { return 0 };
+    if t0 >= n { 0 } else { 1 + (n - 1 - t0) / period }
+}
+
+/// How many occurrences the first `steps` steps of a monthly or yearly rule make, where a
+/// step is `step_months` months on from `start` and a month without the start's day makes
+/// none (a 31st in April, a 29th in a February with 28 days). `COUNT` is counted from the
+/// first occurrence, so jumping to a window years on needs this number, not a walk.
+fn made_before_months(start: &When, step_months: i64, steps: i64) -> usize {
+    if steps <= 0 {
+        return 0;
+    }
+    let day = match start {
+        When::Utc(s) | When::Local { secs: s, .. } => s.div_euclid(86_400),
+        When::Day(d) => *d,
+    };
+    let (y, m, d) = civil(day);
+    if d <= 28 {
+        return steps as usize;
+    }
+    let first_month = y * 12 + i64::from(m) - 1;
+    let skipped = match d {
+        // February alone is too short for a 30th; February, April, June, September and
+        // November for a 31st.
+        30 => month_hits(first_month, step_months, steps, &[1]),
+        31 => month_hits(first_month, step_months, steps, &[1, 3, 5, 8, 10]),
+        // A 29th is skipped only by a February in a year that is not a leap year. The
+        // February steps form their own arithmetic run of years.
+        _ => {
+            let februaries = month_hits(first_month, step_months, steps, &[1]);
+            let period = 12 / gcd(step_months, 12);
+            let Some(first) = (0..period).find(|k| (first_month + k * step_months).rem_euclid(12) == 1) else { return steps as usize };
+            let first_year = (first_month + first * step_months - 1) / 12;
+            let year_step = step_months / gcd(step_months, 12);
+            let leap = divisible_hits(first_year, year_step, februaries, 4) - divisible_hits(first_year, year_step, februaries, 100)
+                + divisible_hits(first_year, year_step, februaries, 400);
+            februaries - leap
+        }
+    };
+    (steps - skipped).max(0) as usize
+}
+
+/// Where following a repeat rule starts for a window: the first step that could fall in
+/// the window (one step early, so nothing on the edge is missed), and how many occurrences
+/// the steps before it made, which `COUNT` is counted against. `jump_from` is the window's
+/// start less the event's length, so a long whole-day event that covers the window from
+/// before it is still found.
+fn first_step(r: &Rule, start: &When, jump_from: i64, offset: i32) -> (i64, usize) {
+    let start_local = start.local_secs(offset);
+    match r.freq {
+        'D' | 'W' if r.weekdays.is_empty() => {
+            let period = r.interval * if r.freq == 'D' { 86_400 } else { 7 * 86_400 };
+            let step = (ceil_div(jump_from - start_local, period) - 1).max(0);
+            (step, step as usize)
+        }
+        'W' => {
+            let first = start.local_secs(0).div_euclid(86_400);
+            let week = first - (weekday(first) - r.week_start).rem_euclid(7);
+            let earliest = start_local + (week + r.weekdays.first().copied().unwrap_or(0) - first) * 86_400;
+            let step = (ceil_div(jump_from - earliest, r.interval * 7 * 86_400) - 1).max(0);
+            // The first week's days before the start itself make no occurrence; every
+            // later week makes one a weekday.
+            let before_start = r.weekdays.iter().filter(|wd| week + **wd < first).count() as i64;
+            let made = if step == 0 { 0 } else { step * r.weekdays.len() as i64 - before_start };
+            (step, made.max(0) as usize)
+        }
+        _ => {
+            let step_months = r.interval * if r.freq == 'M' { 1 } else { 12 };
+            let day = match start {
+                When::Utc(s) | When::Local { secs: s, .. } => s.div_euclid(86_400),
+                When::Day(d) => *d,
+            };
+            let (y, m, _) = civil(day);
+            let (jump_y, jump_m, _) = civil(jump_from.div_euclid(86_400));
+            let months = (jump_y * 12 + i64::from(jump_m) - 1) - (y * 12 + i64::from(m) - 1);
+            let step = (ceil_div(months, step_months) - 1).max(0);
+            (step, made_before_months(start, step_months, step))
+        }
+    }
+}
+
 /// Every time the events happen that starts in `from..to` (seconds on the person's clock,
 /// `offset` seconds ahead of UTC), earliest first. Cancelled events are left out.
 pub fn between(events: &[Event], from: i64, to: i64, offset: i32) -> Vec<Occurrence> {
@@ -384,6 +499,10 @@ pub fn between(events: &[Event], from: i64, to: i64, offset: i32) -> Vec<Occurre
         .filter_map(|event| event.recurrence_id.as_ref().map(|at| (event.uid.as_str(), at)))
         .collect();
     let mut out = Vec::new();
+    // Repeat steps still to follow in this call, shared by every event, so one file with
+    // thousands of old repeating events cannot make a day view walk each rule from its
+    // first day. Events that do not repeat are never held back by it.
+    let mut budget = MAX_STEPS;
     for (i, event) in events.iter().enumerate() {
         let Some(start) = event.start.clone() else { continue };
         if event.cancelled {
@@ -405,9 +524,14 @@ pub fn between(events: &[Event], from: i64, to: i64, offset: i32) -> Vec<Occurre
             continue;
         };
         let until = r.until.as_ref().map(|u| u.local_secs(offset));
-        let mut made = 0usize;
-        let mut step = 0i64;
-        'repeats: while step < MAX_STEPS {
+        // Jump to the window instead of following the rule from its first day, counting
+        // the occurrences before the window so `COUNT` still ends the series where it
+        // should. A whole-day event can cover the window from before it, so the jump
+        // aims a length early.
+        let reach = length.unwrap_or(0).max(0).max(if matches!(start, When::Day(_)) { 86_400 } else { 0 });
+        let (mut step, mut made) = first_step(&r, &start, from.saturating_sub(reach), offset);
+        'repeats: while budget > 0 {
+            budget -= 1;
             // The times this step gives: one, or for a weekly rule with weekdays, one a day.
             let times: Vec<When> = match r.freq {
                 'D' => vec![start.plus(step * r.interval * 86_400)],
@@ -635,6 +759,63 @@ mod tests {
         assert_eq!(pay, [(2026, 1, 31), (2026, 3, 31), (2026, 5, 31)]);
         assert!(!repeats_followed(&events[1]));
         assert_eq!(year.iter().filter(|o| o.event == 1).count(), 1, "shown on its first day only");
+    }
+
+    #[test]
+    fn a_repeat_that_started_long_ago_still_shows_and_count_still_ends_it() {
+        // 2026-06-01 is the 46,173rd day of a daily series from 1900-01-01, counting the
+        // first day. The old step cap ran out around 2009 and showed nothing.
+        for (rule, shown) in [("RRULE:FREQ=DAILY", 1), ("RRULE:FREQ=DAILY;COUNT=46173", 1), ("RRULE:FREQ=DAILY;COUNT=46172", 0)] {
+            let text = format!("BEGIN:VEVENT\nSUMMARY:Old\nDTSTART:19000101T090000\n{rule}\nEND:VEVENT\n");
+            let found = between(&parse(&text), day(2026, 6, 1), day(2026, 6, 2), 0);
+            assert_eq!(found.len(), shown, "{rule}");
+            if shown == 1 {
+                assert_eq!(found[0].start.local_secs(0), day(2026, 6, 1) + 9 * 3600, "{rule}");
+            }
+        }
+        // The same for a weekly rule with weekdays: from Wednesday 1900-01-03, Monday
+        // 2026-06-01 is the 19,788th Monday, Wednesday or Friday on or after the start.
+        for (count, shown) in [(19788, 1), (19787, 0)] {
+            let text = format!("BEGIN:VEVENT\nDTSTART:19000103T090000\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT={count}\nEND:VEVENT\n");
+            assert_eq!(between(&parse(&text), day(2026, 6, 1), day(2026, 6, 2), 0).len(), shown, "COUNT={count}");
+        }
+        let text = "BEGIN:VEVENT\nDTSTART:19000103T090000\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR\nEND:VEVENT\n";
+        let week = between(&parse(text), day(2026, 6, 1), day(2026, 6, 8), 0);
+        assert_eq!(week.iter().map(|o| civil(o.start.local_secs(0) / 86_400).2).collect::<Vec<_>>(), [1, 3, 5]);
+    }
+
+    #[test]
+    fn monthly_and_yearly_repeats_from_long_ago_count_the_months_they_skip() {
+        // A 31st from 1900-01-31: 2026-05-31 is the 885th month that has a 31st.
+        for (count, shown) in [(885, 1), (884, 0)] {
+            let text = format!("BEGIN:VEVENT\nDTSTART:19000131T090000\nRRULE:FREQ=MONTHLY;COUNT={count}\nEND:VEVENT\n");
+            assert_eq!(between(&parse(&text), day(2026, 5, 1), day(2026, 6, 1), 0).len(), shown, "monthly COUNT={count}");
+        }
+        // A 29th from 1900-01-29: 2026-03-29 is the 1,419th month that has a 29th, the
+        // Februarys of non-leap years making none.
+        for (count, shown) in [(1419, 1), (1418, 0)] {
+            let text = format!("BEGIN:VEVENT\nDTSTART:19000129T090000\nRRULE:FREQ=MONTHLY;COUNT={count}\nEND:VEVENT\n");
+            assert_eq!(between(&parse(&text), day(2026, 3, 1), day(2026, 4, 1), 0).len(), shown, "monthly 29th COUNT={count}");
+        }
+        // A leap day yearly from 1904: 2028-02-29 is the 32nd.
+        for (count, shown) in [(32, 1), (31, 0)] {
+            let text = format!("BEGIN:VEVENT\nDTSTART:19040229T090000\nRRULE:FREQ=YEARLY;COUNT={count}\nEND:VEVENT\n");
+            assert_eq!(between(&parse(&text), day(2028, 2, 1), day(2028, 3, 1), 0).len(), shown, "yearly COUNT={count}");
+        }
+    }
+
+    #[test]
+    fn a_file_of_old_daily_repeats_is_read_for_one_day_without_walking_each_rule() {
+        // Five thousand daily series from 1900. Following each from its first day is
+        // about 2 x 10^8 steps for one day view; jumping to the window is a few steps
+        // an event, and every event still shows.
+        let mut text = String::new();
+        for i in 0..5_000 {
+            text.push_str(&format!("BEGIN:VEVENT\nUID:old-{i}\nDTSTART:19000101T090000\nRRULE:FREQ=DAILY\nEND:VEVENT\n"));
+        }
+        let events = parse(&text);
+        assert_eq!(events.len(), 5_000);
+        assert_eq!(between(&events, day(2026, 6, 1), day(2026, 6, 2), 0).len(), 5_000);
     }
 
     #[test]

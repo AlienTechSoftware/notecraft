@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} section verrouillée.|{n} sections verrouillées.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} enregistrement n'a pas de transcription horodatée : ses paroles ne sont donc pas recherchées.|{n} enregistrements n'ont pas de transcription horodatée : leurs paroles ne sont donc pas recherchées.
 @id	language.name	Français
-@id	product.about	NoteCraft est un projet entièrement écrit en Rust et développé au grand jour à partir de code écrit de manière indépendante et de documentation publique. Son objectif est d’associer l’organisation familière de OneNote à des fichiers locaux et portables que vous pouvez consulter, sauvegarder et synchroniser avec les services et outils de votre choix.
-@id	product.long_description	NoteCraft est une réimplémentation indépendante et open source de l’expérience des carnets OneNote, réalisée selon une méthode de développement en salle blanche. Les carnets, sections, pages, images et pièces jointes sont conservés sous forme de dossiers et de fichiers ordinaires sur votre appareil. Vous choisissez comment les synchroniser et les sauvegarder avec les outils auxquels vous faites déjà confiance, sans serveur ni compte NoteCraft.
-@id	product.short_description	NoteCraft est une réimplémentation indépendante et open source de l’expérience des carnets OneNote, réalisée selon une méthode de développement en salle blanche et fondée sur des fichiers locaux. Gardez vos notes sur votre appareil, puis synchronisez-les ou sauvegardez-les avec les outils de votre choix.
-@id	product.tagline	Une recréation indépendante de OneNote : des fichiers locaux et la synchronisation de votre choix.
+@id	product.about	NoteCraft est un projet entièrement écrit en Rust et développé au grand jour à partir de code écrit de manière indépendante et de documentation publique. Son objectif est d’associer une organisation familière en carnets à des fichiers locaux et portables que vous pouvez consulter, sauvegarder et synchroniser avec les services et outils de votre choix.
+@id	product.long_description	NoteCraft est une application open source de prise de notes et d’organisation, conçue pour être simple à utiliser et multiplateforme. Les carnets, sections et pages donnent à chaque idée, réunion et projet une place claire : vous pouvez écrire, dessiner et joindre des fichiers, puis tout retrouver rapidement. Vos notes sont de simples fichiers et dossiers qui restent à vous, sans compte nécessaire, et vous choisissez comment les synchroniser et les sauvegarder. Comme NoteCraft est open source, chacun peut voir comment il fonctionne, proposer des améliorations ou participer à son développement.
+@id	product.short_description	NoteCraft est une application open source de prise de notes et d’organisation qui garde vos carnets, sections et pages bien rangés et faciles à retrouver, conçue pour être simple à utiliser et fonctionner de la même façon sur toutes les plateformes.
+@id	product.tagline	Une application open source de prise de notes et d’organisation, conçue pour être simple à utiliser et multiplateforme.
 @id	ui.a_bullet_list	Une liste à puces
 @id	ui.a_column_left_of_the_caret_s	Une colonne à gauche du curseur
 @id	ui.a_column_right_of_the_caret_s	Une colonne à droite du curseur
@@ -19,7 +19,6 @@
 @id	ui.a_link	Un lien
 @id	ui.a_link_to_a_page_or_an_address	Un lien vers une page ou une adresse
 @id	ui.a_link_to_paste_into_another_page	Un lien à coller dans une autre page
-@id	ui.a_mermaid_diagram_kept_as_its_source	Un diagramme Mermaid, conservé sous forme de code source
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Un nouveau bloc-notes est un dossier dans {folder}, contenant une section et une page.
 @id	ui.a_new_page_in_this_section	Nouvelle page dans cette section
 @id	ui.a_new_section_in_the_chosen_notebook	Une nouvelle section dans le carnet choisi
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	Récupération des pièces jointes
 @id	ui.authors	Auteurs
 @id	ui.auto	Auto
-@id	ui.automatic_system_language	Automatique (langue du système)
 @id	ui.back	Retour
 @id	ui.back_to_the_notebook	Retour au bloc-notes
 @id	ui.back_to_the_page_before_alt_left	Back to the page before (Alt+Left)
@@ -554,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Suivre le paramètre clair ou sombre du système
 @id	ui.format	Format
 @id	ui.format_background_2	Format\nArrière-plan
+@id	ui.apply_to_current_block_only	Appliquer au bloc actuel uniquement
+@id	ui.put_the_caret_in_a_block_first	Placez d'abord le curseur dans un bloc
+@id	ui.clear_block_background	Effacer l'arrière-plan du bloc
+@id	ui.block_background_changed	Arrière-plan du bloc modifié
 @id	ui.format_for_this_page	Format pour cette page
 @id	ui.format_painter	Reproduire la mise en forme
 @id	ui.click_in_the_words_whose_formatting_to_copy	Cliquez dans le texte dont vous voulez copier la mise en forme
@@ -734,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nouveau tableau GridCraft (non installé)
 @id	ui.new_notebook	Nouveau carnet
 @id	ui.new_notebook_2	Nouveau carnet...
+@id	ui.new_section_menu	Nouvelle section...
+@id	ui.new_section_group_menu	Nouveau groupe de sections...
 @id	ui.new_page	Nouvelle page
 @id	ui.new_section_button	+ Nouvelle section
 @id	ui.new_page_button	+ Nouvelle page
@@ -985,6 +989,27 @@
 @id	ui.triangle_dots	Points triangulaires
 @id	ui.dot_grids	Grilles de points
 @id	ui.source	Source
+@id	ui.delete_object	Supprimer
+@id	ui.object	Objet
+@id	ui.objects	Objets
+@id	ui.object_tip	Du code, un diagramme, un graphique ou une équation, gardé sous forme de source et dessiné dans la page
+@id	ui.object_heading_code	Code
+@id	ui.object_heading_diagrams	Diagrammes
+@id	ui.object_heading_charts	Graphiques
+@id	ui.object_heading_math	Maths
+@id	ui.object_code_block	Bloc de code
+@id	ui.object_flowchart	Organigramme
+@id	ui.object_sequence	Diagramme de séquence
+@id	ui.object_state	Diagramme d'états
+@id	ui.object_class	Diagramme de classes
+@id	ui.object_entity	Diagramme entité-association
+@id	ui.object_gantt	Diagramme de Gantt
+@id	ui.object_mindmap	Carte mentale
+@id	ui.object_pie	Graphique en secteurs
+@id	ui.object_sankey	Diagramme de Sankey
+@id	ui.object_equation	Équation
+@id	ui.show_the_drawing	Afficher le dessin
+@id	ui.show_the_source_to_change_it	Afficher la source pour la modifier
 @id	ui.split	Split
 @id	ui.spreadsheet	Tableur
 @id	ui.square	Square
@@ -1879,6 +1904,7 @@
 @id	ui.stickers	Autocollants
 @id	ui.stickers_tip	Placer un autocollant sur la page
 @id	ui.stickers_gallery	Autocollants
+@id	ui.resize_stickers	Redimensionner les autocollants
 @id	ui.sticker_star	Autocollant étoile
 @id	ui.sticker_heart	Autocollant cœur
 @id	ui.sticker_check	Autocollant coche
@@ -1949,6 +1975,44 @@
 @id	ui.template_project_overview	Vue d'ensemble du projet
 @id	ui.template_college_ruled	Ligné
 @id	ui.template_weekly_planner	Planificateur hebdomadaire
+@id	ui.template_category_calendars	Calendriers
+@id	ui.template_monthly_calendar	Calendrier mensuel
+@id	ui.template_monthly_notes	Mensuel avec notes
+@id	ui.template_yearly_calendar	Calendrier annuel
+@id	ui.template_yearly_grid	Grille annuelle
+@id	ui.template_quarterly_calendar	Trimestres
+@id	ui.template_fiscal_year	Exercice fiscal
+@id	ui.calendar_month	Mois
+@id	ui.calendar_year	Année
+@id	ui.calendar_week_starts_on	La semaine commence le
+@id	ui.calendar_colours	Couleurs
+@id	ui.calendar_fiscal_start	L'exercice commence en
+@id	ui.month_calendar	Calendrier mensuel
+@id	ui.month_calendar_tip	Placer un calendrier du mois dans cette page, après la ligne du curseur
+@id	ui.year_calendar	Calendrier annuel
+@id	ui.year_calendar_tip	Placer un calendrier de douze mois dans cette page, après la ligne du curseur
+@id	ui.insert_month_calendar_title	Insérer un calendrier mensuel
+@id	ui.insert_year_calendar_title	Insérer un calendrier annuel
+@id	ui.calendar_year_starts_in	L'année commence en
+@id	ui.calendar_style_classic	Classique
+@id	ui.calendar_style_meadow	Prairie
+@id	ui.calendar_style_sunset	Coucher de soleil
+@id	ui.calendar_style_berry	Baie
+@id	ui.calendar_style_plain	Sobre
+@id	ui.calendar_notes	Notes
+@id	ui.calendar_notes_hint	Écrivez vos notes ici
+@id	ui.calendar_fiscal_year	Exercice {years}
+@id	ui.calendar_quarter	T{n} : de {from} à {to}
+@id	ui.previous_year	Année précédente
+@id	ui.next_year	Année suivante
+@id	ui.resize_the_template_list	Redimensionner la liste des modèles
+@id	ui.weekday_long_0	dimanche
+@id	ui.weekday_long_1	lundi
+@id	ui.weekday_long_2	mardi
+@id	ui.weekday_long_3	mercredi
+@id	ui.weekday_long_4	jeudi
+@id	ui.weekday_long_5	vendredi
+@id	ui.weekday_long_6	samedi
 @id	ui.insert_space_tip	Faites glisser vers le bas pour ajouter de l'espace, ou vers le haut pour en retirer
 @id	ui.insert_space_how	Faites glisser vers le bas là où vous voulez plus d'espace, ou vers le haut pour en retirer. Échap repose l'outil.
 @id	ui.pen_keys_typing	Saisie (Alt+0)
@@ -2387,12 +2451,12 @@
 @id	ui.save_pens_tip	Conserve vos stylos dans le dossier des carnets, pour qu'un dossier synchronisé les transmette à vos autres appareils
 @id	ui.load_saved_pens_tip	Remplace vos stylos par ceux enregistrés dans le dossier des carnets
 @id	ui.cloud_storage	Stockage cloud
-@id	ui.cloud_storage_explainer	Un carnet conservé dans un dossier cloud est synchronisé par l'application de ce fournisseur, et tout appareil disposant du même dossier peut l'ouvrir. NoteCraft recherche OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud et iCloud Drive.
+@id	ui.cloud_storage_explainer	Un carnet conservé dans un dossier cloud est synchronisé par l'application de ce fournisseur, et tout appareil disposant du même dossier peut l'ouvrir. NoteCraft recherche OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud et iCloud Drive.
 @id	ui.no_cloud_folder_found	Aucun dossier cloud n'a été trouvé sur cet ordinateur. Installez l'application de bureau du fournisseur, ou choisissez n'importe quel dossier surveillé par votre outil de synchronisation.
 @id	ui.new_notebook_in_name	Nouveau carnet dans {name}
 @id	ui.open_from_name	Ouvrir depuis {name}
 @id	ui.stored_in_name	Stocké dans {name}
-@id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
+@id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
 @id	ui.send_to_notecraft	Envoyer vers NoteCraft
 @id	ui.print_to_notecraft	Imprimer dans NoteCraft

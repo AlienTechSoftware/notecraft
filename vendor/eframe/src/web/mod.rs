@@ -29,7 +29,9 @@ pub use web_runner::WebRunner;
 #[cfg(not(any(feature = "glow", feature = "wgpu_no_default_features")))]
 compile_error!("You must enable either the 'glow' or 'wgpu' feature");
 
+mod software_raster;
 mod web_painter;
+mod web_painter_cpu;
 
 #[cfg(feature = "glow")]
 mod web_painter_glow;

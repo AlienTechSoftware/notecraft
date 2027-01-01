@@ -3,13 +3,9 @@
 
 use egui::{Align2, Color32, FontId, Rect, Sense, Ui, vec2};
 
-/// The short code a locale is shown with: its ISO initials, with the pseudo-locales as AX and BX.
+/// The short code a locale is shown with: its ISO initials.
 pub fn code_label(code: &str) -> String {
-    match code.to_ascii_lowercase().as_str() {
-        "en-xa" => "AX".to_owned(),
-        "ar-xb" => "BX".to_owned(),
-        other => other.chars().take(2).collect::<String>().to_ascii_uppercase(),
-    }
+    code.chars().take(2).collect::<String>().to_ascii_uppercase()
 }
 
 /// A failed optional font download must leave an identifiable language.
@@ -34,6 +30,14 @@ pub fn readable_name<'a>(ui: &Ui, code: &'a str, name: &'a str) -> &'a str {
     }
 }
 
+/// The Automatic row of the interface language lists. It names the language Automatic uses on
+/// this computer (issue #1240).
+pub fn automatic_language_row(ui: &Ui) -> String {
+    let system = crate::i18n::system_language();
+    let name = readable_name(ui, &system.code, &system.name);
+    crate::i18n::format_message_id("ui.proofing_automatic_is", &[("language", name)])
+}
+
 /// Draws the locale's code badge in a 20 by 14 point slot.
 pub fn paint(ui: &mut Ui, code: &str) {
     let (rect, _) = ui.allocate_exact_size(vec2(20.0, 14.0), Sense::hover());
@@ -51,8 +55,25 @@ pub fn paint_at(ui: &Ui, rect: Rect, code: &str) {
 mod tests {
     use super::*;
 
+    /// Issue #1240: the Automatic row says which language it stands for, also while another
+    /// language is chosen.
     #[test]
-    fn every_locale_shows_its_iso_code_and_the_pseudo_locales_show_ax_and_bx() {
+    fn the_automatic_row_names_the_system_language() {
+        // What Automatic picks on this computer, found the way the app applies it.
+        crate::i18n::set_current(crate::i18n::AUTO);
+        let code = crate::i18n::current_code();
+        let name = crate::i18n::available_languages().into_iter().find(|language| language.code == code).expect("offered").name;
+        // Another language is chosen, so the row must not just name the current one.
+        crate::i18n::set_current(if code == "de" { "fr" } else { "de" });
+        let _harness = egui_kittest::Harness::new_ui(|ui| {
+            let row = automatic_language_row(ui);
+            assert!(row.contains(readable_name(ui, &code, &name)), "{row}");
+        });
+        crate::i18n::set_current("en");
+    }
+
+    #[test]
+    fn every_locale_shows_its_iso_code() {
         for (code, expected) in [
             ("ar", "AR"),
             ("de", "DE"),
@@ -71,8 +92,6 @@ mod tests {
             ("tr", "TR"),
             ("ur", "UR"),
             ("zh", "ZH"),
-            ("en-XA", "AX"),
-            ("ar-XB", "BX"),
         ] {
             assert_eq!(code_label(code), expected, "{code}");
         }
@@ -80,7 +99,7 @@ mod tests {
 
     #[test]
     fn a_locale_badge_paints_its_code_text() {
-        for (code, expected) in [("ja", "JA"), ("en-XA", "AX")] {
+        for (code, expected) in [("ja", "JA"), ("pt-BR", "PT")] {
             let ctx = egui::Context::default();
             let mut output = ctx.run_ui(egui::RawInput::default(), |ctx| {
                 crate::fonts::install_once(ctx);

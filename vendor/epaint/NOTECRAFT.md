@@ -4,8 +4,9 @@ This is `epaint` 0.37.0, the crate that lays out and draws egui's text. The crat
 offered under MIT or Apache-2.0; NoteCraft takes it under Apache-2.0, whose text is in
 `LICENSE-APACHE`.
 
-Two changes for issue #857 (the words of a Hebrew or Arabic label read backwards), and one for
-issue #1092 (a word in another font sits higher or lower than the words around it):
+Two changes for issue #857 (the words of a Hebrew or Arabic label read backwards), one for
+issue #1092 (a word in another font sits higher or lower than the words around it), and one for
+issue #1069 (letters of some fonts are drawn white whatever the text's colour):
 
 - `src/text/text_layout.rs`: after the rows of a galley are broken, aligned and justified,
   `reorder_rtl_rows` puts the pieces of each row that has right-to-left letters in it in
@@ -38,6 +39,11 @@ issue #1092 (a word in another font sits higher or lower than the words around i
   it when page text is laid out by parley (Option B in
   `SKILLS/nc-uiux-bidi/references/caret-options.md`), which puts every run on one baseline
   itself. The tests are in `crates/ui-egui/tests/mixed_font_baseline.rs`.
+- `src/text/font_face.rs` (#1069): `has_color_glyph` no longer counts a one-colour bitmap (an
+  `EBDT` strike, which some fonts carry for small sizes) as a colour glyph like an emoji. Such a
+  letter was painted white and never took the text's colour. It is now drawn from its outline.
+  This is the change of <https://github.com/emilk/egui/pull/9033>, so drop it with the first egui
+  release that has it. The test is in `crates/ui-egui/tests/bitmap_font_color.rs`.
 
 Nothing else in the crate changed, apart from dropping `Cargo.toml.orig` and adding the same
 `rustfmt.toml` as the other vendored crates.

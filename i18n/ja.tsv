@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} 個のセクションをロックしました。
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} 件の録音にはタイムスタンプ付きの文字起こしがないため、その言葉は検索されません。
 @id	language.name	日本語
-@id	product.about	NoteCraftは、Rustのみで構築されたプロジェクトであり、独自コードと公開ドキュメントに基づいてオープンに開発されています。OneNoteの馴染みのある整理構造と、確認・バックアップ・ご自身で選んだサービスやツールでの同期が可能なローカルでポータブルなファイルを組み合わせることを目指しています。
-@id	product.long_description	NoteCraftは、OneNoteのノートブック体験のオープンソース・クリーンルーム再実装です。ノートブック、セクション、ページ、画像、添付ファイルを、デバイス上の通常のフォルダとファイルとして管理します。ご自身が信頼しているツールを使って、同期やバックアップのやり方を自由に選べます。NoteCraftのサーバーやアカウントは不要です。
-@id	product.short_description	NoteCraftは、ローカルファイルを軸に構築された、OneNoteのノートブック体験のオープンソース・クリーンルーム再実装です。ノートをデバイスに保持し、ご自身で選んだツールで同期やバックアップを行えます。
-@id	product.tagline	ローカルファイルと、ご自身の条件で同期を実現する、OneNoteのクリーンルーム再実装。
+@id	product.about	NoteCraftは、Rustのみで構築されたプロジェクトであり、独自コードと公開ドキュメントに基づいてオープンに開発されています。馴染みのあるノートブック形式の整理構造と、確認・バックアップ・ご自身で選んだサービスやツールでの同期が可能なローカルでポータブルなファイルを組み合わせることを目指しています。
+@id	product.long_description	NoteCraftは、使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリです。ノートブック、セクション、ページが、アイデアや会議、プロジェクトのひとつひとつに分かりやすい居場所を与えるので、書いたり、スケッチしたり、ファイルを添付したりしても、すぐにまた見つけられます。ノートは普通のファイルとフォルダーとして保存され、ずっとあなたのものです。アカウントは不要で、同期やバックアップの方法も自分で選べます。オープンソースなので、誰でも仕組みを確かめたり、改善を提案したり、開発に参加したりできます。
+@id	product.short_description	NoteCraftは、ノートブック、セクション、ページをすっきり整理して見つけやすく保つ、オープンソースのノート作成・整理アプリです。使いやすく、どのプラットフォームでも同じように動くよう作られています。
+@id	product.tagline	使いやすさとクロスプラットフォーム対応を重視して作られた、オープンソースのノート作成・整理アプリ。
 @id	ui.a_bullet_list	箇条書きリスト
 @id	ui.a_column_left_of_the_caret_s	カーソルの左の列
 @id	ui.a_column_right_of_the_caret_s	カーソルの右の列
@@ -19,7 +19,6 @@
 @id	ui.a_link	リンク
 @id	ui.a_link_to_a_page_or_an_address	ページまたはアドレスへのリンク
 @id	ui.a_link_to_paste_into_another_page	他のページに貼り付けるためのリンク
-@id	ui.a_mermaid_diagram_kept_as_its_source	ソースとして保持されるMermaidダイアグラム
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	新しいノートブックは{folder}内のフォルダで、その中にセクションとページが1つずつ含まれます。
 @id	ui.a_new_page_in_this_section	このセクションに新しいページ
 @id	ui.a_new_section_in_the_chosen_notebook	選択したノートブックに新しいセクション
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	添付ファイルの復元
 @id	ui.authors	著者
 @id	ui.auto	自動
-@id	ui.automatic_system_language	自動（システム言語）
 @id	ui.back	戻る
 @id	ui.back_to_the_notebook	ノートブックに戻る
 @id	ui.back_to_the_page_before_alt_left	前のページに戻る（Alt+←）
@@ -554,6 +552,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	システムのライトモードまたはダークモードの設定に従う
 @id	ui.format	書式
 @id	ui.format_background_2	\nの背景
+@id	ui.apply_to_current_block_only	現在のブロックにのみ適用
+@id	ui.put_the_caret_in_a_block_first	先にカーソルをブロック内に置いてください
+@id	ui.clear_block_background	ブロックの背景をクリア
+@id	ui.block_background_changed	ブロックの背景を変更しました
 @id	ui.format_for_this_page	このページの書式設定
 @id	ui.format_painter	書式のコピー
 @id	ui.click_in_the_words_whose_formatting_to_copy	書式をコピーする文字列内をクリックしてください
@@ -734,6 +736,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	新しい GridCraft スプレッドシート（インストールされていません）
 @id	ui.new_notebook	新しいノートブック
 @id	ui.new_notebook_2	新しいノートブック...
+@id	ui.new_section_menu	新しいセクション...
+@id	ui.new_section_group_menu	新しいセクション グループ...
 @id	ui.new_page	新しいページ
 @id	ui.new_section_button	+ 新しいセクション
 @id	ui.new_page_button	+ 新しいページ
@@ -985,6 +989,27 @@
 @id	ui.triangle_dots	三角形のドット
 @id	ui.dot_grids	ドットグリッド
 @id	ui.source	ソース
+@id	ui.delete_object	削除
+@id	ui.object	オブジェクト
+@id	ui.objects	オブジェクト
+@id	ui.object_tip	ソースとして保存され、ページに描かれるコード、図、グラフ、数式
+@id	ui.object_heading_code	コード
+@id	ui.object_heading_diagrams	図
+@id	ui.object_heading_charts	グラフ
+@id	ui.object_heading_math	数式
+@id	ui.object_code_block	コード ブロック
+@id	ui.object_flowchart	フローチャート
+@id	ui.object_sequence	シーケンス図
+@id	ui.object_state	状態遷移図
+@id	ui.object_class	クラス図
+@id	ui.object_entity	ER 図
+@id	ui.object_gantt	ガント チャート
+@id	ui.object_mindmap	マインド マップ
+@id	ui.object_pie	円グラフ
+@id	ui.object_sankey	サンキー図
+@id	ui.object_equation	数式
+@id	ui.show_the_drawing	図を表示
+@id	ui.show_the_source_to_change_it	ソースを表示して変更
 @id	ui.split	分割
 @id	ui.spreadsheet	スプレッドシート
 @id	ui.square	四角
@@ -1879,6 +1904,7 @@
 @id	ui.stickers	ステッカー
 @id	ui.stickers_tip	ページにステッカーを貼ります
 @id	ui.stickers_gallery	ステッカー
+@id	ui.resize_stickers	ステッカーのサイズを変更
 @id	ui.sticker_star	星のステッカー
 @id	ui.sticker_heart	ハートのステッカー
 @id	ui.sticker_check	チェック マークのステッカー
@@ -1949,6 +1975,44 @@
 @id	ui.template_project_overview	プロジェクト概要
 @id	ui.template_college_ruled	罫線
 @id	ui.template_weekly_planner	週間プランナー
+@id	ui.template_category_calendars	カレンダー
+@id	ui.template_monthly_calendar	月間カレンダー
+@id	ui.template_monthly_notes	月間とメモ
+@id	ui.template_yearly_calendar	年間カレンダー
+@id	ui.template_yearly_grid	年間グリッド
+@id	ui.template_quarterly_calendar	四半期
+@id	ui.template_fiscal_year	会計年度
+@id	ui.calendar_month	月
+@id	ui.calendar_year	年
+@id	ui.calendar_week_starts_on	週の開始日
+@id	ui.calendar_colours	色
+@id	ui.calendar_fiscal_start	会計年度の開始月
+@id	ui.month_calendar	月間カレンダー
+@id	ui.month_calendar_tip	カーソルのある行の後に、このページへ月のカレンダーを入れます
+@id	ui.year_calendar	年間カレンダー
+@id	ui.year_calendar_tip	カーソルのある行の後に、このページへ 12 か月の年間カレンダーを入れます
+@id	ui.insert_month_calendar_title	月間カレンダーの挿入
+@id	ui.insert_year_calendar_title	年間カレンダーの挿入
+@id	ui.calendar_year_starts_in	年の開始月
+@id	ui.calendar_style_classic	クラシック
+@id	ui.calendar_style_meadow	草原
+@id	ui.calendar_style_sunset	夕焼け
+@id	ui.calendar_style_berry	ベリー
+@id	ui.calendar_style_plain	プレーン
+@id	ui.calendar_notes	メモ
+@id	ui.calendar_notes_hint	ここにメモを書く
+@id	ui.calendar_fiscal_year	会計年度 {years}
+@id	ui.calendar_quarter	第{n}四半期: {from}〜{to}
+@id	ui.previous_year	前の年
+@id	ui.next_year	次の年
+@id	ui.resize_the_template_list	テンプレート一覧のサイズを変更
+@id	ui.weekday_long_0	日曜日
+@id	ui.weekday_long_1	月曜日
+@id	ui.weekday_long_2	火曜日
+@id	ui.weekday_long_3	水曜日
+@id	ui.weekday_long_4	木曜日
+@id	ui.weekday_long_5	金曜日
+@id	ui.weekday_long_6	土曜日
 @id	ui.insert_space_tip	ページを下へドラッグするとスペースが追加され、上へドラッグするとスペースが削除されます
 @id	ui.insert_space_how	スペースを広げたい位置で下へドラッグするか、上へドラッグしてスペースを詰めます。Esc でツールを終了します。
 @id	ui.pen_keys_typing	入力（Alt+0）
@@ -2387,12 +2451,12 @@
 @id	ui.save_pens_tip	ペンをノートブック フォルダに保存します。同期フォルダであれば、他のデバイスにも反映されます
 @id	ui.load_saved_pens_tip	現在のペンを、ノートブック フォルダに保存されたペンに置き換えます
 @id	ui.cloud_storage	クラウド ストレージ
-@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive を検索します。
+@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive を検索します。
 @id	ui.no_cloud_folder_found	このコンピューターにはクラウド フォルダが見つかりませんでした。プロバイダーのデスクトップ アプリをインストールするか、同期ツールが監視している任意のフォルダを参照してください。
 @id	ui.new_notebook_in_name	{name} に新しいノートブック
 @id	ui.open_from_name	{name} から開く
 @id	ui.stored_in_name	保存場所: {name}
-@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
+@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、pCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
 @id	ui.send_to_notecraft	NoteCraft に送る
 @id	ui.print_to_notecraft	NoteCraft に印刷

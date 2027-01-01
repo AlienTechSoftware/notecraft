@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} avsnitt låstes.|{n} avsnitt låstes.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} inspelning saknar tidsatt transkription, så dess ord genomsöks inte.|{n} inspelningar saknar tidsatt transkription, så deras ord genomsöks inte.
 @id	language.name	Svenska
-@id	product.about	NoteCraft är ett projekt skrivet helt i Rust som utvecklas öppet från originell, självständigt skriven kod och offentlig dokumentation. Målet är att förena OneNotes välbekanta organisation med lokala, portabla filer som du kan granska, säkerhetskopiera och synkronisera med de tjänster och verktyg du väljer.
-@id	product.long_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote. Anteckningsböcker, avsnitt, sidor, bilder och bifogade filer sparas som vanliga mappar och filer på din enhet. Du väljer själv hur de synkroniseras och säkerhetskopieras, med verktyg du redan litar på, utan någon NoteCraft-server eller något konto.
-@id	product.short_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote, byggd kring lokala filer. Behåll dina anteckningar på din enhet och synkronisera eller säkerhetskopiera dem med de verktyg du väljer.
-@id	product.tagline	En clean room-återskapning av OneNote för lokala filer och synkronisering på dina villkor.
+@id	product.about	NoteCraft är ett projekt skrivet helt i Rust som utvecklas öppet från originell, självständigt skriven kod och offentlig dokumentation. Målet är att förena en välbekant organisation i anteckningsböcker med lokala, portabla filer som du kan granska, säkerhetskopiera och synkronisera med de tjänster och verktyg du väljer.
+@id	product.long_description	NoteCraft är en app med öppen källkod för anteckningar och organisering, byggd för att vara lättanvänd och plattformsoberoende. Anteckningsböcker, avsnitt och sidor ger varje idé, möte och projekt en tydlig plats, så att du kan skriva, skissa och bifoga filer och ändå snabbt hitta dem igen. Dina anteckningar sparas som vanliga filer och mappar som förblir dina, utan att du behöver något konto, och du väljer själv hur de ska synkroniseras och säkerhetskopieras. Eftersom appen har öppen källkod kan vem som helst se hur den fungerar, föreslå förbättringar eller hjälpa till att bygga den.
+@id	product.short_description	NoteCraft är en app med öppen källkod för anteckningar och organisering som håller dina anteckningsböcker, avsnitt och sidor ordnade och lätta att hitta, byggd för att vara lättanvänd och fungera likadant på alla plattformar.
+@id	product.tagline	En app med öppen källkod för anteckningar och organisering, lättanvänd och plattformsoberoende.
 @id	ui.a_bullet_list	En punktlista
 @id	ui.a_column_left_of_the_caret_s	En kolumn till vänster om markörens
 @id	ui.a_column_right_of_the_caret_s	En kolumn till höger om markörens
@@ -19,7 +19,6 @@
 @id	ui.a_link	En länk
 @id	ui.a_link_to_a_page_or_an_address	En länk till en sida eller en adress
 @id	ui.a_link_to_paste_into_another_page	En länk att klistra in på en annan sida
-@id	ui.a_mermaid_diagram_kept_as_its_source	Ett Mermaid-diagram, sparat som källkod
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	En ny anteckningsbok är en mapp i {folder}, med ett avsnitt och en sida i.
 @id	ui.a_new_page_in_this_section	En ny sida i det här avsnittet
 @id	ui.a_new_section_in_the_chosen_notebook	Ett nytt avsnitt i den valda anteckningsboken
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	Återställning av bifogade filer
 @id	ui.authors	Författare
 @id	ui.auto	Auto
-@id	ui.automatic_system_language	Automatiskt (systemets språk)
 @id	ui.back	Tillbaka
 @id	ui.back_to_the_notebook	Tillbaka till anteckningsboken
 @id	ui.back_to_the_page_before_alt_left	Tillbaka till föregående sida (Alt+Vänsterpil)
@@ -398,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	Följ systemets ljusa eller mörka inställning
 @id	ui.format	Format
 @id	ui.format_background_2	Formatera\nbakgrund
+@id	ui.apply_to_current_block_only	Använd endast på aktuellt block
+@id	ui.put_the_caret_in_a_block_first	Placera först markören i ett block
+@id	ui.clear_block_background	Rensa blockets bakgrund
+@id	ui.block_background_changed	Blockets bakgrund ändrad
 @id	ui.format_for_this_page	Format för den här sidan
 @id	ui.format_painter	Hämta format
 @id	ui.click_in_the_words_whose_formatting_to_copy	Klicka i orden vars formatering ska kopieras
@@ -578,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nytt GridCraft-kalkylblad (inte installerat)
 @id	ui.new_notebook	Ny anteckningsbok
 @id	ui.new_notebook_2	Ny anteckningsbok...
+@id	ui.new_section_menu	Nytt avsnitt...
+@id	ui.new_section_group_menu	Ny avsnittsgrupp...
 @id	ui.new_page	Ny sida
 @id	ui.new_section_button	+ Nytt avsnitt
 @id	ui.new_page_button	+ Ny sida
@@ -829,6 +833,27 @@
 @id	ui.triangle_dots	Triangelpunkter
 @id	ui.dot_grids	Punktrutnät
 @id	ui.source	Källa
+@id	ui.delete_object	Ta bort
+@id	ui.object	Objekt
+@id	ui.objects	Objekt
+@id	ui.object_tip	Kod, ett diagram eller en ekvation, sparat som källa och ritat på sidan
+@id	ui.object_heading_code	Kod
+@id	ui.object_heading_diagrams	Diagram
+@id	ui.object_heading_charts	Grafer
+@id	ui.object_heading_math	Matematik
+@id	ui.object_code_block	Kodblock
+@id	ui.object_flowchart	Flödesschema
+@id	ui.object_sequence	Sekvensdiagram
+@id	ui.object_state	Tillståndsdiagram
+@id	ui.object_class	Klassdiagram
+@id	ui.object_entity	Entitet-relationsdiagram
+@id	ui.object_gantt	Gantt-schema
+@id	ui.object_mindmap	Tankekarta
+@id	ui.object_pie	Cirkeldiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Ekvation
+@id	ui.show_the_drawing	Visa ritningen
+@id	ui.show_the_source_to_change_it	Visa källan för att ändra den
 @id	ui.split	Dela
 @id	ui.spreadsheet	Kalkylblad
 @id	ui.square	Kvadrat
@@ -1058,6 +1083,44 @@
 @id	ui.template_project_overview	Projektöversikt
 @id	ui.template_to_do_list	Att göra-lista
 @id	ui.template_weekly_planner	Veckoplanerare
+@id	ui.template_category_calendars	Kalendrar
+@id	ui.template_monthly_calendar	Månadskalender
+@id	ui.template_monthly_notes	Månad med anteckningar
+@id	ui.template_yearly_calendar	Årskalender
+@id	ui.template_yearly_grid	Årsrutnät
+@id	ui.template_quarterly_calendar	Kvartal
+@id	ui.template_fiscal_year	Räkenskapsår
+@id	ui.calendar_month	Månad
+@id	ui.calendar_year	År
+@id	ui.calendar_week_starts_on	Veckan börjar på
+@id	ui.calendar_colours	Färger
+@id	ui.calendar_fiscal_start	Räkenskapsåret börjar i
+@id	ui.month_calendar	Månadskalender
+@id	ui.month_calendar_tip	Lägg in en månadskalender på sidan, efter raden med markören
+@id	ui.year_calendar	Årskalender
+@id	ui.year_calendar_tip	Lägg in en årskalender med tolv månader på sidan, efter raden med markören
+@id	ui.insert_month_calendar_title	Infoga månadskalender
+@id	ui.insert_year_calendar_title	Infoga årskalender
+@id	ui.calendar_year_starts_in	Året börjar i
+@id	ui.calendar_style_classic	Klassisk
+@id	ui.calendar_style_meadow	Äng
+@id	ui.calendar_style_sunset	Solnedgång
+@id	ui.calendar_style_berry	Bär
+@id	ui.calendar_style_plain	Enkel
+@id	ui.calendar_notes	Anteckningar
+@id	ui.calendar_notes_hint	Skriv dina anteckningar här
+@id	ui.calendar_fiscal_year	Räkenskapsår {years}
+@id	ui.calendar_quarter	K{n}: {from} till {to}
+@id	ui.previous_year	Föregående år
+@id	ui.next_year	Nästa år
+@id	ui.resize_the_template_list	Ändra storlek på mallistan
+@id	ui.weekday_long_0	söndag
+@id	ui.weekday_long_1	måndag
+@id	ui.weekday_long_2	tisdag
+@id	ui.weekday_long_3	onsdag
+@id	ui.weekday_long_4	torsdag
+@id	ui.weekday_long_5	fredag
+@id	ui.weekday_long_6	lördag
 @id	ui.insert_space_tip	Dra nedåt på sidan för att lägga till utrymme, eller uppåt för att ta bort det
 @id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
 @id	ui.pen_keys_typing	Skriva (Alt+0)
@@ -1520,6 +1583,7 @@
 @id	ui.stickers	Klistermärken
 @id	ui.stickers_tip	Sätt ett klistermärke på sidan
 @id	ui.stickers_gallery	Klistermärken
+@id	ui.resize_stickers	Ändra storlek på klistermärkena
 @id	ui.sticker_star	Klistermärke med stjärna
 @id	ui.sticker_heart	Klistermärke med hjärta
 @id	ui.sticker_check	Klistermärke med bock
@@ -2387,12 +2451,12 @@
 @id	ui.save_pens_tip	Sparar dina pennor i mappen för anteckningsböcker, så att en synkroniserad mapp för dem till dina andra enheter
 @id	ui.load_saved_pens_tip	Ersätter dina pennor med dem som sparats i mappen för anteckningsböcker
 @id	ui.cloud_storage	Molnlagring
-@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud och iCloud Drive.
+@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud och iCloud Drive.
 @id	ui.no_cloud_folder_found	Ingen molnmapp hittades på den här datorn. Installera leverantörens skrivbordsapp, eller bläddra efter en mapp som ditt synkroniseringsverktyg bevakar.
 @id	ui.new_notebook_in_name	Ny anteckningsbok i {name}
 @id	ui.open_from_name	Öppna från {name}
 @id	ui.stored_in_name	Lagrad i {name}
-@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
+@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
 @id	ui.send_to_notecraft	Skicka till NoteCraft
 @id	ui.print_to_notecraft	Skriv ut till NoteCraft

@@ -300,7 +300,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -1376,11 +1376,11 @@ dependencies = [
 
 [[package]]
 name = "craft-voice-core"
-version = "0.0.42"
+version = "0.0.46"
 
 [[package]]
 name = "craft-voice-runtime"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "cpal",
  "craft-voice-core",
@@ -1932,7 +1932,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3873,7 +3873,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "craft-gpu",
  "craft-update",
@@ -3896,7 +3896,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-android"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "accesskit_winit",
  "android_logger",
@@ -3917,14 +3917,14 @@ dependencies = [
 
 [[package]]
 name = "notecraft-android-bindgen"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "uniffi",
 ]
 
 [[package]]
 name = "notecraft-android-bridge"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "android_logger",
  "log",
@@ -3944,7 +3944,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-cli"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "notecraft-engine",
  "notecraft-import",
@@ -3956,7 +3956,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-demo"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "notecraft-formats",
  "notecraft-ink",
@@ -3966,14 +3966,14 @@ dependencies = [
 
 [[package]]
 name = "notecraft-diagram"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "mermaid-rs-renderer",
 ]
 
 [[package]]
 name = "notecraft-engine"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "craft-voice-core",
  "image",
@@ -3987,14 +3987,14 @@ dependencies = [
 
 [[package]]
 name = "notecraft-formats"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "notecraft-model",
 ]
 
 [[package]]
 name = "notecraft-import"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "cab",
  "notecraft-formats",
@@ -4009,18 +4009,18 @@ dependencies = [
 
 [[package]]
 name = "notecraft-ink"
-version = "0.0.42"
+version = "0.0.46"
 
 [[package]]
 name = "notecraft-input-language"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "notecraft-math"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "ratex-font",
  "ratex-layout",
@@ -4030,7 +4030,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-mcp"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "notecraft-engine",
  "notecraft-store",
@@ -4039,14 +4039,14 @@ dependencies = [
 
 [[package]]
 name = "notecraft-model"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "web-time",
 ]
 
 [[package]]
 name = "notecraft-ocr"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "image",
  "ocrs",
@@ -4058,7 +4058,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-ocr-lab"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "eframe",
  "egui",
@@ -4076,11 +4076,11 @@ dependencies = [
 
 [[package]]
 name = "notecraft-onenote"
-version = "0.0.42"
+version = "0.0.46"
 
 [[package]]
 name = "notecraft-proofing"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "encoding_rs",
  "spellbook",
@@ -4091,7 +4091,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-search"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "unicode-normalization",
  "unicode-properties",
@@ -4101,7 +4101,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-setup"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "notecraft-store",
  "rfd",
@@ -4109,7 +4109,7 @@ dependencies = [
 
 [[package]]
 name = "notecraft-store"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -4121,12 +4121,13 @@ dependencies = [
  "rayon",
  "serde_json",
  "sha2",
+ "winsafe",
  "zeroize",
 ]
 
 [[package]]
 name = "notecraft-text"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "notecraft-model",
  "parley",
@@ -4134,9 +4135,10 @@ dependencies = [
 
 [[package]]
 name = "notecraft-ui-egui"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "clipboard-win",
  "craft-i18n",
  "craft-print",
@@ -4163,12 +4165,14 @@ dependencies = [
  "notecraft-ink",
  "notecraft-input-language",
  "notecraft-math",
+ "notecraft-mcp",
  "notecraft-model",
  "notecraft-ocr",
  "notecraft-proofing",
  "notecraft-setup",
  "notecraft-store",
  "notecraft-text",
+ "resvg",
  "rfd",
  "rustix 1.1.6",
  "same-file",
@@ -4181,6 +4185,7 @@ dependencies = [
  "unicode-bidi-mirroring",
  "unicode-segmentation",
  "ureq",
+ "usvg",
  "web-time",
  "zeroize",
  "zip",
@@ -5370,7 +5375,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5973,7 +5978,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -6032,7 +6037,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -6684,8 +6689,8 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d204abcbdf8e88729306a8d0ca01a79d8a49969fe1f84696909d6dbc4321c1a"
 dependencies = [
- "foldhash 0.2.0",
- "hashbrown 0.17.1",
+ "foldhash 0.1.5",
+ "hashbrown 0.15.5",
 ]
 
 [[package]]
@@ -6889,10 +6894,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -7581,8 +7586,6 @@ checksum = "daf8dba3b7eb870caf1ddeed7bc9d2a049f3cfdfae7cb521b087cc33ae4c49da"
 [[package]]
 name = "usvg"
 version = "0.45.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80be9b06fbae3b8b303400ab20778c80bbaf338f563afe567cf3c9eea17b47ef"
 dependencies = [
  "base64 0.22.1",
  "data-url",
@@ -8220,7 +8223,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -8794,7 +8797,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.0.42"
+version = "0.0.46"
 dependencies = [
  "proc-macro2",
  "serde_json",
@@ -8837,9 +8840,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "5.19.0"
+version = "5.19.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+checksum = "02fe17943936ef422f1e867126531aff27e0380c0d7e4485deb083601536085b"
 dependencies = [
  "async-broadcast",
  "async-executor",
@@ -8897,9 +8900,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "5.19.0"
+version = "5.19.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+checksum = "3d49a8f2c32a21402df58d0ac294716baf057c957baddef07664074211a2c7cf"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -9088,9 +9091,9 @@ dependencies = [
 
 [[package]]
 name = "zvariant"
-version = "5.15.1"
+version = "5.15.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80bf6d6cd6a4b601acb64cfb8284cdc643fcfa75ef26ae3c46ec8aa4e8a1fbb7"
+checksum = "e00fd8728c81d48b67a05acc60dae50faeefd3e22affd54593d1012f6d766346"
 dependencies = [
  "endi",
  "enumflags2",
@@ -9117,9 +9120,9 @@ dependencies = [
 
 [[package]]
 name = "zvariant_utils"
-version = "4.2.0"
+version = "4.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bad0294361a320b694a328460dc73add56c306150f5cb6bfafc44446120008a3"
+checksum = "4ffb822eb6f6c1e6270fb5b36ed350e44ac6ae864ac333f9e055d72007b507da"
 dependencies = [
  "proc-macro2",
  "quote",

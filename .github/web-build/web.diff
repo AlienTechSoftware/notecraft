@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..d9828a4
 --- /dev/null
 +++ b/apps/notecraft-web/Cargo.toml
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,32 @@
 +# NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground).
 +# The window is crates/ui-egui; crates/model/src/playground.rs gives the library its files and clock on wasm.
 +# Build with: trunk build --release   (from apps/notecraft-web)
@@ -26,13 +26,16 @@ index 0000000..d9828a4
 +notecraft-model = { workspace = true }
 +notecraft-store = { workspace = true }
 +notecraft-ui-egui = { workspace = true }
-+eframe = { workspace = true }
++eframe = { workspace = true, features = ["glow"] }
 +egui = { workspace = true }
 +zip = { workspace = true }
 +wasm-bindgen = "0.2"
 +wasm-bindgen-futures = "0.4"
 +js-sys = "0.3"
 +web-sys = { version = "0.3", features = ["Window", "Document", "Element", "Node", "HtmlElement", "HtmlAnchorElement", "HtmlCanvasElement", "Blob", "BlobPropertyBag", "Url", "Location", "Storage", "BeforeUnloadEvent", "console"] }
++
++[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
++egui = { workspace = true }
 diff --git a/apps/notecraft-web/Trunk.toml b/apps/notecraft-web/Trunk.toml
 new file mode 100644
 index 0000000..0b57fe8
@@ -48,7 +51,7 @@ new file mode 100644
 index 0000000..a88777c
 --- /dev/null
 +++ b/apps/notecraft-web/index.html
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,52 @@
 +<!DOCTYPE html>
 +<html lang="en">
 +<head>
@@ -57,6 +60,8 @@ index 0000000..a88777c
 +  <title>NoteCraft</title>
 +  <link data-trunk rel="icon" href="../../assets/brand/notecraft-64.png" />
 +  <link data-trunk rel="rust" data-bin="notecraft-web" data-wasm-opt="0" data-cargo-profile="playground-web" />
++  <!-- The loading page's words in the app's languages -->
++  <link data-trunk rel="copy-file" href="../../.github/web-build/demo-shell-i18n.js" />
 +  <!-- The CJK face, loaded when a page needs it (src/main.rs), with its licence -->
 +  <link data-trunk rel="copy-file" href="../../assets/fonts/NotoSansCJKsc-Regular.otf" />
 +  <link data-trunk rel="copy-file" href="../../assets/fonts/OFL-NotoSansCJKsc.txt" />
@@ -66,6 +71,11 @@ index 0000000..a88777c
 +    #notecraft_loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
 +      color: #555; font: 16px system-ui, sans-serif; flex-direction: column; text-align: center; gap: 12px; padding: 16px; }
 +    #notecraft_retry { font: inherit; padding: 10px 18px; }
++    #notecraft_software { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 8px; margin: 0 auto; max-width: 560px;
++      display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #2d2a36; color: #fff;
++      font: 14px system-ui, sans-serif; }
++    #notecraft_software[hidden] { display: none; }
++    #notecraft_software button { font: inherit; padding: 4px 10px; }
 +    .notecraft_sr_only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 +    @media (prefers-color-scheme: dark) { html, body { background: #1d1b22; } #notecraft_loading { color: #bbb; } }
 +  </style>
@@ -73,17 +83,22 @@ index 0000000..a88777c
 +<body>
 +  <canvas id="notecraft_canvas" aria-describedby="notecraft_storage_notice"></canvas>
 +  <p id="notecraft_storage_notice" class="notecraft_sr_only" role="status" aria-live="polite"></p>
++  <div id="notecraft_software" role="status" hidden>
++    <span data-shell="software"></span>
++    <button type="button" data-shell="dismiss" onclick="this.parentElement.hidden = true"></button>
++  </div>
 +  <div id="notecraft_loading">
 +    <div id="notecraft_stage" role="status">Downloading NoteCraft&hellip;</div>
 +    <div id="notecraft_wait" role="status" aria-atomic="true"></div>
 +    <button id="notecraft_retry" type="button" hidden>Retry</button>
 +  </div>
++  <script src="demo-shell-i18n.js"></script>
 +  <script>
 +    const retry = document.getElementById("notecraft_retry");
 +    retry.addEventListener("click", () => location.reload());
 +    setTimeout(() => {
 +      if (!retry.isConnected || !retry.hidden) return;
-+      document.getElementById("notecraft_wait").textContent = "Taking longer than expected. Check your connection and choose Retry, or keep waiting.";
++      document.getElementById("notecraft_wait").textContent = notecraftText("slow");
 +      retry.hidden = false;
 +    }, 12000);
 +  </script>
@@ -94,7 +109,7 @@ new file mode 100644
 index 0000000..f4394fb
 --- /dev/null
 +++ b/apps/notecraft-web/src/main.rs
-@@ -0,0 +1,553 @@
+@@ -0,0 +1,640 @@
 +// SPDX-License-Identifier: MIT OR Apache-2.0
 +//! NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground): the desktop
 +//! window (crates/ui-egui) on the page's canvas.
@@ -562,6 +577,23 @@ index 0000000..f4394fb
 +        }
 +    }
 +
++    #[derive(Clone, Copy, PartialEq)]
++    enum Renderer {
++        Default,
++        Glow,
++        Software,
++    }
++
++    /// `notecraftText(key)` from demo-shell-i18n.js; the key itself if that file is missing.
++    fn shell_text(key: &str) -> String {
++        get(&js_sys::global(), "notecraftText")
++            .dyn_into::<js_sys::Function>()
++            .ok()
++            .and_then(|f| f.call1(&JsValue::UNDEFINED, &key.into()).ok())
++            .and_then(|text| text.as_string())
++            .unwrap_or_else(|| key.to_owned())
++    }
++
 +    pub fn start() {
 +        let open = Closure::<dyn Fn(JsValue)>::new(|f: JsValue| {
 +            OPENED.with_borrow_mut(|o| o.push(f));
@@ -570,12 +602,13 @@ index 0000000..f4394fb
 +        call("onOpen", &[open.into_js_value()]);
 +        wasm_bindgen_futures::spawn_local(async {
 +            let document = web_sys::window().and_then(|w| w.document()).expect("no document");
-+            let stage = |message: &str| {
++            // The loading page's words, in the visitor's language (demo-shell-i18n.js).
++            let stage = |key: &str| {
 +                if let Some(label) = document.get_element_by_id("notecraft_stage") {
-+                    label.set_text_content(Some(message));
++                    label.set_text_content(Some(&shell_text(key)));
 +                }
 +            };
-+            stage("Opening notebooks...");
++            stage("opening");
 +            let persist = !invited() && ["files", "write", "remove"].iter().all(|m| api().is_some_and(|a| get(&a, m).is_function()));
 +            let local_settings = !persist && !invited();
 +            if persist {
@@ -585,7 +618,7 @@ index 0000000..f4394fb
 +                load_browser_settings();
 +            }
 +            if !invited() {
-+                stage("Loading the Welcome notebook...");
++                stage("welcome");
 +            }
 +            let welcome_page = if !invited() { Some(ensure_welcome_notebook().await) } else { None };
 +            if !persist && let Some(notice) = document.get_element_by_id("notecraft_storage_notice") {
@@ -595,42 +628,87 @@ index 0000000..f4394fb
 +                .get_element_by_id("notecraft_canvas")
 +                .and_then(|c| c.dyn_into::<web_sys::HtmlCanvasElement>().ok())
 +                .expect("no #notecraft_canvas");
-+            stage("Starting the editor...");
-+            let started = eframe::WebRunner::new()
-+                .start(
-+                    canvas,
-+                    eframe::WebOptions::default(),
-+                    Box::new(move |cc| {
-+                        CTX.with(|c| c.set(cc.egui_ctx.clone()).ok());
-+                        cc.egui_ctx.add_bytes_loader(std::sync::Arc::new(Files));
-+                        let session = Session::new(Path::new(ROOT), Settings::at(SETTINGS)).map_err(|e| e.to_string())?;
-+                        // The web demo has no first-use wizard: mark it seen, so it never opens here.
-+                        session.settings.set("privacy_welcome_seen", "true").map_err(|e| e.to_string())?;
-+                        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_root, format, _expected| install_edition(format).map(Some).map_err(|error| error.to_string()));
-+                        if !persist {
-+                            app = app.with_session_only_storage();
++            stage("starting");
++            // wgpu first (WebGPU or WebGL2), then glow (WebGL1), then the CPU onto a 2D canvas for
++            // browsers with no GPU context at all (hardware acceleration off, a blocked GPU, a
++            // virtual machine). A later attempt runs only while the app has not been created.
++            let created = std::rc::Rc::new(std::cell::Cell::new(false));
++            let make_creator = |welcome_page: Option<Result<Option<String>, String>>| -> eframe::AppCreator<'static> {
++                let created = std::rc::Rc::clone(&created);
++                Box::new(move |cc| {
++                    created.set(true);
++                    CTX.with(|c| c.set(cc.egui_ctx.clone()).ok());
++                    cc.egui_ctx.add_bytes_loader(std::sync::Arc::new(Files));
++                    let session = Session::new(Path::new(ROOT), Settings::at(SETTINGS)).map_err(|e| e.to_string())?;
++                    // The web demo has no first-use wizard: mark it seen, so it never opens here.
++                    session.settings.set("privacy_welcome_seen", "true").map_err(|e| e.to_string())?;
++                    let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_root, format, _expected| install_edition(format).map(Some).map_err(|error| error.to_string()));
++                    if !persist {
++                        app = app.with_session_only_storage();
++                    }
++                    if let Some(page) = welcome_page {
++                        if let Some(page) = page.map_err(|e| e.to_string())? {
++                            app.open_path(&page);
 +                        }
-+                        if let Some(page) = welcome_page {
-+                            if let Some(page) = page.map_err(|e| e.to_string())? {
-+                                app.open_path(&page);
-+                            }
-+                        }
-+                        if !persist {
-+                            // Bootstrap Welcome files are baseline, not user changes.
-+                            let _ = fs::changes();
-+                        }
-+                        Ok(Box::new(Web {
-+                            app, persist, local_settings, unsaved: None,
-+                            session_changes: SessionChanges::new(Path::new(ROOT)), unload_warning: None,
-+                        }))
-+                    }),
-+                )
-+                .await;
++                    }
++                    if !persist {
++                        // Bootstrap Welcome files are baseline, not user changes.
++                        let _ = fs::changes();
++                    }
++                    Ok(Box::new(Web {
++                        app, persist, local_settings, unsaved: None,
++                        session_changes: SessionChanges::new(Path::new(ROOT)), unload_warning: None,
++                    }))
++                })
++            };
++            let forced_software = web_sys::window()
++                .and_then(|w| w.location().search().ok())
++                .is_some_and(|q| q.split(['?', '&']).any(|p| p == "renderer=software"));
++            let attempts: &[Renderer] = if forced_software {
++                &[Renderer::Software]
++            } else {
++                &[Renderer::Default, Renderer::Glow, Renderer::Software]
++            };
++            let mut canvas = canvas;
++            let mut started = Ok(());
++            let mut renderer = Renderer::Default;
++            for (index, &attempt) in attempts.iter().enumerate() {
++                if index > 0 {
++                    stage("fallback");
++                    // A fresh canvas: a canvas keeps the first context type it was asked for.
++                    let Some(fresh) = canvas.clone_node().ok().and_then(|node| node.dyn_into::<web_sys::HtmlCanvasElement>().ok()) else {
++                        break;
++                    };
++                    if let Some(parent) = canvas.parent_node() {
++                        let _ = parent.replace_child(&fresh, &canvas);
++                    }
++                    canvas = fresh;
++                }
++                renderer = attempt;
++                let mut options = eframe::WebOptions::default();
++                match attempt {
++                    Renderer::Default => {}
++                    Renderer::Glow => options.renderer = eframe::Renderer::Glow,
++                    Renderer::Software => options.software = true,
++                }
++                started = eframe::WebRunner::new().start(canvas.clone(), options, make_creator(welcome_page.clone())).await;
++                if started.is_ok() || created.get() {
++                    break;
++                }
++            }
++            if started.is_ok() && renderer == Renderer::Software {
++                if let Some(notice) = document.get_element_by_id("notecraft_software") {
++                    let _ = notice.remove_attribute("hidden");
++                }
++            }
 +            if let Some(loading) = document.get_element_by_id("notecraft_loading") {
 +                match started {
 +                    Ok(()) => loading.remove(),
 +                    Err(e) => {
-+                        stage(&format!("NoteCraft could not start: {e:?}"));
++                        let details = format!("{e:?}");
++                        if let Some(label) = document.get_element_by_id("notecraft_stage") {
++                            label.set_text_content(Some(&super::start_error_message(&shell_text("failed"), &details)));
++                        }
 +                        if let Some(retry) = document.get_element_by_id("notecraft_retry") {
 +                            let _ = retry.remove_attribute("hidden");
 +                        }
@@ -641,6 +719,30 @@ index 0000000..f4394fb
 +                }
 +            }
 +        });
++    }
++}
++
++/// What the loading page says when the editor cannot start: the translated sentence, then
++/// the error for a bug report.
++#[cfg(any(target_arch = "wasm32", test))]
++fn start_error_message(sentence: &str, details: &str) -> String {
++    format!("{sentence} {details}")
++}
++
++// The CPU painter's rasterizer, tested here because vendored eframe is outside the workspace tests.
++#[cfg(test)]
++#[path = "../../../vendor/eframe/src/web/software_raster.rs"]
++mod software_raster;
++
++#[cfg(test)]
++#[path = "../../../.github/web-build/software_raster_tests.rs"]
++mod software_raster_tests;
++
++#[cfg(test)]
++mod tests {
++    #[test]
++    fn a_start_error_keeps_the_details() {
++        assert_eq!(super::start_error_message("Sorry.", "no canvas"), "Sorry. no canvas");
 +    }
 +}
 +

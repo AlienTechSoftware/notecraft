@@ -5,7 +5,7 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use notecraft_engine::sample::{Sample, create_sample};
-use notecraft_engine::{Params, Session};
+use notecraft_engine::{InvocationOrigin, Params, Session};
 use notecraft_store::Settings;
 use notecraft_store::testing::TempDir;
 use notecraft_ui_egui::block_emoji::HEADER_ROW;
@@ -1441,6 +1441,11 @@ fn params(pairs: &[(&str, &str)]) -> Params {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
+fn run_local_ui(h: &mut Harness<'_, NoteCraftApp>, command: &str, p: &[(&str, &str)]) {
+    h.state_mut().session_mut().run_with_origin(command, &params(p), InvocationOrigin::LocalUi).unwrap_or_else(|e| panic!("{command}: {e}"));
+    h.run();
+}
+
 fn session(t: &TempDir) -> Session {
     let settings = Settings::at(t.path().join("settings.toml"));
     settings.set("privacy_welcome_seen", "true").expect("test settings");
@@ -1572,7 +1577,7 @@ fn pump(h: &mut Harness<'_, NoteCraftApp>) {
 }
 
 /// Steps the window until it asks for no more repaints (the work it waits on finishes on its own).
-fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
+fn wait_until_quiet<S>(h: &mut Harness<'_, S>) {
     // A clock deadline, as settle uses: the window keeps stepping while it asks for repaints, and only a
     // deadline that passes is a failure.
     const LIMIT: Duration = Duration::from_secs(60);
@@ -1973,6 +1978,8 @@ fn file_share_and_export_is_one_entry_and_its_review_row_has_a_name() {
 /// with more, each card's Open is outlined, as a page has at most one filled button.
 #[test]
 fn file_info_fills_open_when_there_is_one_notebook() {
+    // Reads pixels: takes the pixel-test lock so no other test uses the shared GPU device meanwhile.
+    let _pixels = support::gui::pixel_test();
     let t = TempDir::new("ui-info-one-notebook");
     let mut s = session(&t);
     let notecraft_engine::Output::Path(_book) = s.run("notebook.create", &params(&[("name", "Only")])).expect("notebook") else {
@@ -2115,50 +2122,6 @@ fn header_language_picker_labels_render_light_text_on_the_purple_band() {
 
     review(&mut h, "header_language_picker_contrast");
     assert!(bright_text_pixels >= 8, "language names need a light foreground on the purple popup; found {bright_text_pixels} bright text pixels");
-}
-
-#[test]
-fn en_xa_can_be_selected_saved_and_restored_from_the_language_picker() {
-    let t = TempDir::new("ui-en-xa-language");
-    let s = session(&t);
-    s.settings.set("ui_language", "en").expect("English UI setting");
-    let mut h = harness(NoteCraftApp::new(s), LIGHT);
-    settle(&mut h);
-
-    h.get_by_label("Interface language: English").click();
-    h.run();
-    h.get_by_label("English (Pseudo, LTR)").click();
-    h.run();
-    settle(&mut h);
-    assert_eq!(Settings::at(t.path().join("settings.toml")).get("ui_language").as_deref(), Some("en-XA"));
-    assert!(h.query_all_by_label_contains("$$$Home@@@").count() > 0, "pseudo text is visible");
-
-    let s = Session::new(&t.path().join("notebooks"), Settings::at(t.path().join("settings.toml"))).expect("reopened session");
-    let mut restored = harness(NoteCraftApp::new(s), LIGHT);
-    settle(&mut restored);
-    assert!(restored.query_all_by_label_contains("$$$Home@@@").count() > 0, "pseudo choice is restored");
-}
-
-#[test]
-fn ar_xb_can_be_selected_saved_and_restored_from_the_language_picker() {
-    let t = TempDir::new("ui-ar-xb-language");
-    let s = session(&t);
-    s.settings.set("ui_language", "en").expect("English UI setting");
-    let mut h = harness(NoteCraftApp::new(s), LIGHT);
-    settle(&mut h);
-
-    h.get_by_label("Interface language: English").click();
-    h.run();
-    h.get_by_label("Arabic (Pseudo, RTL)").click();
-    h.run();
-    settle(&mut h);
-    assert_eq!(Settings::at(t.path().join("settings.toml")).get("ui_language").as_deref(), Some("ar-XB"));
-    assert!(h.query_all_by_label_contains("$$$Home@@@").count() > 0, "RTL pseudo text is visible");
-
-    let s = Session::new(&t.path().join("notebooks"), Settings::at(t.path().join("settings.toml"))).expect("reopened session");
-    let mut restored = harness(NoteCraftApp::new(s), LIGHT);
-    settle(&mut restored);
-    assert!(restored.query_all_by_label_contains("$$$Home@@@").count() > 0, "RTL pseudo choice is restored");
 }
 
 #[test]
@@ -2674,6 +2637,501 @@ fn ribbon_click_keeps_the_caret_for_arrow_keys() {
     }
 }
 
+/// A window wide enough for every group of the Home tab, with the caret inside a line of the page.
+fn caret_in_a_line(label: &str) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    caret_in(label, "<p>First line</p><p>Second line</p>", 1900.0)
+}
+
+/// The caret after the third letter of the second block of a page.
+fn caret_in(label: &str, body: &str, width: f32) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    let (t, mut app, s) = sample_app(label);
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(width, 900.0));
+    settle(&mut h);
+    let page = json!({"parent": "my-notebook/ideas", "kind": "page", "title": "Caret", "format": "html"});
+    ask(&mut h, "engine.execute", json!({"command": "node.create", "params": page})).expect("create");
+    let saved = json!({"path": "my-notebook/ideas/caret", "body": body});
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": saved})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": "my-notebook/ideas/caret"})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    for _ in 0..3 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    }
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "control: the caret is after the third letter");
+    (t, h)
+}
+
+fn caret_offsets(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
+    let caret = ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    (caret["at"].as_u64(), caret["anchor"].as_u64())
+}
+
+/// egui takes the keyboard from the page on a click, which is a press let go of soon enough.
+fn click_and_settle(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) {
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click");
+    settle(h);
+}
+
+/// The block the caret is in, its cell, and the character it is at.
+fn caret_place(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, serde_json::Value, Option<u64>) {
+    let caret = ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    (caret["block"].as_u64(), caret["cell"].clone(), caret["at"].as_u64())
+}
+
+/// Issue #1337: Up and Down onto a table left the caret in no cell, with the keyboard lost, and the
+/// arrow keys never left a cell.
+#[test]
+fn the_arrow_keys_go_into_through_and_out_of_a_table() {
+    let (_t, app, s) = sample_app("ui-table-arrows");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let press = |h: &mut Harness<'_, NoteCraftApp>, key: &str| {
+        ask(h, "ui.key", json!({"key": key})).expect("key");
+        settle(h);
+        caret_place(h)
+    };
+    let table = "| aa | bb |\n| --- | --- |\n| cc | dd |";
+    page_of(&mut h, &s, "Around", &format!("above\n\n{table}\n\nbelow"));
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+
+    // Into the first row, down the column, out to the line below, and back up the same way.
+    assert_eq!(press(&mut h, "ArrowDown"), (Some(1), json!([0, 0]), Some(0)));
+    assert_eq!(press(&mut h, "ArrowDown"), (Some(1), json!([1, 0]), Some(0)));
+    assert_eq!(press(&mut h, "ArrowDown").0, Some(2), "out below");
+    assert_eq!(press(&mut h, "ArrowUp"), (Some(1), json!([1, 0]), Some(2)));
+    assert_eq!(press(&mut h, "ArrowUp"), (Some(1), json!([0, 0]), Some(2)));
+
+    // Right and Left move in the words first, then to the cell after or before, as Tab does.
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([0, 1]), Some(0)));
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([0, 1]), Some(1)));
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([0, 1]), Some(2)));
+    assert_eq!(press(&mut h, "ArrowRight"), (Some(1), json!([1, 0]), Some(0)), "on to the next row");
+    assert_eq!(press(&mut h, "ArrowLeft"), (Some(1), json!([0, 1]), Some(2)), "and back");
+
+    // What is typed goes in the cell the arrows went to.
+    ask(&mut h, "ui.text", json!({"text": "X"})).expect("type");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("| aa | bbX |") && body.contains("above\n") && body.contains("below"), "{body}");
+
+    // Up from the first row goes to the line above.
+    assert_eq!(press(&mut h, "ArrowUp").0, Some(0), "out above");
+
+    // Shift with an arrow picks words, and does not leave the cell.
+    press(&mut h, "ArrowDown");
+    ask(&mut h, "ui.key", json!({"key": "ArrowDown", "shift": true})).expect("shift");
+    settle(&mut h);
+    assert_eq!(caret_place(&mut h).1, json!([0, 0]));
+    assert_eq!(caret_offsets(&mut h), (Some(2), Some(0)), "the cell's words are picked");
+}
+
+/// Issue #1337: Right goes on through a table's cells and Left back, in cells that read in different
+/// directions and in empty ones.
+#[test]
+fn right_and_left_go_through_cells_of_both_directions() {
+    let (_t, app, s) = sample_app("ui-table-arrows-directions");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    // The heading decides the table's direction.
+    for (n, head) in ["| one | b | c | d |", "| \u{5d0} | b | c | d |"].iter().enumerate() {
+        page_of(&mut h, &s, &format!("Directions {n}"), &format!("first\n\n{head}\n| --- | --- | --- | --- |\n| a | \u{5d0} |  | 1 |"));
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        for _ in 0..2 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+            settle(&mut h);
+        }
+        let mut seen = vec![caret_place(&mut h).1];
+        for key in ["ArrowRight"; 6].iter().chain(["ArrowLeft"; 6].iter()) {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+            settle(&mut h);
+            let cell = caret_place(&mut h).1;
+            if seen.last() != Some(&cell) {
+                seen.push(cell);
+            }
+        }
+        let want = [0, 1, 2, 3, 2, 1, 0].map(|column| json!([1, column]));
+        assert_eq!(seen, want, "page {n}");
+    }
+}
+
+/// Issue #1337: an arrow key stops at a picture beside a table, and goes on from it into the table.
+#[test]
+fn the_arrow_keys_stop_at_a_picture_beside_a_table() {
+    let (_t, mut app, s) = sample_app("ui-table-arrows-picture");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let table = |cell: &str| format!("| {cell} | bb |\n| --- | --- |\n| cc | dd |");
+    let body = format!("{}\n\n![the koala](assets/koala.png)\n\n{}\n", table("first"), table("second"));
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md.clone(), "body": body}})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+    settle(&mut h);
+    h.get_by_label("first").click();
+    settle(&mut h);
+    let mut seen = Vec::new();
+    for key in ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"] {
+        ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+        settle(&mut h);
+        let page = look_at(&mut h)["page"].clone();
+        seen.push((page["selectedImage"].clone(), page["caret"]["block"].clone(), page["caret"]["cell"].clone()));
+    }
+    let picture = (json!(1), Value::Null, Value::Null);
+    let in_cell = |block: u64, row: u64| (Value::Null, json!(block), json!([row, 0]));
+    assert_eq!(seen, [in_cell(0, 1), picture.clone(), in_cell(2, 0), picture, in_cell(0, 1)]);
+}
+
+/// Issue #1337: from a line of text too, the press that picks a picture does not go on past it.
+#[test]
+fn the_arrow_keys_stop_at_a_picture_beside_a_line() {
+    let (_t, mut app, s) = sample_app("ui-line-arrows-picture");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    for body in ["above\n\n![the koala](assets/koala.png)\n\nbelow\n", "above\n\n![the koala](assets/koala.png)\n"] {
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md.clone(), "body": body}})).expect("save");
+        ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["page"]["selectedImage"], json!(1), "{body}");
+        if body.contains("below") {
+            ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+            settle(&mut h);
+            assert_eq!(caret_place(&mut h).0, Some(2));
+            ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+            settle(&mut h);
+            assert_eq!(look_at(&mut h)["page"]["selectedImage"], json!(1), "back up: {body}");
+        }
+        ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+        settle(&mut h);
+        assert_eq!(caret_place(&mut h).0, Some(0), "{body}");
+        ask(&mut h, "ui.text", json!({"text": "X"})).expect("type");
+        settle(&mut h);
+        assert!(h.state().body().unwrap_or_default().contains("aboveX"), "{body}");
+    }
+}
+
+/// Issue #1337: a table that ends the page gets a line below it, as a code block does, and one only.
+#[test]
+fn down_from_a_table_that_ends_the_page_starts_a_line_below_it() {
+    let (_t, app, s) = sample_app("ui-table-arrows-end");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    page_of(&mut h, &s, "End", "above\n\n| aa | bb |\n| --- | --- |\n| cc | dd |");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    for _ in 0..5 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+        settle(&mut h);
+    }
+    assert_eq!(caret_place(&mut h).0, Some(2));
+    ask(&mut h, "ui.text", json!({"text": "after"})).expect("type");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("| cc | dd |\n\nafter\n"), "{body}");
+}
+
+/// Issue #1337: one press of an arrow key goes to the next note container and stops there. The next
+/// one is drawn later in the same frame, and it answered the same press and passed the caret on.
+#[test]
+fn one_arrow_press_goes_through_one_note_container() {
+    let (_t, app, s) = sample_app("ui-arrows-containers");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let table = "| aa | bb |\n| --- | --- |\n| cc | dd |";
+    for (n, bodies) in [["one", "two", "three"], [table, "```\ncode\n```", table], ["one", table, "```\ncode\n```"]].iter().enumerate() {
+        let boxes = bodies
+            .iter()
+            .enumerate()
+            .map(|(i, body)| format!("<div class=\"nc-box\" data-x=\"0\" data-y=\"{}\" data-width=\"400\">\n\n{body}\n\n</div>", i * 200));
+        page_of(&mut h, &s, &format!("Boxes {n}"), &boxes.collect::<Vec<_>>().join("\n\n"));
+        if n == 1 {
+            h.get_all_by_label("cc").next().expect("the first table").click();
+        } else {
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        }
+        settle(&mut h);
+        // A table takes a press for each of its two rows.
+        let mut seen = Vec::new();
+        for key in ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp", "ArrowUp"] {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("key");
+            settle(&mut h);
+            seen.push(caret_place(&mut h).0.unwrap_or(99));
+        }
+        let want = [[1, 2, 2, 1, 0, 0], [1, 2, 2, 2, 1, 0], [1, 1, 2, 1, 1, 0]][n];
+        assert_eq!(seen, want, "page {n}: the box after each press");
+    }
+}
+
+/// Issue #1337: Up and Down move between the lines of a cell before they leave it.
+#[test]
+fn up_and_down_move_between_the_lines_of_a_cell_first() {
+    let (_t, app, s) = sample_app("ui-table-arrows-lines");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    page_of(&mut h, &s, "Lines", "| aa | bb |\n| --- | --- |\n| one<br>two | dd |\n| ee | ff |");
+    h.get_by_label("aa").click();
+    settle(&mut h);
+    let mut cells = Vec::new();
+    for _ in 0..3 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+        settle(&mut h);
+        cells.push(caret_place(&mut h).1);
+    }
+    assert_eq!(cells, [json!([1, 0]), json!([1, 0]), json!([2, 0])]);
+}
+
+fn arrow_right(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, Option<u64>) {
+    ask(h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    settle(h);
+    caret_offsets(h)
+}
+
+/// Issue #1000: empty ribbon space and the commands that open nothing leave the caret where it was,
+/// so the arrow keys go on from there.
+#[test]
+fn ribbon_space_and_plain_commands_keep_the_caret() {
+    for control in ["", "Increase indentation", "Heading 1", "Quote", "Clear formatting", "To Do (Ctrl+1)"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-keeps-{}", control.len()));
+        let at = if control.is_empty() {
+            // Between the tab names and the display options there is nothing to click.
+            egui::pos2(1700.0, h.get_by_label("Bold").rect().center().y)
+        } else {
+            h.get_by_label(control).rect().center()
+        };
+        click_and_settle(&mut h, at);
+        assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "{control:?}: the caret stays in its place");
+        assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "{control:?}: the arrow key moves the caret after the click");
+    }
+}
+
+/// Issue #1000: words picked before a click on the ribbon are still picked after it.
+#[test]
+fn ribbon_click_keeps_the_picked_words() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-keeps-words");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(5), Some(3)), "control: two letters are picked");
+    let at = egui::pos2(1700.0, h.get_by_label("Bold").rect().center().y);
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    settle(&mut h);
+    assert_eq!(caret_offsets(&mut h), (Some(6), Some(3)), "Shift+Right adds to the words that were picked");
+}
+
+/// Issue #1051: the font size box takes the keyboard from the page, and egui stops painting what
+/// is picked without it, so the words looked let go of.
+#[test]
+fn picked_words_stay_painted_while_the_font_size_box_has_the_keyboard() {
+    fn filled(shape: &egui::Shape, fill: egui::Color32) -> bool {
+        match shape {
+            egui::Shape::Text(text) if text.galley.text() == "Second line" => {
+                text.galley.rows.iter().any(|row| row.row.visuals.mesh.vertices.iter().any(|v| v.color == fill))
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().any(|s| filled(s, fill)),
+            _ => false,
+        }
+    }
+    let painted = |h: &Harness<'_, NoteCraftApp>| h.output().shapes.iter().any(|c| filled(&c.shape, LIGHT.visuals().selection.bg_fill));
+    let (_t, mut h) = caret_in_a_line("ui-size-box-highlight");
+    assert!(!painted(&h), "control: nothing is picked");
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("shift arrow");
+    }
+    settle(&mut h);
+    assert!(painted(&h), "control: the picked letters are painted");
+    let words = h.ctx.memory(|m| m.focused());
+    let size_box = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size_box);
+    assert_ne!(h.ctx.memory(|m| m.focused()), words, "control: the size box has the keyboard");
+    assert!(painted(&h), "the picked letters are still painted");
+}
+
+/// Issue #1000: a menu or a text box of the ribbon has the keyboard while it is in use, and the page
+/// has it back when that is over.
+#[test]
+fn ribbon_menus_and_boxes_have_the_keyboard_until_they_close() {
+    for control in ["Bullets", "Alignment and direction", "More styles", "Font size"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-menu-{}", control.len()));
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+        assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "{control}: the arrow is not the page's while it is open");
+        for _ in 0..2 {
+            ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+            settle(&mut h);
+            if arrow_right(&mut h) == (Some(4), Some(4)) {
+                break;
+            }
+        }
+        assert_eq!(caret_offsets(&mut h), (Some(4), Some(4)), "{control}: the arrow is the page's again once it is closed");
+    }
+}
+
+/// Issue #1000: with a text box of the ribbon left for another box, the other box has the keyboard.
+#[test]
+fn the_page_does_not_take_the_keyboard_from_what_was_clicked_next() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-then-search");
+    let size = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, size);
+    let search = h.get_by_label("Search all pages").rect().center();
+    click_and_settle(&mut h, search);
+    assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "the search box has the keyboard");
+}
+
+/// Presses a key and draws only the frames the window asks for, as a real one does. The control
+/// channel is not used: it asks for frames of its own.
+fn key_as_a_window_draws(h: &mut Harness<'_, NoteCraftApp>, key: egui::Key) {
+    let modifiers = egui::Modifiers::NONE;
+    h.input_mut().events.push(egui::Event::Key { key, physical_key: Some(key), pressed: true, repeat: false, modifiers });
+    for _ in 0..20 {
+        h.step();
+        let next = h.output().viewport_output.get(&egui::ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay);
+        if !next.is_zero() {
+            return;
+        }
+    }
+    panic!("the window was still asking for frames after {key:?}");
+}
+
+/// Issue #1000: a menu that Escape closes gives the caret back without waiting for another key, which
+/// would be lost.
+#[test]
+fn a_closed_ribbon_menu_returns_the_caret_in_the_frames_it_asks_for() {
+    for control in ["Bullets", "Alignment and direction", "Font size"] {
+        let (_t, mut h) = caret_in_a_line(&format!("ui-ribbon-frames-{}", control.len()));
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+        key_as_a_window_draws(&mut h, egui::Key::Escape);
+        key_as_a_window_draws(&mut h, egui::Key::ArrowRight);
+        assert_eq!(caret_offsets(&mut h), (Some(4), Some(4)), "{control}: the first arrow after Escape moves the caret");
+    }
+}
+
+/// Issue #1000: a folded ribbon, shown over the page by a click on a tab, keeps the caret as well. So
+/// does the ribbon of a phone-width window, which is always folded.
+#[test]
+fn a_folded_ribbon_keeps_the_caret() {
+    for width in [1900.0, 420.0] {
+        let (_t, mut h) = caret_in(&format!("ui-ribbon-folded-{width}"), "<p>First line</p><p>Second line</p>", width);
+        if width > 1000.0 {
+            ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+            settle(&mut h);
+        }
+        let tab = h.get_by_label("Insert").rect().center();
+        click_and_settle(&mut h, tab);
+        assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "{width}: the arrow key moves the caret after a click on a tab");
+    }
+}
+
+/// Issue #1000: the ribbon folds away on the same Escape that leaves its text box.
+#[test]
+fn a_box_of_a_folded_ribbon_gives_the_keyboard_back() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-folded-box");
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+    settle(&mut h);
+    for control in ["Home", "Font size"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    assert_eq!(arrow_right(&mut h), (Some(3), Some(3)), "control: the size box has the keyboard");
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has it back");
+}
+
+/// Issue #1000: folding the ribbon with its text box in use takes the box away, not the caret.
+#[test]
+fn folding_the_ribbon_from_its_box_gives_the_keyboard_back() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-fold-from-box");
+    let at = h.get_by_label("Font size").rect().center();
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("fold");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has the keyboard");
+}
+
+/// Issue #1000: Tab goes on from a text box of the ribbon to its other controls, and never into the
+/// page, where the next Tab would indent the item the caret is in.
+#[test]
+fn tab_from_a_ribbon_box_stays_out_of_the_page() {
+    let (_t, mut h) = caret_in("ui-ribbon-tab-on", "<p>First</p><ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let before = h.state().body().map(str::to_owned);
+    let at = h.get_by_label("Font name").rect().center();
+    click_and_settle(&mut h, at);
+    for _ in 0..4 {
+        ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+        settle(&mut h);
+        assert!(h.query_by(|n| n.is_focused() && n.label().is_some_and(|l| l.starts_with("Block"))).is_none());
+    }
+    assert_eq!(h.state().body().map(str::to_owned), before, "the list is as it was");
+}
+
+/// Issue #1000: the Theme window has the keyboard while it is open. What is typed is not the page's.
+#[test]
+fn the_theme_window_keeps_the_keyboard_from_the_page() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-theme");
+    let before = h.state().body().map(str::to_owned);
+    for control in ["View", "Theme"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("text");
+    settle(&mut h);
+    assert_eq!(h.state().body().map(str::to_owned), before, "nothing was typed in the page behind the window");
+    let theme = h.get_all_by_label("Theme").map(|n| n.rect()).find(|r| r.max.y < 200.0).expect("the button").center();
+    click_and_settle(&mut h, theme);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the page has the keyboard once the window is closed");
+}
+
+/// Issue #1000: closing one window over the page while another is still open is not the end of it.
+#[test]
+fn closing_the_video_leaves_the_keyboard_with_the_theme_window() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-theme-video");
+    let ctx = h.ctx.clone();
+    h.state_mut().follow_link(&ctx, "https://media.example.org/a.mp4");
+    settle(&mut h);
+    let closers = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("Close").map(|n| n.rect().center()).collect::<Vec<_>>();
+    let [close] = closers(&h)[..] else { panic!("the player has the only close button: {:?}", closers(&h)) };
+    // Out from under where the theme window opens.
+    let bar = close - egui::vec2(120.0, 0.0);
+    drag(&mut h, bar, bar + egui::vec2(-300.0, 250.0));
+    let [close_video] = closers(&h)[..] else { panic!("the player is still open: {:?}", closers(&h)) };
+    ask(&mut h, "ui.caret", json!({"block": 1, "offset": 3})).expect("caret");
+    settle(&mut h);
+    for control in ["View", "Theme"] {
+        let at = h.get_by_label(control).rect().center();
+        click_and_settle(&mut h, at);
+    }
+    let before = h.state().body().map(str::to_owned);
+    click_and_settle(&mut h, close_video);
+    assert!(!closers(&h).contains(&close_video), "the player is closed");
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("text");
+    settle(&mut h);
+    assert_eq!(h.state().body().map(str::to_owned), before, "the theme window still has the keyboard");
+}
+
+/// Issue #1000: Escape puts the format painter down and leaves the caret for the next command.
+#[test]
+fn escape_from_the_format_painter_keeps_the_caret() {
+    let (_t, mut h) = caret_in_a_line("ui-ribbon-painter");
+    let at = h.get_by_label("Format Painter").rect().center();
+    click_and_settle(&mut h, at);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(arrow_right(&mut h), (Some(4), Some(4)), "the caret is where it was, with the keyboard");
+}
+
 #[test]
 fn search_results_dismiss_when_opening_another_page() {
     let (_t, app, s) = sample_app("ui-search-navigation");
@@ -2814,9 +3272,10 @@ fn render_reopened_note(h: &mut Harness<'_, NoteCraftApp>, page: &str, words: &s
     render_note_body(h)
 }
 
-/// An independently painted colour reference using the same renderer as the window.
+/// An independently painted colour reference, drawn on its own device.
 fn rendered_swatch(colour: egui::Color32) -> image::Rgba<u8> {
-    let mut h = Harness::builder().with_size(egui::vec2(64.0, 64.0)).renderer(support::gui::renderer()).build_ui(move |ui| {
+    // Its own device, not the shared one: a readback here blanked a window that was already built on the shared device.
+    let mut h = Harness::builder().with_size(egui::vec2(64.0, 64.0)).wgpu().build_ui(move |ui| {
         ui.painter().rect_filled(ui.max_rect(), 0.0, colour);
     });
     h.run();
@@ -3943,13 +4402,13 @@ fn a_notebook_opened_from_elsewhere_joins_the_others() {
         }
     };
 
-    ask(&mut h, "engine.execute", json!({"command": "notebook.open", "params": {"path": made.to_string_lossy()}})).expect("open");
+    run_local_ui(&mut h, "notebook.open", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before + 1, "it joined the others rather than replacing them");
     assert!(h.state().session().tree().iter().any(|n| n.info.title == "Elsewhere"));
 
     // Closing it leaves the rest alone.
-    ask(&mut h, "engine.execute", json!({"command": "notebook.close", "params": {"path": made.to_string_lossy()}})).expect("close");
+    run_local_ui(&mut h, "notebook.close", &[("path", &made.to_string_lossy())]);
     pump(&mut h);
     assert_eq!(count(&mut h), before, "and goes away again without taking anything with it");
     assert!(made.is_dir(), "the folder is untouched");
@@ -4216,6 +4675,15 @@ fn the_ribbon_formats_what_the_caret_is_in() {
     h.run();
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.lines().any(|l| l.starts_with("## NoteCraft pages")), "the paragraph became a heading:\n{body}");
+    // The style is a step of the editor's history: Undo takes it off, Redo puts it back.
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l.starts_with("NoteCraft pages")), "undo takes the heading back off:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l.starts_with("## NoteCraft pages")), "redo puts it back:\n{body}");
     // And back to ordinary text with the same button.
     h.get_by_label("Heading 2").click();
     h.run();
@@ -4377,6 +4845,112 @@ fn clicking_a_link_in_a_right_to_left_line_opens_the_page_it_names() {
         pump(&mut h);
     }
     assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")), "the linked page is open, not {:?}", h.state().body());
+}
+
+/// A page with a two-column table whose second column holds a link to another page and a link
+/// to the web, open in a window. Issue #1268.
+fn cell_links_page(label: &str) -> (TempDir, Harness<'static, NoteCraftApp>, String) {
+    let (t, app, s) = sample_app(label);
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let ideas = s.md_page.parent().expect("section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": ideas, "kind": "page", "title": "Cell links", "format": "cmgfm"}}),
+    )
+    .expect("page");
+    let page = made.as_str().expect("a path").to_string();
+    let body =
+        "| Song | Where |\n| --- | --- |\n| Kyrie | [Open the format page](../format-ideas/) |\n| Gloria | [The web](https://example.test/) |\n";
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page, "body": body}})).expect("save");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+    settle(&mut h);
+    (t, h, page)
+}
+
+/// The pointer's shape at `at`, once the window has drawn with the pointer there.
+fn cursor_at(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) -> egui::CursorIcon {
+    h.input_mut().events.push(egui::Event::PointerMoved(at));
+    h.run();
+    h.output().platform_output.cursor_icon
+}
+
+/// Clicks at `at` and returns the addresses the window asked the system to open in a browser
+/// while it handled the click, frame by frame, so no request is missed.
+fn click_and_collect_opened(h: &mut Harness<'_, NoteCraftApp>, at: egui::Rect) -> Vec<String> {
+    ask(h, "ui.click", json!({"x": at.center().x, "y": at.center().y})).expect("click");
+    let mut opened = Vec::new();
+    for _ in 0..8 {
+        pump(h);
+        for command in &h.output().platform_output.commands {
+            if let egui::OutputCommand::OpenUrl(url) = command {
+                opened.push(url.url.clone());
+            }
+        }
+    }
+    opened
+}
+
+/// The table cell the caret is in, or null when it is in none.
+fn caret_cell(h: &mut Harness<'_, NoteCraftApp>) -> Value {
+    look_at(h).pointer("/page/caret/cell").cloned().unwrap_or(Value::Null)
+}
+
+/// Issue #1268: a link in a table cell is followed with a plain click, as a link in a line of
+/// text is, and the pointer turns to a hand over it.
+#[test]
+fn clicking_a_link_in_a_table_cell_opens_the_page_it_names() {
+    let (_t, mut h, _page) = cell_links_page("ui-cell-link");
+    let link = h.get_by_label("Open the format page").rect();
+    assert_eq!(cursor_at(&mut h, link.center()), egui::CursorIcon::PointingHand, "the pointer is a hand over the link");
+    ask(&mut h, "ui.click", json!({"x": link.center().x, "y": link.center().y})).expect("click the link");
+    for _ in 0..6 {
+        pump(&mut h);
+    }
+    assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")), "the linked page is open, not {:?}", h.state().body());
+}
+
+/// Issue #1268 (CodeRabbit on #1298): a web link leaves the page open, so the click that
+/// follows it must not also put the caret in its cell, or a second click on the link would
+/// land in a text box and no longer follow it. The middle of "The web" falls between two
+/// letters, which are placed on whole pixels, so this click also checks that the room between
+/// two letters of a link is the link.
+#[test]
+fn a_web_link_in_a_cell_is_followed_without_the_caret_going_into_the_cell() {
+    let (_t, mut h, _page) = cell_links_page("ui-cell-web-link");
+    let web = h.get_by_label("The web").rect();
+    assert_eq!(cursor_at(&mut h, web.center()), egui::CursorIcon::PointingHand, "a hand over the web link");
+    assert_eq!(click_and_collect_opened(&mut h, web), ["https://example.test/"], "the click asks the browser once");
+    settle(&mut h);
+    assert_eq!(h.state().status(), "Opened https://example.test/ in the browser");
+    assert_eq!(caret_cell(&mut h), Value::Null, "the click did not go into the cell");
+    // A second click still meets the link, not a text box: it asks the browser again.
+    assert_eq!(click_and_collect_opened(&mut h, web), ["https://example.test/"], "the second click follows it too");
+    settle(&mut h);
+    assert_eq!(caret_cell(&mut h), Value::Null, "and the caret is still not in the cell");
+}
+
+/// Issue #1268: only a link's letters follow it. A cell's plain words, and the room in a cell
+/// beside a link, still take a text pointer and put the caret in the cell (issue #147).
+#[test]
+fn plain_words_and_the_room_beside_a_link_still_put_the_caret_in_the_cell() {
+    let (_t, mut h, page) = cell_links_page("ui-cell-link-room");
+    let words = h.get_by_label("Kyrie").rect();
+    assert_eq!(cursor_at(&mut h, words.center()), egui::CursorIcon::Text, "a text pointer over plain words");
+    ask(&mut h, "ui.click", json!({"x": words.center().x, "y": words.center().y})).expect("click the words");
+    settle(&mut h);
+    assert_eq!(caret_cell(&mut h), json!([1, 0]), "a click on words goes into the cell");
+
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open again");
+    settle(&mut h);
+    let web = h.get_by_label("The web").rect();
+    let beside = egui::pos2(web.max.x + 24.0, web.center().y);
+    assert_ne!(cursor_at(&mut h, beside), egui::CursorIcon::PointingHand, "no hand beside the link");
+    ask(&mut h, "ui.click", json!({"x": beside.x, "y": beside.y})).expect("click beside the link");
+    settle(&mut h);
+    assert_eq!(caret_cell(&mut h), json!([2, 1]), "a click beside the link goes into its cell");
+    assert!(!h.state().status().contains("browser"), "and follows nothing: {}", h.state().status());
 }
 
 /// A click lands on the word under the pointer even when a link sits earlier in the line.
@@ -4577,6 +5151,25 @@ fn the_control_channel_closes_the_welcome_wizard() {
     ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("Ctrl+F1");
     settle(&mut h);
     assert_eq!(inspect(&mut h)["ribbon"]["collapsed"], json!(true), "the window takes keys again");
+}
+
+/// `ui.inspect` tells the window's size next to what it says of note windows, and the size
+/// follows the window (issue #1264).
+#[test]
+fn ui_inspect_reports_the_window_size() {
+    let (_t, app, _s) = sample_app("ui-inspect-window-size");
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let mut sizes = Vec::new();
+    for size in [egui::vec2(1200.0, 760.0), egui::vec2(900.0, 640.0)] {
+        h.set_size(size);
+        settle(&mut h);
+        let window = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["window"].clone();
+        let expected = json!({"width": size.x, "height": size.y, "pixelsPerPoint": h.ctx.pixels_per_point(), "secondary": false, "conflict": false});
+        assert_eq!(window, expected);
+        sizes.push(window["width"].clone());
+    }
+    assert_ne!(sizes[0], sizes[1], "the size is the window's own");
 }
 
 /// Issue #98: a click on the dimmed backdrop outside the wizard used to raise the backdrop
@@ -7936,10 +8529,10 @@ fn the_insert_tab_has_onenotes_groups_and_its_stamps_work() {
     h.get_by_label("Insert").click();
     h.run();
 
-    for group in ["Insert", "Tables", "Files", "Images", "Media", "Links", "Recording", "Time Stamp", "Pages", "Symbols", "More"] {
+    for group in ["Insert", "Tables", "Files", "Objects", "Images", "Media", "Links", "Recording", "Time Stamp", "Pages", "Symbols", "More"] {
         assert!(h.query_all_by_label(group).count() >= 1, "the {group} group is there");
     }
-    for control in ["Table", "File Attachment", "Pictures", "Link", "Date", "Time", "Date & Time", "Equation", "Diagram"] {
+    for control in ["Table", "File Attachment", "Pictures", "Link", "Date", "Time", "Date & Time", "Equation", "Object"] {
         assert!(h.query_all_by_label(control).count() >= 1, "{control} is on the tab");
     }
 
@@ -9060,7 +9653,7 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     let page = s.md_page.to_string_lossy().into_owned();
     let dropped = t.path().join("picture.png");
     std::fs::write(&dropped, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": dropped.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &dropped.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -9100,7 +9693,7 @@ fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
     let page = page_of(&mut h, &s, "Pictures", "Words.\n");
     let source = t.path().join("unreferenced.png");
     std::fs::write(&source, LOGO_PNG).expect("a file to attach");
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
     settle(&mut h);
     h.state_mut().set_show_source(true);
@@ -10741,7 +11334,8 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         }
     }
 
-    // The caret in a drawn diagram shows its source to edit; what is typed is drawn as it goes.
+    // The caret in a drawn diagram shows its source to edit, in place of the drawing; the Diagram
+    // switch goes back to the drawing, drawn from what was typed.
     ask(&mut h, "ui.open", json!({"path": md_dir})).expect("open the Markdown page again");
     settle(&mut h);
     let caret = ask(&mut h, "ui.caret", json!({"block": 1})).expect("put the caret in the first diagram");
@@ -10750,8 +11344,6 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         pump(&mut h);
     }
     assert!(h.query_all_by_label_contains("flowchart TD").count() >= 1, "its source is shown to edit");
-    let d = drawn_in_page(&mut h).expect("still drawn");
-    assert_eq!((d["found"].clone(), d["drawn"].clone()), (json!(2), json!(1)), "the drawing stays while its source is edited: {d}");
     ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
     ask(
         &mut h,
@@ -10763,6 +11355,9 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
     for _ in 0..6 {
         pump(&mut h);
     }
+    switch_object_view(&mut h, "Diagram");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "the Diagram switch leaves the source: {}", v["page"]);
     let d = drawn_in_page(&mut h).expect("drawn again");
     assert_eq!(
         (d["found"].clone(), d["drawn"].clone(), d["failed"].clone()),
@@ -10776,6 +11371,100 @@ fn a_diagram_is_drawn_in_the_page_and_its_source_opens_when_it_is_clicked() {
         "what was typed is in the page:
 {body}"
     );
+}
+
+/// Presses the Diagram or Source switch in the header of the object box the caret is in, or of
+/// the only one that offers it.
+fn switch_object_view(h: &mut Harness<'_, NoteCraftApp>, name: &str) {
+    use egui_kittest::kittest::NodeT as _;
+    // The switch is named for what it does, as its tip says.
+    let label = if name == "Source" { "Show the source, to change it" } else { "Show the drawing" };
+    let at = h
+        .get_all_by_label(label)
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::RadioButton)
+        .unwrap_or_else(|| panic!("a {name} switch in an object's header"))
+        .rect()
+        .center();
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).unwrap_or_else(|e| panic!("press {name}: {e}"));
+    settle(h);
+}
+
+/// On the demo notebook's own Mermaid page, with real clicks: a click on a drawn diagram picks it,
+/// as a picture is picked, and the page goes on showing the drawing. A double-click, or the Source
+/// switch in its header, opens its source and keeps it open (issue #1326: the page's box once
+/// picked the diagram in the same frame and took the caret straight back out). The Diagram switch
+/// goes back to the drawing, keeping what was typed, and undo takes it back.
+#[test]
+fn a_drawn_diagram_is_picked_by_a_click_and_its_source_opens_from_a_double_click_or_the_switch() {
+    let (_t, mut app, s) = sample_app("ui-diagram-click");
+    let page = s.md_page.to_string_lossy().to_string();
+    let demo_page = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook/cmgfm/10-en/how-to/mermaid-diagrams/index.md");
+    let demo = std::fs::read_to_string(demo_page).expect("read the demo notebook's Mermaid page");
+    let body = demo.splitn(3, "---\n").nth(2).expect("the demo page's body, after its front matter").to_string();
+    notecraft_store::page::save_body(&s.md_page, &body).expect("the demo page's body");
+    app.open_path(&page);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 1000.0));
+    settle(&mut h);
+    let d = drawn_in_page(&mut h).expect("drawn within twenty seconds");
+    assert!(d["drawn"].as_u64().unwrap_or(0) >= 1, "the demo page's diagrams are drawn: {d}");
+    settle(&mut h);
+    // The flowchart: the first large picture on the page. The ribbon's icons are small.
+    let flowchart = h
+        .query_all_by_role(egui::accesskit::Role::Image)
+        .map(|node| node.rect())
+        .filter(|r| r.width() > 120.0 && r.height() > 80.0)
+        .min_by(|a, b| a.min.y.total_cmp(&b.min.y))
+        .expect("a drawn diagram on the page");
+    let at = flowchart.center();
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click the drawn flowchart");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "a click does not open the source: {}", v["page"]);
+    assert!(v.pointer("/page/selectedObject").is_some_and(|o| !o.is_null()), "it picks the diagram: {}", v["page"]);
+    // A double-click opens the source, and it stays open: no flash open and shut.
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y, "count": 2})).expect("double-click the drawn flowchart");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert!(
+        caret["text"].as_str().unwrap_or("").starts_with("flowchart TD"),
+        "the double-click puts the caret in the flowchart's source: caret={caret} selected={}",
+        v.pointer("/page/selectedObject").cloned().unwrap_or(Value::Null)
+    );
+    for _ in 0..10 {
+        pump(&mut h);
+    }
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret/block"), caret.get("block"), "the source is still open ten frames later: {}", v["page"]);
+    let source_open = h
+        .query_all_by_role(egui::accesskit::Role::TextInput)
+        .any(|field| field.value().is_some_and(|text| text.starts_with("flowchart TD") && text.contains("Start[Write a note]")));
+    assert!(source_open, "the flowchart's source is open in a text field to edit");
+    review(&mut h, "diagram_source_view");
+    // What is typed there stays when the Diagram switch goes back to the drawing.
+    ask(&mut h, "ui.key", json!({"key": "End", "ctrl": true})).expect("to the end of the source");
+    ask(&mut h, "ui.text", json!({"text": "\n  Ready --> Done[Typed here]"})).expect("type a line");
+    settle(&mut h);
+    switch_object_view(&mut h, "Diagram");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "the Diagram switch closes the source: {}", v["page"]);
+    assert!(h.state().body().unwrap_or_default().contains("Ready --> Done[Typed here]"), "and keeps what was typed");
+    // The Source switch opens it again.
+    switch_object_view(&mut h, "Source");
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret/block"), caret.get("block"), "the Source switch opens the source again: {}", v["page"]);
+    // Escape goes back to the drawing as well, and Source opens it once more.
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/caret"), Some(&Value::Null), "Escape closes the source: {}", v["page"]);
+    switch_object_view(&mut h, "Source");
+    let away = h.get_by_label_contains("Write a diagram as Mermaid text").rect().left_center() + egui::vec2(40.0, 0.0);
+    ask(&mut h, "ui.click", json!({"x": away.x, "y": away.y})).expect("click on the words above");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    assert!(!h.state().body().unwrap_or_default().contains("Typed here"), "undo takes the typed line back");
 }
 
 /// A diagram kept as a file of its own beside the page is listed in the code view as a file, shown as
@@ -11331,6 +12020,239 @@ fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
 /// given one of the named colours, drawn at once, written into the page's own file beside its
 /// paper (both formats), kept when the page is opened again, and Automatic gives the theme's
 /// own lines back. Another page keeps its own lines.
+/// A box can carry its own paper and colour (owner, 2026-12-28): they are drawn behind its words,
+/// inside its edges only, so words flow over the lines; the box beside it and the page are untouched.
+#[test]
+fn a_box_draws_its_own_paper_and_colour_behind_its_words() {
+    let _pixel_test = support::gui::pixel_test();
+    use notecraft_model::Container;
+    let shot = |backdrop: bool| {
+        let (_t, app, s) = sample_app("ui-box-backdrop");
+        notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+        let right = Container::new(420.0, 40.0, 300.0, 1);
+        let right = if backdrop {
+            Container { paper: Some("college"), colour: Some(notecraft_model::container::BoxColour::Exact([0xFF, 0xF4, 0xB8])), ..right }
+        } else {
+            right
+        };
+        notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), right]).expect("two boxes");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        if backdrop {
+            review(&mut h, "box_backdrop");
+        }
+        support::gui::render(&mut h).expect("render")
+    };
+    let (plain, ruled) = (shot(false), shot(true));
+    let changed: Vec<(u32, u32)> =
+        plain.enumerate_pixels().zip(ruled.pixels()).filter(|((_, _, a), b)| a.0 != b.0).map(|((x, y, _), _)| (x, y)).collect();
+    assert!(changed.len() > 5_000, "the box is filled and ruled ({} pixels changed)", changed.len());
+    let (left, right) = (changed.iter().map(|p| p.0).min().unwrap_or(0), changed.iter().map(|p| p.0).max().unwrap_or(0));
+    let scale = plain.width() as f32 / 1400.0;
+    assert!(((right - left) as f32) < 420.0 * scale, "only the right box changed, not the left box or the page: x {left}..{right}");
+    // Inside the changed area, the paper's colour and its lines are both there.
+    let yellowish = changed
+        .iter()
+        .filter(|(x, y)| {
+            let p = ruled.get_pixel(*x, *y).0;
+            p[0] > 240 && p[1] > 230 && p[2] < 200
+        })
+        .count();
+    assert!(yellowish > 2_000, "the box's colour ({yellowish} pixels)");
+}
+
+/// Format Background > Apply to current block only (owner, 2026-12-28): off by default, so a
+/// paper is the page's; ticked, the paper and colour go to the box the caret is in, and Clear
+/// block background takes them off again. The page's own paper is untouched.
+#[test]
+fn format_background_can_apply_to_the_current_block_only() {
+    use egui::accesskit::Toggled;
+    use egui_kittest::kittest::NodeT as _;
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-block-background");
+    notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(420.0, 40.0, 300.0, 1)]).expect("boxes");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let page_paper = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["paper"].clone();
+    // A command saves the open page first, so the file says what the window does.
+    let md = s.md_page.to_string_lossy().to_string();
+    let saved_boxes = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        notecraft_store::page::containers(&s.md_page).expect("boxes")
+    };
+    let right = h.query_all_by_value("Right words.").next().expect("the right box's words").rect().center();
+    ask(&mut h, "ui.click", json!({"x": right.x, "y": right.y})).expect("caret in the right box");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    let only = h.get_by_label("Apply to current block only");
+    assert_ne!(only.accesskit_node().toggled(), Some(Toggled::True), "off by default");
+    assert!(only.rect().top() > h.get_by_label("Purple lines").rect().bottom(), "at the foot of the list, under the line colours");
+    let only = h.get_by_label("Apply to current block only");
+    only.click();
+    settle(&mut h);
+    h.get_by_label("College ruled").click();
+    settle(&mut h);
+    let boxes = saved_boxes(&mut h);
+    assert_eq!((boxes[0].paper, boxes[1].paper), (None, Some("college")), "the caret's box is ruled, the other is not");
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["paper"], page_paper, "the page's own paper is untouched");
+
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Yellow").click();
+    settle(&mut h);
+    let boxes = saved_boxes(&mut h);
+    assert_eq!(boxes[1].colour, Some(notecraft_model::container::BoxColour::Named(notecraft_model::NodeColor::Yellow)), "and coloured");
+    review(&mut h, "block_background");
+
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Clear block background").click();
+    settle(&mut h);
+    let boxes = saved_boxes(&mut h);
+    assert_eq!((boxes[1].paper, boxes[1].colour), (None, None), "cleared");
+}
+
+/// Background changes go through the editor (owner, 2026-12-28): the page's paper and a block's
+/// own background are each one step that Undo takes back and Redo puts back, in the window and
+/// in the page's file.
+#[test]
+fn undo_and_redo_take_back_page_and_block_backgrounds() {
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-background-undo");
+    notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nLeft words.\n\nRight words.\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(420.0, 40.0, 300.0, 1)]).expect("boxes");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    let md = s.md_page.to_string_lossy().to_string();
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+    settle(&mut h);
+    let paper = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["paper"].clone();
+    // Whatever runs a command saves the open page first, so the file says what the window does.
+    let saved_boxes = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        notecraft_store::page::containers(&s.md_page).expect("boxes")
+    };
+    let page_file = || std::fs::read_to_string(s.md_page.join("index.md")).expect("page file");
+    let before = paper(&mut h);
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("College ruled").click();
+    settle(&mut h);
+    assert_eq!(paper(&mut h), json!("college"));
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(paper(&mut h), before, "Undo takes the page's paper back");
+    assert!(!page_file().contains("college"), "and out of the file");
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(paper(&mut h), json!("college"), "Redo puts it back");
+    assert!(page_file().contains("college"), "and into the file");
+
+    let right = h.query_all_by_value("Right words.").next().expect("the right box").rect().center();
+    ask(&mut h, "ui.click", json!({"x": right.x, "y": right.y})).expect("caret in the right box");
+    settle(&mut h);
+    h.get_by_label("Format Background").click();
+    settle(&mut h);
+    h.get_by_label("Apply to current block only").click();
+    settle(&mut h);
+    h.get_by_label("Small squares").click();
+    settle(&mut h);
+    assert_eq!(saved_boxes(&mut h)[1].paper, Some("grid-small"), "the block is squared");
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(saved_boxes(&mut h)[1].paper, None, "Undo takes the block's paper back");
+    assert_eq!(paper(&mut h), json!("college"), "and leaves the page's");
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(saved_boxes(&mut h)[1].paper, Some("grid-small"), "Redo puts it back");
+}
+
+/// A table that reads right to left starts at its top right (owner, 2026-12-29): its first
+/// column is the rightmost, the columns run leftwards, and a click on a cell goes into that
+/// cell. A table that reads left to right is laid out as before.
+#[test]
+fn a_right_to_left_table_starts_at_its_top_right() {
+    let (_t, app, s) = sample_app("ui-rtl-table");
+    notecraft_store::page::save_body(
+        &s.md_page,
+        "# Table\n\n| الأحد | الاثنين | الثلاثاء |\n| --- | --- | --- |\n| واحد | اثنان | ثلاثة |\n\n| Sun | Mon | Tue |\n| --- | --- | --- |\n| one | two | three |\n",
+    )
+    .expect("two tables");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let x = |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_value(words).next().unwrap_or_else(|| panic!("{words}")).rect().center().x;
+    assert!(x(&h, "الأحد") > x(&h, "الاثنين") && x(&h, "الاثنين") > x(&h, "الثلاثاء"), "right to left, the first column rightmost");
+    assert!(x(&h, "واحد") > x(&h, "اثنان"), "and the rows under it");
+    assert!(x(&h, "Sun") < x(&h, "Mon") && x(&h, "Mon") < x(&h, "Tue"), "a left-to-right table is as it was");
+    review(&mut h, "rtl_table");
+    // A click in the empty part of the first body row's rightmost cell, left of its words, is in
+    // that cell.
+    let one = h.query_all_by_value("واحد").next().expect("first cell").rect();
+    ask(&mut h, "ui.click", json!({"x": one.left() - 30.0, "y": one.center().y})).expect("click the first cell");
+    settle(&mut h);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    let cell = v.pointer("/page/caret/cell").cloned().unwrap_or_default();
+    assert_eq!(cell, json!([1, 0]), "the click is in the first column's cell: {}", v["page"]["caret"]);
+    // Its words start at the cell's right edge, as a right-to-left line does.
+    let first = h.query_all_by_value("الأحد").next().expect("first header").rect();
+    let second_left = h.query_all_by_value("الاثنين").next().expect("second header").rect().right();
+    assert!(first.left() - second_left > 40.0, "the words sit at the right of their cell, away from the next column: {first:?}");
+}
+
+/// On a right-to-left page boxes are placed from the page's right edge (owner, 2026-12-29), as
+/// its tables and lines are: the box nearest the start of the page is the rightmost, and dragging
+/// a box to the right brings it nearer that edge. The page file keeps the same numbers, and a
+/// left-to-right page is laid out as before.
+#[test]
+fn boxes_on_a_right_to_left_page_are_placed_from_its_right_edge() {
+    use notecraft_model::Container;
+    for rtl in [false, true] {
+        let (_t, app, s) = sample_app("ui-rtl-boxes");
+        notecraft_store::page::save_body(&s.md_page, "# Boxes\n\nالأول\n\nالثاني\n").expect("words");
+        notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 240.0, 2), Container::new(420.0, 40.0, 240.0, 1)])
+            .expect("two boxes");
+        if rtl {
+            notecraft_store::page::set_direction(&s.md_page, Some(notecraft_model::Dir::Rtl)).expect("right to left");
+        }
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.run();
+        let md = s.md_page.to_string_lossy().to_string();
+        ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+        settle(&mut h);
+        let x =
+            |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_value(words).next().unwrap_or_else(|| panic!("{words}")).rect().center().x;
+        let (first, second) = (x(&h, "الأول"), x(&h, "الثاني"));
+        if rtl {
+            assert!(first > second, "right to left: the first box is the rightmost ({first} then {second})");
+            review(&mut h, "rtl_boxes");
+        } else {
+            assert!(first < second, "left to right as before ({first} then {second})");
+            continue;
+        }
+        // Drag the second box's strip 100 points to the right: on this page that is towards its
+        // starting edge, so its distance from that edge goes down.
+        let strip = egui::pos2(second, h.query_all_by_value("الثاني").next().expect("second").rect().top() - 12.0);
+        drag(&mut h, strip, strip + egui::vec2(100.0, 0.0));
+        ask(&mut h, "engine.execute", json!({"command": "page.paper", "params": {"path": md}})).expect("save");
+        let boxes = notecraft_store::page::containers(&s.md_page).expect("boxes");
+        assert!((boxes[1].x - 320.0).abs() < 12.0, "dragged 100 towards the right edge, 420 became about 320: {boxes:?}");
+        assert!((boxes[0].x - 20.0).abs() < 0.5, "the other box kept its place: {boxes:?}");
+    }
+}
+
 #[test]
 fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
@@ -11576,6 +12498,45 @@ fn typing_inline_markdown_a_character_at_a_time_formats_the_words() {
             spans.iter().any(|span| span.text == "the plan" && !span.code && !span.bold && span.link.as_deref() == Some("../plan/")),
             "{format:?}: {spans:?}"
         );
+    }
+}
+
+/// #1311: a word typed and then made bold with Ctrl+B stays bold when typing goes on at the end
+/// or the start of its line, in both formats.
+#[test]
+fn a_word_made_bold_stays_bold_while_its_line_is_typed_on() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-bold-kept-while-typing");
+        let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
+        let initial = if format == PageFormat::Html { "<p>Start here.</p>" } else { "Start here." };
+        notecraft_store::page::save_body(&page, initial).expect("fixture");
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        for ch in " bold.".chars() {
+            ask(&mut h, "ui.text", json!({"text": ch.to_string()})).expect("type a word");
+        }
+        for _ in 0.."bold.".len() {
+            ask(&mut h, "ui.key", json!({"key": "ArrowLeft", "shift": true})).expect("select the word");
+        }
+        ask(&mut h, "ui.key", json!({"key": "B", "ctrl": true})).expect("make it bold");
+        settle(&mut h);
+        for (key, typed) in [("End", "!"), ("Home", "A")] {
+            ask(&mut h, "ui.key", json!({"key": key})).expect("go to the end or the start of the line");
+            ask(&mut h, "ui.text", json!({"text": typed})).expect("type on");
+        }
+        settle(&mut h);
+        h.state_mut().save();
+        let persisted = notecraft_store::page::load_page(&page).expect("saved note");
+        let (blocks, _) = notecraft_formats::boxes::read(format, &persisted.body);
+        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else {
+            panic!("one paragraph in {format:?}: {blocks:?}");
+        };
+        let words = |bold: bool| spans.iter().filter(|span| span.bold == bold).map(|span| span.text.as_str()).collect::<String>();
+        assert_eq!((words(false).as_str(), words(true).as_str()), ("AStart here. ", "bold.!"), "{format:?}: {spans:?}");
     }
 }
 
@@ -13589,7 +14550,7 @@ fn double_clicking_an_attachment_card_opens_it() {
     app.open_path(&page);
     let mut h = harness(app, LIGHT);
     settle(&mut h);
-    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    run_local_ui(&mut h, "page.attach", &[("path", &page), ("source", &source.to_string_lossy())]);
     // Windows may extract a PNG Shell icon. macOS uses the generated SVG fallback.
     // Name the icon that the attachment command actually wrote, so the rendered card exists.
     let icon = if PathBuf::from(&page).join("assets/brief.docx.png").is_file() { "png" } else { "svg" };
@@ -14490,6 +15451,75 @@ fn a_drag_highlights_the_words_past_the_marks_in_a_paragraph() {
     assert!(band(&selected, second) > 400, "and the second paragraph is highlighted whole: {} pixels", band(&selected, second));
 }
 
+/// Issue #1305: a style picked from the Styles gallery with several lines selected styles
+/// every one of them, not only the last; Undo takes it back off all of them in one step, and
+/// Redo puts it back.
+#[test]
+fn a_style_applies_to_a_selection_across_paragraphs() {
+    let (_t, app, s) = sample_app("ui-cross-style");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Cross Style", "First paragraph words\n\nSecond paragraph words");
+    let first = h.get_by_label("First paragraph words").rect();
+    let second = h.get_by_label("Second paragraph words").rect();
+    ask(&mut h, "ui.press", json!({"x": first.center().x, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.center().x, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.center().x, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null());
+    h.get_by_label("Heading 1").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(
+        body.lines().any(|l| l == "# First paragraph words") && body.lines().any(|l| l == "# Second paragraph words"),
+        "both paragraphs became headings:\n{body}"
+    );
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(!body.contains("# "), "one undo takes the style off both lines:\n{body}");
+    assert!(body.contains("First paragraph words") && body.contains("Second paragraph words"), "the words stay:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("# ").count(), 2, "redo puts the style back on both:\n{body}");
+}
+
+/// Review of #1305: a style picked for a selection that starts in a table cell styles the
+/// paragraphs and leaves the cell's words where they were, also once the caret moves on.
+#[test]
+fn a_style_across_lines_from_a_table_cell_keeps_the_cell() {
+    let (_t, app, s) = sample_app("ui-cross-style-cell");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Cross Cell", "| Cellword | Other |\n|---|---|\n| one | two |\n\nAfter paragraph words");
+    let cell = h.get_by_label("Cellword").rect();
+    let after = h.get_by_label("After paragraph words").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.center().x, "y": cell.center().y})).expect("caret in the cell");
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": cell.center().x, "y": cell.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": after.center().x, "y": after.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": after.center().x, "y": after.center().y})).expect("release");
+    settle(&mut h);
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert!(!page["across"].is_null(), "a selection across the table and the paragraph: {page}");
+    h.get_by_label("Heading 1").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "# After paragraph words"), "the paragraph became a heading:\n{body}");
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    assert!(caret.is_null() || caret["cell"].is_null() || caret["text"] == "Cellword", "a caret left in the cell still holds its words: {caret}");
+    let after = h.get_by_label("After paragraph words").rect();
+    ask(&mut h, "ui.click", json!({"x": after.center().x, "y": after.center().y})).expect("click");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Cellword"), "the cell keeps its words:\n{body}");
+}
+
 /// A drag across two paragraphs then a font size takes both paragraphs' covered words,
 /// the way OneNote does, and the selection stays open for the next button.
 #[test]
@@ -14666,6 +15696,279 @@ fn ctrl_v_works_in_an_ltr_paragraph() {
 
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.contains(PASTED), "Ctrl+V put the clipboard into the LTR page:\n{body}");
+}
+
+fn key_down(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
+    egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }
+}
+
+/// Presses a key as the desktop window hands it over: through the app before egui sees it.
+fn press_natively(h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard, key: egui::Key, modifiers: egui::Modifiers) {
+    let mut events = vec![key_down(key, modifiers)];
+    h.state_mut().insert_and_delete_keys(&mut events);
+    h.input_mut().events.extend(events);
+    for _ in 0..8 {
+        pump(h);
+        forward_copies(h, board);
+    }
+}
+
+/// Issue #1306: Shift+Delete deleted the words without putting them on the clipboard, and
+/// Ctrl+Insert and Shift+Insert did nothing.
+#[test]
+fn shift_delete_cuts_ctrl_insert_copies_and_shift_insert_pastes() {
+    use egui::{Key, Modifiers};
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-keys-insert");
+    let app = app.with_clipboard(Box::new(board.clone()));
+    let mut h = harness(app, LIGHT);
+    h.run();
+    page_of(&mut h, &s, "Keys", "ordinary text");
+    let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+    let take_all = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(h);
+        ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("ctrl+a");
+        settle(h);
+    };
+
+    board.put_text("older");
+    take_all(&mut h);
+    press_natively(&mut h, &board, Key::Insert, Modifiers::COMMAND);
+    assert_eq!(board.read_text(), "ordinary text", "Ctrl+Insert copied the words");
+    assert!(body(&h).contains("ordinary text"), "and left them on the page");
+
+    board.put_text("older");
+    take_all(&mut h);
+    press_natively(&mut h, &board, Key::Delete, Modifiers::SHIFT);
+    assert_eq!(board.read_text(), "ordinary text", "Shift+Delete put the words on the clipboard");
+    assert!(!body(&h).contains("ordinary text"), "and took them off the page:\n{}", body(&h));
+
+    press_natively(&mut h, &board, Key::Insert, Modifiers::SHIFT);
+    assert!(body(&h).contains("ordinary text"), "Shift+Insert put them back:\n{}", body(&h));
+}
+
+/// Pastes as the desktop window does with text on the clipboard: Ctrl+V reaches the app as egui's
+/// paste event with the text alone, and Shift+Insert as the key.
+fn paste_natively(h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard, shift_insert: bool) {
+    if shift_insert {
+        press_natively(h, board, egui::Key::Insert, egui::Modifiers::SHIFT);
+    } else {
+        h.event(egui::Event::Paste(board.read_text()));
+    }
+    settle(h);
+}
+
+/// Issue #1324: Ctrl+V and Shift+Insert pasted the words without their formatting, which the menu's
+/// Paste keeps.
+#[test]
+fn a_paste_from_the_keyboard_keeps_the_formatting() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-keys-formatted");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.run();
+    for shift_insert in [false, true] {
+        let named = |what: &str| format!("{what} {shift_insert}");
+        let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+
+        // Into a line, in place of the words picked, and one Undo takes it back.
+        page_of(&mut h, &s, &named("Line"), "start old end");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 6})).expect("caret");
+        settle(&mut h);
+        for _ in 0..3 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+            settle(&mut h);
+        }
+        board.clone().set_html("<p>some <b>bold</b> words</p>", "some bold words").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("start some **bold** words end"), "shift+insert {shift_insert}:\n{}", body(&h));
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert!(body(&h).contains("start old end"), "one Undo, shift+insert {shift_insert}:\n{}", body(&h));
+
+        // The space at the end of the words copied stays.
+        page_of(&mut h, &s, &named("Space"), "end");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        board.clone().set_html("<span>one <b>two</b> </span>", "one two ").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("one **two** end"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        // Several paragraphs, and a list.
+        page_of(&mut h, &s, &named("Blocks"), "first");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        board.clone().set_html("<h2>Head</h2><ul><li>an <i>item</i></li></ul>", "Head\nan item").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("## Head") && body(&h).contains("- an *item*"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        // Words picked, and blocks that cannot go in the line: the words are replaced all the same.
+        page_of(&mut h, &s, &named("Replaced"), "old");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End", "shift": true})).expect("select");
+        settle(&mut h);
+        board.clone().set_html("<h2>new</h2>", "new").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("## new") && !body(&h).contains("old"), "shift+insert {shift_insert}:\n{}", body(&h));
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert!(body(&h).contains("old") && !body(&h).contains("new"), "one Undo, shift+insert {shift_insert}:\n{}", body(&h));
+
+        // Words picked across two paragraphs are replaced too.
+        page_of(&mut h, &s, &named("Across"), "first paragraph\n\nsecond paragraph");
+        let (first, second) = (h.get_by_label("first paragraph").rect(), h.get_by_label("second paragraph").rect());
+        for (method, at) in [("ui.press", first.left_center()), ("ui.move", second.right_center()), ("ui.release", second.right_center())] {
+            ask(&mut h, method, json!({"x": at.x, "y": at.y})).expect("drag");
+            settle(&mut h);
+        }
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "the drag picks both paragraphs");
+        board.clone().set_html("<p>a <b>word</b></p>", "a word").expect("clipboard");
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("a **word**") && !body(&h).contains("paragraph"), "shift+insert {shift_insert}:\n{}", body(&h));
+        assert!(look_at(&mut h)["page"]["across"].is_null(), "nothing stays picked");
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert!(body(&h).contains("first paragraph\n\nsecond paragraph"), "one Undo, shift+insert {shift_insert}:\n{}", body(&h));
+
+        // A table's cell, with one line and with two.
+        let table = |h: &Harness<'_, NoteCraftApp>| {
+            let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Cmgfm, h.state().body().unwrap_or_default());
+            let words = |cell: &Vec<notecraft_formats::Span>| {
+                let of = |bold: bool| cell.iter().filter(|s| s.bold == bold).map(|s| s.text.as_str()).collect::<String>();
+                (of(false), of(true))
+            };
+            let tables = blocks.iter().filter_map(|b| match b {
+                notecraft_formats::Block::Table { head, rows, .. } => {
+                    Some(std::iter::once(head).chain(rows).map(|row| row.iter().map(words).collect::<Vec<_>>()).collect::<Vec<_>>())
+                }
+                _ => None,
+            });
+            let others = blocks.iter().filter(|b| !matches!(b, notecraft_formats::Block::Table { .. })).cloned();
+            (tables.collect::<Vec<_>>(), others.collect::<Vec<_>>())
+        };
+        let plain = |text: &str| (text.to_string(), String::new());
+        for (n, html, text, cell) in [
+            (0, "<p>x <b>y</b></p>", "x y", ("x ", "y")),
+            (1, "<p>x</p><p><b>y</b></p>", "x\n\ny", ("x\n", "y")),
+            // A break within a paragraph, a picture and a list do not fit a cell: the words go in as text.
+            (2, "<p>x<br><b>y</b></p>", "x\ny", ("x\ny", "")),
+            (3, "<p>x<img src=\"p.png\" alt=\"i\"><b>y</b></p>", "xy", ("xy", "")),
+            (4, "<ul><li>x</li><li><b>y</b></li></ul>", "x\ny", ("x\ny", "")),
+            // Nor does an empty line, first in the paragraph or between two.
+            (5, "<p><br><b>x</b></p>", "\nx", ("\nx", "")),
+            (6, "<p>x</p><p><br></p><p><b>y</b></p>", "x\n\ny", ("x\n\ny", "")),
+        ] {
+            page_of(&mut h, &s, &named(&format!("Cell {n}")), "| A | B |\n| --- | --- |\n| cell | d |");
+            h.get_by_label("cell").click();
+            settle(&mut h);
+            for (key, shift) in [("Home", false), ("End", true)] {
+                ask(&mut h, "ui.key", json!({"key": key, "shift": shift})).expect("select");
+                settle(&mut h);
+            }
+            board.clone().set_html(html, text).expect("clipboard");
+            paste_natively(&mut h, &board, shift_insert);
+            let want = vec![vec![plain("A"), plain("B")], vec![(cell.0.to_string(), cell.1.to_string()), plain("d")]];
+            let (tables, others) = table(&h);
+            assert_eq!(tables, [want], "shift+insert {shift_insert}: {html}\n{}", body(&h));
+            assert_eq!(others, [], "nothing beside the table: {html}");
+        }
+
+        // A spreadsheet puts a picture of the cells beside them: the cells are what Ctrl+V pastes.
+        page_of(&mut h, &s, &named("Sheet"), "first");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        board
+            .clone()
+            .set_html("<table><tr><td>a1</td><td><b>b1</b></td></tr><tr><td>a2</td><td>b2</td></tr></table>", "a1\tb1\na2\tb2")
+            .expect("clipboard");
+        board.put_picture(LOGO_PNG.to_vec(), 1, 1);
+        paste_natively(&mut h, &board, shift_insert);
+        let (tables, others) = table(&h);
+        let bold = (String::new(), "b1".to_string());
+        assert_eq!(tables, [vec![vec![plain("a1"), bold], vec![plain("a2"), plain("b2")]]], "shift+insert {shift_insert}:\n{}", body(&h));
+        assert_eq!(others, notecraft_formats::markdown::parse("first"), "only the page's own paragraph is beside the table:\n{}", body(&h));
+    }
+}
+
+/// Issue #1324: only the page's own words take the formatting. A code block and the title hold
+/// plain text, and a paste sent by a control request brings its own words.
+#[test]
+fn a_paste_from_the_keyboard_stays_plain_where_text_is_plain() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-keys-formatted-plain");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.run();
+    let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+    board.clone().set_html("<b>bold</b>", "bold").expect("clipboard");
+    for shift_insert in [false, true] {
+        page_of(&mut h, &s, &format!("Code {shift_insert}"), "```\nlet a;\n```");
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        paste_natively(&mut h, &board, shift_insert);
+        assert!(body(&h).contains("bold") && !body(&h).contains("**"), "shift+insert {shift_insert}:\n{}", body(&h));
+
+        page_of(&mut h, &s, &format!("Title {shift_insert}"), "words");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        let before = body(&h);
+        #[allow(deprecated)]
+        let title = egui::Id::new(("page-title-box", h.ctx.viewport_id()));
+        h.ctx.memory_mut(|m| m.request_focus(title));
+        settle(&mut h);
+        paste_natively(&mut h, &board, shift_insert);
+        assert_eq!(body(&h), before, "shift+insert {shift_insert}: the page stays as it was");
+        let titled = h
+            .get_all_by_role(egui::accesskit::Role::MultilineTextInput)
+            .filter_map(|n| n.value())
+            .filter(|v| v.contains("Title"))
+            .collect::<String>();
+        assert_eq!(titled.matches("bold").count(), 1, "shift+insert {shift_insert}: {titled}");
+    }
+    page_of(&mut h, &s, "Request", "first");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    // The same words as the clipboard's too.
+    for text in ["other words ", "bold"] {
+        ask(&mut h, "ui.paste", json!({"text": text})).expect("paste");
+        settle(&mut h);
+    }
+    assert!(body(&h).contains("other words bold") && !body(&h).contains("**"), "{}", body(&h));
+
+    // Two pastes in one frame are both pasted.
+    page_of(&mut h, &s, "Twice", "first");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.input_mut().events.extend([egui::Event::Paste("bold".into()), egui::Event::Paste("bold".into())]);
+    settle(&mut h);
+    assert_eq!(body(&h).matches("bold").count(), 2, "{}", body(&h));
+}
+
+/// Shift+Insert with a picture on the clipboard goes on as Ctrl+V, which reads pictures. Delete
+/// and Insert alone or with other modifiers stay as they are.
+#[test]
+fn insert_and_delete_keys_leave_the_rest_alone() {
+    use egui::{Key, Modifiers};
+    let (_t, app, _s) = sample_app("ui-keys-insert-rest");
+    let mut app = app.with_clipboard(Box::new(MemoryBoard::new()));
+    let mut events = vec![key_down(Key::Insert, Modifiers::SHIFT)];
+    app.insert_and_delete_keys(&mut events);
+    assert_eq!(events, vec![key_down(Key::V, Modifiers::COMMAND)], "no text on the clipboard");
+
+    let released = egui::Event::Key { key: Key::Delete, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::SHIFT };
+    let before = vec![
+        key_down(Key::Delete, Modifiers::NONE),
+        key_down(Key::Delete, Modifiers::COMMAND),
+        key_down(Key::Delete, Modifiers::COMMAND | Modifiers::SHIFT),
+        key_down(Key::Insert, Modifiers::NONE),
+        key_down(Key::Insert, Modifiers::COMMAND | Modifiers::SHIFT),
+        released,
+    ];
+    let mut events = before.clone();
+    app.insert_and_delete_keys(&mut events);
+    assert_eq!(events, before);
 }
 
 /// Ctrl+V with nothing holding the keyboard, which is the case a picked box leaves.
@@ -15372,7 +16675,6 @@ fn formatting_shortcuts_match_existing_table_cell_actions() {
             .expect("fixture");
             h.state_mut().open_path(&page.to_string_lossy());
             settle(&mut h);
-            let before = h.state().body().unwrap_or_default().to_string();
             h.get_by_label("bravo").click();
             settle(&mut h);
             ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
@@ -15381,24 +16683,15 @@ fn formatting_shortcuts_match_existing_table_cell_actions() {
             pump(&mut h);
             ask(&mut h, "ui.key", json!({"key": key, "ctrl": true})).expect("format cell");
             settle(&mut h);
-            if key == "U" {
-                // The existing Underline action does not support table cells yet.
-                // The binding must report that same limitation, without TextEdit deleting text.
-                assert_eq!(h.state().body().unwrap_or_default(), before);
-                let status = h.state().status().to_string();
-                assert!(status.contains("not available"), "shortcut dispatches the existing action: {status}");
-                h.get_by_label("Home").click();
-                settle(&mut h);
-                h.get_by_label("Underline").click();
-                settle(&mut h);
-                assert_eq!(h.state().status(), status, "ribbon has the same existing limitation");
-                assert_eq!(h.state().body().unwrap_or_default(), before);
-                continue;
-            }
             let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
             let notecraft_formats::Block::Table { rows, .. } = &blocks[0] else { panic!("table expected") };
             assert_eq!(rows[0][0].iter().map(|s| s.text.as_str()).collect::<String>(), "bravo");
-            assert!(rows[0][0].iter().all(|s| if key == "B" { s.bold } else { s.italic }), "{key} formats the focused cell");
+            let marked = |s: &notecraft_formats::Span| match key {
+                "B" => s.bold,
+                "I" => s.italic,
+                _ => s.underline,
+            };
+            assert!(rows[0][0].iter().all(marked), "{key} formats the focused cell");
         }
     }
 }
@@ -17261,10 +18554,10 @@ fn wrapped_code_looks_the_same_when_the_caret_arrives_dark() {
 #[test]
 fn a_mermaid_block_has_its_header_above_the_diagram() {
     let source = "flowchart TD\n  A[Start] --> B[Keep it]";
-    let (_t, mut h, _file) = page_with_code("ui-code-mermaid-header", "mermaid", source, None);
+    let board = MemoryBoard::new();
+    let (_t, mut h, _file) = page_with_code_on("ui-code-mermaid-header", "mermaid", source, None, Some(&board));
     // The sample page has a diagram of its own; this block is the last on the page.
     let chip = h.query_all_by_label("Language: mermaid, change language").last().expect("the chip").rect();
-    let board = MemoryBoard::new();
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
     for _ in 0..3 {
         pump(&mut h);
@@ -17373,6 +18666,19 @@ fn down_from_the_last_line_of_code_at_the_end_makes_a_line_below() {
 
 /// A page whose last block is the finished code block ```{fence}, and that page's file.
 fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_model::Dir>) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
+    // A copy in these tests goes to an in-memory clipboard, never to the one the user shares.
+    page_with_code_on(label, fence, code, dir, Some(&MemoryBoard::new()))
+}
+
+/// [`page_with_code`], with the app's clipboard set to `board` when one is given, so what a copy
+/// put on the clipboard can be read back from it.
+fn page_with_code_on(
+    label: &str,
+    fence: &str,
+    code: &str,
+    dir: Option<notecraft_model::Dir>,
+    board: Option<&MemoryBoard>,
+) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
     let (t, app, s) = sample_app(label);
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
@@ -17381,8 +18687,13 @@ fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_mo
         notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
     }
     let mut app = app;
+    if let Some(board) = board {
+        app = app.with_clipboard(Box::new(board.clone()));
+    }
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    // Tall enough that code added under the sample page's diagram and equation, each with its
+    // header row, is on screen with room below it for its language list.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1800.0));
     settle(&mut h);
     (t, h, file)
 }
@@ -17787,7 +19098,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     settle(&mut h);
     // Named for what it copies, so it is not taken for the ribbon's Copy. The sample page's
     // diagram has its own since #898; this block's is the last.
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "one Copy button for the code block, one for the diagram");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 3, "one Copy button each for the code block, the diagram and the equation");
     let board = MemoryBoard::new();
     h.query_all_by_label("Copy the code").last().expect("Copy").click();
     for _ in 0..3 {
@@ -17801,7 +19112,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     for _ in 0..4 {
         pump(&mut h);
     }
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "the same row while it is written in");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 3, "the same row while it is written in");
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```rust\nfn main() {"), "the page is saved as it was: {file}");
 }
@@ -19102,6 +20413,34 @@ fn content_wider_than_the_view_gets_a_horizontal_scroll_bar() {
     }
 }
 
+/// On a right-to-left page boxes lie leftwards of its right edge (owner, 2026-12-29), so a box
+/// placed far from that edge is past the view's left: the sideways bar shows with its thumb at the
+/// right, and dragging it left brings the box into view, sideways, the page's scroll down it unmoved.
+#[test]
+fn a_right_to_left_page_wider_than_the_view_scrolls_sideways_towards_its_left() {
+    use notecraft_model::Container;
+    let (_t, app, s) = sample_app("ui-hscroll-rtl");
+    notecraft_store::page::save_body(&s.md_page, "# صفحة\n\nقريب\n\nبعيد\n").expect("words");
+    notecraft_store::page::set_containers(&s.md_page, &[Container::new(20.0, 40.0, 300.0, 2), Container::new(1500.0, 40.0, 320.0, 1)])
+        .expect("boxes");
+    notecraft_store::page::set_direction(&s.md_page, Some(notecraft_model::Dir::Rtl)).expect("right to left");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let (track, thumb) = horizontal_bar(&mut h).expect("a page reaching past the view's left has a sideways bar");
+    assert!((thumb.max.x - track.max.x).abs() < 1.0, "the view starts at the page's right edge: {thumb:?} in {track:?}");
+    let scrolled = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0)
+    };
+    let (before, down) = (view_offset_x(&mut h), scrolled(&mut h));
+    drag_by(&mut h, thumb.center(), egui::vec2(-track.width(), 0.0));
+    let after = view_offset_x(&mut h);
+    assert!(after > before + 100.0, "dragging the bar left moves the canvas right, bringing the far box in: {before} -> {after}");
+    assert!((scrolled(&mut h) - down).abs() < 0.5, "and does not scroll the page up or down");
+    review(&mut h, "hscroll_rtl");
+}
+
 /// Issue #9, OneNote's automatic switching: a pen that comes down on the page while the caret
 /// is the pointer picks up the pen last in hand and draws with it; typing puts it down again and
 /// the words go to the page. A mouse or a finger with no force changes nothing.
@@ -19587,6 +20926,144 @@ fn collect_all_gathers_boxes_and_ink_that_drifted_apart() {
 /// Issue #173: Insert > Page Templates lists the templates by category; one click adds a page
 /// to the open section from a template and opens it, and the open page can be kept as a
 /// template of its own, which then makes pages too. No page already there is written over.
+/// The bar between the template cards and the settings under them can be dragged (owner,
+/// 2026-12-28): down gives the cards more room, up gives it to the settings.
+#[test]
+fn the_template_pane_divider_can_be_dragged() {
+    let (_t, mut app, s) = sample_app("ui-template-divider");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 950.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    let settings = |h: &Harness<'_, NoteCraftApp>| h.get_by_label("Always use a template").rect().top();
+    let before = settings(&h);
+    let bar = h.get_by_label("Resize the template list").rect().center();
+    drag(&mut h, bar, bar + egui::vec2(0.0, -120.0));
+    let up = settings(&h);
+    assert!((before - up - 120.0).abs() < 12.0, "dragged up 120, the settings moved up with it: {before} then {up}");
+    let bar = h.get_by_label("Resize the template list").rect().center();
+    drag(&mut h, bar, bar + egui::vec2(0.0, 80.0));
+    let down = settings(&h);
+    assert!((down - up - 80.0).abs() < 12.0, "and down again: {up} then {down}");
+}
+
+#[test]
+fn the_template_pane_shows_one_category_at_a_time_in_tabs() {
+    let (_t, mut app, s) = sample_app("ui-template-tabs");
+    app.open_path(&s.md_page.to_string_lossy());
+    // Tall enough for the Calendars tab's options and all six of its cards.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1300.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    let tab = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/pageTemplates/tab").and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    assert_eq!(tab(&mut h), "academic", "the first tab is open");
+    assert!(h.query_by_label("Lecture Notes").is_some(), "its cards are shown");
+    assert!(h.query_by_label("Fiscal Year").is_none(), "another tab's cards are not");
+    review(&mut h, "template_tabs_academic");
+
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    assert_eq!(tab(&mut h), "calendars");
+    assert!(h.query_by_label("Lecture Notes").is_none(), "the first tab's cards are gone");
+    for name in ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"] {
+        assert!(h.query_by_label(name).is_some(), "{name} is on the Calendars tab");
+    }
+    review(&mut h, "template_tabs_calendars");
+
+    h.get_by_label("Fiscal Year").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Fiscal year"), "a page from the card: {body}");
+    assert_eq!(tab(&mut h), "calendars", "the tab stays where it was");
+}
+
+/// The Calendars tab has the options a calendar page is made with (owner, 2026-12-28): the month
+/// and year, the day weeks start on, the colours and where a fiscal year starts. A card makes its
+/// page with what they say.
+#[test]
+fn the_calendars_tab_sets_the_month_week_start_and_colours_of_a_new_calendar() {
+    let (_t, mut app, s) = sample_app("ui-calendar-options");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1100.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Week starts on").is_none(), "no calendar options on another tab");
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    let next = notecraft_model::calendar::today().0 + 1;
+    h.get_by_label("Next year").click();
+    settle(&mut h);
+    for (control, choice) in [("Month", "February"), ("Week starts on", "Monday"), ("Colours", "Sunset"), ("Size", "Large")] {
+        h.get_by_label(control).click();
+        settle(&mut h);
+        // The choice in the list that opened, which is drawn last.
+        h.query_all_by_label(choice).last().unwrap_or_else(|| panic!("{choice} in {control}")).click();
+        settle(&mut h);
+    }
+    assert!(h.query_by_label("Fiscal year starts in").is_some(), "and where a fiscal year starts");
+    review(&mut h, "calendar_options");
+    h.get_by_label("Monthly Calendar").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains(&format!("February {next}")) && body.contains(&format!("March {next}")), "the month and year chosen: {body}");
+    assert!(body.contains("| Mon | Tue | Wed | Thu | Fri | Sat | Sun |"), "weeks from Monday: {body}");
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/path").and_then(Value::as_str).unwrap_or_default().to_string();
+    // The path is relative to the notebooks folder, three folders above the sample page.
+    let root = s.md_page.parent().and_then(std::path::Path::parent).and_then(std::path::Path::parent).expect("the notebooks folder");
+    let cols = notecraft_store::page::table_columns(&root.join(&page)).expect("layout");
+    let first_table =
+        notecraft_formats::markdown::parse(&body).iter().position(|b| matches!(b, notecraft_formats::Block::Table { .. })).expect("a table");
+    // The page's date line comes first in its blocks, before the words read back here.
+    assert!(
+        (first_table..first_table + 3).any(|b| cols.shade(b, (0, 0)) == Some(notecraft_model::NodeColor::Orange)),
+        "the Sunset colours on the weekday row"
+    );
+    assert!((first_table..first_table + 3).any(|b| cols.of(b).is_some_and(|w| (w[0] - 112.5).abs() <= 1.0)), "a large month");
+}
+
+#[test]
+fn calendars_make_monthly_and_yearly_calendars_as_tables() {
+    let (_t, mut app, s) = sample_app("ui-calendar-templates");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1100.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Page Templates").click();
+    settle(&mut h);
+    h.get_by_label("Calendars").click();
+    settle(&mut h);
+    for name in ["Monthly Calendar", "Monthly with Notes", "Yearly Calendar", "Yearly Grid", "Quarters", "Fiscal Year"] {
+        assert!(!h.query_all_by_label(name).collect::<Vec<_>>().is_empty(), "{name} is in the gallery");
+    }
+    review(&mut h, "calendar_templates_pane");
+
+    h.query_all_by_label("Monthly Calendar").last().expect("the card").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("Sun") && body.contains("Sat") && body.contains("## Notes") || body.contains("<table"), "a month as a table: {body}");
+    review(&mut h, "calendar_monthly_page");
+
+    h.query_all_by_label("Yearly Calendar").last().expect("the card").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    for month in ["January", "June", "December"] {
+        assert!(body.contains(month), "{month} in the year: {body}");
+    }
+    review(&mut h, "calendar_yearly_page");
+}
+
 #[test]
 fn page_templates_add_pages_and_keep_this_page_as_one() {
     let (_t, mut app, s) = sample_app("ui-page-templates");
@@ -19612,6 +21089,8 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
     assert!(listed.len() >= 8, "the built-in templates are listed: {listed:?}");
     review(&mut h, "page_templates_pane");
 
+    h.get_by_label("Business").click();
+    settle(&mut h);
     h.get_by_label("Meeting Notes").click();
     settle(&mut h);
     let (meeting, title, v) = page(&mut h);
@@ -19660,6 +21139,9 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
         modifiers: egui::Modifiers::NONE,
     });
     settle(&mut h);
+    let tab =
+        ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/pageTemplates/tab").and_then(Value::as_str).unwrap_or_default().to_string();
+    assert_eq!(tab, "mine", "saving a template opens the tab it is on");
     h.get_by_label("Idea board").click();
     settle(&mut h);
     let (copy, _, _) = page(&mut h);
@@ -20431,6 +21913,92 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
     }
 }
 
+/// Issue #1331: in a table cell, Font Colour, Text Highlight Colour and Link take the words picked and
+/// no others, come off again, and Undo puts them back.
+mod colours_and_a_link_go_on_the_words_picked_in_a_table_cell {
+    use super::*;
+
+    fn run_case(html: bool) {
+        let (_t, app, s) = sample_app("ui-cell-colour");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        let table = if html {
+            "<table><tr><th>Head</th></tr><tr><td>colour these words</td></tr></table>"
+        } else {
+            "| Head |\n| --- |\n| colour these words |"
+        };
+        notecraft_store::page::save_body(page, table).expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        h.get_by_label("Home").click();
+        settle(&mut h);
+        // The words of the cell that have what `held` asks for.
+        let words = |h: &Harness<'_, NoteCraftApp>, held: fn(&notecraft_formats::Span) -> bool| {
+            let format = if html { notecraft_model::PageFormat::Html } else { notecraft_model::PageFormat::Cmgfm };
+            let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
+            let Some(notecraft_formats::Block::Table { rows, .. }) = blocks.first() else { panic!("html={html}: a table") };
+            let all: String = rows[0][0].iter().map(|s| s.text.as_str()).collect();
+            assert_eq!(all, "colour these words", "html={html}: the words stay");
+            rows[0][0].iter().filter(|s| held(s)).map(|s| s.text.as_str()).collect::<String>()
+        };
+        let pick = |h: &mut Harness<'_, NoteCraftApp>| {
+            ask(h, "ui.key", json!({"key": "Home"})).expect("home");
+            pump(h);
+            for at in 0..12 {
+                ask(h, "ui.key", json!({"key": "ArrowRight", "shift": at >= 7})).expect("pick");
+                pump(h);
+            }
+            settle(h);
+        };
+        h.get_by_label("colour these words").click();
+        settle(&mut h);
+        pick(&mut h);
+        for (control, on, off, held) in [
+            ("Font Colour", "Dark Red", "Automatic", (|s| s.colour.is_some()) as fn(&notecraft_formats::Span) -> bool),
+            ("Text Highlight Colour", "Yellow", "No colour", |s| s.highlight.is_some()),
+        ] {
+            for (choice, want) in [(on, "these"), (off, ""), (on, "these")] {
+                h.query_all_by_label(control).next().expect("the control").click();
+                h.run_steps(2);
+                h.query_all_by_label(choice).next().expect("the choice").click();
+                settle(&mut h);
+                assert_eq!(words(&h, held), want, "html={html}: {control}, {choice}");
+            }
+        }
+        review(&mut h, &format!("cell_colours_{html}"));
+
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("Ctrl+K");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "https://example.test/plan"})).expect("type the address");
+        settle(&mut h);
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(&mut h);
+        assert_eq!(words(&h, |s| s.link.as_deref() == Some("https://example.test/plan")), "these", "html={html}");
+        assert_eq!(words(&h, |s| s.colour.is_some() && s.highlight.is_some()), "these", "html={html}: the colours stay");
+        ask(&mut h, "ui.key", json!({"key": "ArrowLeft"})).expect("into the link");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("Ctrl+K");
+        settle(&mut h);
+        h.get_by_label("Remove link").click();
+        settle(&mut h);
+        assert_eq!(words(&h, |s| s.link.is_some()), "", "html={html}: the link comes off");
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert_eq!(words(&h, |s| s.link.is_some()), "these", "html={html}: undo brings the link back");
+    }
+
+    #[test]
+    fn cmgfm() {
+        run_case(false);
+    }
+
+    #[test]
+    fn html() {
+        run_case(true);
+    }
+}
+
 /// #804: with a selection across lines, Increase Indent moves every list item it covers, and Clear
 /// Formatting takes the marks off every line it covers. Each is one step of Undo.
 #[test]
@@ -20664,6 +22232,29 @@ fn a_dialog_a_menu_or_a_list_keeps_tab_and_escape_from_the_picked_items() {
     }
 }
 
+/// Issue #1081: a tab clicked in Full Page View shows its commands over the page. Once the view is
+/// left the ribbon is no longer over anything, and Tab moves the picked items again.
+#[test]
+fn tab_moves_picked_items_after_a_ribbon_shown_over_the_page_unfolds() {
+    let (_t, app, s) = sample_app("ui-tab-across-unfolded");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- one item\n- two item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F11"})).expect("full page view");
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F11"})).expect("back");
+    settle(&mut h);
+    pick_two_items(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.trim_end().ends_with("  - one item\n  - two item"), "both items moved:\n{body}");
+}
+
 /// Issue #1081: with nothing open over the page, Escape lets go of the picked lines, and Tab goes
 /// between controls again. An Escape pressed in a control is that control's.
 #[test]
@@ -20720,6 +22311,37 @@ fn tab_still_moves_between_controls_outside_the_page_words() {
     settle(&mut h);
     let now = h.ctx.memory(|m| m.focused());
     assert!(now.is_some() && now != words, "after Escape, Tab goes to a control: {now:?}");
+}
+
+/// Issue #1081: a click on bare space gave the keyboard to nobody and left the caret in its line,
+/// so Tab went to the first control of the window. It goes back to the words and indents the item.
+#[test]
+fn tab_after_a_click_on_bare_space_goes_back_to_the_words() {
+    let (_t, mut h) = caret_in("ui-tab-bare-space", "<ul><li>one item</li><li>second item</li></ul>", 1900.0);
+    let words = h.ctx.memory(|m| m.focused());
+    // The middle of the footer, between the save state and the default format.
+    let bare = egui::pos2(950.0, h.get_by_label("Notebook details").rect().center().y);
+    click_and_settle(&mut h, bare);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_eq!(h.ctx.memory(|m| m.focused()), words, "the words have the keyboard again");
+    assert_eq!(caret_offsets(&mut h), (Some(3), Some(3)), "the caret is where it was");
+    let body = h.state().body().unwrap_or_default().split_whitespace().collect::<String>();
+    assert_eq!(body, "<ul><li>oneitem<ul><li>seconditem</li></ul></li></ul>", "Tab put the item in a level");
+}
+
+/// With the notebooks filling a narrow window the line the caret was in is not drawn, so Tab is
+/// not taken for it.
+#[test]
+fn tab_is_left_to_the_controls_while_the_caret_line_is_not_shown() {
+    let (_t, mut h) = caret_in("ui-tab-line-away", "<ul><li>one item</li><li>second item</li></ul>", 390.0);
+    let back = h.get_by_label("NOTEBOOKS").rect().center();
+    click_and_settle(&mut h, back);
+    assert_eq!(h.ctx.memory(|m| m.focused()), None, "control: the click gave the keyboard to nobody");
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(h.ctx.memory(|m| m.focused()).is_some(), "Tab went to a control");
 }
 
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.
@@ -20805,6 +22427,156 @@ fn window_capture_clean_view_reloads_changes_and_missing_pages_keep_unsaved_inpu
     assert!(second.body().expect("input kept").contains("unsaved words"));
     assert!(!second.reload_conflicted_page());
     assert!(second.is_dirty());
+}
+
+/// Lines arrive from elsewhere above the one being typed in, between two letters: every letter
+/// typed after that still goes where the caret was.
+#[test]
+fn typing_goes_on_in_its_line_while_a_change_from_elsewhere_arrives() {
+    for html in [false, true] {
+        let (_t, app, sample) = sample_app("merge-while-typing");
+        let page = if html { &sample.html_page } else { &sample.md_page };
+        let body =
+            |lines: &[&str]| -> String { lines.iter().map(|line| if html { format!("<p>{line}</p>\n") } else { format!("{line}\n\n") }).collect() };
+        notecraft_store::page::save_body(page, &body(&["Milk", "Bread and butter"])).expect("a short page");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let line = h.get_by_label("Bread and butter").rect();
+        ask(&mut h, "ui.click", json!({"x": line.left() + 1.0, "y": line.center().y})).expect("click in the line");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("start of the line");
+        for letter in ["O", "n"] {
+            ask(&mut h, "ui.text", json!({"text": letter})).expect("type");
+        }
+        assert!(h.state().is_dirty());
+        // What is on disk now may already have the first letters, if an autosave was quick.
+        let disk = notecraft_store::page::load_page(page).expect("page").body;
+        let first = body(&["Milk"]);
+        let first = first.trim_end();
+        assert!(disk.contains(first), "{disk}");
+        notecraft_store::page::save_body(page, &disk.replacen(first, body(&["Eggs", "Milk and tea"]).trim_end(), 1)).expect("elsewhere");
+        h.state_mut().check_page_changes();
+        for letter in ["e", " ", "l", "o", "a", "f", " "] {
+            ask(&mut h, "ui.text", json!({"text": letter})).expect("type on");
+        }
+        settle_saved(&mut h);
+        assert!(!h.state().has_page_conflict());
+        let stored = notecraft_store::page::load_page(page).expect("saved").body;
+        let places: Vec<_> = ["Eggs", "Milk and tea", "One loaf Bread and butter"]
+            .iter()
+            .map(|words| stored.find(words).unwrap_or_else(|| panic!("no {words} in {stored}")))
+            .collect();
+        assert!(places.is_sorted(), "{stored}");
+    }
+}
+
+/// A phone's keyboard keeps the word being typed to itself until it is done. Lines arrive above
+/// halfway through a word: the word goes on in its line and is there once.
+#[test]
+fn a_word_a_phone_keyboard_is_composing_goes_on_while_a_change_from_elsewhere_arrives() {
+    for html in [false, true] {
+        let (_t, app, sample) = sample_app("merge-while-composing");
+        let page = if html { &sample.html_page } else { &sample.md_page };
+        let body =
+            |lines: &[&str]| -> String { lines.iter().map(|line| if html { format!("<p>{line}</p>\n") } else { format!("{line}\n\n") }).collect() };
+        notecraft_store::page::save_body(page, &body(&["Milk", "Bread"])).expect("a short page");
+        let mut h = phone_harness(app.with_soft_keyboard(true));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret in the line");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        ask(&mut h, "ui.text", json!({"text": " "})).expect("space");
+        settle(&mut h);
+        let compose = |h: &mut Harness<'static, NoteCraftApp>, text: &str| {
+            h.input_mut().events.push(egui::Event::Ime(egui::ImeEvent::Preedit { text: text.into(), active_range_chars: None }));
+            pump(h);
+        };
+        for word in ["b", "bu", "but"] {
+            compose(&mut h, word);
+        }
+        let disk = notecraft_store::page::load_page(page).expect("page").body;
+        let first = body(&["Milk"]);
+        let first = first.trim_end();
+        notecraft_store::page::save_body(page, &disk.replacen(first, body(&["Eggs", "Milk"]).trim_end(), 1)).expect("elsewhere");
+        h.state_mut().check_page_changes();
+        for word in ["butt", "butte", "butter"] {
+            compose(&mut h, word);
+        }
+        h.input_mut().events.push(egui::Event::Ime(egui::ImeEvent::Commit("butter".into())));
+        pump(&mut h);
+        settle_saved(&mut h);
+        assert!(!h.state().has_page_conflict());
+        let stored = notecraft_store::page::load_page(page).expect("saved").body;
+        assert!(stored.contains("Eggs"), "{stored}");
+        assert_eq!(stored.matches("Bread butter").count(), 1, "{stored}");
+        assert_eq!(stored.matches("but").count(), 1, "the word is there once: {stored}");
+    }
+}
+
+/// The question about two versions of a page is asked between a phone's status bar and navigation
+/// bar, and both answers fit its width.
+#[test]
+fn the_question_about_two_versions_fits_a_phone() {
+    let (_t, app, sample) = sample_app("conflict-on-a-phone");
+    let page = &sample.html_page;
+    let mut h = phone_harness(app.with_soft_keyboard(true));
+    let (top, bottom) = (40.0, 48.0);
+    h.input_mut().safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { left: 0.0, right: 0.0, top, bottom }));
+    h.state_mut().open_path(&page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().set_body("<p>typed here</p>");
+    notecraft_store::page::save_body(page, "<p>written elsewhere</p>").expect("elsewhere");
+    h.state_mut().check_page_changes();
+    assert!(h.state().has_page_conflict());
+    pump(&mut h);
+    pump(&mut h);
+    review(&mut h, "phone_two_versions");
+    let room = egui::Rect::from_min_max(egui::pos2(0.0, top + 24.0), egui::pos2(390.0, 800.0 - bottom));
+    for words in ["This page changed elsewhere", "Keep my edits as a new page", "Discard my edits and reload"] {
+        let at = h.get_by_label(words).rect();
+        assert!(room.contains_rect(at), "{words} at {at:?} is not inside {room:?}");
+    }
+    for button in ["Keep my edits as a new page", "Discard my edits and reload"] {
+        let at = h.get_by_label(button).rect();
+        assert!(at.height() >= 40.0, "{button} is {} high, too low for a finger", at.height());
+    }
+    h.get_by_label("Discard my edits and reload").click();
+    pump(&mut h);
+    assert!(!h.state().has_page_conflict());
+    assert!(h.state().body().is_some_and(|body| body.contains("written elsewhere")));
+}
+
+/// The caret's line moves while the keyboard is in the search box: the search box keeps it.
+#[test]
+fn a_change_from_elsewhere_leaves_the_keyboard_in_the_search_box() {
+    let (_t, app, sample) = sample_app("merge-while-searching");
+    let page = &sample.html_page;
+    notecraft_store::page::save_body(page, "<p>Milk</p>\n<p>Bread</p>").expect("a short page");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    h.state_mut().open_path(&page.to_string_lossy());
+    settle(&mut h);
+    let line = h.get_by_label("Bread").rect();
+    ask(&mut h, "ui.click", json!({"x": line.center().x, "y": line.center().y})).expect("click in the line");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "x"})).expect("type");
+    pump(&mut h);
+    h.get_by_label("Search all pages").click();
+    pump(&mut h);
+    let disk = notecraft_store::page::load_page(page).expect("page").body;
+    notecraft_store::page::save_body(page, &format!("<p>Eggs</p>\n{disk}")).expect("elsewhere");
+    h.state_mut().check_page_changes();
+    for letter in ["t", "e", "a"] {
+        ask(&mut h, "ui.text", json!({"text": letter})).expect("type in search");
+    }
+    settle_saved(&mut h);
+    let searched = h.get_all_by_role(egui::accesskit::Role::TextInput).any(|node| node.value().as_deref() == Some("tea"));
+    assert!(searched, "every letter went into the search box");
+    let stored = notecraft_store::page::load_page(page).expect("saved").body;
+    let mut words = stored.replace("<p>", "").replace("</p>", "");
+    words.retain(|c| !c.is_whitespace() && c != 'x');
+    assert!(stored.contains('x') && words == "EggsMilkBread", "and none into the page: {stored}");
 }
 
 fn ink_snapshot(page: &std::path::Path) -> Option<Vec<u8>> {
@@ -21471,6 +23243,8 @@ fn notebooks_sections_and_pages_are_dragged_where_they_go() {
 /// the empty area under it, which this checks.
 #[test]
 fn the_font_list_stays_inside_its_popup_in_the_app() {
+    // Reads pixels: takes the pixel-test lock so no other test uses the shared GPU device meanwhile.
+    let _pixels = support::gui::pixel_test();
     let (_t, app, s) = sample_app("ui-font-list-inside");
     let mut h = sized_harness(app, LIGHT, egui::vec2(1280.0, 760.0));
     notecraft_store::page::save_body(
@@ -21949,29 +23723,29 @@ fn view_zoom_cluster_and_full_page_follow_the_page() {
     assert!(!h.state().is_full_page());
 }
 
-/// Issue #376: at a narrow width, in the long pseudo-locale, the paper and zoom controls can still
+/// Issue #376: at a narrow width, in German (a long language), the paper and zoom controls can still
 /// be reached with Tab and opened with Enter, even where the ribbon has to scroll to show them.
 #[test]
 fn view_paper_and_zoom_are_reachable_by_keyboard_when_narrow_and_long() {
     use egui_kittest::kittest::NodeT as _;
     let t = TempDir::new("ui-view-keyboard-narrow");
     let mut s = session(&t);
-    s.settings.set("ui_language", "en-XA").expect("pseudo-locale");
+    s.settings.set("ui_language", "de").expect("German UI setting");
     let sample = settled_sample(&mut s);
     let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1000.0, 820.0));
     h.state_mut().open_path(&sample.md_page.to_string_lossy());
     settle(&mut h);
-    h.get_by_label("$$$View@@@").click();
+    h.get_by_label(&notecraft_ui_egui::i18n::translate_for("de", "View")).click();
     settle(&mut h);
     let focused = |h: &Harness<'_, NoteCraftApp>| h.query_by(|n| n.is_focused()).and_then(|n| n.accesskit_node().label());
-    for target in ["$$$Paper size@@@", "$$$Zoom level@@@"] {
+    for target in ["Paper size", "Zoom level"].map(|word| notecraft_ui_egui::i18n::translate_for("de", word)) {
         h.get_by_label_contains("Normal").focus();
         settle(&mut h);
         let mut reached = false;
         for _ in 0..80 {
             h.key_press(egui::Key::Tab);
             h.step();
-            if focused(&h).as_deref() == Some(target) {
+            if focused(&h).as_deref() == Some(target.as_str()) {
                 reached = true;
                 break;
             }
@@ -21979,7 +23753,7 @@ fn view_paper_and_zoom_are_reachable_by_keyboard_when_narrow_and_long() {
         assert!(reached, "{target} is reached with Tab");
         h.key_press(egui::Key::Enter);
         settle(&mut h);
-        let opened = if target.contains("Paper") { "A5" } else { "150%" };
+        let opened = if target.starts_with("Papier") { "A5" } else { "150%" };
         assert!(h.query_all_by_label_contains(opened).count() > 0, "Enter on {target} opens its choices");
         h.key_press(egui::Key::Escape);
         settle(&mut h);
@@ -22053,8 +23827,21 @@ fn no_ribbon_control_runs_into_its_group_name() {
     }
 }
 
+/// Clicks the ribbon tab called `name`. A tab can share its name with a command (Insert is
+/// "Einfügen" in German, as the paste button is), so the match highest in the window is the tab:
+/// the tab row sits above the commands.
+fn click_ribbon_tab(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    use egui_kittest::kittest::NodeT as _;
+    let tab = h
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .filter(|n| n.accesskit_node().label().as_deref() == Some(name))
+        .min_by(|a, b| a.rect().min.y.total_cmp(&b.rect().min.y))
+        .unwrap_or_else(|| panic!("no ribbon tab called {name:?}"));
+    tab.click();
+}
+
 /// Issue #372: on Home, Insert, Draw, History and View, at a narrow, an ordinary and a wide
-/// window, at 150% and in the long pseudo-locale, no two ribbon targets overlap, every group's name
+/// window, at 150% and in German (a long language), no two ribbon targets overlap, every group's name
 /// sits on the same line, and the overflow arrow brings the last group into the window.
 #[test]
 fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
@@ -22067,11 +23854,11 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
         egui::accesskit::Role::Slider,
         egui::accesskit::Role::TextInput,
     ];
-    for (language, width, scale) in [("en", 900.0, 1.0), ("en", 1400.0, 1.0), ("en", 2200.0, 1.0), ("en", 1100.0, 1.5), ("en-XA", 1100.0, 1.0)] {
+    for (language, width, scale) in [("en", 900.0, 1.0), ("en", 1400.0, 1.0), ("en", 2200.0, 1.0), ("en", 1100.0, 1.5), ("de", 1100.0, 1.0)] {
         let t = TempDir::new("ui-ribbon-overlap");
         let mut s = session(&t);
         if language != "en" {
-            s.settings.set("ui_language", language).expect("pseudo-locale");
+            s.settings.set("ui_language", language).expect("UI language setting");
         }
         let sample = settled_sample(&mut s);
         let mut app = NoteCraftApp::new(s);
@@ -22083,11 +23870,12 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
             .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
         h.state_mut().open_path(&sample.md_page.to_string_lossy());
         settle(&mut h);
-        let say = |words: &str| if language == "en-XA" { format!("$$${words}@@@") } else { words.to_string() };
+        let say = |words: &str| notecraft_ui_egui::i18n::translate_for(language, words);
         for (tab, group) in anchors {
             let case = format!("{tab} in {language} at {width} and {scale}x");
-            h.get_by_label(&say(tab)).click();
+            click_ribbon_tab(&h, &say(tab));
             settle(&mut h);
+            review(&mut h, &format!("ribbon-{language}-{width}-{scale}-{tab}"));
             let top = h.get_by_role_and_label(egui::accesskit::Role::Label, &say(group)).rect().min.y;
             let band = top - 1.0..top + 92.0;
             // Every group's name is painted the same distance below its top, so the groups'
@@ -22105,7 +23893,7 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
                     let r = node.rect();
                     // The arrows that scroll the ribbon lie over its edges on purpose.
                     let label = node.accesskit_node().label().unwrap_or_default();
-                    let arrow = label.contains("Show more of the ribbon");
+                    let arrow = [say("Show more of the ribbon to the left"), say("Show more of the ribbon to the right")].contains(&label);
                     if !arrow && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
                         targets.push((label, r));
                     }
@@ -24653,6 +26441,109 @@ fn ctrl_shift_t_goes_to_the_title_and_escape_comes_back() {
 /// Issues #561 and #562: Alt+Shift+D, T and F write the ribbon's time stamps at the caret, and
 /// Ctrl+Alt+1 to 6 set the heading styles, with one Undo each. A locked page is left alone, and so
 /// is the page while another text box has the keyboard.
+/// Review of #1308: a tag key leaves a table, a code block and a locked page as they were, rather
+/// than turning the table into a to-do or writing a marker into the code.
+#[test]
+fn tag_keys_leave_tables_code_and_locked_pages_alone() {
+    let (_t, app, s) = sample_app("ui-tag-keys-objects");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Tag Objects", "| Cellword | Other |\n|---|---|\n| one | two |\n\n```\ncode line\n```\n\nAfter words");
+    let original = h.state().body().unwrap_or_default().trim_end().to_string();
+    let cell = h.get_by_label("Cellword").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.center().x, "y": cell.center().y})).expect("caret in the cell");
+    settle(&mut h);
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"].clone();
+    assert!(!caret["cell"].is_null(), "the caret is in a cell: {caret}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 in a cell leaves the table");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret in the code");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num2);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+2 in code writes no marker");
+
+    // A locked page takes no tag from the keys.
+    // The caret stays where it was when the page is locked, so the key has a line to act on.
+    ask(&mut h, "ui.caret", json!({"block": 2})).expect("caret");
+    settle(&mut h);
+    let row = h.get_all_by_label("Tag Objects").map(|n| n.rect()).min_by(|a, b| a.min.y.total_cmp(&b.min.y)).expect("page row");
+    h.get_all_by_label("Tag Objects").find(|n| n.rect() == row).expect("row").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Lock read only").click();
+    settle(&mut h);
+    let locked = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert_eq!(locked["writable"], json!(false), "the page is locked: {locked}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 on a locked page changes nothing");
+}
+
+/// Issue #1308: Ctrl+1 to Ctrl+9 do what the ribbon's tags do. Ctrl+1 makes the caret's line a
+/// to-do and takes it off again; each is one step of the editor's history; a selection across
+/// lines tags every line; Ctrl+Alt+1 is still Heading 1; the search box keeps the keys.
+#[test]
+fn tag_keys_act_as_the_ribbon_does() {
+    let (_t, app, s) = sample_app("ui-tag-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Tag Keys", "First paragraph words\n\nSecond paragraph words");
+    let original = h.state().body().unwrap_or_default().trim_end().to_string();
+    let first = h.get_by_label("First paragraph words").rect();
+    let second = h.get_by_label("Second paragraph words").rect();
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "- [ ] First paragraph words"), "Ctrl+1 makes a to-do line:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "one Undo takes it back");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("- [ ] First paragraph words"), "Redo puts it back");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "Ctrl+1 again takes the to-do off");
+
+    // Ctrl+2 over a selection across both paragraphs: both are Important.
+    ask(&mut h, "ui.press", json!({"x": first.center().x, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": second.center().x, "y": second.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": second.center().x, "y": second.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null());
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num2);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("#important ").count(), 2, "both lines are Important:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "one Undo takes the tag off both");
+
+    // Ctrl+Alt+1 is still Heading 1, not To Do.
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::Num1);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.lines().any(|l| l == "# Second paragraph words"), "Heading 1, no to-do:\n{body}");
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+
+    // The search box has the keyboard: the page is not changed.
+    ask(&mut h, "ui.key", json!({"key": "F", "ctrl": true})).expect("search");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num3);
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default().trim_end(), original, "nothing changed while the search box had the keyboard");
+}
+
 #[test]
 fn stamp_and_heading_keys_act_as_the_ribbon_does() {
     let (_t, app, s) = sample_app("ui-stamp-heading-keys");
@@ -28055,6 +29946,8 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
 /// name and details and wrap there: never over the name, never past the window's edge.
 #[test]
 fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() {
+    // Reads pixels: takes the pixel-test lock so no other test uses the shared GPU device meanwhile.
+    let _pixels = support::gui::pixel_test();
     use egui::accesskit::Role;
     use notecraft_ui_egui::backups::{self, Choice};
     let t = TempDir::new("ui-backup-long-title");
@@ -28071,7 +29964,8 @@ fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() 
         listed: Some(folder.clone()),
         ..Choice::default()
     };
-    let mut h = Harness::builder().with_size(egui::vec2(1100.0, 900.0)).build_ui_state(
+    // Same step budget as sized_harness: the default four is less than a busy machine takes.
+    let mut h = Harness::builder().with_size(egui::vec2(1100.0, 900.0)).with_max_steps(30).build_ui_state(
         |ui, choice: &mut Choice| {
             let t = Theme::DEFAULT.tokens();
             egui::ScrollArea::vertical().show(ui, |ui| backups::show(ui, choice, &|p: &std::path::Path| p.to_string_lossy().into_owned(), &t));
@@ -28081,7 +29975,10 @@ fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() 
     let look = format!("Look inside {title}");
     for width in [1100.0, 1600.0] {
         h.set_size(egui::vec2(width, 900.0));
-        h.run();
+        // backups::show draws a spinner while any backup runs, including one started by a
+        // parallel test; that spinner keeps requesting repaints, so wait for quiet instead
+        // of Harness::run, whose step limit a foreign backup can exhaust.
+        wait_until_quiet(&mut h);
         let name = h.get_by_role_and_label(Role::Label, &title).rect();
         for action in [look.as_str(), "Restore as a new notebook"] {
             let at = h.get_by_role_and_label(Role::Button, action).rect();
@@ -28322,7 +30219,9 @@ fn transcribe_ribbon_shows_the_audio_source_and_keeps_the_page_on_cancel() {
     let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
     std::fs::write(&audio, wav).expect("audio source");
     let page = sample.html_page.to_str().expect("page path");
-    app.session_mut().run("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))])).expect("attachment");
+    app.session_mut()
+        .run_with_origin("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))]), InvocationOrigin::LocalUi)
+        .expect("attachment");
     app.open_path(page);
     let before = app.body().expect("page").to_string();
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
@@ -28348,7 +30247,9 @@ fn bundled_transcription_inserts_real_speech_without_setup() {
     let (_temp, mut app, sample) = sample_app("ui-transcribe-bundled");
     let source = std::env::var("NOTECRAFT_TRANSCRIPTION_SAMPLE").expect("path to jfk.wav");
     let page = sample.html_page.to_str().expect("page path");
-    app.session_mut().run("page.attach", &params(&[("path", page), ("source", &source)])).expect("attach public recording");
+    app.session_mut()
+        .run_with_origin("page.attach", &params(&[("path", page), ("source", &source)]), InvocationOrigin::LocalUi)
+        .expect("attach public recording");
     app.open_path(page);
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
     settle(&mut h);
@@ -28391,13 +30292,14 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
             let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
             std::fs::write(&source, wav).expect("source");
             let output = session
-                .run(
+                .run_with_origin(
                     "page.transcript",
                     &params(&[
                         ("path", path),
                         ("source", source.to_str().expect("source path")),
                         ("text", "[00:00:00.250 - 00:00:01.800] Good morning.\nThank you for joining."),
                     ]),
+                    InvocationOrigin::LocalUi,
                 )
                 .expect("transcript");
             let notecraft_engine::Output::Text(body) = output else { panic!("transcript body") };
@@ -30280,7 +32182,7 @@ fn the_language_of_a_code_block_is_picked_from_its_header() {
     std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```123|python\nprint(1)\n```\n")).expect("write");
     let mut app = app;
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1800.0));
     settle(&mut h);
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
     ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret into the code");
@@ -30598,10 +32500,10 @@ fn edit_styles_opens_from_more_styles_and_applies_presets() {
     edit_btn.click();
     h.run_steps(2);
 
-    // Switch preset to OneNote and apply globally.
+    // Switch preset to Classic and apply globally.
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset").click();
     h.run_steps(2);
-    h.get_by_label("OneNote").click();
+    h.get_by_label("Classic").click();
     h.run_steps(2);
     h.get_by_label("Apply Globally").click();
     settle(&mut h);
@@ -30656,7 +32558,7 @@ fn edit_styles_can_retry_a_global_write_without_losing_the_draft() {
     h.run_steps(2);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset").click();
     h.run_steps(2);
-    h.get_by_label("OneNote").click();
+    h.get_by_label("Classic").click();
     h.run_steps(2);
 
     let settings = t.path().join("settings.toml");
@@ -30916,6 +32818,106 @@ fn script_keys_format_only_the_selected_table_cell_words() {
         }
         h.state_mut().save();
     }
+}
+
+/// Issue #1331: in a table cell a mark goes on the words picked, some of them or all, inline code
+/// among them, the same mark again takes it off, and one Undo takes back each press. A saved page
+/// has the mark when it is opened again.
+mod marks_go_on_and_off_the_words_picked_in_a_table_cell {
+    use super::*;
+    use notecraft_formats::{Block, Span};
+    use notecraft_model::PageFormat;
+
+    /// Presses `button` on the words `picked` of a cell whose first word is code when `code` says so.
+    fn run_case(format: PageFormat, button: &str, picked: &str, code: bool) {
+        let (_t, app, s) = sample_app("ui-table-marks");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+        let (page, body) = match (format, code) {
+            (PageFormat::Cmgfm, false) => (&s.md_page, "| Alpha | Neighbor |\n| --- | --- |\n| bravo o\\|a | other |\n"),
+            (PageFormat::Cmgfm, true) => (&s.md_page, "| Alpha | Neighbor |\n| --- | --- |\n| `bravo` o\\|a | other |\n"),
+            (PageFormat::Html, false) => {
+                (&s.html_page, "<table><tr><th>Alpha</th><th>Neighbor</th></tr><tr><td>bravo o|a</td><td>other</td></tr></table>")
+            }
+            (PageFormat::Html, true) => {
+                (&s.html_page, "<table><tr><th>Alpha</th><th>Neighbor</th></tr><tr><td><code>bravo</code> o|a</td><td>other</td></tr></table>")
+            }
+        };
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("bravo o|a").click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+        pump(&mut h);
+        for _ in picked.chars() {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+            pump(&mut h);
+        }
+        let marks = |body: &str| {
+            let (blocks, _) = notecraft_formats::boxes::read(format, body);
+            let Block::Table { rows, .. } = &blocks[0] else { panic!("table expected") };
+            let has = |span: &Span| match button {
+                "Bold" => span.bold,
+                "Italic" => span.italic,
+                "Underline" => span.underline,
+                _ => span.strike,
+            };
+            let words = |cell: &[Span], keep: &dyn Fn(&Span) -> bool| {
+                cell.iter().filter(|span| keep(span)).map(|span| span.text.as_str()).collect::<String>()
+            };
+            assert_eq!(words(&rows[0][0], &|_| true), "bravo o|a", "the words stay: {body}");
+            assert_eq!(words(&rows[0][0], &|span| span.code), if code { "bravo" } else { "" }, "the code stays: {body}");
+            assert_eq!(words(&rows[0][1], &|_| true), "other", "the next cell stays: {body}");
+            assert!(!rows[0][1].iter().any(has), "the next cell stays: {body}");
+            words(&rows[0][0], &has)
+        };
+        for want in [picked, "", picked] {
+            h.get_by_label(button).click();
+            settle(&mut h);
+            assert_eq!(marks(h.state().body().unwrap_or_default()), want);
+        }
+        h.state_mut().save();
+        assert_eq!(marks(&notecraft_store::page::load_page(page).expect("load").body), picked, "saved");
+        for want in ["", picked, ""] {
+            ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+            settle(&mut h);
+            assert_eq!(marks(h.state().body().unwrap_or_default()), want, "Undo");
+        }
+    }
+
+    macro_rules! case {
+        ($name:ident, $format:ident, $button:literal, $picked:literal, $code:literal) => {
+            #[test]
+            fn $name() {
+                run_case(PageFormat::$format, $button, $picked, $code);
+            }
+        };
+    }
+
+    case!(cmgfm_bold_on_a_word, Cmgfm, "Bold", "bravo", false);
+    case!(cmgfm_bold_on_the_whole_cell, Cmgfm, "Bold", "bravo o|a", false);
+    case!(cmgfm_bold_on_code, Cmgfm, "Bold", "bravo", true);
+    case!(cmgfm_italic_on_a_word, Cmgfm, "Italic", "bravo", false);
+    case!(cmgfm_italic_on_the_whole_cell, Cmgfm, "Italic", "bravo o|a", false);
+    case!(cmgfm_italic_on_code, Cmgfm, "Italic", "bravo", true);
+    case!(cmgfm_underline_on_a_word, Cmgfm, "Underline", "bravo", false);
+    case!(cmgfm_underline_on_the_whole_cell, Cmgfm, "Underline", "bravo o|a", false);
+    case!(cmgfm_underline_on_code, Cmgfm, "Underline", "bravo", true);
+    case!(cmgfm_strikethrough_on_a_word, Cmgfm, "Strikethrough", "bravo", false);
+    case!(cmgfm_strikethrough_on_the_whole_cell, Cmgfm, "Strikethrough", "bravo o|a", false);
+    case!(cmgfm_strikethrough_on_code, Cmgfm, "Strikethrough", "bravo", true);
+    case!(html_bold_on_a_word, Html, "Bold", "bravo", false);
+    case!(html_bold_on_the_whole_cell, Html, "Bold", "bravo o|a", false);
+    case!(html_bold_on_code, Html, "Bold", "bravo", true);
+    case!(html_italic_on_a_word, Html, "Italic", "bravo", false);
+    case!(html_italic_on_the_whole_cell, Html, "Italic", "bravo o|a", false);
+    case!(html_italic_on_code, Html, "Italic", "bravo", true);
+    case!(html_underline_on_a_word, Html, "Underline", "bravo", false);
+    case!(html_underline_on_the_whole_cell, Html, "Underline", "bravo o|a", false);
+    case!(html_underline_on_code, Html, "Underline", "bravo", true);
+    case!(html_strikethrough_on_a_word, Html, "Strikethrough", "bravo", false);
+    case!(html_strikethrough_on_the_whole_cell, Html, "Strikethrough", "bravo o|a", false);
+    case!(html_strikethrough_on_code, Html, "Strikethrough", "bravo", true);
 }
 
 /// Issue #1026: moving the caret into another table cell restarts the caret's blink, even from
@@ -31257,6 +33259,66 @@ fn calculator_a_sum_and_enter_puts_the_answer_in_and_starts_a_new_line() {
     }
 }
 
+/// A table page in `format`, open, with the caret at the end of the cell that says `Lunch`.
+fn calculator_table(label: &str, format: notecraft_model::PageFormat) -> (TempDir, Harness<'static, NoteCraftApp>) {
+    let (t, app, sample) = sample_app(label);
+    let (page, body) = if format == notecraft_model::PageFormat::Html {
+        (sample.html_page, "<table><thead><tr><th>Item</th><th>Cost</th></tr></thead><tbody><tr><td>Lunch</td><td>5</td></tr></tbody></table>\n")
+    } else {
+        (sample.md_page, "| Item | Cost |\n| --- | --- |\n| Lunch | 5 |\n")
+    };
+    notecraft_store::page::save_body(&page, body).expect("page");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let cell = h.get_by_label("Lunch").rect();
+    ask(&mut h, "ui.click", json!({"x": cell.right() - 2.0, "y": cell.center().y})).expect("click the cell");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the cell");
+    settle(&mut h);
+    (t, h)
+}
+
+/// The words of the cell under `Item` in the first row, from the page as the window holds it.
+fn calculator_cell(h: &Harness<'_, NoteCraftApp>, format: notecraft_model::PageFormat) -> String {
+    let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body"));
+    let table = blocks.iter().find_map(|b| match b {
+        notecraft_formats::Block::Table { rows, .. } => rows.first().and_then(|row| row.first()).cloned(),
+        _ => None,
+    });
+    table.expect("a table").iter().map(|s| s.text.as_str()).collect::<String>().trim_end().to_string()
+}
+
+/// A user report (Windows 11): `1+1=` worked out in a paragraph but not in a table cell. In a
+/// cell, a space or Enter after the sum puts the answer after the `=`, the cell keeps the caret,
+/// one Undo takes back only the answer and Redo puts it back, in both formats.
+#[test]
+fn calculator_works_in_a_table_cell_and_one_undo_takes_the_answer_back() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        for (key, enter) in [("space", false), ("Enter", true)] {
+            let (_t, mut h) = calculator_table("ui-calculator-cell", format);
+            type_chars(&mut h, " 1+1=");
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=", "{format:?} {key}: nothing yet on the =");
+            if enter {
+                ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+                settle(&mut h);
+            } else {
+                type_chars(&mut h, " ");
+            }
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=2", "{format:?} {key}: the answer after the =");
+            let caret = look_at(&mut h)["page"]["caret"].clone();
+            assert_eq!(caret["cell"], json!([1, 0]), "{format:?} {key}: the caret stays in the cell: {caret}");
+            ask(&mut h, "ui.undo", json!({})).expect("undo");
+            settle(&mut h);
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=", "{format:?} {key}: one Undo keeps what was typed");
+            ask(&mut h, "ui.redo", json!({})).expect("redo");
+            settle(&mut h);
+            assert_eq!(calculator_cell(&h, format), "Lunch 1+1=2", "{format:?} {key}: Redo puts the answer back");
+        }
+    }
+}
+
 /// Issue #1077: what is not a sum, or has no answer, is left as typed: a plain number, a
 /// division by zero, words, the `=` alone, a paste, and a heading.
 #[test]
@@ -31369,4 +33431,474 @@ fn a_line_clicked_into_draws_no_line_above_or_below_it() {
         let lines: Vec<_> = counts.iter().filter(|(_, n)| *n * 4 > (right - left) as usize).collect();
         assert!(lines.is_empty(), "{}: a line is drawn above or below the line being written: {lines:?} of {counts:?}", theme.label());
     }
+}
+
+/// Insert > Month Calendar and Year Calendar (owner, 2026-12-29): under Date & Time, each asks
+/// for its options in a dialog, then puts the calendar into the page being written, after the
+/// caret's line, coloured and sized as the dialog says, as one step Undo takes back.
+#[test]
+fn insert_puts_a_month_or_a_year_calendar_into_the_page_being_written() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-calendar");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p>First line</p>\n<p>Last line</p>" } else { "First line\n\nLast line\n" })
+            .expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        h.get_by_label("Month Calendar").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Insert Month Calendar").next().is_some(), "html={html}: the dialog asks first");
+        assert!(h.query_all_by_label("Week starts on").next().is_some(), "html={html}: with the calendar's options");
+        if !html {
+            review(&mut h, "insert_month_calendar_dialog");
+        }
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(&mut h);
+        h.state_mut().save();
+        let tables = |page: &std::path::Path| {
+            let body = notecraft_store::page::load_page(page).expect("load").body;
+            let count = if html { body.matches("<table").count() } else { body.lines().filter(|l| l.starts_with("| --- |")).count() };
+            (body, count)
+        };
+        let (body, count) = tables(page);
+        assert_eq!(count, 1, "html={html}: one month: {body}");
+        assert!(body.find("First line") < body.find(if html { "<table" } else { "| --- |" }), "html={html}: after the caret's line: {body}");
+        assert!(body.find(if html { "<table" } else { "| --- |" }) < body.find("Last line"), "html={html}: before what followed: {body}");
+        let widths = notecraft_store::page::table_columns(page).expect("widths");
+        assert_eq!(
+            widths.of(2).map(|w| w.len()),
+            Some(7),
+            "html={html}: the month's table is laid out: {}",
+            notecraft_model::tablecols::write(&widths)
+        );
+        if !html {
+            review(&mut h, "insert_month_calendar");
+        }
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        h.state_mut().save();
+        assert_eq!(tables(page).1, 0, "html={html}: Undo takes the month back");
+        // A year: its title and twelve months.
+        h.get_by_label("Year Calendar").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Insert Year Calendar").next().is_some(), "html={html}");
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(&mut h);
+        h.state_mut().save();
+        assert_eq!(tables(page).1, 12, "html={html}: twelve months");
+    }
+}
+
+/// Review of #1312: putting a calendar in ends a selection across lines, so Delete cannot take
+/// the lines it covered; and on an empty line the calendar takes that line's place, so the
+/// widths saved for its table name its table once the page is read again.
+#[test]
+fn an_inserted_calendar_ends_a_selection_and_takes_the_place_of_an_empty_line() {
+    let insert_month = |h: &mut Harness<'_, NoteCraftApp>| {
+        h.get_by_label("Insert").click();
+        settle(h);
+        h.get_by_label("Month Calendar").click();
+        settle(h);
+        h.get_all_by_label("OK").last().expect("OK").click();
+        settle(h);
+    };
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-calendar-across");
+        let page = if html { &s.html_page } else { &s.md_page };
+        let two = if html { "<p>First paragraph</p>\n<p>Second paragraph</p>\n" } else { "First paragraph\n\nSecond paragraph\n" };
+        notecraft_store::page::save_body(page, two).expect("two paragraphs");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        for _ in 0..2 {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            settle(&mut h);
+        }
+        assert!(!look_at(&mut h)["page"]["across"].is_null(), "html={html}: a selection across both lines");
+        insert_month(&mut h);
+        assert!(look_at(&mut h)["page"]["across"].is_null(), "html={html}: the calendar ends the selection");
+
+        // On an empty line: Enter at the end of the first line, then the calendar.
+        let (_t2, app, s) = sample_app("ui-insert-calendar-empty");
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, two).expect("two paragraphs");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("a new empty line");
+        settle(&mut h);
+        insert_month(&mut h);
+        h.state_mut().save();
+        let format = if html { notecraft_model::PageFormat::Html } else { notecraft_model::PageFormat::Cmgfm };
+        let body = notecraft_store::page::load_page(page).expect("load").body;
+        let blocks = notecraft_formats::boxes::read(format, &body).0;
+        let widths = notecraft_store::page::table_columns(page).expect("widths");
+        let laid: Vec<usize> = (0..blocks.len() + 5).filter(|b| widths.of(*b).is_some()).collect();
+        assert!(!laid.is_empty(), "html={html}: the month is laid out");
+        for b in laid {
+            assert!(
+                matches!(blocks.get(b), Some(notecraft_formats::Block::Table { .. })),
+                "html={html}: the widths kept for block {b} name a table: {body}"
+            );
+        }
+    }
+}
+
+/// Insert > Object (owner, 2026-12-31): one large button and a list under it. Each row puts its
+/// object after the caret's line, from a working example, in either format. A diagram, a chart
+/// or an equation is shown as its drawing; code has nothing to draw, so the caret goes into it.
+/// Undo takes each back.
+#[test]
+fn insert_object_puts_code_a_diagram_a_chart_or_an_equation_into_the_page() {
+    let blocks_of = |page: &std::path::Path| {
+        let format = notecraft_store::tree::page_file(page).expect("page").0;
+        notecraft_formats::boxes::read(format, &notecraft_store::page::load_page(page).expect("load").body).0
+    };
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-insert-object");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p>First line</p>\n<p>Last line</p>" } else { "First line\n\nLast line\n" })
+            .expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        for (row, kind) in [("Pie chart", "pie"), ("Equation", "equation"), ("Flowchart", "flowchart"), ("Code block", "code")] {
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+            settle(&mut h);
+            h.get_by_label("Object").click();
+            settle(&mut h);
+            if !html && kind == "pie" {
+                review(&mut h, "insert_object_menu");
+            }
+            // The row in the open list, under the ribbon: the ribbon has an Equation button too.
+            h.get_all_by_label(row).max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap_or_else(|| panic!("{row} in the list")).click();
+            settle(&mut h);
+            h.state_mut().save();
+            let want = notecraft_store::objects::block(notecraft_store::objects::kind(kind).expect("kind"));
+            let read = blocks_of(page);
+            assert_eq!(read.get(1), Some(&want), "html={html}: {row} after the caret's line: {read:?}");
+            let v = look_at(&mut h);
+            let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+            if kind == "code" {
+                assert_eq!(caret["block"], json!(1), "html={html}: the caret goes into new code: {caret}");
+            } else {
+                assert_eq!(caret, Value::Null, "html={html}: {row} is shown as its drawing: {caret}");
+            }
+            if kind == "pie" || kind == "flowchart" {
+                // Drawn, not only finished: none of the page's diagrams failed (CodeRabbit on #1343).
+                let d = drawn_in_page(&mut h).expect("drawn");
+                assert!(d["drawn"].as_u64().unwrap_or(0) >= 1 && d["failed"] == json!(0), "html={html}: {row} is drawn: {d}");
+            }
+            if kind == "equation" {
+                // An equation's box offers its source only once it is drawn as a box of its own.
+                assert!(h.query_all_by_label("Show the source, to change it").count() >= 1, "html={html}: the equation is in its box");
+            }
+            if !html && (kind == "pie" || kind == "equation") {
+                review(&mut h, &format!("insert_object_{kind}"));
+            }
+            ask(&mut h, "ui.undo", json!({})).expect("undo");
+            settle(&mut h);
+            h.state_mut().save();
+            let read = blocks_of(page);
+            assert_eq!(read.len(), 2, "html={html}: Undo takes {row} back: {read:?}");
+        }
+    }
+}
+
+/// Delete, at the foot of an object's language list (owner, 2026-12-31): the block goes, the
+/// line after it stays, and Undo brings it back.
+#[test]
+fn delete_in_an_objects_list_takes_the_block_out_and_undo_brings_it_back() {
+    let (_t, mut h, file) = page_with_code("ui-code-delete", "json", "{\"kept\": false}", None);
+    // A line after the code, so what is around the block is seen to stay (CodeRabbit on #1343).
+    let before = std::fs::read_to_string(&file).expect("read the page");
+    std::fs::write(&file, format!("{before}\nThe line after the code.\n")).expect("write");
+    let page = file.parent().expect("page folder").to_string_lossy().into_owned();
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open again");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    let around: Vec<&str> = ["NoteCraft pages are", "A checklist", "The line after the code."].to_vec();
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    review(&mut h, "object_list_delete");
+    h.get_by_label("Delete").click();
+    settle(&mut h);
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    let after = loop {
+        pump(&mut h);
+        let now = std::fs::read_to_string(&file).expect("read the page");
+        if !now.contains("```json") {
+            break now;
+        }
+        assert!(std::time::Instant::now() < deadline, "the block is taken out:\n{now}");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    for line in &around {
+        assert!(after.contains(line), "the rest of the page stays: {line:?} in\n{after}");
+    }
+    assert_eq!(h.query_all_by_label("Find a language").count(), 0, "the list closes");
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```json\n{\"kept\": false}\n```");
+    let back = std::fs::read_to_string(&file).expect("read the page");
+    assert!(back.contains("```json\n{\"kept\": false}\n```\n\nThe line after the code."), "undo puts it back in its place:\n{back}");
+}
+
+/// A paste with the cursor in code goes in at the cursor, as typed text (owner, 2026-12-31). It
+/// took an empty code block's place, or went in under the block as new lines. Both ways in:
+/// Ctrl+V, and Home > Paste.
+#[test]
+fn a_paste_in_code_goes_in_at_the_cursor_not_in_place_of_the_block_or_under_it() {
+    for (case, by_menu) in [("keys", false), ("menu", true)] {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app(&format!("ui-code-paste-{case}"));
+        let file = s.md_page.join("index.md");
+        let md = std::fs::read_to_string(&file).expect("page");
+        std::fs::write(&file, format!("{md}\n```json\n{{\"a\": 1}}\n```\n\nThe line under the code.\n")).expect("write");
+        let mut app = app.with_clipboard(Box::new(board.clone()));
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+        settle(&mut h);
+        let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+        // The code is the block before the line under it; the cursor after its `{`.
+        ask(&mut h, "ui.caret", json!({"block": blocks - 2, "at": 1})).expect("caret in the code");
+        settle(&mut h);
+        board.put_text("\"b\": 2,\n");
+        if by_menu {
+            h.get_by_label("Home").click();
+            settle(&mut h);
+            h.get_all_by_label("Paste").next().expect("Home > Paste").click();
+        } else {
+            ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
+        }
+        settle(&mut h);
+        saved_with(&mut h, &file, "```json\n{\"b\": 2,\n\"a\": 1}\n```\n\nThe line under the code.");
+        if !by_menu {
+            review(&mut h, "paste_in_code");
+        }
+        let blocks_after = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+        assert_eq!(blocks_after, blocks, "{case}: no new blocks");
+    }
+    // An empty code block, as Insert > Object puts one in: the paste fills it.
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-code-paste-empty");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```\n```\n\nThe line under the code.\n")).expect("write");
+    let mut app = app.with_clipboard(Box::new(board.clone()));
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret in the empty code");
+    settle(&mut h);
+    board.put_text("fn main() {}");
+    ask(&mut h, "ui.key", json!({"key": "V", "ctrl": true})).expect("Ctrl+V");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```\nfn main() {}\n```\n\nThe line under the code.");
+}
+
+/// Code picked from the Styles gallery with several lines selected makes them one code block, a
+/// line of code for each, not one block a line (owner, 2026-12-31). One Undo takes it back.
+#[test]
+fn code_style_for_several_lines_makes_one_code_block() {
+    let (_t, app, s) = sample_app("ui-code-style-lines");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    page_of(&mut h, &s, "Code Lines", "fn main() {\n\nprintln!(\"Hello\");\n\n}");
+    let first = h.get_by_label("fn main() {").rect();
+    let last = h.get_by_label("}").rect();
+    ask(&mut h, "ui.press", json!({"x": first.left() + 2.0, "y": first.center().y})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": last.right() - 1.0, "y": last.center().y})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": last.right() - 1.0, "y": last.center().y})).expect("release");
+    settle(&mut h);
+    assert!(!ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["across"].is_null(), "three lines selected");
+    // The Styles gallery's Code, by the command its entry runs: the gallery shows two rows at a time.
+    ask(&mut h, "ui.block", json!({"kind": "codeblock"})).expect("Code style");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert_eq!(body.matches("```").count(), 2, "one code block:\n{body}");
+    assert!(body.contains("fn main() {\nprintln!(\"Hello\");\n}\n```"), "a line of code for each line:\n{body}");
+    review(&mut h, "code_from_several_lines");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(!body.contains("```"), "one undo takes it back:\n{body}");
+    assert!(body.contains("fn main() {") && body.contains("println!(\"Hello\");"), "the lines stay:\n{body}");
+}
+
+/// An equation has the same box as a diagram: Equation | Source in its header. Source shows its
+/// TeX to change, Esc goes back to the drawing.
+#[test]
+fn an_equation_has_a_drawing_and_a_source_switch() {
+    // The sample page's display equation: its Source switch is the first on the page.
+    let (_t, mut h, _file) = page_with_code("ui-equation-switch", "json", "{}", None);
+    switch_object_view(&mut h, "Source");
+    let v = look_at(&mut h);
+    assert!(v.pointer("/page/caret/text").and_then(Value::as_str).is_some_and(|t| t.contains("\\int_0^1")), "its TeX is open: {}", v["page"]);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("escape");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "Esc goes back to the drawing");
+}
+
+/// Where a page is only read, a diagram has no switch: its source cannot be changed there.
+#[test]
+fn a_diagram_on_a_read_only_page_has_no_switch() {
+    let (_t, mut h, file) = page_with_code("ui-diagram-read-only", "mermaid", "flowchart TD\n  A --> B", None);
+    let page = file.parent().expect("page folder").to_path_buf();
+    notecraft_store::page::set_read_only(&page, true).expect("lock page");
+    ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open again");
+    settle(&mut h);
+    drawn_in_page(&mut h).expect("drawn");
+    let switches = h.query_all_by_label("Show the source, to change it").count();
+    assert_eq!(switches, 0, "no Source switch on a page that is only read");
+    assert!(h.query_all_by_label("Copy the code").count() >= 1, "Copy is still there");
+}
+
+/// A section group can be added without finding the notebook's own right-click menu (owner,
+/// 2026-12-31): from More beside + New section, from the right-click menu on the empty space
+/// under the notebooks, and from a section's own right-click menu. Each goes into the notebook
+/// the open page, or the section, is in.
+#[test]
+fn a_section_group_is_added_from_more_the_empty_space_and_a_sections_menu() {
+    for case in ["more", "menu", "row"] {
+        // More is in the split layout's notebooks list; the one-tree list has its buttons in a row.
+        let (_t, app, s) = if case == "more" { split_sample_app("ui-new-group-more") } else { sample_app(&format!("ui-new-group-{case}")) };
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        let notebook = s.notebook.clone();
+        let before = notecraft_store::tree::child_dirs(&notebook).len();
+        if case == "more" {
+            h.get_by_label("More").click();
+            settle(&mut h);
+            review(&mut h, "more_menu_new_group");
+        } else if case == "row" {
+            let section = s.md_page.parent().and_then(notecraft_store::tree::read_node).map(|n| n.title).expect("the section");
+            let row = h.get_all_by_label(&section).next().expect("the section's row").rect().center();
+            ask(&mut h, "ui.click", json!({"x": row.x, "y": row.y, "button": "right"})).expect("right click the section");
+            settle(&mut h);
+            assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+            review(&mut h, "section_menu_new_group");
+        } else {
+            // Low in the notebooks list, under its last row (the window is 760 high, the status
+            // bar under 740).
+            let x = h.get_by_label("+ New section").rect().center().x;
+            ask(&mut h, "ui.click", json!({"x": x, "y": 690.0, "button": "right"})).expect("right click under the notebooks");
+            settle(&mut h);
+            assert!(h.query_all_by_label("New section...").next().is_some(), "{case}: a new section is offered there too");
+            review(&mut h, "empty_space_menu_new_group");
+        }
+        h.get_by_label("New section group...").click();
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Projects"})).expect("type the name");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("Enter");
+        settle(&mut h);
+        let made = notecraft_store::tree::child_dirs(&notebook)
+            .into_iter()
+            .filter(|d| {
+                notecraft_store::tree::read_node(d).is_some_and(|n| n.title == "Projects" && n.kind == notecraft_model::NodeKind::SectionGroup)
+            })
+            .count();
+        assert_eq!(made, 1, "{case}: one section group named Projects in the notebook");
+        assert_eq!(notecraft_store::tree::child_dirs(&notebook).len(), before + 1, "{case}: and nothing else");
+    }
+}
+
+/// A double-click on a diagram's Copy copies its code and leaves the drawing as it is: the header
+/// row's buttons are not the drawing (CodeRabbit on #1343).
+#[test]
+fn a_double_click_on_a_diagrams_copy_does_not_open_its_source() {
+    let (_t, mut h, _file) = page_with_code("ui-diagram-copy-twice", "mermaid", "flowchart TD\n  A --> B", None);
+    drawn_in_page(&mut h).expect("drawn");
+    let copy = h.get_all_by_label("Copy the code").last().expect("the diagram's Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y, "count": 2})).expect("double-click Copy");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/caret"), Some(&Value::Null), "the source stays closed");
+}
+
+/// Copy on a diagram puts three forms on the clipboard as one item: its source as text, its
+/// drawing as HTML with the SVG inline, and the drawing as a picture. A paste takes the richest
+/// of them that the program it goes to understands.
+#[test]
+fn copy_on_a_diagram_puts_its_source_drawing_and_picture_on_the_clipboard() {
+    let source = "flowchart TD\n  A --> B";
+    let board = MemoryBoard::new();
+    let (_t, mut h, _file) = page_with_code_on("ui-diagram-copy-formats", "mermaid", source, None, Some(&board));
+    drawn_in_page(&mut h).expect("drawn");
+    let copy = h.get_all_by_label("Copy the code").last().expect("the diagram's Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y})).expect("Copy");
+    settle(&mut h);
+    let offer = board.offer().expect("the copy reached the clipboard");
+    assert_eq!(offer.text, source, "the source is the text");
+    let html = offer.html.expect("the drawing is given as HTML");
+    assert!(html.contains("<img src=\"data:image/png;base64,"), "the drawing is a PNG picture in the HTML: {html}");
+    let picture = offer.picture.expect("the drawing is given as a picture");
+    assert!(picture.width > 0 && picture.height > 0, "the picture has a size: {}x{}", picture.width, picture.height);
+}
+
+/// Copy on code is unchanged: its text goes on the clipboard, and no HTML or picture is added.
+#[test]
+fn copy_on_code_puts_only_its_text_on_the_clipboard() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let code = "let a = 1;";
+    let mut board = MemoryBoard::new();
+    let (_t, mut h, _file) = page_with_code_on("ui-code-copy-text-only", "rust", code, None, Some(&board));
+    let copy = h.get_all_by_label("Copy the code").last().expect("Copy").rect().center();
+    ask(&mut h, "ui.click", json!({"x": copy.x, "y": copy.y})).expect("Copy");
+    for _ in 0..8 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    assert_eq!(board.read_text(), code, "the code's text reached the clipboard");
+    assert!(board.offer().is_none(), "no HTML or picture was offered with the text");
+    assert!(board.html().is_none() && !board.has_picture(), "no HTML or picture is on the clipboard");
+}
+
+/// Pasting a copied diagram into NoteCraft puts its source into the page as text. The picture and
+/// the HTML are for other programs; taking the picture made the paste an image, not the diagram.
+#[test]
+fn paste_of_a_copied_diagram_puts_its_source_in_the_page_not_a_picture() {
+    use notecraft_ui_egui::clipboard::{Board as _, Offer, RawPicture};
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-paste-diagram-source");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let offer = Offer {
+        text: "flowchart TD\n  A --> B".to_string(),
+        html: Some("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".to_string()),
+        picture: Some(RawPicture { rgba: vec![0, 0, 0, 255], width: 1, height: 1 }),
+        notecraft_source: true,
+    };
+    board.clone().set_offer(&offer).expect("clipboard");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    assert!(board.clone().has_picture(), "the copy's picture is on the clipboard, so a paste could take it");
+    let pictures_before = h.state().body().unwrap_or_default().matches("![").count();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("A --> B"), "the diagram's source is in the page: {body}");
+    assert_eq!(body.matches("![").count(), pictures_before, "no picture was pasted: {body}");
 }

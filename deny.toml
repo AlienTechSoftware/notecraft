@@ -11,8 +11,8 @@ all-features = true
 
 [advisories]
 yanked = "deny"
-# Each ignore is an unmaintained warning, not a vulnerability. None has a patched version we can
-# take without a change to the crate that pulls it in. Each needs its removal condition met.
+# Each ignore is an unmaintained warning. None has a patched version we can take without a change to
+# the crate that pulls it in. Each needs its removal condition met.
 ignore = [
     { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained. craft-update uses it for release dates. Remove when craft-update moves to jiff or time." },
     { id = "RUSTSEC-2024-0370", reason = "proc-macro-error is unmaintained. It is a build-time macro dependency of craft-print, which is an ArtCraft library. Remove when craft-libs moves off it." },

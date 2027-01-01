@@ -6,10 +6,10 @@
 @plural	Locked {n} section.|Locked {n} sections.	{n} szakasz zárolva.|{n} szakasz zárolva.
 @plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} felvételnek nincs időzített átirata, ezért a szavai nincsenek keresve.|{n} felvételnek nincs időzített átirata, ezért a szavaik nincsenek keresve.
 @id	language.name	Magyar
-@id	product.about	A NoteCraft tisztán Rust nyelven írt projekt, amelyet nyíltan fejlesztünk eredeti, önállóan megírt kódból és nyilvános dokumentációból. Célja, hogy a OneNote megszokott rendszerezését helyi, hordozható fájlokkal párosítsa, amelyeket megvizsgálhatsz, menthetsz, és a választott szolgáltatásokkal és eszközökkel szinkronizálhatsz.
-@id	product.long_description	A NoteCraft a OneNote jegyzetfüzet-élményének nyílt forráskódú, tiszta szobás újraalkotása. A jegyzetfüzeteket, szakaszokat, oldalakat, képeket és mellékleteket közönséges mappákként és fájlokként tárolja az eszközödön. Te döntöd el, hogyan szinkronizálod és mented őket, a már megbízható eszközeiddel, NoteCraft-kiszolgáló és -fiók nélkül.
-@id	product.short_description	A NoteCraft a OneNote jegyzetfüzet-élményének nyílt forráskódú, tiszta szobás újraalkotása, helyi fájlokra építve. Tartsd a jegyzeteidet az eszközödön, és szinkronizáld vagy mentsd őket a választott eszközökkel.
-@id	product.tagline	Tiszta szobás OneNote-újraalkotás helyi fájlokhoz, a saját feltételeid szerinti szinkronizálással.
+@id	product.about	A NoteCraft tisztán Rust nyelven írt projekt, amelyet nyíltan fejlesztünk eredeti, önállóan megírt kódból és nyilvános dokumentációból. Célja, hogy a megszokott jegyzetfüzet-rendszerezést helyi, hordozható fájlokkal párosítsa, amelyeket megvizsgálhatsz, menthetsz, és a választott szolgáltatásokkal és eszközökkel szinkronizálhatsz.
+@id	product.long_description	A NoteCraft nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amelyet könnyen kezelhetőre és többplatformosra terveztünk. A jegyzetfüzetek, szakaszok és oldalak minden ötletnek, megbeszélésnek és projektnek egyértelmű helyet adnak, így írhatsz, rajzolhatsz és fájlokat csatolhatsz, majd mindent gyorsan újra megtalálhatsz. A jegyzeteid közönséges fájlok és mappák maradnak, amelyek a tieid, fiók nélkül, és te döntöd el, hogyan szinkronizálod és mented őket. Mivel nyílt forráskódú, bárki megnézheti, hogyan működik, javaslatokat tehet, vagy részt vehet a fejlesztésében.
+@id	product.short_description	A NoteCraft nyílt forráskódú jegyzetelő és rendszerező alkalmazás, amely rendben és könnyen megtalálhatóan tartja a jegyzetfüzeteidet, szakaszaidat és oldalaidat, könnyen kezelhető, és minden platformon ugyanúgy működik.
+@id	product.tagline	Nyílt forráskódú jegyzetelő és rendszerező alkalmazás, könnyen kezelhető és többplatformos.
 @id	ui.a_bullet_list	Felsorolás
 @id	ui.a_column_left_of_the_caret_s	Egy oszlop a kurzoré mellett balra
 @id	ui.a_column_right_of_the_caret_s	Egy oszlop a kurzoré mellett jobbra
@@ -19,7 +19,6 @@
 @id	ui.a_link	Hivatkozás
 @id	ui.a_link_to_a_page_or_an_address	Hivatkozás egy oldalra vagy címre
 @id	ui.a_link_to_paste_into_another_page	Másik oldalba beilleszthető hivatkozás
-@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-diagram, forrásként megőrizve
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Az új jegyzetfüzet egy mappa itt: {folder}, benne egy szakasszal és egy oldallal.
 @id	ui.a_new_page_in_this_section	Új oldal ebben a szakaszban
 @id	ui.a_new_section_in_the_chosen_notebook	Új szakasz a kiválasztott jegyzetfüzetben
@@ -138,7 +137,6 @@
 @id	ui.attachment_recovery	Melléklet-helyreállítás
 @id	ui.authors	Szerzők
 @id	ui.auto	Automatikus
-@id	ui.automatic_system_language	Automatikus (a rendszer nyelve)
 @id	ui.back	Vissza
 @id	ui.back_to_the_notebook	Vissza a jegyzetfüzethez
 @id	ui.back_to_the_page_before_alt_left	Vissza az előző oldalra (Alt+Balra)
@@ -398,6 +396,10 @@
 @id	ui.follow_the_system_light_or_dark_setting	A rendszer világos vagy sötét beállításának követése
 @id	ui.format	Formátum
 @id	ui.format_background_2	Háttér\nformázása
+@id	ui.apply_to_current_block_only	Csak az aktuális blokkra
+@id	ui.put_the_caret_in_a_block_first	Először tegye a kurzort egy blokkba
+@id	ui.clear_block_background	Blokk hátterének törlése
+@id	ui.block_background_changed	A blokk háttere megváltozott
 @id	ui.format_for_this_page	Az oldal formátuma
 @id	ui.format_painter	Formátummásoló
 @id	ui.click_in_the_words_whose_formatting_to_copy	Kattints azokba a szavakba, amelyek formázását másolnád
@@ -578,6 +580,8 @@
 @id	ui.new_gridcraft_spreadsheet_not_installed	Új GridCraft-táblázat (nincs telepítve)
 @id	ui.new_notebook	Új jegyzetfüzet
 @id	ui.new_notebook_2	Új jegyzetfüzet...
+@id	ui.new_section_menu	Új szakasz...
+@id	ui.new_section_group_menu	Új szakaszcsoport...
 @id	ui.new_page	Új oldal
 @id	ui.new_section_button	+ Új szakasz
 @id	ui.new_page_button	+ Új oldal
@@ -829,6 +833,27 @@
 @id	ui.triangle_dots	Háromszög pontok
 @id	ui.dot_grids	Pontrácsok
 @id	ui.source	Forrás
+@id	ui.delete_object	Törlés
+@id	ui.object	Objektum
+@id	ui.objects	Objektumok
+@id	ui.object_tip	Kód, diagram vagy egyenlet, forrásként tárolva és az oldalon megrajzolva
+@id	ui.object_heading_code	Kód
+@id	ui.object_heading_diagrams	Ábrák
+@id	ui.object_heading_charts	Diagramok
+@id	ui.object_heading_math	Matematika
+@id	ui.object_code_block	Kódblokk
+@id	ui.object_flowchart	Folyamatábra
+@id	ui.object_sequence	Szekvenciadiagram
+@id	ui.object_state	Állapotdiagram
+@id	ui.object_class	Osztálydiagram
+@id	ui.object_entity	Egyed-kapcsolat diagram
+@id	ui.object_gantt	Gantt-diagram
+@id	ui.object_mindmap	Gondolattérkép
+@id	ui.object_pie	Kördiagram
+@id	ui.object_sankey	Sankey-diagram
+@id	ui.object_equation	Egyenlet
+@id	ui.show_the_drawing	A rajz megjelenítése
+@id	ui.show_the_source_to_change_it	A forrás megjelenítése a módosításhoz
 @id	ui.split	Felosztás
 @id	ui.spreadsheet	Táblázat
 @id	ui.square	Négyzet
@@ -1058,6 +1083,44 @@
 @id	ui.template_project_overview	Projektáttekintés
 @id	ui.template_to_do_list	Teendőlista
 @id	ui.template_weekly_planner	Heti tervező
+@id	ui.template_category_calendars	Naptárak
+@id	ui.template_monthly_calendar	Havi naptár
+@id	ui.template_monthly_notes	Havi jegyzetekkel
+@id	ui.template_yearly_calendar	Éves naptár
+@id	ui.template_yearly_grid	Éves rács
+@id	ui.template_quarterly_calendar	Negyedévek
+@id	ui.template_fiscal_year	Pénzügyi év
+@id	ui.calendar_month	Hónap
+@id	ui.calendar_year	Év
+@id	ui.calendar_week_starts_on	A hét kezdőnapja
+@id	ui.calendar_colours	Színek
+@id	ui.calendar_fiscal_start	A pénzügyi év kezdete
+@id	ui.month_calendar	Havi naptár
+@id	ui.month_calendar_tip	Havi naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.year_calendar	Éves naptár
+@id	ui.year_calendar_tip	Tizenkét hónapos éves naptár beszúrása erre az oldalra a kurzor sora után
+@id	ui.insert_month_calendar_title	Havi naptár beszúrása
+@id	ui.insert_year_calendar_title	Éves naptár beszúrása
+@id	ui.calendar_year_starts_in	Az év kezdete
+@id	ui.calendar_style_classic	Klasszikus
+@id	ui.calendar_style_meadow	Rét
+@id	ui.calendar_style_sunset	Naplemente
+@id	ui.calendar_style_berry	Bogyó
+@id	ui.calendar_style_plain	Egyszerű
+@id	ui.calendar_notes	Jegyzetek
+@id	ui.calendar_notes_hint	Ide írja a jegyzeteit
+@id	ui.calendar_fiscal_year	Pénzügyi év {years}
+@id	ui.calendar_quarter	{n}. negyedév: {from}-{to}
+@id	ui.previous_year	Előző év
+@id	ui.next_year	Következő év
+@id	ui.resize_the_template_list	A sablonlista átméretezése
+@id	ui.weekday_long_0	vasárnap
+@id	ui.weekday_long_1	hétfő
+@id	ui.weekday_long_2	kedd
+@id	ui.weekday_long_3	szerda
+@id	ui.weekday_long_4	csütörtök
+@id	ui.weekday_long_5	péntek
+@id	ui.weekday_long_6	szombat
 @id	ui.insert_space_tip	Húzd lefelé az oldalon, hogy helyet adj hozzá, vagy felfelé, hogy elvegyél
 @id	ui.insert_space_how	Húzd lefelé ott, ahol több helyet szeretnél, vagy felfelé, hogy elvegyél. Az Esc leteszi az eszközt.
 @id	ui.pen_keys_typing	Gépelés (Alt+0)
@@ -1357,6 +1420,15 @@
 @id	ui.window_conflict_title	Ez az oldal máshol megváltozott
 @id	ui.window_conflict_detail	A nem mentett módosításaid még itt vannak. Tartsd meg őket új oldalként, vagy dobd el őket, és töltsd be újra az újabb oldalt. Az ablak bezárása előtt oldd fel ezt az ütközést.
 @id	ui.window_export_ink_recovery	A tintarajz mentése helyreállítási képként
+@id	ui.ink_too_large_title	Ez a rajz túl nagy a mentéshez
+@id	ui.ink_too_large_closing	A NoteCraft nyitva marad, mert ezen az oldalon nem mentett tinta van.
+@id	ui.ink_too_large_about	Az oldal új tintavonásai nem mentődnek az oldallal. Töröljön a tintából, vagy folytassa a rajzolást egy új oldalon.
+@id	ui.ink_too_large_copy_in_path	Minden, ami ide került, másolatként megmarad itt: {path}
+@id	ui.ink_too_large_protected	Ez a szakasz jelszóval védett, ezért nem készül róla másolat a szakaszon kívül. Az új tinta elvész, amikor a NoteCraft bezárul.
+@id	ui.ink_too_large_back	Vissza
+@id	ui.ink_too_large_discard	Új tinta elvetése
+@id	ui.ink_too_large_discard_close	Új tinta elvetése és bezárás
+@id	ui.ink_copies_not_protected_in_path	A rajzok helyreállítási másolatai itt vannak, jelszó nélkül: {path}. Törölje azokat, amelyek ebből a szakaszból származnak.
 @id	ui.window_keep_copy	A módosításaim megtartása új oldalként
 @id	ui.window_reload	A módosításaim elvetése és újratöltés
 @id	ui.window_quick_title	Gyorsjegyzetek - NoteCraft
@@ -1520,6 +1592,7 @@
 @id	ui.stickers	Matricák
 @id	ui.stickers_tip	Matrica elhelyezése az oldalon
 @id	ui.stickers_gallery	Matricák
+@id	ui.resize_stickers	Matricák átméretezése
 @id	ui.sticker_star	Csillag matrica
 @id	ui.sticker_heart	Szív matrica
 @id	ui.sticker_check	Pipa matrica
@@ -2389,12 +2462,12 @@
 @id	ui.save_pens_tip	A tollaid tárolása a jegyzetfüzetek mappájában, így egy szinkronizált mappa átviszi őket a többi eszközödre
 @id	ui.load_saved_pens_tip	A tollaid lecserélése a jegyzetfüzetek mappájába mentettekre
 @id	ui.cloud_storage	Felhőtárhely
-@id	ui.cloud_storage_explainer	A felhőmappában tárolt jegyzetfüzetet a szolgáltató saját alkalmazása szinkronizálja, és minden eszköz megnyithatja, amelyen ugyanaz a mappa megvan. A NoteCraft a OneDrive, a Google Drive, a Dropbox, a kDrive, a Nextcloud, az ownCloud és az iCloud Drive mappáit keresi.
+@id	ui.cloud_storage_explainer	A felhőmappában tárolt jegyzetfüzetet a szolgáltató saját alkalmazása szinkronizálja, és minden eszköz megnyithatja, amelyen ugyanaz a mappa megvan. A NoteCraft a OneDrive, a Google Drive, a Dropbox, a kDrive, a Nextcloud, az ownCloud, a pCloud és az iCloud Drive mappáit keresi.
 @id	ui.no_cloud_folder_found	Ezen a számítógépen nem található felhőmappa. Telepítsd a szolgáltató asztali alkalmazását, vagy tallózz bármely mappát, amelyet a szinkronizáló eszközöd figyel.
 @id	ui.new_notebook_in_name	Új jegyzetfüzet itt: {name}
 @id	ui.open_from_name	Megnyitás innen: {name}
 @id	ui.stored_in_name	Tárolás helye: {name}
-@id	ui.cloud_notebooks_info	A felhőmappában (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lévő jegyzetfüzetet a szolgáltató alkalmazása szinkronizálja. A NoteCraft maga soha nem tölt fel semmit.
+@id	ui.cloud_notebooks_info	A felhőmappában (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, pCloud, iCloud Drive) lévő jegyzetfüzetet a szolgáltató alkalmazása szinkronizálja. A NoteCraft maga soha nem tölt fel semmit.
 @id	ui.new_notebook_goes_in_folder	A jegyzetfüzet itt készül el: {folder}.
 @id	ui.send_to_notecraft	Küldés a NoteCraftba
 @id	ui.print_to_notecraft	Nyomtatás a NoteCraftba
@@ -2523,7 +2596,7 @@
 @id	ui.edit_styles_title	Stílusok szerkesztése
 @id	ui.style_preset_label	Előbeállítás
 @id	ui.style_preset_default	Alapértelmezett
-@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_onenote	Klasszikus
 @id	ui.style_preset_custom	Egyéni
 @id	ui.save_preset	Előbeállítás mentése...
 @id	ui.delete_preset	Előbeállítás törlése
@@ -2541,3 +2614,29 @@
 @id	ui.style_citation	Hivatkozás
 @id	ui.style_normal	Normál
 @id	ui.style_numbered_code	Kód sorszámokkal
+@id	ui.show_above_the_ribbon	Show Above the Ribbon
+@id	ui.show_below_the_ribbon	Show Below the Ribbon
+@id	ui.window_control_no_settings_folder	settings file has no parent folder
+@id	ui.window_copy_original_unavailable	the original page is no longer available
+@id	ui.window_copy_page_has_no_section	the page has no section
+@id	ui.window_copy_not_created	the copy was not created
+@id	ui.window_copy_no_page_open	no page is open
+@id	ui.window_copy_unfinished	Could not finish the copy at {path} ({step}): {error}. Your unsaved edits are still open.
+@id	ui.window_copy_step_text_layout	saving page text and layout
+@id	ui.window_copy_step_title	saving page title
+@id	ui.window_copy_step_checking	checking saved page
+@id	ui.window_copy_step_drawing	saving drawing
+@id	ui.window_copy_step_drawing_references	saving drawing references
+@id	ui.window_copy_title_unverified	the title write could not be verified
+@id	ui.window_copy_text_changed	the copy's text changed
+@id	ui.window_copy_kept_not_opened	the copy was kept at {path}, but it could not be opened
+@id	ui.justify_low	Justify Low
+@id	ui.justify_medium	Justify Medium
+@id	ui.justify_high	Justify High
+@id	ui.new_tag	New Tag...
+@id	ui.modify_tag	Modify Tag...
+@id	ui.new_tag_title	New Tag
+@id	ui.modify_tag_title	Modify Tag
+@id	ui.display_name	Display name:
+@id	ui.remove_tag	Remove tag
+@id	ui.undefined	Undefined

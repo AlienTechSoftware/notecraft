@@ -58,6 +58,12 @@ impl AppRunner {
         let mut wgpu_render_state = None;
 
         let painter = match web_options.renderer {
+            _ if web_options.software => {
+                log::debug!("Using the CPU renderer");
+                let painter = super::web_painter_cpu::WebPainterCpu::new(canvas)?;
+                Box::new(painter) as Box<dyn WebPainter>
+            }
+
             #[cfg(feature = "glow")]
             epi::Renderer::Glow => {
                 log::debug!("Using the glow renderer");

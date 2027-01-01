@@ -58,6 +58,8 @@ pub enum Icon {
     Equation,
     /// Two boxes and an arrow: a diagram.
     Diagram,
+    /// Insert > Object: a box holding code's angle brackets and a round chart.
+    Object,
     /// Quotation marks: a quote.
     Quote,
     /// Three thin lines, well apart: show or hide the notebooks column.
@@ -150,6 +152,12 @@ pub enum Icon {
     Clip,
     /// A round face: stickers.
     Sticker,
+    /// Format Background: a ruled page and a paint bucket.
+    PageBackground,
+    /// Insert > Month Calendar: a calendar page with a grid of days.
+    MonthCalendar,
+    /// Insert > Year Calendar: two calendar pages, one behind the other.
+    YearCalendar,
     /// An omega: a symbol from outside the keyboard.
     Symbol,
     /// A table with one row picked out.
@@ -329,6 +337,13 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             path(&[(7.0, 17.0), (13.5, 17.0)]),
             path(&[(11.5, 15.5), (13.5, 17.0), (11.5, 18.5)]),
         ],
+        // A box with code's angle brackets in it and a round chart below them.
+        Icon::Object => vec![
+            closed(&[(3.0, 3.0), (21.0, 3.0), (21.0, 21.0), (3.0, 21.0)]),
+            path(&[(8.5, 6.5), (5.75, 9.25), (8.5, 12.0)]),
+            path(&[(11.0, 6.5), (13.75, 9.25), (11.0, 12.0)]),
+            closed(&[(16.75, 12.75), (19.0, 13.75), (19.75, 15.75), (19.0, 17.75), (16.75, 18.75), (14.5, 17.75), (13.75, 15.75), (14.5, 13.75)]),
+        ],
         Icon::Quote => vec![
             path(&[(9.0, 6.0), (5.0, 9.0), (5.0, 13.0), (9.0, 13.0), (9.0, 9.0), (5.0, 9.0)]),
             path(&[(19.0, 6.0), (15.0, 9.0), (15.0, 13.0), (19.0, 13.0), (19.0, 9.0), (15.0, 9.0)]),
@@ -452,6 +467,28 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             path(&[(14.5, 5.0), (19.0, 5.0), (19.0, 9.5)]),
             path(&[(19.0, 14.5), (19.0, 19.0), (14.5, 19.0)]),
             path(&[(9.5, 19.0), (5.0, 19.0), (5.0, 14.5)]),
+        ],
+        // A calendar page with its days in a grid.
+        Icon::MonthCalendar => vec![
+            closed(&[(4.0, 5.0), (20.0, 5.0), (20.0, 20.0), (4.0, 20.0)]),
+            line((4.0, 9.0), (20.0, 9.0)),
+            line((4.0, 14.5), (20.0, 14.5)),
+            line((9.5, 9.0), (9.5, 20.0)),
+            line((14.5, 9.0), (14.5, 20.0)),
+        ],
+        // Two calendar pages, one behind the other: many months.
+        Icon::YearCalendar => vec![
+            path(&[(8.0, 6.0), (8.0, 3.0), (21.0, 3.0), (21.0, 16.0), (18.0, 16.0)]),
+            closed(&[(3.0, 7.0), (17.0, 7.0), (17.0, 21.0), (3.0, 21.0)]),
+            line((3.0, 11.0), (17.0, 11.0)),
+        ],
+        // A ruled page with a drop of paint by it.
+        Icon::PageBackground => vec![
+            closed(&[(3.0, 3.0), (16.0, 3.0), (16.0, 20.0), (3.0, 20.0)]),
+            line((5.5, 8.0), (13.5, 8.0)),
+            line((5.5, 11.0), (13.5, 11.0)),
+            line((5.5, 14.0), (11.0, 14.0)),
+            Shape::circle_filled(g.p(19.0, 18.0), rect.width() * 2.0 / 24.0, color),
         ],
         // A round face.
         Icon::Sticker => vec![
@@ -739,7 +776,11 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Equation => ("equation", include_bytes!("../assets/notecraft-color/equation.svg")),
         Icon::Symbol => ("symbol", include_bytes!("../assets/notecraft-color/symbol.svg")),
         Icon::Diagram => ("diagram", include_bytes!("../assets/notecraft-color/diagram.svg")),
+        Icon::Object => ("object", include_bytes!("../assets/notecraft-color/object.svg")),
         Icon::Sticker => ("sticker", include_bytes!("../assets/notecraft-color/sticker.svg")),
+        Icon::PageBackground => ("page_background", include_bytes!("../assets/notecraft-color/page_background.svg")),
+        Icon::MonthCalendar => ("month_calendar", include_bytes!("../assets/notecraft-color/month_calendar.svg")),
+        Icon::YearCalendar => ("year_calendar", include_bytes!("../assets/notecraft-color/year_calendar.svg")),
         Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
         Icon::ClearFormat => ("clear_format", include_bytes!("../assets/notecraft-color/clear_format.svg")),
         Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
@@ -782,7 +823,7 @@ pub fn paint_moon(painter: &Painter, rect: Rect, color: Color32, behind: Color32
 mod tests {
     use super::*;
 
-    pub const ALL: [Icon; 76] = [
+    pub const ALL: [Icon; 80] = [
         Icon::Notebook,
         Icon::SectionGroup,
         Icon::SectionGroupOpen,
@@ -809,6 +850,7 @@ mod tests {
         Icon::Link,
         Icon::Equation,
         Icon::Diagram,
+        Icon::Object,
         Icon::Quote,
         Icon::DirLtr,
         Icon::DirRtl,
@@ -851,6 +893,9 @@ mod tests {
         Icon::Spreadsheet,
         Icon::Clip,
         Icon::Sticker,
+        Icon::PageBackground,
+        Icon::MonthCalendar,
+        Icon::YearCalendar,
         Icon::Symbol,
         Icon::TableRow,
         Icon::TableColumn,
@@ -860,6 +905,35 @@ mod tests {
         Icon::Thesaurus,
         Icon::Language,
     ];
+
+    #[test]
+    fn the_object_icon_is_drawn_in_colour() {
+        let (name, svg) = fluent_color_asset(Icon::Object).expect("a colour version");
+        assert_eq!(name, "object");
+        let text = std::str::from_utf8(svg).expect("an SVG");
+        let colours: std::collections::BTreeSet<&str> = text.split('"').filter(|v| v.starts_with('#')).collect();
+        assert!(colours.len() >= 4, "a box, code, a chart and a diagram, in colour: {colours:?}");
+    }
+
+    #[test]
+    fn the_calendar_icons_are_drawn_in_colour() {
+        for (icon, want) in [(Icon::MonthCalendar, "month_calendar"), (Icon::YearCalendar, "year_calendar")] {
+            let (name, svg) = fluent_color_asset(icon).expect("a colour version");
+            assert_eq!(name, want);
+            let text = std::str::from_utf8(svg).expect("an SVG");
+            let colours: std::collections::BTreeSet<&str> = text.split('"').filter(|v| v.starts_with('#')).collect();
+            assert!(colours.len() >= 3, "{want}: a page, its top and its days, in colour: {colours:?}");
+        }
+    }
+
+    #[test]
+    fn the_page_background_icon_is_drawn_in_colour() {
+        let (name, svg) = fluent_color_asset(Icon::PageBackground).expect("a colour version");
+        assert_eq!(name, "page_background");
+        let text = std::str::from_utf8(svg).expect("an SVG");
+        let colours: std::collections::BTreeSet<&str> = text.split('"').filter(|v| v.starts_with('#')).collect();
+        assert!(colours.len() >= 3, "a page, its lines and a paint bucket, in colour: {colours:?}");
+    }
 
     #[test]
     fn the_grid_maps_corners() {

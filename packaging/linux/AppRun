@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# Starts the window, or the command line tool when the AppImage is called through a link named
+# notecraft-cli. The AppImage runtime puts the name it was called by in ARGV0.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "$HERE/usr/bin/notecraft" "$@"
+CALLED_AS="${ARGV0:-}"
+case "${CALLED_AS##*/}" in
+    notecraft-cli) exec "$HERE/usr/bin/notecraft-cli" "$@" ;;
+    *) exec "$HERE/usr/bin/notecraft" "$@" ;;
+esac

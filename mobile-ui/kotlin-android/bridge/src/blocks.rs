@@ -100,7 +100,21 @@ pub fn boxes_to_json(boxes: &[Container]) -> Value {
     Value::Array(
         boxes
             .iter()
-            .map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "blocks": b.blocks, "background": b.background, "group": b.group}))
+            .map(|b| {
+                json!({
+                    "x": b.x,
+                    "y": b.y,
+                    "width": b.width,
+                    "blocks": b.blocks,
+                    "background": b.background,
+                    "group": b.group,
+                    // A box's own paper, colour and least height, null when it has none, so a
+                    // save from the app keeps them.
+                    "paper": b.paper,
+                    "color": b.colour.map(notecraft_model::container::write_colour),
+                    "min_height": b.min_height,
+                })
+            })
             .collect(),
     )
 }
@@ -220,6 +234,9 @@ pub fn boxes_from_json(v: &Value, blocks: usize) -> Option<Vec<Container>> {
             background: flag(o, "background"),
             // The group a box is moved with on the desktop, kept as it came (0: none).
             group: u32::try_from(whole(o, "group")).unwrap_or(0),
+            paper: o.get("paper").and_then(Value::as_str).and_then(notecraft_model::container::paper_id),
+            colour: o.get("color").and_then(Value::as_str).and_then(notecraft_model::container::parse_colour),
+            min_height: float(o, "min_height").filter(|h| *h > 0.0),
         });
     }
     Some(out)
@@ -385,11 +402,31 @@ mod tests {
         assert_eq!(boxes_from_json(&json!(null), 3), None);
     }
 
+    /// A box's own paper, colour and least height from the desktop go to the app and come back,
+    /// so a save on the phone doesn't take a box's background off; unknown values read as none.
+    #[test]
+    fn a_boxs_background_survives_the_trip_through_the_app() {
+        use notecraft_model::container::BoxColour;
+        let sent = vec![
+            Container {
+                paper: Some("college"),
+                colour: Some(BoxColour::Named(notecraft_model::NodeColor::Teal)),
+                min_height: Some(260.0),
+                ..Container::new(0.0, 0.0, 300.0, 1)
+            },
+            Container { colour: Some(BoxColour::Exact([0xFF, 0xF4, 0xB8])), ..Container::new(340.0, 0.0, 300.0, 1) },
+        ];
+        let back = boxes_from_json(&boxes_to_json(&sent), 2).expect("boxes");
+        assert_eq!(back, sent);
+        let odd = boxes_from_json(&json!([{"blocks": 1, "paper": "tartan", "color": "crimson", "min_height": -3.0}]), 1).expect("boxes");
+        assert_eq!((odd[0].paper, odd[0].colour, odd[0].min_height), (None, None, None));
+    }
+
     /// A box's group from the desktop goes to the app and comes back, so a save on the phone
     /// doesn't break the group up; nonsense reads as no group.
     #[test]
     fn a_boxs_group_survives_the_trip_through_the_app() {
-        let sent = vec![Container { x: 1.0, y: 2.0, width: 300.0, blocks: 2, background: false, group: 7 }];
+        let sent = vec![Container { group: 7, ..Container::new(1.0, 2.0, 300.0, 2) }];
         let back = boxes_from_json(&boxes_to_json(&sent), 2).expect("boxes");
         assert_eq!(back, sent);
         let odd = boxes_from_json(&json!([{"blocks": 1, "group": 1_u64 << 40}, {"blocks": 1, "group": "x"}]), 2).expect("boxes");

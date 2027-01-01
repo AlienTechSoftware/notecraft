@@ -408,7 +408,13 @@ impl Drawing {
 
     /// Adds a stroke, unless it has nothing in it or the sheet is already full.
     pub fn add(&mut self, stroke: Stroke) -> bool {
-        if stroke.is_empty() || self.strokes.len() >= MAX_STROKES {
+        self.strokes.len() < MAX_STROKES && self.add_past_limit(stroke)
+    }
+
+    /// Adds a stroke just drawn by hand even to a full sheet. Such a sheet cannot be saved, but the
+    /// stroke stays on screen, where it can be copied out, instead of vanishing (issue #1259).
+    pub fn add_past_limit(&mut self, stroke: Stroke) -> bool {
+        if stroke.is_empty() {
             return false;
         }
         let stroke = stroke.sane();
