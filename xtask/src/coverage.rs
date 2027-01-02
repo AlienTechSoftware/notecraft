@@ -8,7 +8,9 @@
 //! A drop is a warning, never a failure: it is printed, shown as an annotation on GitHub and
 //! written to the job summary, and the task still succeeds. `--update` writes this run as the
 //! baseline for this platform and leaves the others alone, so a change that raises coverage
-//! carries the new figure in the same pull request and git keeps the history.
+//! carries the new figure in the same pull request and git keeps the history. In CI the
+//! comparison reads the baseline from the base ref (`--report-existing --base <ref>`), not
+//! the working tree, so a change cannot silence its own drop by lowering the baseline.
 
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -199,7 +201,11 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     if let [option, rest @ ..] = options
         && option == "--report-existing"
     {
-        return report(root, &read_report(&report_path)?, None, report_platform(rest)?);
+        // `--base <ref>` compares against that ref's baseline instead of the
+        // working tree's, so a pull request cannot silence the drop warning
+        // by lowering `docs/coverage.json` in the same change.
+        let (platform, base) = report_options(rest)?;
+        return report(root, &read_report(&report_path)?, None, platform, base);
     }
     let update = match options {
         [] => false,
@@ -208,7 +214,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
             let report = read_report(&report_path).map_err(|e| format!("coverage evidence unavailable: {e}"))?;
             return check_floor(&report);
         }
-        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing [--platform NAME]]".into()),
+        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing [--platform NAME] [--base <ref>]]".into()),
     };
     let tool = first_line("cargo", &["llvm-cov", "--version"], root);
     if tool.is_empty() {
@@ -223,23 +229,60 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     // Pixel tests serialize access to the shared renderer within each test binary.
     // Include the UI suite in the workspace run so all tests share the same build graph.
     crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg])?;
-    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()), std::env::consts::OS)
+    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()), std::env::consts::OS, None)
 }
 
-/// The platform an existing report was measured on. CI merges every platform's report on one
-/// Linux runner, so it names the platform; without a name it is this one.
-fn report_platform(options: &[String]) -> Result<&'static str, String> {
-    match options {
-        [] => Ok(std::env::consts::OS),
-        [flag, name] if flag == "--platform" => PLATFORMS
-            .into_iter()
-            .find(|platform| platform == name)
-            .ok_or_else(|| format!("unknown platform '{name}': use one of {}", PLATFORMS.join(", "))),
-        _ => Err("usage: cargo xtask coverage --report-existing [--platform NAME]".into()),
+/// One platform's entry in a baseline file, when the file has one.
+fn platform_baseline<'a>(file: Option<&'a Value>, platform: &str) -> Option<&'a Value> {
+    file.map(|f| &f["platforms"][platform]).filter(|b| b.is_object())
+}
+
+/// The baseline a run is compared with: the base ref's entry when there is
+/// one, else the working tree's. Preferring the base is the point: the
+/// working copy is the one a change can lower to hide its own drop.
+fn comparison_baseline<'a>(working: Option<&'a Value>, base: Option<&'a Value>, platform: &str) -> Option<&'a Value> {
+    platform_baseline(base, platform).or_else(|| platform_baseline(working, platform))
+}
+
+/// The baseline file as of a git ref, or why it could not be read.
+fn baseline_at(root: &Path, base: &str) -> Result<Value, String> {
+    let output = Command::new("git")
+        .args(["show", &format!("{base}:{BASELINE}")])
+        .current_dir(root)
+        .output()
+        .map_err(|e| format!("cannot run git show: {e}"))?;
+    if !output.status.success() {
+        return Err(format!("git show {base}:{BASELINE} failed"));
     }
+    let text = String::from_utf8(output.stdout).map_err(|e| format!("{BASELINE} at {base}: {e}"))?;
+    serde_json::from_str(&text).map_err(|e| format!("{BASELINE} at {base}: {e}"))
 }
 
-fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, platform: &str) -> Result<(), String> {
+/// The platform an existing report was measured on, and the base ref whose
+/// baseline it is compared with. CI merges every platform's report on one
+/// Linux runner, so it names the platform; without a name it is this one.
+fn report_options(options: &[String]) -> Result<(&'static str, Option<&str>), String> {
+    let usage = "usage: cargo xtask coverage --report-existing [--platform NAME] [--base <ref>]";
+    let mut platform = std::env::consts::OS;
+    let mut base = None;
+    let mut args = options.iter();
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--platform" => {
+                let name = args.next().ok_or(usage)?;
+                platform = PLATFORMS
+                    .into_iter()
+                    .find(|known| known == name)
+                    .ok_or_else(|| format!("unknown platform '{name}': use one of {}", PLATFORMS.join(", ")))?;
+            }
+            "--base" => base = Some(args.next().ok_or(usage)?.as_str()),
+            _ => return Err(usage.into()),
+        }
+    }
+    Ok((platform, base))
+}
+
+fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, platform: &str, base: Option<&str>) -> Result<(), String> {
     let now = summarize(coverage)?;
     let shown = table(&now, platform);
     println!("\n{shown}");
@@ -250,6 +293,21 @@ fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, platform: &s
         Err(_) => None,
     };
     let mut notes = Vec::new();
+    // The base ref's baseline, when CI named one. An unreadable base (a
+    // shallow checkout that never fetched it) falls back to the working
+    // copy and says so, rather than failing an advisory warning.
+    let base_file: Option<Value> = match (update_tool, base) {
+        (None, Some(base)) => match baseline_at(root, base) {
+            Ok(file) => Some(file),
+            Err(e) => {
+                let note = format!("could not read the baseline at {base} ({e}); comparing with the working copy of {BASELINE}");
+                println!("coverage: {note}");
+                notes.push(note);
+                None
+            }
+        },
+        _ => None,
+    };
     if let Some(tool) = update_tool {
         let measured = json!({
             "commit": first_line("git", &["rev-parse", "--short", "HEAD"], root),
@@ -261,7 +319,7 @@ fn report(root: &Path, coverage: &Value, update_tool: Option<&str>, platform: &s
         let body = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
         fs::write(&baseline_path, format!("{body}\n")).map_err(|e| format!("write {}: {e}", baseline_path.display()))?;
         println!("coverage: wrote the {platform} baseline in {BASELINE}");
-    } else if let Some(baseline) = saved.as_ref().map(|s| &s["platforms"][platform]).filter(|b| b.is_object()) {
+    } else if let Some(baseline) = comparison_baseline(saved.as_ref(), base_file.as_ref(), platform) {
         let fell = drops(baseline, &now);
         if fell.is_empty() {
             println!("coverage: nothing fell by more than {SLACK} points since the {platform} baseline");
@@ -315,10 +373,12 @@ mod tests {
     #[test]
     fn an_existing_report_is_compared_with_the_platform_it_names() {
         let options = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
-        assert_eq!(report_platform(&[]), Ok(std::env::consts::OS));
-        assert_eq!(report_platform(&options(&["--platform", "macos"])), Ok("macos"));
-        assert!(report_platform(&options(&["--platform", "beos"])).is_err());
-        assert!(report_platform(&options(&["--platform"])).is_err());
+        assert_eq!(report_options(&[]), Ok((std::env::consts::OS, None)));
+        assert_eq!(report_options(&options(&["--platform", "macos"])), Ok(("macos", None)));
+        assert_eq!(report_options(&options(&["--base", "abc123", "--platform", "windows"])), Ok(("windows", Some("abc123"))));
+        assert!(report_options(&options(&["--platform", "beos"])).is_err());
+        assert!(report_options(&options(&["--platform"])).is_err());
+        assert!(report_options(&options(&["--base"])).is_err());
     }
 
     fn report() -> Value {
@@ -370,6 +430,27 @@ mod tests {
         assert!(fell[1].contains("apps/notecraft"), "{fell:?}");
         // A crate the baseline has never seen is not a drop.
         assert!(drops(&json!({"total": {}, "crates": {}}), &s).is_empty());
+    }
+
+    #[test]
+    fn a_lowered_working_baseline_cannot_hide_a_drop_from_the_base() {
+        let s = summary();
+        // The base says 80%; the change lowered the working copy to this
+        // run's own figure, which alone would report nothing.
+        let base = with_platform(None, "linux", {
+            let mut entry = platform_entry(&s, json!({}));
+            entry["total"]["lines"] = json!(80.0);
+            entry
+        });
+        let working = with_platform(None, "linux", platform_entry(&s, json!({})));
+        let chosen = comparison_baseline(Some(&working), Some(&base), "linux").expect("base entry");
+        let fell = drops(chosen, &s);
+        assert_eq!(fell.len(), 1, "{fell:?}");
+        assert!(fell[0].contains("fell from 80.0% to 75.0%"), "{fell:?}");
+        // Without a base entry the working copy is still used.
+        assert!(comparison_baseline(Some(&working), None, "linux").is_some());
+        assert!(comparison_baseline(Some(&working), Some(&json!({})), "linux").is_some());
+        assert!(comparison_baseline(None, None, "linux").is_none());
     }
 
     #[test]
