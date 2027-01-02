@@ -12132,7 +12132,8 @@ impl NoteCraftApp {
 
     /// Puts the clipboard's `text` in the page, as blocks when it reads as several.
     fn paste_words(&mut self, text: &str) {
-        let new = pageedit::blocks_to_paste(text);
+        let in_cell = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).is_some_and(|c| c.cell.is_some());
+        let new = if in_cell { pageedit::blocks_for_a_cell(text) } else { pageedit::blocks_to_paste(text) };
         if !self.paste_blocks(new) {
             self.insert_in_page(text);
         }
@@ -12176,7 +12177,10 @@ impl NoteCraftApp {
         let mut new = self.formatted_clipboard();
         // Cells go into the table's cells, also when the clipboard has them as text alone.
         if in_cell && new.is_empty() {
-            new = pageedit::blocks_to_paste(&text);
+            new = pageedit::blocks_for_a_cell(&text);
+            if pageedit::pasted_cells(&new).is_none() {
+                return;
+            }
         }
         // What a cell cannot hold as it was copied stays in it as plain text.
         if in_cell && pageedit::pasted_cells(&new).is_none() && !pageedit::fits_in_a_cell(&new, &self.clipboard.html().unwrap_or_default(), &text) {
@@ -12358,10 +12362,18 @@ impl NoteCraftApp {
             && ed.across.is_none_or(|a| a.inside_one_block())
             && let Some(mut cells) = pageedit::pasted_cells(&new)
         {
-            if cells.len() != 1 || cells[0].len() != 1 {
+            let picked = ed.caret.as_ref().is_some_and(|c| pageedit::cell_range(c).is_some());
+            if picked || cells.len() != 1 || cells[0].len() != 1 {
                 return self.paste_into_cells(cells);
             }
-            // One cell is words like any other: they go in at the caret.
+            // One cell is words like any other: they go in at the caret, in place of those selected.
+            // An empty one has none to put in, and only takes those away.
+            if cells[0][0].iter().all(|span| span.text.is_empty() && span.image.is_none()) {
+                if ed.caret.as_ref().is_some_and(|c| c.selection.0 != c.selection.1) {
+                    self.insert_in_page("");
+                }
+                return true;
+            }
             new = vec![notecraft_formats::Block::Paragraph(cells.remove(0).remove(0), Vec::new())];
         }
         // A paste is a step of its own, so one Undo takes it back (issue #564).
@@ -12401,7 +12413,8 @@ impl NoteCraftApp {
         }
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
-        Self::remember_edit(ed);
+        // Empty cells over an empty merged one change the layout alone.
+        Self::remember_layout(ed);
         self.save_block_marks((!merged.is_empty(), false));
         true
     }

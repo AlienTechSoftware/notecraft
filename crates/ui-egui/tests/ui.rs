@@ -34151,6 +34151,104 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
         }
     }
 
+    /// The text a spreadsheet gives is read as it writes it: one row is cells too, and quotes go round
+    /// a cell with a line break or a tab in it. Lines with a tab in front are words (CodeRabbit on
+    /// #1380). An HTML page reads a tab back as a space.
+    #[test]
+    fn cells_given_as_text_are_read_as_a_spreadsheet_writes_them() {
+        let rest = ["three", "four"];
+        for by_event in [false, true] {
+            for (text, want) in [
+                ("1\t2\n", vec![vec!["Alpha", "Beta"], vec!["1", "2"], rest.to_vec()]),
+                ("\"two\nlines\"\t2\r\n3\t\"a \"\"b\"\"\tc\"\r\n", vec![vec!["Alpha", "Beta"], vec!["two\nlines", "2"], vec!["3", "a \"b\" c"]]),
+                ("\"a\" b\t2", vec![vec!["Alpha", "Beta"], vec!["\"a\" b", "2"], rest.to_vec()]),
+                ("if a {\n\tb\n}", vec![vec!["Alpha", "Beta"], vec!["if a {\n b\n}one", "two"], rest.to_vec()]),
+            ] {
+                let board = MemoryBoard::new();
+                let (_t, mut h, _page) = open_with(PageFormat::Html, &board);
+                board.put_text(text);
+                let at = cell(&h, "one");
+                click(&mut h, at, "left");
+                ask(&mut h, "ui.key", json!({"key": "Home"})).expect("Home");
+                settle(&mut h);
+                if by_event {
+                    h.event(egui::Event::Paste(board.read_text()));
+                    settle(&mut h);
+                } else {
+                    ctrl(&mut h, "V");
+                }
+                assert_eq!(tables(&h, PageFormat::Html), [want], "{text:?} by event: {by_event}");
+            }
+        }
+    }
+
+    /// One cell pasted stays in the table: over picked cells it goes in the first of them, and an
+    /// empty one only takes the selected words away (CodeRabbit on #1380).
+    #[test]
+    fn one_pasted_cell_never_leaves_the_table() {
+        use notecraft_ui_egui::clipboard::Board as _;
+        for format in [PageFormat::Cmgfm, PageFormat::Html] {
+            let mut board = MemoryBoard::new();
+            let (_t, mut h, _page) = open_with(format, &board);
+            let (start, blocks) = (tables(&h, format), h.state().editor_blocks().len());
+            board.set_html("<table><tr><td>!</td></tr></table>", "!").expect("one cell");
+            pick_cells(&mut h, "one", "four");
+            ctrl(&mut h, "V");
+            assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["!", "two"], ["three", "four"]]], "{format:?}");
+            assert_eq!(h.state().editor_blocks().len(), blocks, "{format:?}: nothing under the table");
+            ctrl(&mut h, "Z");
+            assert_eq!(tables(&h, format), start, "{format:?}");
+
+            board.set_html("<table><tr><td></td></tr></table>", "").expect("an empty cell");
+            let at = cell(&h, "one");
+            click(&mut h, at, "left");
+            ctrl(&mut h, "V");
+            assert_eq!(tables(&h, format), start, "{format:?}: no words to put in");
+            ctrl(&mut h, "A");
+            ctrl(&mut h, "V");
+            assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["", "two"], ["three", "four"]]], "{format:?}: in place of the words");
+            assert_eq!(h.state().editor_blocks().len(), blocks, "{format:?}");
+        }
+    }
+
+    /// Empty cells over an empty merged one split it and change nothing else, and one Undo merges it
+    /// again (CodeRabbit on #1380).
+    #[test]
+    fn undo_brings_back_a_merged_cell_that_empty_cells_split() {
+        use notecraft_ui_egui::clipboard::Board as _;
+        let mut board = MemoryBoard::new();
+        let (_t, app, s) = sample_app("ui-table-paste-merged");
+        let mut h = sized_harness(app.with_clipboard(Box::new(board.clone())), LIGHT, egui::vec2(1600.0, 900.0));
+        let body = "<table><tr><th>Alpha</th><th>Beta</th></tr><tr><td></td><td></td></tr><tr><td>three</td><td>four</td></tr></table>";
+        notecraft_store::page::save_body(&s.html_page, body).expect("fixture");
+        h.state_mut().open_path(&s.html_page.to_string_lossy());
+        settle(&mut h);
+        let merged = |h: &mut Harness<'_, NoteCraftApp>| {
+            h.state_mut().save();
+            let file = std::fs::read_to_string(s.html_page.join("index.html")).expect("page");
+            file.lines().find(|line| line.contains("notecraft:columns")).unwrap_or_default().contains("=1x2")
+        };
+        let (left, right) = (cell(&h, "Alpha"), cell(&h, "Beta"));
+        let y = (left.y + cell(&h, "three").y) / 2.0;
+        for (method, x) in [("ui.press", left.x), ("ui.move", right.x), ("ui.release", right.x)] {
+            ask(&mut h, method, json!({"x": x, "y": y})).expect(method);
+            pump(&mut h);
+        }
+        settle(&mut h);
+        click(&mut h, egui::pos2(left.x, y), "right");
+        for label in ["Table", "Merge Cells"] {
+            let at = row(&h, label).unwrap_or_else(|| panic!("no row {label}")).center();
+            click(&mut h, at, "left");
+        }
+        assert!(merged(&mut h), "the two cells are one");
+        board.set_html("<table><tr><td></td><td></td></tr></table>", "\t").expect("two empty cells");
+        click(&mut h, egui::pos2(left.x, y), "left");
+        ctrl(&mut h, "V");
+        assert!(!merged(&mut h), "the paste splits it");
+        ctrl(&mut h, "Z");
+        assert!(merged(&mut h), "one Undo merges it again");
+    }
+
     /// The menu lies over the table, and a click in it often moves the pointer a little. It must not
     /// pick other cells, also where the press is over the border of a column.
     #[test]

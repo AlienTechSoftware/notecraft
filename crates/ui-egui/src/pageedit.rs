@@ -339,8 +339,9 @@ pub fn copied_cells(block: &Block, caret: &Caret) -> Option<(Block, String)> {
         (r0..=r1).map(|r| (c0..=c1).map(|c| cell_spans(block, (r, c)).map(<[Span]>::to_vec).unwrap_or_default()).collect()).collect();
     let words = |cell: &Vec<Span>| {
         let text = notecraft_formats::render::blocks_to_text(&[Block::Paragraph(cell.clone(), Vec::new())]);
-        // Words on several lines would be read as several rows without the quotes.
-        if text.contains(['\n', '\r', '\t']) { format!("\"{}\"", text.replace('"', "\"\"")) } else { text }
+        // Words on several lines would be read as several rows without the quotes, and quotes round
+        // the words as marks of the cell.
+        if text.contains(['\n', '\r', '\t']) || text.starts_with('"') { format!("\"{}\"", text.replace('"', "\"\"")) } else { text }
     };
     let text = rows.iter().map(|row| row.iter().map(words).collect::<Vec<_>>().join("\t")).collect::<Vec<_>>().join("\n");
     Some((Block::Table { head: Vec::new(), rows, emoji: Vec::new() }, text))
@@ -5009,6 +5010,81 @@ pub fn forget_copied() {
 /// Nothing when it is one line of words, which goes into the line the caret is in.
 pub fn blocks_to_paste(text: &str) -> Vec<Block> {
     copied_blocks_for(text).unwrap_or_else(|| pasted_blocks(pasted(text)))
+}
+
+/// What the plain `text` of the clipboard becomes with the caret in a table's cell: a table when it
+/// has the cells of a spreadsheet, for the cells to go into, and what it is elsewhere if not. Lines
+/// with a tab in front alone, code for instance, are words and not cells: nothing comes back.
+pub fn blocks_for_a_cell(text: &str) -> Vec<Block> {
+    if let Some(copied) = copied_blocks_for(text) {
+        return copied;
+    }
+    if let Some(mut rows) = cells_in_text(text) {
+        let cell = |words: String| {
+            let mut lines = words.split('\n').map(parse_inline);
+            let first = lines.next().unwrap_or_default();
+            lines.fold(first, |mut spans, line| {
+                spans.push(Span { text: "\n".into(), ..Default::default() });
+                spans.extend(line);
+                spans
+            })
+        };
+        let row = |r: Vec<String>| r.into_iter().map(cell).collect::<Vec<_>>();
+        let head = row(rows.remove(0));
+        return vec![Block::Table { head, rows: rows.into_iter().map(row).collect(), emoji: Vec::new() }];
+    }
+    let new = pasted_blocks(pasted(text));
+    if text.contains('\t') && pasted_cells(&new).is_some() { Vec::new() } else { new }
+}
+
+/// The cells in `text` as a spreadsheet writes them: a tab between two cells, a line for a row, and
+/// quotes round a cell that has a tab or a line break in it, with its own quotes doubled. None when
+/// no row has words in two cells.
+fn cells_in_text(text: &str) -> Option<Vec<Vec<String>>> {
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    if text.trim_end_matches('\n').contains('\n')
+        && (notecraft_formats::pasted_text::markdown(&text).is_some() || notecraft_formats::pasted_text::to_do_lines(&text).is_some())
+    {
+        return None;
+    }
+    let mut rest = text.strip_suffix('\n').unwrap_or(&text);
+    let mut rows = vec![Vec::new()];
+    loop {
+        let (cell, after) = match quoted_cell(rest) {
+            Some(quoted) => quoted,
+            None => {
+                let (cell, after) = rest.split_at(rest.find(['\t', '\n']).unwrap_or(rest.len()));
+                (cell.trim().to_owned(), after)
+            }
+        };
+        if let Some(row) = rows.last_mut() {
+            row.push(cell);
+        }
+        let Some(mark) = after.chars().next() else { break };
+        if mark == '\n' {
+            rows.push(Vec::new());
+        }
+        rest = after.get(1..).unwrap_or_default();
+    }
+    rows.iter().any(|row| row.iter().filter(|cell| !cell.is_empty()).count() > 1).then_some(rows)
+}
+
+/// The cell in quotes that `text` starts with, without them, and what comes after it. None when the
+/// quotes are part of the words: they do not go round the whole cell.
+fn quoted_cell(text: &str) -> Option<(String, &str)> {
+    let mut cell = String::new();
+    let mut rest = text.strip_prefix('"')?;
+    loop {
+        let (words, after) = rest.split_once('"')?;
+        cell.push_str(words);
+        match after.strip_prefix('"') {
+            Some(more) => {
+                cell.push('"');
+                rest = more;
+            }
+            None => return (after.is_empty() || after.starts_with(['\t', '\n'])).then_some((cell, after)),
+        }
+    }
 }
 
 /// Whether `text` is what the blocks last copied in this window put on the clipboard.
