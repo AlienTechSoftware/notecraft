@@ -1111,6 +1111,9 @@ fn draw_spans(
             }
         };
     }
+    // As tall as the words and formulas in it: egui makes a row at least as tall as a button, which
+    // moved the lines below by a little when a formula came or went (issue #1381).
+    let least = std::mem::replace(&mut ui.spacing_mut().interact_size.y, 0.0);
     let bounds = ui
         .horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -1142,6 +1145,7 @@ fn draw_spans(
         })
         .response
         .rect;
+    ui.spacing_mut().interact_size.y = least;
     DrawnWords::from_bounds(bounds)
 }
 
@@ -1430,17 +1434,55 @@ fn take_line_floor(ctx: &egui::Context) -> f32 {
     ctx.data_mut(|d| d.remove_temp::<f32>(line_floor_id())).unwrap_or(0.0)
 }
 
-/// Drops a least line height `make_room` left that no block asked for.
+/// The run of text a line with no words in it continues, left for it by `make_room`.
+fn continued_run_id() -> egui::Id {
+    egui::Id::new("continued-run")
+}
+
+/// The run an empty line continues, kept for the empty line below it in the same pass.
+#[derive(Clone)]
+struct ContinuedLine {
+    pass: u64,
+    /// The page's blocks, by where they are, and the line among them.
+    line: (usize, usize),
+    run: Option<Span>,
+}
+
+/// `pageedit::continued_run` for the line being drawn. In a run of empty lines each takes the answer
+/// of the one above it, or a page of them would be read again from every one (issue #1381).
+fn run_to_continue(ctx: &egui::Context, blocks: &[Block], index: usize) -> Option<Span> {
+    let id = egui::Id::new("continued-run-above");
+    let pass = ctx.cumulative_pass_nr();
+    let line = |index: usize| (blocks.as_ptr() as usize, index);
+    let above = index
+        .checked_sub(1)
+        .filter(|_| crate::pageedit::continues_as_above(blocks, index))
+        .and_then(|above| ctx.data(|d| d.get_temp::<ContinuedLine>(id)).filter(|kept| kept.pass == pass && kept.line == line(above)));
+    let run = match above {
+        Some(kept) => kept.run,
+        None => crate::pageedit::continued_run(blocks, index),
+    };
+    ctx.data_mut(|d| d.insert_temp(id, ContinuedLine { pass, line: line(index), run: run.clone() }));
+    run
+}
+
+/// Takes what `make_room` left of the text the line about to be drawn continues, if it has no words.
+pub(crate) fn take_continued_run(ctx: &egui::Context) -> Option<Span> {
+    ctx.data_mut(|d| d.remove_temp::<Option<Span>>(continued_run_id())).flatten()
+}
+
+/// Drops what `make_room` left that no block asked for.
 pub fn clear_room(ctx: &egui::Context) {
     take_line_floor(ctx);
+    take_continued_run(ctx);
 }
 
 /// Gets ready to draw the block at `index` of a column whose first block is `first`: leaves the
 /// room the page gave it above (its own space before and the space after the block above,
 /// when that one is in this column) and tells the block how tall its lines must be at least
-/// (issue #275). Every loop that draws a page's blocks calls this, so editing, reading and the
-/// pen view lay a paragraph out the same.
-pub fn make_room(ui: &mut Ui, justified: &Justified, index: usize, first: usize, zoom: f32) {
+/// (issue #275), and a line with no words which text it continues. Every loop that draws a page's
+/// blocks calls this, so editing, reading and the pen view lay a paragraph out the same.
+pub fn make_room(ui: &mut Ui, blocks: &[Block], justified: &Justified, index: usize, first: usize, zoom: f32) {
     let own = justified.spacing_of(index).unwrap_or_default();
     let above = if index > first { justified.spacing_of(index - 1).map_or(0, |s| s.after) } else { 0 };
     let gap = f32::from(own.before) + f32::from(above);
@@ -1448,7 +1490,11 @@ pub fn make_room(ui: &mut Ui, justified: &Justified, index: usize, first: usize,
         ui.add_space(gap * zoom);
     }
     let floor = f32::from(own.line) * zoom;
-    ui.ctx().data_mut(|d| d.insert_temp(line_floor_id(), floor));
+    let continued = blocks.get(index).filter(|block| is_blank(block)).and_then(|_| run_to_continue(ui.ctx(), blocks, index));
+    ui.ctx().data_mut(|d| {
+        d.insert_temp(line_floor_id(), floor);
+        d.insert_temp(continued_run_id(), continued);
+    });
 }
 
 /// Holds the least line height of block `index` in force for the painter's hit tests and the
@@ -1469,7 +1515,7 @@ pub fn show_zoomed(
 ) -> Option<String> {
     let mut link = None;
     for (i, block) in blocks.iter().enumerate() {
-        make_room(ui, justified, i, 0, zoom);
+        make_room(ui, blocks, justified, i, 0, zoom);
         let _floor = hold_floor(justified, i, zoom);
         // Block headers belong to the box's frame controls, not the page content (see `pageedit`).
         let display_stamp = crate::pageedit::is_page_stamp(blocks, i).then(|| crate::date_formats::display_block(ui.ctx(), block)).flatten();
@@ -1566,6 +1612,118 @@ pub(crate) fn paint_background_block(ui: &mut Ui, block: &Block, i: usize, page_
     let _ = draw_block(ui, block, i, page_dir, tokens, false, page, None, None, ui.id().with(i), zoom, false, [None, None]);
 }
 
+/// The room above and below a block's words, without the page's own spacing (`make_room`). A block
+/// is drawn here when it is read and by `pageedit` when it is written in, and both take the room
+/// from here, so that nothing moves when the caret comes or goes (issue #1381).
+pub(crate) fn room_around(block: &Block, zoom: f32) -> (f32, f32) {
+    let (above, below) = match block {
+        Block::Heading { .. } => (6.0, 2.0),
+        Block::Paragraph(..) | Block::Quote(..) => (0.0, 4.0),
+        _ => (0.0, 0.0),
+    };
+    (above * zoom, below * zoom)
+}
+
+/// A letter laid out as the text it continues and the style `style` have it, for the height a line with
+/// no words in it has: the one it will have once it gets its first.
+pub(crate) fn first_letter(
+    ui: &Ui,
+    continued: Option<&Span>,
+    style: &notecraft_model::StyleDef,
+    size: f32,
+    tokens: &Tokens,
+) -> std::sync::Arc<egui::Galley> {
+    // Code, maths, links and pictures end with their own line; typing does not go on with them.
+    let like = continued.cloned().unwrap_or_default();
+    let letter = [Span { text: "x".into(), link: None, image: None, code: false, math: false, ..like }];
+    let job = edit_job(ui, &apply_style_defaults(&letter, style), size, tokens.text, tokens, None, f32::INFINITY);
+    ui.fonts_mut(|f| f.layout_job(job))
+}
+
+/// How tall a line with a formula is drawn when it is read, and all that height comes from.
+#[derive(Clone, PartialEq)]
+struct FormulaLine {
+    block: Block,
+    width: f32,
+    zoom: f32,
+    page: Option<Dir>,
+    floor: f32,
+    styles: notecraft_model::StyleSet,
+}
+
+fn formula_line_id(i: usize) -> egui::Id {
+    egui::Id::new(("formula-line", i))
+}
+
+/// Whether a block is a line of words with a formula among them.
+pub(crate) fn has_formula(block: &Block) -> bool {
+    matches!(block, Block::Paragraph(spans, _) | Block::Item { spans, .. } | Block::Heading { spans, .. } | Block::Quote(spans, _) if spans.iter().any(|s| s.math))
+}
+
+/// How tall the words of line `i`, which has a formula in them, are drawn when they are read: taller
+/// or lower than their source, which is what the line shows while it is written in. A line not drawn
+/// yet as it now is, after a change to its words or to the zoom, is measured without being shown.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn formula_line_height(
+    ui: &mut Ui,
+    block: &Block,
+    i: usize,
+    page_dir: &Path,
+    tokens: &Tokens,
+    page: Option<Dir>,
+    zoom: f32,
+    floor: f32,
+) -> f32 {
+    let now = FormulaLine { block: block.clone(), width: ui.available_width(), zoom, page, floor, styles: active_styles(ui.ctx()) };
+    let drawn =
+        |ui: &Ui| ui.data(|d| d.get_temp::<(FormulaLine, f32)>(formula_line_id(i))).filter(|(line, _)| *line == now).map(|(_, height)| height);
+    if let Some(height) = drawn(ui) {
+        return height;
+    }
+    let space = egui::UiBuilder::new().id_salt(("formula-line-measure", i)).max_rect(ui.available_rect_before_wrap()).invisible();
+    let mut unseen = ui.new_child(space);
+    unseen.ctx().data_mut(|d| d.insert_temp(line_floor_id(), floor));
+    let id = unseen.id();
+    draw_block(&mut unseen, block, i, page_dir, tokens, false, page, None, None, id, zoom, false, [None, None]);
+    drawn(ui).unwrap_or(0.0)
+}
+
+/// A line with no words in it. Still a line the writer can click into, and as tall as the one it
+/// becomes: drawn as nothing, a click on the empty box that held it went nowhere.
+fn empty_line(ui: &mut Ui, continued: Option<&Span>, style: &notecraft_model::StyleDef, size: f32, tokens: &Tokens, floor: f32) {
+    let height = first_letter(ui, continued, style, size, tokens).size().y.max(floor);
+    ui.allocate_exact_size(vec2(1.0, height), egui::Sense::hover());
+}
+
+/// What is in front of a list item's words: its indent, then its to-do box, bullet or number, in
+/// the size of the words, or of the text an empty item goes on with. Returns the new state of a box
+/// that was ticked.
+pub(crate) fn item_lead(ui: &mut Ui, block: &Block, continued: Option<&Span>, live: bool, tokens: &Tokens, zoom: f32) -> Option<bool> {
+    let Block::Item { ordered, number, task, depth, spans, style, .. } = block else { return None };
+    ui.add_space((8.0 + *depth as f32 * 18.0) * zoom);
+    if let Some(done) = task {
+        return task_box(ui, block, *done, live, tokens);
+    }
+    let mark = notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth);
+    let size = item_marker_size(continued.map_or(spans.as_slice(), std::slice::from_ref), zoom);
+    ui.label(RichText::new(mark).size(size).color(tokens.muted));
+    None
+}
+
+/// The room around a quote's words, with its bar in it.
+pub(crate) const QUOTE_MARGIN: egui::Margin = egui::Margin { left: 12, right: 4, top: 2, bottom: 2 };
+
+/// A quote's words, drawn by `words` beside its bar.
+pub(crate) fn beside_quote_bar<R>(ui: &mut Ui, tokens: &Tokens, words: impl FnOnce(&mut Ui) -> R) -> R {
+    let margin = QUOTE_MARGIN;
+    let draw = |ui: &mut Ui| {
+        let rect = ui.available_rect_before_wrap();
+        ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
+        words(ui)
+    };
+    egui::Frame::new().inner_margin(margin).show(ui, draw).inner
+}
+
 #[allow(clippy::too_many_arguments)]
 fn draw_block(
     ui: &mut Ui,
@@ -1588,8 +1746,12 @@ fn draw_block(
         return draw_block(ui, &picture, i, page_dir, tokens, live, page, justified, selected, id, zoom, interactive, word_hit);
     }
     let start = ui.cursor().min;
+    let width = ui.available_width();
+    let (above, below) = room_around(block, zoom);
+    ui.add_space(above);
     // The least height of a line this block was given, left for it by `make_room`.
     let floor = take_line_floor(ui.ctx());
+    let continued = take_continued_run(ui.ctx());
     let body = ui.style().visuals.text_color();
     let mut task_set = None;
     let mut code_edit = None;
@@ -1605,19 +1767,18 @@ fn draw_block(
             Block::Heading { level, spans, .. } => {
                 let (base_size, color, def) = block_style(notecraft_model::StyleKind::heading(*level), &styles, tokens, body);
                 let size = base_size * zoom;
-                ui.add_space(6.0 * zoom);
                 match tagged(spans) {
                     // A heading is aligned as a paragraph is, but never justified.
                     Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
                         let styled = apply_style_defaults(&spans, &def);
                         words = Some(draw_spans(ui, &styled, size, color, tokens, page, aligned_only(justified), selected, floor, word_hit));
                     }),
+                    None if is_blank(block) => empty_line(ui, continued.as_ref(), &def, size, tokens, floor),
                     None => {
                         let styled = apply_style_defaults(spans, &def);
                         words = Some(draw_spans(ui, &styled, size, color, tokens, page, aligned_only(justified), selected, floor, word_hit))
                     }
                 }
-                ui.add_space(2.0 * zoom);
             }
             Block::Paragraph(spans, _) => {
                 let (base_size, color, def) = block_style(notecraft_model::StyleKind::Normal, &styles, tokens, body);
@@ -1630,19 +1791,19 @@ fn draw_block(
                             let styled = apply_style_defaults(&spans, &def);
                             words = Some(draw_spans(ui, &styled, size, color, tokens, page, justified, selected, floor, word_hit));
                         });
-                        ui.add_space(4.0 * zoom);
                     }
                     None => {
                         draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         if !text_of(spans).is_empty() || spans.iter().any(|s| s.math) {
                             let styled = apply_style_defaults(spans, &def);
                             words = Some(draw_spans(ui, &styled, size, color, tokens, page, justified, selected, floor, word_hit));
+                        } else if is_blank(block) {
+                            empty_line(ui, continued.as_ref(), &def, size, tokens, floor);
                         }
-                        ui.add_space(4.0 * zoom);
                     }
                 }
             }
-            Block::Item { ordered, number, task, depth, spans, style, .. } => {
+            Block::Item { spans, .. } => {
                 let (base_size, color, def) = block_style(notecraft_model::StyleKind::Normal, &styles, tokens, body);
                 let size = base_size * zoom;
                 // A right-to-left item starts at the right: its bullet or box goes there,
@@ -1653,23 +1814,14 @@ fn draw_block(
                     egui::Layout::left_to_right(egui::Align::Min)
                 };
                 ui.with_layout(row, |ui| {
-                    ui.add_space((8.0 + *depth as f32 * 18.0) * zoom);
-                    match task {
-                        Some(done) => {
-                            task_set = task_box(ui, block, *done, live, tokens);
-                        }
-                        None => {
-                            let marker_size = item_marker_size(spans, zoom);
-                            let mark = notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth);
-                            ui.label(RichText::new(mark).size(marker_size).color(tokens.muted));
-                        }
-                    }
+                    task_set = item_lead(ui, block, continued.as_ref(), live, tokens, zoom);
                     ui.vertical(|ui| match tagged(spans) {
                         Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
                             let styled = apply_style_defaults(&spans, &def);
                             words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }),
+                        None if is_blank(block) => empty_line(ui, continued.as_ref(), &def, size, tokens, floor),
                         None => {
                             let styled = apply_style_defaults(spans, &def);
                             words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
@@ -1681,13 +1833,13 @@ fn draw_block(
             Block::Quote(spans, _) => {
                 let (base_size, color, def) = block_style(notecraft_model::StyleKind::Quote, &styles, tokens, body);
                 let size = base_size * zoom;
-                egui::Frame::new().inner_margin(egui::Margin { left: 12, right: 4, top: 2, bottom: 2 }).show(ui, |ui| {
-                    let rect = ui.available_rect_before_wrap();
-                    ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
+                beside_quote_bar(ui, tokens, |ui| {
+                    if is_blank(block) {
+                        return empty_line(ui, continued.as_ref(), &def, size, tokens, floor);
+                    }
                     let styled = apply_style_defaults(spans, &def);
                     words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                 });
-                ui.add_space(4.0 * zoom);
             }
             // Code, a diagram or an equation: drawn in its object box, the same one the block being
             // written in has (objectview.rs), so it keeps its look when the caret comes or goes. A
@@ -1813,20 +1965,13 @@ fn draw_block(
             }
         }
     }
-    // A block with no words in it is still a line the writer can click into. Drawn as nothing it
-    // was a few points tall, so clicking the empty box that held it went nowhere and no caret
-    // appeared: give it the height of one line, for the eye and for the pointer.
-    if is_blank(block) {
-        let used = ui.cursor().min.y - start.y;
-        let line = match block {
-            Block::Heading { level: 1, .. } => 34.0,
-            Block::Heading { level: 2, .. } => 28.0,
-            Block::Heading { .. } => 24.0,
-            _ => 22.0,
-        } * zoom;
-        if used < line {
-            ui.add_space(line - used);
-        }
+    if let Some(words) = words.as_ref().filter(|_| has_formula(block)) {
+        let line = FormulaLine { block: block.clone(), width, zoom, page, floor, styles };
+        ui.data_mut(|d| d.insert_temp(formula_line_id(i), (line, words.bounds.height())));
+    }
+    // Room of nothing still takes the item spacing into the block, which a list item leaves out.
+    if below > 0.0 {
+        ui.add_space(below);
     }
     // Give rich objects their own real hit target after painting them. The
     // paragraph response remains the fallback for text beside the object, but
@@ -2039,17 +2184,52 @@ pub fn tagged(spans: &[Span]) -> Option<(notecraft_model::Tag, Vec<Span>)> {
 /// Draws a line behind its tag mark.
 fn with_tag(ui: &mut Ui, tag: notecraft_model::Tag, tokens: &Tokens, body: impl FnOnce(&mut Ui)) {
     ui.horizontal_top(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(egui::vec2(21.0, 20.0), egui::Sense::hover());
-        crate::ribbon::paint_tag(
-            &ui.painter_at(rect),
-            egui::Rect::from_center_size(rect.center(), egui::vec2(17.0, 17.0)),
-            tag,
-            tokens.text,
-            tokens.accent,
-        );
-        resp.on_hover_text(crate::tl!(tag.label()));
+        tag_mark(ui, tag, tokens);
         ui.vertical(body);
     });
+}
+
+/// A tag's mark, in front of the words of its line.
+pub(crate) fn tag_mark(ui: &mut Ui, tag: notecraft_model::Tag, tokens: &Tokens) {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(21.0, 20.0), egui::Sense::hover());
+    let mark = egui::Rect::from_center_size(rect.center(), egui::vec2(17.0, 17.0));
+    crate::ribbon::paint_tag(&ui.painter_at(rect), mark, tag, tokens.text, tokens.accent);
+    resp.on_hover_text(crate::tl!(tag.label()));
+}
+
+/// Empty lines that follow each other share one answer, and it is the one each would find by itself.
+#[test]
+fn empty_lines_continue_the_same_text_as_when_asked_alone() {
+    let sized = |text: &str, size: u8| Span { text: text.into(), font_size: Some(size), ..Default::default() };
+    let line = |spans: Vec<Span>| Block::Paragraph(spans, Vec::new());
+    let quote = |spans: Vec<Span>| Block::Quote(spans, Vec::new());
+    let blocks = [
+        line(vec![]),
+        line(vec![sized("large", 20)]),
+        line(vec![]),
+        line(vec![]),
+        line(vec![]),
+        line(vec![sized("", 9)]),
+        line(vec![]),
+        line(vec![]),
+        quote(vec![]),
+        quote(vec![]),
+        line(vec![]),
+        line(vec![]),
+        quote(vec![sized("said", 30)]),
+        quote(vec![]),
+        quote(vec![]),
+        line(vec![]),
+        line(vec![Span::default()]),
+        line(vec![]),
+    ];
+    let ctx = egui::Context::default();
+    let mut shared = 0;
+    for index in (0..blocks.len()).filter(|index| is_blank(&blocks[*index])) {
+        shared += usize::from(crate::pageedit::continues_as_above(&blocks, index));
+        assert_eq!(run_to_continue(&ctx, &blocks, index), crate::pageedit::continued_run(&blocks, index), "line {index}");
+    }
+    assert_eq!(shared, 6, "the lines that do not look further up than the one above");
 }
 
 #[cfg(test)]

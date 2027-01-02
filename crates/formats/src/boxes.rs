@@ -92,7 +92,11 @@ pub fn read(format: PageFormat, body: &str) -> (Vec<Block>, Option<Vec<Container
 /// Writes a page body. With `boxes`, each is an element around its blocks; without, the blocks
 /// are written plain, one column. Boxes whose counts do not add up to the blocks are not
 /// trusted, and the page is written plain rather than losing a block.
+///
+/// An empty run of words is left out: the editor keeps one in a line whose words were deleted, for
+/// the format of what is typed there next, and it says nothing in the file.
 pub fn write(format: PageFormat, blocks: &[Block], boxes: Option<&[Container]>) -> String {
+    let blocks = &*without_empty_runs(blocks);
     let Some(boxes) = boxes.filter(|b| !b.is_empty() && b.iter().map(|c| c.blocks).sum::<usize>() == blocks.len()) else {
         return render_plain(format, blocks);
     };
@@ -125,6 +129,30 @@ fn plain(format: PageFormat, text: &str) -> Vec<Block> {
         PageFormat::Html => markdown::parse(&html::to_markdown(text)),
         PageFormat::Cmgfm => markdown::parse(text),
     }
+}
+
+fn without_empty_runs(blocks: &[Block]) -> std::borrow::Cow<'_, [Block]> {
+    fn empty(span: &Span) -> bool {
+        span.text.is_empty() && span.image.is_none() && !span.math && !span.code
+    }
+    fn spans(block: &mut Block) -> Option<&mut Vec<Span>> {
+        match block {
+            Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => Some(spans),
+            _ => None,
+        }
+    }
+    let has = |block: &Block| match block {
+        Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => spans.iter().any(empty),
+        _ => false,
+    };
+    if !blocks.iter().any(has) {
+        return blocks.into();
+    }
+    let mut kept = blocks.to_vec();
+    for spans in kept.iter_mut().filter_map(spans) {
+        spans.retain(|span| !empty(span));
+    }
+    kept.into()
 }
 
 fn render_plain(format: PageFormat, blocks: &[Block]) -> String {
@@ -386,6 +414,25 @@ mod tests {
 
     fn two_boxes(n: usize) -> Vec<Container> {
         vec![Container::new(40.0, 20.0, 320.0, 2), Container::new(380.0, 50.0, 300.0, n - 2)]
+    }
+
+    /// The run an emptied line keeps in the editor for its format is not written: the page's file is the
+    /// same as if the line had none.
+    #[test]
+    fn an_empty_run_is_not_written() {
+        let page = |empty: Vec<Span>| {
+            let words = vec![Span { text: "words".into(), ..Span::default() }];
+            vec![
+                Block::Paragraph(words.clone(), Vec::new()),
+                Block::Paragraph(empty.clone(), Vec::new()),
+                Block::Quote(empty, Vec::new()),
+                Block::Paragraph(words, Vec::new()),
+            ]
+        };
+        let run = Span { bold: true, font_size: Some(20), font_family: Some("Noto Sans".into()), ..Span::default() };
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            assert_eq!(write(format, &page(vec![run.clone()]), None), write(format, &page(Vec::new()), None), "{format:?}");
+        }
     }
 
     #[test]

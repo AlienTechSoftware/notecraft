@@ -34438,3 +34438,390 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
         assert_eq!(tables(&h, PageFormat::Cmgfm).len(), 2, "one click adds a table");
     }
 }
+
+/// Issue #1381: nothing on the page moves when the caret arrives in a line, whatever the line is:
+/// not the lines under it, and not its own words, bullet or number. A line that is read and one
+/// that is written in are drawn by two paths, which each had room of their own round the words.
+///
+/// The lines are measured, and the strip of the page the caret's line is in is compared pixel by
+/// pixel, all but the caret.
+#[test]
+fn nothing_moves_when_the_caret_arrives_in_a_line() {
+    use notecraft_model::PageFormat;
+    let _pixels = support::gui::pixel_test();
+    let sized = |size: u32, font: &str| format!("<span style=\"font-family:{font};font-size:{size}pt\">words, gjp</span>");
+    let (small, large, tall) = (sized(8, "Arial"), sized(18, "Arial"), sized(11, "DejaVu Serif"));
+    let long = "words that go on ".repeat(20);
+    let html = format!(
+        "<p>L00 plain</p><p>{small} L01</p><p>{large} L02</p><p>{tall} L03</p><p>L04 a little {large} in it</p><h1>L05 one</h1><h2>L06 two</h2><h3>L07 three</h3>\
+         <ul><li>L08 bullet</li><li>{large} L09</li><li>{small} L10</li></ul><ol><li>L11 number</li><li>{large} L12</li></ol><blockquote><p>L13 quote</p></blockquote>\
+         <p>L14 {long}</p><p></p><p>L16 <code>code</code> and <a href=\"https://example.com\">a link</a></p><p>#important L17 tag</p><p>L18 \u{633}\u{644}\u{627}\u{645} words</p><ul><li>L19 \u{633}\u{644}\u{627}\u{645}</li></ul><p>L20 a <span class=\"math\">\\frac{{a}}{{b}}</span> formula</p><p>L21 <code>x</code><span class=\"math\">a</span></p><p>L22 last</p>"
+    );
+    let md = format!(
+        "L00 plain\n\n{small} L01\n\n{large} L02\n\n{tall} L03\n\nL04 a little {large} in it\n\n# L05 one\n\n## L06 two\n\n###\n\n\
+         - L08 bullet\n- {large} L09\n- {small} L10\n\n1. L11 number\n2. {large} L12\n\n> L13 quote\n\n\
+         L14 {long}\n\n- [ ] L15 to do\n- [x] L16 done\n\n#important L17 tag\n\nL18 \u{633}\u{644}\u{627}\u{645} words\n\n- L19 \u{633}\u{644}\u{627}\u{645}\n\nL20 a $\\frac{{a}}{{b}}$ formula\n\nL21 `x`$a$\n\nL22 last\n"
+    );
+    let mut wrong = Vec::new();
+    for (format, body) in [(PageFormat::Html, &html), (PageFormat::Cmgfm, &md)] {
+        for (zoom, scale) in [(100, 1.0f32), (140, 1.0), (150, 1.0), (100, 1.25), (100, 1.5)] {
+            let (_t, app, s) = sample_app("ui-still-lines");
+            let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+            notecraft_store::page::save_body(page, body).expect("fixture");
+            let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 1700.0));
+            h.set_pixels_per_point(scale);
+            h.state_mut().open_path(&page.to_string_lossy());
+            settle(&mut h);
+            h.get_by_label("View").click();
+            settle(&mut h);
+            while h.state().zoom_percent() < zoom {
+                h.get_by_label("Zoom In").click();
+                settle(&mut h);
+            }
+            let count = h.state().editor_blocks().len();
+            assert_eq!(count, 23, "{format:?}");
+            let lines = |h: &Harness<'_, NoteCraftApp>| -> Vec<Option<egui::Rect>> {
+                (0..count).map(|i| h.query_all_by_label_contains(&format!("L{i:02}")).next().map(|node| node.rect())).collect()
+            };
+            let caret_in = |h: &mut Harness<'_, NoteCraftApp>, block: usize| {
+                ask(h, "ui.caret", json!({"block": block, "at": 0})).expect("caret");
+                settle(h);
+                (lines(h), support::gui::render(h).expect("render"))
+            };
+            // The caret is in the page from the start, so its box shows its frame in every picture.
+            let (read, before) = caret_in(&mut h, count - 1);
+            for block in 0..count - 1 {
+                let (written, after) = caret_in(&mut h, block);
+                for (line, (was, now)) in read.iter().zip(&written).enumerate() {
+                    if let (Some(was), Some(now)) = (was, now)
+                        && line != block
+                        && (was.top() - now.top()).abs() > 0.05
+                    {
+                        wrong.push(format!(
+                            "{format:?} {zoom} % at {scale}: L{line:02} moves by {} with the caret in L{block:02}",
+                            now.top() - was.top()
+                        ));
+                        break;
+                    }
+                }
+                // A formula is a drawing when it is read and its source when it is written in. On a screen
+                // of another scale the edges of a few letters are smoothed otherwise.
+                let Some(line) = read[block].filter(|_| !(20..=21).contains(&block) && scale == 1.0) else { continue };
+                // From the box's edge, where a bullet is, to the end of the words. A text box draws no more
+                // than a point above and below them.
+                let left = read[0].map_or(line.left(), |first| first.left()) - 2.0;
+                let (x, y) = (left as u32..(line.right() + 2.0) as u32, (line.top() - 1.0) as u32..(line.bottom() + 1.0) as u32);
+                let off: Vec<(u32, u32)> =
+                    y.flat_map(|y| x.clone().map(move |x| (x, y))).filter(|(x, y)| before.get_pixel(*x, *y) != after.get_pixel(*x, *y)).collect();
+                // The caret is a column a few pixels wide at the start of the words.
+                let columns = off.iter().map(|(x, _)| *x).min().zip(off.iter().map(|(x, _)| *x).max());
+                if let Some((from, to)) = columns
+                    && to - from > 3
+                {
+                    wrong.push(format!(
+                        "{format:?} {zoom} % at {scale}: L{block:02} itself changes, {} pixels from x {from} to {to} (line at {line:?})",
+                        off.len()
+                    ));
+                }
+            }
+            // The first letter of an empty line does not move the others either.
+            let empty = if format == PageFormat::Html { 15 } else { 7 };
+            caret_in(&mut h, empty);
+            for (what, request, params) in
+                [("with a first letter", "ui.text", json!({"text": "x"})), ("once it is deleted", "ui.key", json!({"key": "Backspace"}))]
+            {
+                ask(&mut h, request, params).expect(what);
+                // In every frame, from the one `ask` draws on: one drawn otherwise is a line that jumps.
+                for frame in 0..6 {
+                    if frame > 0 {
+                        pump(&mut h);
+                    }
+                    for (line, (was, now)) in read.iter().zip(lines(&h)).enumerate() {
+                        if let (Some(was), Some(now)) = (was, now)
+                            && (was.top() - now.top()).abs() > 0.05
+                        {
+                            wrong
+                                .push(format!("{format:?} {zoom} % at {scale}: L{line:02} moves by {} {what}, frame {frame}", now.top() - was.top()));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Issue #1381: an empty line is as tall as the text its first letter continues, whether the caret is in
+/// it or not. It was as tall as a letter of the default font, so the lines below moved with that letter.
+#[test]
+fn an_empty_line_is_as_tall_as_the_text_it_continues() {
+    use notecraft_model::PageFormat;
+    let large = "<span style=\"font-family:Noto Sans;font-size:20pt\">words</span>";
+    let mut wrong = Vec::new();
+    for (format, kind, body) in [
+        (PageFormat::Html, "paragraph", format!("<p>{large}</p><p>L00 last</p>")),
+        (PageFormat::Html, "list", format!("<ul><li>{large}</li></ul><p>L00 last</p>")),
+        (PageFormat::Html, "quote", format!("<blockquote><p>{large}</p></blockquote><p>L00 last</p>")),
+        (PageFormat::Cmgfm, "paragraph", format!("{large}\n\nL00 last\n")),
+        (PageFormat::Cmgfm, "list", format!("- {large}\n\nL00 last\n")),
+        (PageFormat::Cmgfm, "quote", format!("> {large}\n\nL00 last\n")),
+    ] {
+        let (_t, app, s) = sample_app("ui-empty-line-continues");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 5})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("a new line");
+        settle(&mut h);
+        let empty = last(&h);
+        for (what, request, params) in [
+            ("with a first letter", "ui.text", json!({"text": "x"})),
+            ("once it is deleted", "ui.key", json!({"key": "Backspace"})),
+            ("with another letter", "ui.text", json!({"text": "z"})),
+            ("once that one is deleted", "ui.key", json!({"key": "Backspace"})),
+            ("once the caret leaves", "ui.key", json!({"key": "ArrowUp"})),
+            ("once it is back", "ui.key", json!({"key": "ArrowDown"})),
+            ("with a letter again", "ui.text", json!({"text": "y"})),
+        ] {
+            ask(&mut h, request, params).expect(what);
+            for frame in 0..6 {
+                if frame > 0 {
+                    pump(&mut h);
+                }
+                let bullets: Vec<_> = h.query_all_by_label("•").map(|bullet| bullet.rect().size()).collect();
+                assert_eq!(bullets.len(), if kind == "list" { 2 } else { 0 });
+                if bullets.windows(2).any(|two| two[0] != two[1]) {
+                    wrong.push(format!("{format:?}: the bullets are not as large as each other {what}, frame {frame}: {bullets:?}"));
+                    break;
+                }
+                let by = last(&h) - empty;
+                if by.abs() > 0.05 {
+                    wrong.push(format!("{format:?} {kind}: the line below moves by {by} {what}, frame {frame}"));
+                    break;
+                }
+            }
+        }
+        let sizes: Vec<_> = h.state().editor_blocks().iter().map(|b| format!("{b:?}").matches("font_size: Some(20)").count()).collect();
+        if sizes[..2] != [1, 1] {
+            wrong.push(format!("{format:?} {kind}: the new line does not go on in the size of the one above"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Issue #1381: a line whose words are deleted keeps their font and height after the caret has left it,
+/// also with no line above it to take them from, and the page's file says nothing of it.
+#[test]
+fn a_line_emptied_keeps_its_height_once_the_caret_has_left_it() {
+    let (_t, app, s) = sample_app("ui-line-emptied");
+    let large = "<span style=\"font-family:Noto Sans;font-size:20pt\">x</span>";
+    for page in [&s.html_page, &s.md_page] {
+        let body = if page == &s.html_page { format!("<p>{large}</p><p>next</p><p>L00 last</p>") } else { format!("{large}\n\nnext\n\nL00 last\n") };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+    }
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    for page in [&s.html_page, &s.md_page] {
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+        let before = last(&h);
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 1})).expect("caret");
+        settle(&mut h);
+        for (what, request, params) in [
+            ("once it is empty", "ui.key", json!({"key": "Backspace"})),
+            ("once the caret leaves", "ui.key", json!({"key": "ArrowDown"})),
+            ("once it is back", "ui.key", json!({"key": "ArrowUp"})),
+            ("once the caret leaves again", "ui.key", json!({"key": "ArrowDown"})),
+        ] {
+            ask(&mut h, request, params).expect(what);
+            settle(&mut h);
+            assert!((last(&h) - before).abs() < 0.05, "the line below moves by {} {what}", last(&h) - before);
+        }
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+        settle_saved(&mut h);
+        let body = notecraft_store::page::load_page(page).expect("the page").body;
+        assert!(!body.contains("Noto Sans"), "{body}");
+        ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("back");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "y"})).expect("a letter");
+        settle(&mut h);
+        assert!((last(&h) - before).abs() < 0.05, "the line below moves by {} with a letter", last(&h) - before);
+        let first = format!("{:?}", h.state().editor_blocks()[0]);
+        assert!(first.contains("font_size: Some(20)") && first.contains("Noto Sans"), "{first}");
+    }
+}
+
+/// Issue #1381: a line with a formula that wraps is as tall with the caret in it as without, wherever its
+/// rows end: its source is measured in the room its words have, beside a bullet or a quote's bar.
+#[test]
+fn a_formula_in_a_line_that_wraps_moves_nothing_when_the_caret_arrives() {
+    let (_t, app, s) = sample_app("ui-formula-wraps");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    let mut wrong = Vec::new();
+    for lead in ["", "- ", "1. ", "- [ ] ", "> ", "#important "] {
+        for extra in 0..24 {
+            let words = format!("{}{} $\\frac{{a}}{{b}}$ and the rest of the line", "some words ".repeat(12), "i".repeat(extra * 3));
+            notecraft_store::page::save_body(&s.md_page, &format!("{lead}{words}\n\nL00 last\n")).expect("fixture");
+            h.state_mut().open_path(&s.html_page.to_string_lossy());
+            settle(&mut h);
+            h.state_mut().open_path(&s.md_page.to_string_lossy());
+            settle(&mut h);
+            let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+            let read = last(&h);
+            ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+            settle(&mut h);
+            let by = last(&h) - read;
+            if by.abs() > 0.05 {
+                wrong.push(format!("{lead:?} and {extra}: {by}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Issue #1381: the zoom changed while the caret is in a line with a formula: the line has the height it
+/// will be read at, so nothing moves when the caret leaves it.
+#[test]
+fn a_formula_line_follows_the_zoom_while_it_is_written_in() {
+    let (_t, app, s) = sample_app("ui-formula-zoom");
+    let formula = "$\\frac{\\frac{a}{b}}{\\frac{c}{d}}$";
+    notecraft_store::page::save_body(&s.md_page, &format!("words {formula}\n\nnext\n\nL00 last\n")).expect("fixture");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+    h.get_by_label("View").click();
+    settle(&mut h);
+    for zoom in [150, 80, 200, 100] {
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        while h.state().zoom_percent() != zoom {
+            let button = if h.state().zoom_percent() < zoom { "Zoom In" } else { "Zoom Out" };
+            h.get_by_label(button).click();
+            settle(&mut h);
+        }
+        settle(&mut h);
+        let written = last(&h);
+        ask(&mut h, "ui.caret", json!({"block": 1, "at": 0})).expect("the next line");
+        settle(&mut h);
+        assert!((last(&h) - written).abs() < 0.05, "the line below moves by {} at {zoom}%", last(&h) - written);
+    }
+}
+
+/// Issue #1381: a formula beside a tag's mark or a to-do box that is taller than the words, as it is on a
+/// page zoomed out: the line is as tall with the caret in it as without.
+#[test]
+fn a_formula_beside_a_tall_mark_moves_nothing_when_the_caret_arrives() {
+    let (_t, app, s) = sample_app("ui-formula-tag");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.get_by_label("View").click();
+    settle(&mut h);
+    let mut wrong = Vec::new();
+    for zoom in [100, 80, 60, 50] {
+        while h.state().zoom_percent() > zoom {
+            h.get_by_label("Zoom Out").click();
+            settle(&mut h);
+        }
+        let zoom = h.state().zoom_percent();
+        for lead in ["", "- ", "1. ", "- [ ] ", "> ", "#important "] {
+            for formula in ["$x$", "$\\frac{a}{b}$", "$\\frac{\\frac{a}{b}}{\\frac{c}{d}}$"] {
+                notecraft_store::page::save_body(&s.md_page, &format!("{lead}words {formula}\n\nL00 last\n")).expect("fixture");
+                h.state_mut().open_path(&s.html_page.to_string_lossy());
+                settle(&mut h);
+                h.state_mut().open_path(&s.md_page.to_string_lossy());
+                settle(&mut h);
+                let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+                let read = last(&h);
+                ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+                settle(&mut h);
+                let by = last(&h) - read;
+                if by.abs() > 0.05 {
+                    wrong.push(format!("{lead:?} {formula} at {zoom}%: {by}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Issue #1381: a list begun on an empty line that goes on in a large font has large bullets from the
+/// first, before there is a word in it.
+#[test]
+fn a_list_begun_on_an_empty_line_has_bullets_as_large_as_its_text() {
+    let (_t, app, s) = sample_app("ui-list-begun-empty");
+    let large = "<span style=\"font-family:Noto Sans;font-size:20pt\">words</span>";
+    for page in [&s.html_page, &s.md_page] {
+        let body = if page == &s.html_page { format!("<p>{large}</p><p>L00 last</p>") } else { format!("{large}\n\nL00 last\n") };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+    }
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    for page in [&s.html_page, &s.md_page] {
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let bullets = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("•").map(|bullet| bullet.rect().size()).collect::<Vec<_>>();
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 5})).expect("caret");
+        settle(&mut h);
+        let mut seen = Vec::new();
+        for (request, params) in [
+            ("ui.key", json!({"key": "Enter"})),
+            ("ui.block", json!({"kind": "bullet"})),
+            ("ui.text", json!({"text": "one"})),
+            ("ui.key", json!({"key": "Enter"})),
+            ("ui.text", json!({"text": "two"})),
+        ] {
+            ask(&mut h, request, params).expect(request);
+            settle(&mut h);
+            seen.push(bullets(&h));
+        }
+        let as_large = seen[2][0];
+        assert_eq!(seen, [vec![], vec![as_large], vec![as_large], vec![as_large; 2], vec![as_large; 2]], "the bullets after each step");
+        assert!(as_large.y > 25.0, "the words stay large: {as_large:?}");
+
+        // Enter twice ends the list, and the line after it goes on in the same font.
+        let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("another item");
+        settle(&mut h);
+        let in_list = last(&h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("the end of the list");
+        settle(&mut h);
+        assert_eq!(bullets(&h).len(), 2, "the list has ended");
+        let after = last(&h);
+        // A paragraph has a little more room around it than an item, never less.
+        assert!(after >= in_list, "the line is not as tall as it was in the list: {in_list} then {after}");
+        for (request, params) in
+            [("ui.key", json!({"key": "ArrowUp"})), ("ui.key", json!({"key": "ArrowDown"})), ("ui.text", json!({"text": "three"}))]
+        {
+            ask(&mut h, request, params).expect(request);
+            settle(&mut h);
+            assert!((last(&h) - after).abs() < 0.05, "the line below moves by {} at {request}", last(&h) - after);
+        }
+        let three = h.state().editor_blocks().iter().map(|b| format!("{b:?}")).find(|b| b.contains("three")).expect("the line after the list");
+        assert!(three.starts_with("Paragraph") && three.contains("font_size: Some(20)") && three.contains("Noto Sans"), "{three}");
+    }
+}
+
+/// Issue #1381: a formula no taller than the words beside it leaves its line as tall as it was. The row
+/// it was drawn in was never lower than a button, so the lines below moved a little.
+#[test]
+fn a_small_formula_leaves_its_line_as_tall_as_it_was() {
+    let (_t, app, s) = sample_app("ui-small-formula");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    let mut below = |line: &str| {
+        notecraft_store::page::save_body(&s.md_page, &format!("words {line}\n\nL00 last\n")).expect("fixture");
+        h.state_mut().open_path(&s.html_page.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label_contains("L00").rect().top()
+    };
+    let words = below("words");
+    for formula in ["$a$", "$x+1$", "$x^2$", "$\\frac{a}{b}$"] {
+        let by = below(formula) - words;
+        assert!(by.abs() < 0.05, "the line below {formula} moves by {by}");
+    }
+}

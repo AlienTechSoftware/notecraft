@@ -1935,6 +1935,12 @@ fn formatting_key(ui: &Ui, id: egui::Id) -> Option<&'static str> {
 /// The text of a block as it is edited: the inline marks only.
 pub fn block_text(block: &Block) -> String {
     match block {
+        // The empty run of a line whose words were deleted is a format, not text.
+        Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. }
+            if spans.iter().any(is_empty_run) =>
+        {
+            spans_to_editor(&spans.iter().filter(|span| !is_empty_run(span)).cloned().collect::<Vec<_>>())
+        }
         Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => spans_to_editor(spans),
         Block::Code { text, .. } => text.clone(),
         Block::MathBlock(tex, _) => tex.clone(),
@@ -2853,7 +2859,7 @@ fn code_edit_action(ui: &Ui, block: usize, edit: crate::preview::CodeEdit) -> Op
 }
 
 fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
-    if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
+    if matches!(block, Block::Code { .. } | Block::MathBlock(..)) {
         ui.add_space(4.0 * zoom);
     }
 }
@@ -3558,7 +3564,7 @@ pub fn show_blocks(
         let editing = !spanning && caret.as_ref().is_some_and(|c| c.block == i);
         // The room the page gave this paragraph above it, and how tall its lines must be at
         // least (issue #275), before the place its frame starts from is taken.
-        preview::make_room(ui, justified, i, range.start, zoom);
+        preview::make_room(ui, blocks, justified, i, range.start, zoom);
         // And the painter's own hit tests and caret measure against the same lines, for as
         // long as this block is the one being worked on.
         let _floor = preview::hold_floor(justified, i, zoom);
@@ -3658,14 +3664,32 @@ pub fn show_blocks(
                 (Block::Paragraph(_, _) | Block::Heading { .. }, Some(a)) => preview::egui_align(a),
                 _ => natural,
             };
+            // The same room round the words as when the block is read, so that nothing moves when the
+            // caret arrives (issue #1381). Code and equations have theirs in their object box.
+            let (above, below) = preview::room_around(&block, zoom);
+            // What its first letter will be, if the line is empty: the caret knows it once something was typed.
+            let left = preview::take_continued_run(ui.ctx());
+            let continued = c.inline.as_ref().and_then(InlineEdit::empty_line_style).cloned().or(left);
+            let (room, lead_height) = words_room(ui, &block, i, continued.as_ref(), row, t, zoom);
+            let source = layouter(ui, &c.text, room).size().y;
+            let formula = if preview::has_formula(&block) {
+                // A tag's mark or a to-do box can be taller than the words, and then it sets the line's height.
+                let read = preview::formula_line_height(ui, &block, i, page_dir, t, page, zoom, floor);
+                (read.max(lead_height) - source.max(lead_height)) / 2.0
+            } else {
+                0.0
+            };
+            let (above, below) = (above + formula, below + formula);
+            ui.add_space(above);
+            let quote = matches!(block, Block::Quote(..));
             // A line with right-to-left text in it is written in by NoteCraft's own caret;
             // everything else stays with egui's text box, which does it well.
             let ours = needs_our_caret(&c.text) && !matches!(block, Block::Code { .. } | Block::MathBlock(_, _));
             if ours {
                 let mut wrote = None;
-                let resp = ui
-                    .with_layout(row, |ui| {
-                        if let Some(done) = lead(ui, &block, t) {
+                let mut line = |ui: &mut Ui| {
+                    ui.with_layout(row, |ui| {
+                        if let Some(done) = lead(ui, &block, continued.as_ref(), t, zoom) {
                             ticked = Some(done);
                         }
                         let w = write_rtl(ui, c, (size, colour, &style_def), t, id, page);
@@ -3673,7 +3697,9 @@ pub fn show_blocks(
                         wrote = Some(w);
                         resp
                     })
-                    .inner;
+                    .inner
+                };
+                let resp = if quote { preview::beside_quote_bar(ui, t, line) } else { line(ui) };
                 let (wrote_changed, at_start, delete_at_end) = wrote.map(|w| (w.changed, w.at_start, w.delete_at_end)).unwrap_or_default();
                 if let Some(done) = ticked {
                     action = Some(Action::SetTask(i, done));
@@ -3738,7 +3764,7 @@ pub fn show_blocks(
                     ui.add_space(ui.spacing().item_spacing.y);
                 }
                 note_stamp(ui, blocks, i, top);
-                room_below(ui, &block, zoom);
+                ui.add_space(below);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
                     spend_arrow(ui, &a);
@@ -3751,9 +3777,9 @@ pub fn show_blocks(
             // switch in a diagram's or an equation's header goes back to the drawing, which leaves
             // the block.
             let mut back_to_drawing = false;
-            let resp = ui
-                .with_layout(row, |ui| {
-                    if let Some(done) = lead(ui, &block, t) {
+            let mut line = |ui: &mut Ui| {
+                ui.with_layout(row, |ui| {
+                    if let Some(done) = lead(ui, &block, continued.as_ref(), t, zoom) {
                         ticked = Some(done);
                     }
                     let multiline = matches!(block, Block::Code { .. } | Block::MathBlock(_, _));
@@ -3963,10 +3989,29 @@ pub fn show_blocks(
                         }
                         let at = (i, c.text.clone(), c.selection);
                         note_caret_widget(ui.ctx(), id);
+                        // As tall as its words, as it is when it is read: not egui's least height for a
+                        // widget, nor that of a line of its own font, which smaller words do not fill.
+                        ui.spacing_mut().interact_size.y = 0.0;
+                        let (font, least) = if c.text.is_empty() {
+                            let letter = preview::first_letter(ui, continued.as_ref(), &style_def, size, t);
+                            let font = letter.job.sections.first().map(|section| section.format.font_id.clone());
+                            // A little smaller, for the letter to be what gives the line its height.
+                            let font = font.map_or(egui::FontId::proportional(1.0), |font| egui::FontId::new(font.size * 0.9, font.family));
+                            (font, letter.size().y.max(floor))
+                        } else {
+                            // The key that deletes its last letter is read as the box is drawn. The line keeps
+                            // its height in that frame, or the lines below it jump up and back.
+                            let (a, b) = (c.selection.0.min(c.selection.1), c.selection.0.max(c.selection.1));
+                            let count = c.text.chars().count();
+                            let last = count == 1 || (a == 0 && b == count);
+                            (egui::FontId::proportional(1.0), if last { source } else { 0.0 })
+                        };
                         steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                             egui::TextEdit::singleline(&mut GraphemeBuffer(&mut c.text))
                                 .id(id)
                                 .frame(egui::Frame::NONE)
+                                .font(font)
+                                .min_size(vec2(0.0, least))
                                 .desired_width(ui.available_width())
                                 .horizontal_align(align)
                                 .layouter(&mut layouter)
@@ -4041,7 +4086,9 @@ pub fn show_blocks(
                     }
                     out.response
                 })
-                .inner;
+                .inner
+            };
+            let resp = if quote { preview::beside_quote_bar(ui, t, line) } else { line(ui) };
             if resp.has_focus()
                 && crate::input_language::is_rtl()
                 && let Some(caret) = input_caret
@@ -4225,13 +4272,15 @@ pub fn show_blocks(
                     }
                 }
             }
-            // A finished code block is drawn in a scope, which leaves the item spacing after its
-            // card inside it as well as after it; the text field here leaves it once, so it is
-            // left again and the lines below do not move up when the caret arrives (#846, #898).
-            if matches!(block, Block::Code { .. }) {
+            // A finished block is drawn in a scope, which leaves the item spacing after its words (or
+            // a code block's card) inside it as well as after it; the text field here leaves it once,
+            // so it is left again and the lines below do not move up when the caret arrives (#846,
+            // #898). A list item ends with its row, so it has none inside.
+            if !matches!(block, Block::Item { .. } | Block::MathBlock(..)) {
                 ui.add_space(ui.spacing().item_spacing.y);
             }
             note_stamp(ui, blocks, i, top);
+            ui.add_space(below);
             room_below(ui, &block, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         } else {
@@ -5753,34 +5802,79 @@ fn split_before_heading(block: Option<&Block>, caret: Option<&Caret>) -> bool {
 }
 
 /// An empty line has no styled span of its own. When the caret returns to one,
-/// resume the preceding text run within the same run of paragraphs, quotes or list items.
+/// resume the preceding text run within the same run of paragraphs, quotes or list items. A
+/// paragraph also resumes the quote or the list it comes after.
 fn empty_line_typing(blocks: &[Block], at: usize) -> Option<InlineEdit> {
-    let block = blocks.get(at)?;
-    let mut inline = InlineEdit::new(block, true);
+    let mut inline = InlineEdit::new(blocks.get(at)?, true);
     if !inline.text().is_empty() {
         return None;
     }
+    if inline.empty_line_style().is_some() {
+        return Some(inline);
+    }
+    inline.take_typing_style(&continued_run(blocks, at)?);
+    Some(inline)
+}
+
+/// The run of text before the empty line `at` that its first letter continues, if there is one. The
+/// line is as tall as that letter will make it, so the page asks for it too.
+pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
+    let block = blocks.get(at)?;
+    if let Some(run) = emptied_run(block) {
+        return Some(run.clone());
+    }
     for before in blocks[..at].iter().rev() {
-        let continues = match (block, before) {
-            (Block::Paragraph(..), Block::Paragraph(..) | Block::Heading { .. }) | (Block::Quote(..), Block::Quote(..)) => true,
-            (Block::Item { ordered, depth, task, .. }, Block::Item { ordered: prev, depth: prev_depth, task: prev_task, .. }) => {
-                ordered == prev && depth == prev_depth && task.is_some() == prev_task.is_some()
-            }
-            _ => false,
-        };
-        if !continues {
+        if !continues(block, before) {
             break;
+        }
+        // Empty lines one after the other are passed over without a copy of each.
+        if preview::is_blank(before) && !matches!(before, Block::Heading { .. }) {
+            if let Some(run) = emptied_run(before) {
+                return Some(run.clone());
+            }
+            continue;
         }
         let previous = InlineEdit::new(before, true);
         if let Some(span) = last_typing_run(previous.spans()) {
-            inline.take_typing_style(span);
-            return Some(inline);
+            return Some(span.clone());
         }
         if !previous.text().is_empty() || matches!(before, Block::Heading { .. }) {
             break;
         }
     }
     None
+}
+
+/// Whether the first letter of the empty line `block` goes on in the format of `before`, above it.
+fn continues(block: &Block, before: &Block) -> bool {
+    match (block, before) {
+        (Block::Paragraph(..), Block::Paragraph(..) | Block::Heading { .. } | Block::Quote(..) | Block::Item { .. })
+        | (Block::Quote(..), Block::Quote(..)) => true,
+        (Block::Item { ordered, depth, task, .. }, Block::Item { ordered: prev, depth: prev_depth, task: prev_task, .. }) => {
+            ordered == prev && depth == prev_depth && task.is_some() == prev_task.is_some()
+        }
+        _ => false,
+    }
+}
+
+/// Whether the empty line `at` continues what the line above it does: that one is as empty, of the
+/// same kind, and has no format of its own. The page then need not look further up again.
+pub(crate) fn continues_as_above(blocks: &[Block], at: usize) -> bool {
+    let (Some(block), Some(before)) = (blocks.get(at), at.checked_sub(1).and_then(|above| blocks.get(above))) else { return false };
+    std::mem::discriminant(block) == std::mem::discriminant(before)
+        && continues(block, before)
+        && preview::is_blank(before)
+        && emptied_run(before).is_none()
+        && emptied_run(block).is_none()
+}
+
+/// The empty run a line keeps when all its words are deleted, for the format they had.
+fn emptied_run(block: &Block) -> Option<&Span> {
+    spans_of(block)?.last().filter(|span| is_empty_run(span))
+}
+
+fn is_empty_run(span: &Span) -> bool {
+    span.text.is_empty() && span.image.is_none() && !span.math
 }
 
 fn last_typing_run(spans: &[Span]) -> Option<&Span> {
@@ -5958,11 +6052,20 @@ fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<C
         Action::Split(at) => {
             // Enter on an empty list item ends the list, as it does in every editor.
             if matches!(blocks.get(at), Some(Block::Item { spans, .. }) if spans.iter().all(|span| span.text.is_empty() && span.image.is_none())) {
+                let style = caret.as_ref().and_then(|c| c.inline.as_ref()).and_then(InlineEdit::empty_line_style).cloned();
                 if let Some(b) = blocks.get_mut(at) {
                     *b = Block::Paragraph(Vec::new(), b.emoji().to_vec());
                 }
-                *caret =
-                    Some(Caret { block: at, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+                // The line goes on in the format of the list, as it would have in it.
+                let inline = match style {
+                    Some(style) => blocks.get(at).map(|b| {
+                        let mut inline = InlineEdit::new(b, true);
+                        inline.take_typing_style(&style);
+                        inline
+                    }),
+                    None => empty_line_typing(blocks, at),
+                };
+                *caret = Some(Caret { block: at, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline });
                 renumber(blocks);
                 changed.blocks = true;
                 changed.caret = true;
@@ -6424,37 +6527,39 @@ fn lead_width(block: &Block) -> f32 {
     }
 }
 
-/// What goes in front of a block while it is written in: a bullet, a number, a quote bar.
-/// Returns the new state of the to-do box if the user ticked it.
-fn lead(ui: &mut Ui, block: &Block, t: &Tokens) -> Option<bool> {
-    let mut ticked = None;
-    // A tag's mark goes in front of the line while it is written in too, so the page does
-    // not change shape under the caret.
+/// The room across for a line's words, once what goes in front of them (`lead`) and a quote's margins
+/// are taken off, and how tall what goes in front is. That is measured without being shown, when it
+/// changes, and only for a line with a formula.
+fn words_room(ui: &mut Ui, block: &Block, i: usize, continued: Option<&Span>, row: egui::Layout, t: &Tokens, zoom: f32) -> (f32, f32) {
+    let across = ui.available_width();
+    if matches!(block, Block::Quote(..)) {
+        return (across - preview::QUOTE_MARGIN.sum().x, 0.0);
+    }
+    if !preview::has_formula(block) || (!matches!(block, Block::Item { .. }) && tag_of(block).0.is_none()) {
+        return (across, 0.0);
+    }
+    let id = egui::Id::new(("words-room", i));
+    let now = (block.clone(), across, zoom);
+    if let Some((_, room)) = ui.data(|d| d.get_temp::<((Block, f32, f32), (f32, f32))>(id)).filter(|(then, _)| *then == now) {
+        return room;
+    }
+    let space = egui::UiBuilder::new().id_salt(("words-room", i)).max_rect(ui.available_rect_before_wrap()).layout(row).invisible();
+    let mut unseen = ui.new_child(space);
+    lead(&mut unseen, block, continued, t, zoom);
+    let room = (unseen.available_width(), unseen.min_rect().height());
+    ui.data_mut(|d| d.insert_temp(id, (now, room)));
+    room
+}
+
+/// What goes in front of a block's words while it is written in, as when it is read: a list item's
+/// bullet, number or box, then a tag's mark. Returns the new state of the to-do box if the user
+/// ticked it.
+fn lead(ui: &mut Ui, block: &Block, continued: Option<&Span>, t: &Tokens, zoom: f32) -> Option<bool> {
+    let ticked = preview::item_lead(ui, block, continued, true, t, zoom);
     if let (Some(tag), _) = tag_of(block)
         && tag != Tag::ToDo
     {
-        let (rect, resp) = ui.allocate_exact_size(vec2(21.0, 20.0), Sense::hover());
-        crate::ribbon::paint_tag(&ui.painter_at(rect), egui::Rect::from_center_size(rect.center(), vec2(17.0, 17.0)), tag, t.text, t.accent);
-        resp.on_hover_text(crate::tl!(tag.label()));
-    }
-    match block {
-        Block::Item { ordered, number, task, depth, style, .. } => {
-            ui.add_space(8.0 + *depth as f32 * 18.0);
-            match task {
-                Some(done) => {
-                    ticked = preview::task_box(ui, block, *done, true, t);
-                }
-                None => {
-                    let mark = notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth);
-                    ui.label(egui::RichText::new(mark).color(t.muted));
-                }
-            }
-        }
-        Block::Quote(_, _) => {
-            ui.add_space(6.0);
-            ui.label(egui::RichText::new(crate::tl_id!("ui.text_122")).color(t.quote_bar));
-        }
-        _ => {}
+        preview::tag_mark(ui, tag, t);
     }
     ticked
 }
@@ -8254,6 +8359,44 @@ A note to self.
         }
     }
 
+    /// A line whose words are all deleted goes on in their format: it went back to the default.
+    #[test]
+    fn a_line_emptied_keeps_the_format_of_its_words() {
+        let words = Span { text: "two".into(), bold: true, font_family: Some("Noto Sans".into()), font_size: Some(14), ..Default::default() };
+        let mut b = [Block::Paragraph(vec![words.clone()], Vec::new())];
+        let mut c = Caret { block: 0, text: "two".into(), focus: true, selection: (3, 3), place: None, cell: None, span: None, inline: None };
+        for (text, kept) in [("tw", true), ("t", true), ("", false), ("three", true)] {
+            c.text = text.into();
+            c.selection = (text.len(), text.len());
+            c.write(&mut b[0]);
+            let size = c.fonts(&b[0]).map(|f| f.size);
+            assert_eq!(size, Some(FontValue::Value(Some(14))), "the Home tab shows its size at {text:?}");
+            if kept {
+                assert_eq!(spans_of(&b[0]).expect("words"), &[Span { text: text.into(), ..words.clone() }]);
+            }
+        }
+    }
+
+    /// Words in the default format, deleted below larger ones: the line stays in the default format.
+    #[test]
+    fn a_plain_line_emptied_does_not_take_the_format_above() {
+        let large = Span { text: "large".into(), font_size: Some(20), ..Default::default() };
+        let mut b = vec![Block::Paragraph(vec![large.clone()], Vec::new()), Block::Paragraph(parse_inline("x"), Vec::new())];
+        let mut c = Caret { block: 1, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+        c.write(&mut b[1]);
+        assert!(preview::is_blank(&b[1]));
+        assert_eq!(continued_run(&b, 1), Some(Span::default()), "as tall as a line in the default format");
+        // The caret leaves and comes back.
+        let mut c = Caret { block: 1, text: String::new(), focus: true, selection: (1, 1), place: None, cell: None, span: None, inline: None };
+        c.inline = empty_line_typing(&b, 1);
+        c.text = "y".into();
+        c.write(&mut b[1]);
+        assert_eq!(spans_of(&b[1]).expect("words"), &[Span { text: "y".into(), ..Default::default() }]);
+        // A line that never had words goes on in the format above.
+        b[1] = Block::Paragraph(Vec::new(), Vec::new());
+        assert_eq!(continued_run(&b, 1), Some(large));
+    }
+
     #[test]
     fn newly_typed_text_inherits_the_line_end_format() {
         let first = Span {
@@ -8780,6 +8923,60 @@ code
         assert!(matches!(boxed.as_slice(), [Block::Paragraph(..), Block::Item { task: Some(false), .. }]), "{boxed:?}");
     }
 
+    /// Words joined onto a line that was emptied and keeps its format are copied with the lines
+    /// around them, in whole or in part.
+    #[test]
+    fn words_after_an_empty_run_are_copied_across_lines() {
+        let emptied = Block::Paragraph(vec![Span { font_size: Some(20), ..Default::default() }], Vec::new());
+        let word = notecraft_formats::markdown::parse("word\n").remove(0);
+        let mut blocks = vec![notecraft_formats::markdown::parse("before\n").remove(0), emptied, word];
+        let mut caret =
+            Some(Caret { block: 2, text: "word".into(), focus: false, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+        apply(Action::JoinBack(2), &mut blocks, &mut caret, &mut Changed::default());
+        blocks.push(notecraft_formats::markdown::parse("after\n").remove(0));
+        assert_eq!(blocks.len(), 3, "the word is on the emptied line: {blocks:?}");
+        let copied = |from: (usize, usize), to: (usize, usize)| -> Vec<String> {
+            copied_span(&blocks, Across { from, to }).expect("a copy").iter().map(block_text).collect()
+        };
+        assert_eq!(copied((0, 0), (2, 5)), ["before", "word", "after"]);
+        assert_eq!(copied((0, 3), (1, 2)), ["ore", "wo"]);
+        assert_eq!(copied((1, 2), (2, 2)), ["rd", "af"]);
+        // And the other way, from what is seen to the text as written.
+        let edit = InlineEdit::new(&blocks[1], false);
+        assert_eq!((0..=4).map(|at| edit.source_pos_of_visible(at)).collect::<Vec<_>>(), [0, 1, 2, 3, 4]);
+    }
+
+    /// Words that share their marks with their neighbours are copied in whole too: bold words with an
+    /// empty run between them, and bold words of which some have a colour.
+    #[test]
+    fn words_that_share_marks_are_copied_across_lines() {
+        let bold = |text: &str| Span { text: text.into(), bold: true, ..Default::default() };
+        let plain = |text: &str| Span { text: text.into(), ..Default::default() };
+        let red = |span: Span| Span { colour: Some("#ff0000".into()), ..span };
+        let picture = Span { text: "a pan".into(), image: Some("assets/pan.png".into()), ..Default::default() };
+        let code = Span { text: "pan`s".into(), code: true, ..Default::default() };
+        let link = Span { text: "pan".into(), link: Some("https://pan.example".into()), ..Default::default() };
+        let lines = [
+            vec![bold("a"), Span { font_size: Some(20), ..Default::default() }, bold("bc")],
+            vec![bold("a"), red(bold("span")), bold("c")],
+            vec![bold("a "), Span { italic: true, ..bold("b ") }, plain("c")],
+            vec![red(plain("p")), plain(" 2*3 "), bold("*"), red(Span { strike: true, ..plain("s") })],
+            vec![plain("x"), picture, bold("y"), code, link, plain("z")],
+        ];
+        for spans in lines {
+            let line = Block::Paragraph(spans.clone(), Vec::new());
+            let shown = InlineEdit::new(&line, false).text().to_owned();
+            let count = shown.chars().count();
+            let blocks = [Block::Paragraph(vec![plain("before")], Vec::new()), line.clone(), Block::Paragraph(vec![plain("after")], Vec::new())];
+            let copied = |from, to| InlineEdit::new(&copied_span(&blocks, Across { from, to }).expect("a copy")[1], false).text().to_owned();
+            assert_eq!(copied((0, 0), (2, 5)), shown, "{spans:?}");
+            for at in 1..=count {
+                let head: String = shown.chars().take(at).collect();
+                assert_eq!(copied((0, 0), (1, byte_of_caret(&line, at))), head, "the first {at} of {spans:?}");
+            }
+        }
+    }
+
     #[test]
     fn forgotten_copied_blocks_are_read_as_clipboard_text_again() {
         // A drawing copied from a page: its ink data is in the blocks, not in the Markdown that
@@ -8813,6 +9010,17 @@ code
         assert_eq!(blocks.len(), 2, "the empty line is replaced by the two blocks");
         assert!(matches!(blocks[0], Block::Heading { .. }));
         assert_eq!(caret.as_ref().map(|c| c.block), Some(1), "the caret is after the last of them");
+
+        // Also when its words were deleted and it keeps their format (issue #1381).
+        let emptied = Block::Paragraph(vec![Span { font_size: Some(20), ..Default::default() }], Vec::new());
+        assert_eq!(block_text(&emptied), "");
+        let mut blocks = vec![emptied.clone()];
+        paste_at(&mut blocks, &mut None, 0, new.clone());
+        assert_eq!(blocks.len(), 2, "the emptied line is replaced too");
+        let mut blocks = vec![emptied];
+        let mut caret = None;
+        apply(Action::ClickBelow, &mut blocks, &mut caret, &mut Changed::default());
+        assert_eq!((blocks.len(), caret.map(|c| c.block)), (1, Some(0)), "a click below goes into it");
 
         let mut blocks = notecraft_formats::markdown::parse("words\n");
         let mut caret = None;
