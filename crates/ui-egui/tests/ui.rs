@@ -34643,7 +34643,7 @@ fn a_line_emptied_keeps_its_height_once_the_caret_has_left_it() {
             assert!((last(&h) - before).abs() < 0.05, "the line below moves by {} {what}", last(&h) - before);
         }
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
-        settle(&mut h);
+        settle_saved(&mut h);
         let body = notecraft_store::page::load_page(page).expect("the page").body;
         assert!(!body.contains("Noto Sans"), "{body}");
         ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("back");
@@ -34711,6 +34711,42 @@ fn a_formula_line_follows_the_zoom_while_it_is_written_in() {
         settle(&mut h);
         assert!((last(&h) - written).abs() < 0.05, "the line below moves by {} at {zoom}%", last(&h) - written);
     }
+}
+
+/// Issue #1381: a formula beside a tag's mark or a to-do box that is taller than the words, as it is on a
+/// page zoomed out: the line is as tall with the caret in it as without.
+#[test]
+fn a_formula_beside_a_tall_mark_moves_nothing_when_the_caret_arrives() {
+    let (_t, app, s) = sample_app("ui-formula-tag");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.get_by_label("View").click();
+    settle(&mut h);
+    let mut wrong = Vec::new();
+    for zoom in [100, 80, 60, 50] {
+        while h.state().zoom_percent() > zoom {
+            h.get_by_label("Zoom Out").click();
+            settle(&mut h);
+        }
+        let zoom = h.state().zoom_percent();
+        for lead in ["", "- ", "1. ", "- [ ] ", "> ", "#important "] {
+            for formula in ["$x$", "$\\frac{a}{b}$", "$\\frac{\\frac{a}{b}}{\\frac{c}{d}}$"] {
+                notecraft_store::page::save_body(&s.md_page, &format!("{lead}words {formula}\n\nL00 last\n")).expect("fixture");
+                h.state_mut().open_path(&s.html_page.to_string_lossy());
+                settle(&mut h);
+                h.state_mut().open_path(&s.md_page.to_string_lossy());
+                settle(&mut h);
+                let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+                let read = last(&h);
+                ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+                settle(&mut h);
+                let by = last(&h) - read;
+                if by.abs() > 0.05 {
+                    wrong.push(format!("{lead:?} {formula} at {zoom}%: {by}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Issue #1381: a list begun on an empty line that goes on in a large font has large bullets from the

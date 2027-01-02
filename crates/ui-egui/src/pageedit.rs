@@ -1935,6 +1935,12 @@ fn formatting_key(ui: &Ui, id: egui::Id) -> Option<&'static str> {
 /// The text of a block as it is edited: the inline marks only.
 pub fn block_text(block: &Block) -> String {
     match block {
+        // The empty run of a line whose words were deleted is a format, not text.
+        Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. }
+            if spans.iter().any(is_empty_run) =>
+        {
+            spans_to_editor(&spans.iter().filter(|span| !is_empty_run(span)).cloned().collect::<Vec<_>>())
+        }
         Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => spans_to_editor(spans),
         Block::Code { text, .. } => text.clone(),
         Block::MathBlock(tex, _) => tex.clone(),
@@ -3664,10 +3670,12 @@ pub fn show_blocks(
             // What its first letter will be, if the line is empty: the caret knows it once something was typed.
             let left = preview::take_continued_run(ui.ctx());
             let continued = c.inline.as_ref().and_then(InlineEdit::empty_line_style).cloned().or(left);
-            let room = words_width(ui, &block, i, continued.as_ref(), row, t, zoom);
+            let (room, lead_height) = words_room(ui, &block, i, continued.as_ref(), row, t, zoom);
             let source = layouter(ui, &c.text, room).size().y;
             let formula = if preview::has_formula(&block) {
-                (preview::formula_line_height(ui, &block, i, page_dir, t, page, zoom, floor) - source) / 2.0
+                // A tag's mark or a to-do box can be taller than the words, and then it sets the line's height.
+                let read = preview::formula_line_height(ui, &block, i, page_dir, t, page, zoom, floor);
+                (read.max(lead_height) - source.max(lead_height)) / 2.0
             } else {
                 0.0
             };
@@ -5847,7 +5855,11 @@ pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
 
 /// The empty run a line keeps when all its words are deleted, for the format they had.
 fn emptied_run(block: &Block) -> Option<&Span> {
-    spans_of(block)?.last().filter(|span| span.text.is_empty() && span.image.is_none() && !span.math)
+    spans_of(block)?.last().filter(|span| is_empty_run(span))
+}
+
+fn is_empty_run(span: &Span) -> bool {
+    span.text.is_empty() && span.image.is_none() && !span.math
 }
 
 fn last_typing_run(spans: &[Span]) -> Option<&Span> {
@@ -6501,26 +6513,27 @@ fn lead_width(block: &Block) -> f32 {
 }
 
 /// The room across for a line's words, once what goes in front of them (`lead`) and a quote's margins
-/// are taken off. What is in front is measured without being shown, when it changes.
-fn words_width(ui: &mut Ui, block: &Block, i: usize, continued: Option<&Span>, row: egui::Layout, t: &Tokens, zoom: f32) -> f32 {
+/// are taken off, and how tall what goes in front is. That is measured without being shown, when it
+/// changes, and only for a line with a formula.
+fn words_room(ui: &mut Ui, block: &Block, i: usize, continued: Option<&Span>, row: egui::Layout, t: &Tokens, zoom: f32) -> (f32, f32) {
     let across = ui.available_width();
     if matches!(block, Block::Quote(..)) {
-        return across - preview::QUOTE_MARGIN.sum().x;
+        return (across - preview::QUOTE_MARGIN.sum().x, 0.0);
     }
     if !preview::has_formula(block) || (!matches!(block, Block::Item { .. }) && tag_of(block).0.is_none()) {
-        return across;
+        return (across, 0.0);
     }
-    let id = egui::Id::new(("words-width", i));
+    let id = egui::Id::new(("words-room", i));
     let now = (block.clone(), across, zoom);
-    if let Some((_, width)) = ui.data(|d| d.get_temp::<((Block, f32, f32), f32)>(id)).filter(|(then, _)| *then == now) {
-        return width;
+    if let Some((_, room)) = ui.data(|d| d.get_temp::<((Block, f32, f32), (f32, f32))>(id)).filter(|(then, _)| *then == now) {
+        return room;
     }
-    let space = egui::UiBuilder::new().id_salt(("words-width", i)).max_rect(ui.available_rect_before_wrap()).layout(row).invisible();
+    let space = egui::UiBuilder::new().id_salt(("words-room", i)).max_rect(ui.available_rect_before_wrap()).layout(row).invisible();
     let mut unseen = ui.new_child(space);
     lead(&mut unseen, block, continued, t, zoom);
-    let width = unseen.available_width();
-    ui.data_mut(|d| d.insert_temp(id, (now, width)));
-    width
+    let room = (unseen.available_width(), unseen.min_rect().height());
+    ui.data_mut(|d| d.insert_temp(id, (now, room)));
+    room
 }
 
 /// What goes in front of a block's words while it is written in, as when it is read: a list item's
@@ -8908,6 +8921,17 @@ code
         assert_eq!(blocks.len(), 2, "the empty line is replaced by the two blocks");
         assert!(matches!(blocks[0], Block::Heading { .. }));
         assert_eq!(caret.as_ref().map(|c| c.block), Some(1), "the caret is after the last of them");
+
+        // Also when its words were deleted and it keeps their format (issue #1381).
+        let emptied = Block::Paragraph(vec![Span { font_size: Some(20), ..Default::default() }], Vec::new());
+        assert_eq!(block_text(&emptied), "");
+        let mut blocks = vec![emptied.clone()];
+        paste_at(&mut blocks, &mut None, 0, new.clone());
+        assert_eq!(blocks.len(), 2, "the emptied line is replaced too");
+        let mut blocks = vec![emptied];
+        let mut caret = None;
+        apply(Action::ClickBelow, &mut blocks, &mut caret, &mut Changed::default());
+        assert_eq!((blocks.len(), caret.map(|c| c.block)), (1, Some(0)), "a click below goes into it");
 
         let mut blocks = notecraft_formats::markdown::parse("words\n");
         let mut caret = None;
