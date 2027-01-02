@@ -350,7 +350,7 @@ pub fn show(
         let narrow = ui.available_width() < 540.0;
         if narrow {
             ui.horizontal_wrapped(|ui| {
-                if ui.button(crate::tl_id!("ui.back_to_the_notebook")).clicked() {
+                if settings_ui::back_button(ui, crate::tl_id!("ui.back_to_the_notebook"), t).clicked() {
                     acts.push(Act::Close);
                 }
                 if page != "Options" && ui.button(crate::tl_id!("ui.options")).clicked() {
@@ -472,7 +472,7 @@ fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
     ui.vertical(|ui| {
         ui.set_width(width);
         ui.add_space(8.0);
-        if ui.add(egui::Button::new(crate::tl_id!("ui.back_to_the_notebook")).wrap()).clicked() {
+        if settings_ui::back_button(ui, crate::tl_id!("ui.back_to_the_notebook"), t).clicked() {
             acts.push(Act::Close);
         }
         ui.add_space(8.0);

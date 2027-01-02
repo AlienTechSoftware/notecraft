@@ -600,7 +600,8 @@ browser build has not been tried on a physical phone.
   choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print
   preview opens File > Print to show the sheets. Either legacy print setting enables
   this one command (issue #538). OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
-  built. Back and Forward are also Alt+Left and Alt+Right and the mouse's side buttons.
+  built. Back and Forward are also Alt+Left and Alt+Right and the mouse's side buttons. All of them
+  wait while the File screen or a dialog is open (issue #1356).
   Ctrl+Page Up and Ctrl+Page Down open the page above or below in the page list, subpages included
   when their page is expanded, and stop at the first and last page; Alt+Home and Alt+End go to the
   first and last. Ctrl+Tab and Ctrl+Shift+Tab go round the notebook's sections, each opened at the

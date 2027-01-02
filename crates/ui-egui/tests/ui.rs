@@ -14910,6 +14910,88 @@ fn the_back_button_and_alt_left_go_back() {
     assert_eq!(nav(&mut h), (2, 0, third), "and the Forward button took it the rest of the way");
 }
 
+/// Issue #1356: the File screen covers the page, so Back and Forward wait there, by button, key and
+/// mouse, and work again once it is closed.
+#[test]
+fn back_and_forward_wait_while_the_file_screen_is_open() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, mut h, _) = three_pages("ui-nav-file");
+    ask(&mut h, "ui.back", json!({})).expect("back");
+    settle(&mut h);
+    let here = nav(&mut h);
+    assert_eq!((here.0, here.1), (1, 1), "a page each way");
+    let disabled = |h: &Harness<'_, NoteCraftApp>, name: &str| {
+        h.query_all_by_label(name).last().unwrap_or_else(|| panic!("the {name} button")).accesskit_node().is_disabled()
+    };
+    for name in ["Back", "Forward"] {
+        assert!(!disabled(&h, name), "{name} is offered on the page");
+    }
+
+    for page in ["Info", "Account", "Options"] {
+        h.state_mut().open_backstage_page(page);
+        settle(&mut h);
+        for (name, key) in [("Back", "ArrowLeft"), ("Forward", "ArrowRight")] {
+            assert!(disabled(&h, name), "{page}: {name} is greyed");
+            h.query_all_by_label(name).last().expect("the button").click();
+            settle(&mut h);
+            assert_eq!(nav(&mut h), here, "{page}: a click on {name} leaves the page as it is");
+            ask(&mut h, "ui.key", json!({"key": key, "alt": true})).expect("the shortcut");
+            settle(&mut h);
+            assert_eq!(nav(&mut h), here, "{page}: so does Alt+{key}");
+        }
+        for button in [egui::PointerButton::Extra1, egui::PointerButton::Extra2] {
+            for pressed in [true, false] {
+                h.input_mut().events.push(egui::Event::PointerButton {
+                    pos: egui::pos2(600.0, 500.0),
+                    button,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                });
+                pump(&mut h);
+            }
+            settle(&mut h);
+            assert_eq!(nav(&mut h), here, "{page}: so does the mouse's {button:?}");
+        }
+    }
+
+    h.get_by_label("Back to the notebook").click();
+    settle(&mut h);
+    assert!(!disabled(&h, "Back") && !disabled(&h, "Forward"), "both are offered again on the page");
+    h.query_all_by_label("Back").last().expect("the Back button").click();
+    settle(&mut h);
+    assert_eq!(nav(&mut h).0, 0, "and Back goes back");
+}
+
+/// Issue #1356: Back to the notebook leaves the File screen from the side bar and from the narrow
+/// window's row, by pointer and by keyboard.
+#[test]
+fn back_to_the_notebook_is_a_button_in_wide_and_narrow_windows() {
+    use egui_kittest::kittest::NodeT as _;
+    for theme in [LIGHT, DARK] {
+        for (size, width) in [("wide", 1200.0), ("narrow", 500.0)] {
+            let (_t, mut app, s) = sample_app("ui-file-back");
+            app.open_path(&s.md_page.to_string_lossy());
+            app.open_backstage_page("Options");
+            let mut h = sized_harness(app, theme, egui::vec2(width, 760.0));
+            settle(&mut h);
+            review(&mut h, &format!("file_back_{size}_{}", theme.id()));
+            let back = h.get_by_role_and_label(egui::accesskit::Role::Button, "Back to the notebook");
+            assert!(!back.accesskit_node().is_disabled());
+            back.click();
+            settle(&mut h);
+            assert!(h.query_by_label("Back to the notebook").is_none(), "{size}: a click leaves the File screen");
+
+            h.state_mut().open_backstage_page("Options");
+            settle(&mut h);
+            h.get_by_label("Back to the notebook").focus();
+            pump(&mut h);
+            ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("Enter");
+            settle(&mut h);
+            assert!(h.query_by_label("Back to the notebook").is_none(), "{size}: so does Enter");
+        }
+    }
+}
+
 /// Deleting a box can be taken back, and brought forward again.
 #[test]
 fn undo_brings_a_deleted_box_back_and_redo_deletes_it_again() {
