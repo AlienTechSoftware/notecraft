@@ -12588,7 +12588,7 @@ impl NoteCraftApp {
                 return;
             }
         };
-        let name = crate::tl!(sticker.label).to_string();
+        let name = crate::tl_id!(sticker.label).to_string();
         let Some(ed) = self.editor.as_mut() else { return };
         Self::remember_step(ed);
         let at = ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block + 1).min(ed.blocks.len());
