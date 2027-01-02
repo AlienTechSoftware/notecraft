@@ -6,7 +6,7 @@ document itself. RFC versions are independent of app versions.
 
 | Folder | Kind | RFCs |
 |---|---|---|
-| [`dom-ser/`](dom-ser/) | The page document object model and its serialization | [0001](dom-ser/0001-notecraft-dom.md) (draft), [0002](dom-ser/0002-edit-render-modes.md) (draft, interim), [0003](dom-ser/0003-ink-drawing-block.md) (accepted) |
+| [`dom-ser/`](dom-ser/) | The page document object model and its serialization | [0001](dom-ser/0001-notecraft-dom.md) (draft), [0002](dom-ser/0002-edit-render-modes.md) (draft, interim), [0003](dom-ser/0003-ink-drawing-block.md) (accepted), [0004](dom-ser/0004-co-authoring-with-loro.md) (draft; Loro chosen) |
 | [`uiux/`](uiux/) | UI and interaction decisions (ADRs) | [0001](uiux/0001-clipboard-boundary.md) (accepted), [0002](uiux/0002-page-origin-empty-area.md) (draft) |
 | [`release/`](release/) | Release, versioning and update decisions | [0002](release/0002-release-detection.md) (accepted in part) |
 | [`architecture/`](architecture/) | Repository and product structure | [0001](architecture/0001-one-repo-separate-uis.md) (draft); [repo relationship deck](architecture/notecraft-repo-relationship-deck.pdf) (PDF, 2026-12-17) |
