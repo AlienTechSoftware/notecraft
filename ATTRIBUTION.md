@@ -85,6 +85,17 @@ Original artwork drawn for NoteCraft in the AlienTech icon library, 2026-12-31, 
 | `assets/stickers/bear-market.svg` | A bear with a downward arrow | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
 | `assets/stickers/red-trend-down.svg` | A falling line chart | Drawn for NoteCraft, 2026-12-31 | Drawn for NoteCraft (licensed with the code) |
 
+## Brand logo stickers
+
+These are third-party brand marks copied unchanged from the shared icon library (`icon-sources\AlienTech\brands\`). The owner approved local inclusion. The brand owners' terms are not covered by the project licence. Check the brand terms before any distribution.
+
+| File | What | Origin | Licence status |
+|---|---|---|---|
+| `assets/stickers/aws.svg` | The AWS logo | 2026-12-31, shared icon library (AlienTech) | Third-party trademark. Owner approved local inclusion. Check AWS brand terms before distribution |
+| `assets/stickers/azure.svg` | The Microsoft Azure logo | 2026-12-31, shared icon library (AlienTech) | Third-party trademark. Owner approved local inclusion. Check Microsoft brand terms before distribution |
+| `assets/stickers/chatgpt.svg` | The ChatGPT logo | 2026-12-31, shared icon library (AlienTech) | Third-party trademark. Owner approved local inclusion. Check OpenAI brand terms before distribution |
+| `assets/stickers/claude.svg` | The Claude logo | 2026-12-31, shared icon library (AlienTech) | Third-party trademark. Owner approved local inclusion. Check Anthropic brand terms before distribution |
+
 ## Fluent emoji stickers
 
 Copied unchanged from Microsoft Fluent Emoji (Color style), <https://github.com/microsoft/fluentui-emoji>. Copyright (c) Microsoft Corporation, **MIT**, with its licence text in the repository. Each file was renamed to the slug in its path. The Shapes tab is the table above.

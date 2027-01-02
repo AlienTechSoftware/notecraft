@@ -2645,3 +2645,87 @@
 @id	ui.display_name	Display name:
 @id	ui.remove_tag	Remove tag
 @id	ui.undefined	Undefined
+@id	ui.sticker_hot_beverage	ცხელი სასმელი
+@id	ui.sticker_pizza	პიცა
+@id	ui.sticker_red_apple	წითელი ვაშლი
+@id	ui.sticker_shopping_cart	სავაჭრო ურიკა
+@id	ui.sticker_alarm_clock	მაღვიძარა
+@id	ui.sticker_umbrella	ქოლგა
+@id	ui.sticker_wrapped_gift	შეფუთული საჩუქარი
+@id	ui.sticker_birthday_cake	დაბადების დღის ტორტი
+@id	ui.sticker_key	გასაღები
+@id	ui.sticker_shopping_bags	სავაჭრო ჩანთები
+@id	ui.sticker_briefcase	პორტფელი
+@id	ui.sticker_bar_chart	სვეტოვანი დიაგრამა
+@id	ui.sticker_calendar	კალენდარი
+@id	ui.sticker_memo	ჩანაწერი
+@id	ui.sticker_handshake	ხელის ჩამორთმევა
+@id	ui.sticker_money_bag	ფულის პარკი
+@id	ui.sticker_office_building	საოფისე შენობა
+@id	ui.sticker_laptop	ლეპტოპი
+@id	ui.sticker_pushpin	ღილა
+@id	ui.sticker_chart_increasing	მზარდი დიაგრამა
+@id	ui.sticker_stock	აქციები
+@id	ui.sticker_bitcoin	ბიტკოინი
+@id	ui.sticker_bull_market	ბულის ბაზარი
+@id	ui.sticker_bear_market	დათვის ბაზარი
+@id	ui.sticker_red_trend_down	დაცემის ტენდენცია
+@id	ui.sticker_books	წიგნები
+@id	ui.sticker_pencil	ფანქარი
+@id	ui.sticker_graduation_cap	კურსდამთავრებულის ქუდი
+@id	ui.sticker_abacus	ანგარიშის ჩარჩო
+@id	ui.sticker_globe_showing_europe_africa	გლობუსი
+@id	ui.sticker_backpack	ზურგჩანთა
+@id	ui.sticker_triangular_ruler	სახაზავი სამკუთხედი
+@id	ui.sticker_test_tube	საცდელი მილაკი
+@id	ui.sticker_microscope	მიკროსკოპი
+@id	ui.sticker_open_book	გაშლილი წიგნი
+@id	ui.sticker_teddy_bear	დათუნია
+@id	ui.sticker_rocket	რაკეტა
+@id	ui.sticker_balloon	ბურთი
+@id	ui.sticker_kite	ქარიალი
+@id	ui.sticker_unicorn	ერთრქა
+@id	ui.sticker_robot	რობოტი
+@id	ui.sticker_puzzle_piece	თავსატეხის ნაწილი
+@id	ui.sticker_ice_cream	ნაყინი
+@id	ui.sticker_soccer_ball	ფეხბურთის ბურთი
+@id	ui.sticker_party_popper	კონფეტი
+@id	ui.sticker_house	სახლი
+@id	ui.sticker_couch_and_lamp	დივანი და ნათურა
+@id	ui.sticker_potted_plant	ქოთნის მცენარე
+@id	ui.sticker_bed	საწოლი
+@id	ui.sticker_door	კარი
+@id	ui.sticker_bathtub	აბაზანა
+@id	ui.sticker_teapot	ჩაიდანი
+@id	ui.sticker_shower	შხაპი
+@id	ui.sticker_framed_picture	ჩარჩოში ჩასმული სურათი
+@id	ui.sticker_cooking	კულინარია
+@id	ui.sticker_mobile_phone	მობილური ტელეფონი
+@id	ui.sticker_desktop_computer	სამაგიდო კომპიუტერი
+@id	ui.sticker_satellite	თანამგზავრი
+@id	ui.sticker_floppy_disk	დისკეტი
+@id	ui.sticker_battery	ბატარეა
+@id	ui.sticker_electric_plug	ელექტრო ჩანგალი
+@id	ui.sticker_satellite_antenna	თანამგზავრული ანტენა
+@id	ui.sticker_gear	კბილანა
+@id	ui.sticker_keyboard	კლავიატურა
+@id	ui.sticker_optical_disk	ოპტიკური დისკი
+@id	ui.sticker_server	სერვერი
+@id	ui.sticker_cloud	ღრუბელი
+@id	ui.sticker_mcp	MCP
+@id	ui.sticker_llm	LLM
+@id	ui.sticker_rag	RAG
+@id	ui.sticker_safe	უსაფრთხო
+@id	ui.sticker_bug_fix	ბაგის გამოსწორება
+@id	ui.sticker_aws	AWS
+@id	ui.sticker_azure	Azure
+@id	ui.sticker_chatgpt	ChatGPT
+@id	ui.sticker_claude	Claude
+@id	ui.sticker_tab_shapes	ფორმები
+@id	ui.sticker_tab_everyday	ყოველდღიური
+@id	ui.sticker_tab_business	ბიზნესი
+@id	ui.sticker_tab_school	სკოლა
+@id	ui.sticker_tab_kids	ბავშვები
+@id	ui.sticker_tab_home	სახლი
+@id	ui.sticker_tab_tech	ტექნოლოგია
+@id	ui.sticker_tab_brands	ბრენდები

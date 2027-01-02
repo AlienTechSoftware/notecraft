@@ -3165,7 +3165,7 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                     let mut tab = ui.data(|d| d.get_temp::<usize>(tab_id).unwrap_or(0));
                     ui.horizontal_wrapped(|ui| {
                         for (n, (name, _)) in crate::stickers::COLLECTIONS.iter().enumerate() {
-                            if ui.selectable_label(tab == n, crate::tl!(name)).clicked() {
+                            if ui.selectable_label(tab == n, crate::stickers::text(name)).clicked() {
                                 tab = n;
                             }
                         }
@@ -3190,7 +3190,7 @@ fn sticker_gallery(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                                     egui::Image::from_bytes(format!("bytes://sticker-{}.svg", sticker.id), sticker.svg)
                                         .fit_to_exact_size(vec2(CELL - 12.0, CELL - 12.0))
                                         .paint_at(ui, rect.shrink(6.0));
-                                    let label = crate::tl!(sticker.label);
+                                    let label = crate::stickers::text(sticker.label);
                                     let enabled = ui.is_enabled();
                                     cell.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
                                     if cell.on_hover_text(label).clicked() {
