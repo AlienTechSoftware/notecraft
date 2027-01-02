@@ -34152,33 +34152,49 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
     }
 
     /// The text a spreadsheet gives is read as it writes it: one row is cells too, and quotes go round
-    /// a cell with a line break or a tab in it. Lines with a tab in front are words (CodeRabbit on
-    /// #1380). An HTML page reads a tab back as a space.
+    /// a cell with a line break or a tab in it. Lines with a tab in front are words. The paste
+    /// keeps a tab in a cell; an HTML page read back has a space for it, as anywhere else in its words
+    /// (CodeRabbit on #1380).
     #[test]
     fn cells_given_as_text_are_read_as_a_spreadsheet_writes_them() {
         let rest = ["three", "four"];
         for by_event in [false, true] {
             for (text, want) in [
                 ("1\t2\n", vec![vec!["Alpha", "Beta"], vec!["1", "2"], rest.to_vec()]),
-                ("\"two\nlines\"\t2\r\n3\t\"a \"\"b\"\"\tc\"\r\n", vec![vec!["Alpha", "Beta"], vec!["two\nlines", "2"], vec!["3", "a \"b\" c"]]),
+                ("\"two\nlines\"\t2\r\n3\t\"a \"\"b\"\"\tc\"\r\n", vec![vec!["Alpha", "Beta"], vec!["two\nlines", "2"], vec!["3", "a \"b\"\tc"]]),
                 ("1\t\n\t2\n", vec![vec!["Alpha", "Beta"], vec!["1", ""], vec!["", "2"]]),
                 ("\"a\" b\t2", vec![vec!["Alpha", "Beta"], vec!["\"a\" b", "2"], rest.to_vec()]),
-                ("if a {\n\tb\n}", vec![vec!["Alpha", "Beta"], vec!["if a {\n b\n}one", "two"], rest.to_vec()]),
+                ("if a {\n\tb\n}", vec![vec!["Alpha", "Beta"], vec!["if a {\n\tb\n}one", "two"], rest.to_vec()]),
             ] {
-                let board = MemoryBoard::new();
-                let (_t, mut h, _page) = open_with(PageFormat::Html, &board);
-                board.put_text(text);
-                let at = cell(&h, "one");
-                click(&mut h, at, "left");
-                ask(&mut h, "ui.key", json!({"key": "Home"})).expect("Home");
-                settle(&mut h);
-                if by_event {
-                    h.event(egui::Event::Paste(board.read_text()));
+                for format in [PageFormat::Cmgfm, PageFormat::Html] {
+                    let board = MemoryBoard::new();
+                    let (_t, mut h, _page) = open_with(format, &board);
+                    board.put_text(text);
+                    let at = cell(&h, "one");
+                    click(&mut h, at, "left");
+                    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("Home");
                     settle(&mut h);
-                } else {
-                    ctrl(&mut h, "V");
+                    if by_event {
+                        h.event(egui::Event::Paste(board.read_text()));
+                        settle(&mut h);
+                    } else {
+                        ctrl(&mut h, "V");
+                    }
+                    let why = format!("{text:?} by event: {by_event} {format:?}");
+                    let words = |line: &Vec<Vec<notecraft_formats::Span>>| -> Vec<String> {
+                        line.iter().map(|c| c.iter().map(|s| s.text.as_str()).collect()).collect()
+                    };
+                    let blocks = h.state().editor_blocks();
+                    let Some(Block::Table { head, rows, .. }) = blocks.iter().find(|b| matches!(b, Block::Table { .. })) else { panic!("{why}") };
+                    assert_eq!(std::iter::once(head).chain(rows).map(words).collect::<Vec<_>>(), want, "{why}");
+                    let read: Vec<Vec<String>> = want
+                        .iter()
+                        .map(|row| {
+                            row.iter().map(|cell| if format == PageFormat::Html { cell.replace('\t', " ") } else { (*cell).to_owned() }).collect()
+                        })
+                        .collect();
+                    assert_eq!(tables(&h, format), [read], "read back: {why}");
                 }
-                assert_eq!(tables(&h, PageFormat::Html), [want], "{text:?} by event: {by_event}");
             }
         }
     }
