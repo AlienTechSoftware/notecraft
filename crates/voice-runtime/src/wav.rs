@@ -5,7 +5,7 @@
 //! kept at the microphone's own rate, as one channel, for as long as it goes on.
 
 use std::fs::File;
-use std::io::{BufWriter, Seek, SeekFrom, Write};
+use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 /// The longest recording kept: a WAV file's sizes are 32-bit.
@@ -161,28 +161,139 @@ pub fn read(bytes: &[u8]) -> Result<Sound, String> {
     if channels == 0 || rate == 0 {
         return Err("the WAV file has no channels".into());
     }
-    let width = usize::from(bits / 8);
-    let sample = |chunk: &[u8]| -> f32 {
-        match (tag, bits) {
-            (1, 8) => (f32::from(chunk[0]) - 128.0) / 128.0,
-            (1, 16) => f32::from(i16::from_le_bytes([chunk[0], chunk[1]])) / 32768.0,
-            (1, 24) => (i32::from_le_bytes([0, chunk[0], chunk[1], chunk[2]]) >> 8) as f32 / 8_388_608.0,
-            (1, 32) => i32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) as f32 / 2_147_483_648.0,
-            (3, 32) => f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]),
-            _ => 0.0,
-        }
-    };
     if !matches!((tag, bits), (1, 8 | 16 | 24 | 32) | (3, 32)) {
         return Err(format!("WAV files of format {tag} with {bits}-bit samples cannot be played"));
     }
+    let width = usize::from(bits / 8);
     let frame = width * usize::from(channels);
-    let samples = data.chunks_exact(frame).map(|frame| frame.chunks_exact(width).map(sample).sum::<f32>() / f32::from(channels)).collect();
+    let samples = data
+        .chunks_exact(frame)
+        .map(|frame| frame.chunks_exact(width).map(|chunk| sample(tag, bits, chunk)).sum::<f32>() / f32::from(channels))
+        .collect();
     Ok(Sound { rate, samples })
+}
+
+/// One sample of a supported format, from -1 to 1. `chunk` holds exactly the sample's bytes.
+fn sample(tag: u16, bits: u16, chunk: &[u8]) -> f32 {
+    match (tag, bits) {
+        (1, 8) => (f32::from(chunk[0]) - 128.0) / 128.0,
+        (1, 16) => f32::from(i16::from_le_bytes([chunk[0], chunk[1]])) / 32768.0,
+        (1, 24) => (i32::from_le_bytes([0, chunk[0], chunk[1], chunk[2]]) >> 8) as f32 / 8_388_608.0,
+        (1, 32) => i32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) as f32 / 2_147_483_648.0,
+        (3, 32) => f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]),
+        _ => 0.0,
+    }
+}
+
+/// A recording read back a block at a time, so playing a long one holds a block of it in
+/// memory rather than the whole file and a float copy of it. The header is read when the
+/// file is opened; the sound is read by [`Reader::read_frames`] at whatever offset is asked
+/// for, which is what makes going to a time cheap.
+pub struct Reader {
+    file: File,
+    tag: u16,
+    channels: u16,
+    rate: u32,
+    bits: u16,
+    /// Where the sound starts in the file, and how many frames of it there are.
+    data_at: u64,
+    frames: u64,
+}
+
+impl Reader {
+    /// Opens `path` and reads its header. The sound itself is not read.
+    pub fn open(path: &Path) -> Result<Self, String> {
+        let mut file = File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let len = file.metadata().map_err(|e| format!("cannot read {}: {e}", path.display()))?.len();
+        let mut head = [0_u8; 12];
+        if file.read_exact(&mut head).is_err() || &head[..4] != b"RIFF" || &head[8..12] != b"WAVE" {
+            return Err("this is not a WAV file".into());
+        }
+        let mut format = None;
+        let mut data = None;
+        let mut at = 12_u64;
+        while at + 8 <= len {
+            file.seek(SeekFrom::Start(at)).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+            let mut chunk = [0_u8; 8];
+            file.read_exact(&mut chunk).map_err(|_| "truncated WAV chunk".to_string())?;
+            let chunk_len = u64::from(u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]));
+            let body = at + 8;
+            match &chunk[..4] {
+                b"fmt " => {
+                    if body + 16 > len {
+                        return Err("truncated WAV format".into());
+                    }
+                    let mut fmt = [0_u8; 40];
+                    let take = usize::try_from(chunk_len.min(40)).unwrap_or(40);
+                    file.read_exact(&mut fmt[..take]).map_err(|_| "truncated WAV format".to_string())?;
+                    let u16_at = |at: usize| u16::from_le_bytes([fmt[at], fmt[at + 1]]);
+                    let tag = u16_at(0);
+                    // WAVE_FORMAT_EXTENSIBLE names its real format in its sub-format.
+                    let tag = if tag == 0xFFFE && take >= 26 { u16_at(24) } else { tag };
+                    format = Some((tag, u16_at(2), u32::from_le_bytes([fmt[4], fmt[5], fmt[6], fmt[7]]), u16_at(14)));
+                }
+                // A recording cut off before its sizes were written says it holds nothing; the
+                // sound is what follows to the end of the file.
+                b"data" => {
+                    let held = if chunk_len == 0 { len.saturating_sub(body) } else { chunk_len.min(len.saturating_sub(body)) };
+                    data = Some((body, held));
+                }
+                _ => {}
+            }
+            at = body.saturating_add(chunk_len).saturating_add(chunk_len % 2);
+        }
+        let (tag, channels, rate, bits) = format.ok_or("the WAV file has no format")?;
+        let (data_at, data_len) = data.ok_or("the WAV file has no sound")?;
+        if channels == 0 || rate == 0 {
+            return Err("the WAV file has no channels".into());
+        }
+        if !matches!((tag, bits), (1, 8 | 16 | 24 | 32) | (3, 32)) {
+            return Err(format!("WAV files of format {tag} with {bits}-bit samples cannot be played"));
+        }
+        let frame = u64::from(bits / 8) * u64::from(channels);
+        Ok(Self { file, tag, channels, rate, bits, data_at, frames: data_len / frame })
+    }
+
+    /// Samples a second.
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    /// How many frames of sound there are, one sample a channel in each.
+    pub fn frames(&self) -> u64 {
+        self.frames
+    }
+
+    /// Its length in seconds.
+    pub fn seconds(&self) -> f64 {
+        self.frames as f64 / f64::from(self.rate.max(1))
+    }
+
+    /// Reads up to `out.len()` frames from frame `at` into `out`, as one channel, and says how
+    /// many were read: fewer at the end of the recording, and none past it or when the file
+    /// cannot be read there any more.
+    pub fn read_frames(&mut self, at: u64, out: &mut [f32]) -> usize {
+        if at >= self.frames || out.is_empty() {
+            return 0;
+        }
+        let width = usize::from(self.bits / 8);
+        let frame = width * usize::from(self.channels);
+        let count = usize::try_from((self.frames - at).min(out.len() as u64)).unwrap_or(out.len());
+        let mut bytes = vec![0_u8; count * frame];
+        let offset = self.data_at + at * frame as u64;
+        if self.file.seek(SeekFrom::Start(offset)).is_err() || self.file.read_exact(&mut bytes).is_err() {
+            return 0;
+        }
+        for (slot, frame) in out[..count].iter_mut().zip(bytes.chunks_exact(frame)) {
+            *slot = frame.chunks_exact(width).map(|chunk| sample(self.tag, self.bits, chunk)).sum::<f32>() / f32::from(self.channels);
+        }
+        count
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{WavWriter, read};
+    use super::{Reader, WavWriter, read};
 
     #[test]
     fn a_recording_is_read_back_as_written_and_survives_being_dropped() {
@@ -235,5 +346,71 @@ mod tests {
         assert!(sound.samples[1].abs() < 1e-6);
         assert!(read(b"RIFF\0\0\0\0WAVEjunk").is_err());
         assert!(read(b"not a wav file at all").is_err());
+    }
+    #[test]
+    fn a_long_recording_is_read_a_block_at_a_time_at_any_offset() {
+        let t = tempfile::tempdir().expect("temp");
+        let path = t.path().join("long.wav");
+        // Ten minutes at 16 kHz. The value at each frame says where it is, so a block read at
+        // an offset can be checked against the offset it was asked for.
+        let frames = 16_000_u64 * 600;
+        let value = |at: u64| (at % 2000) as f32 / 2000.0 - 0.5;
+        let mut writer = WavWriter::create(&path, 16000).expect("create");
+        let mut at = 0_u64;
+        while at < frames {
+            let block: Vec<f32> = (at..(at + 16_000).min(frames)).map(value).collect();
+            writer.write(&block).expect("write");
+            at += block.len() as u64;
+        }
+        assert_eq!(writer.finish().expect("finish"), 600.0);
+
+        let mut reader = Reader::open(&path).expect("open");
+        assert_eq!(reader.rate(), 16000);
+        assert_eq!(reader.frames(), frames);
+        assert_eq!(reader.seconds(), 600.0);
+        // Only the block asked for is ever held: the reader's answers fit in `out`.
+        let mut out = [0.0_f32; 8];
+        for start in [0, 123_456, frames - 8] {
+            assert_eq!(reader.read_frames(start, &mut out), 8);
+            for (i, held) in out.iter().enumerate() {
+                assert!((held - value(start + i as u64)).abs() < 1e-3, "frame {} read back as {held}", start + i as u64);
+            }
+        }
+        assert_eq!(reader.read_frames(frames - 3, &mut out), 3, "a block at the end is short, not padded");
+        assert_eq!(reader.read_frames(frames, &mut out), 0);
+        assert_eq!(reader.read_frames(frames + 1000, &mut out), 0);
+    }
+
+    #[test]
+    fn the_block_reader_mixes_channels_and_refuses_what_read_refuses() {
+        let t = tempfile::tempdir().expect("temp");
+        let path = t.path().join("stereo.wav");
+        let frames: [[i16; 2]; 3] = [[1000, 3000], [-2000, 2000], [0, 0]];
+        let data: Vec<u8> = frames.iter().flatten().flat_map(|s| s.to_le_bytes()).collect();
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"RIFF");
+        bytes.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&16_u32.to_le_bytes());
+        bytes.extend_from_slice(&1_u16.to_le_bytes());
+        bytes.extend_from_slice(&2_u16.to_le_bytes());
+        bytes.extend_from_slice(&44100_u32.to_le_bytes());
+        bytes.extend_from_slice(&(44100_u32 * 4).to_le_bytes());
+        bytes.extend_from_slice(&4_u16.to_le_bytes());
+        bytes.extend_from_slice(&16_u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&data);
+        std::fs::write(&path, &bytes).expect("write");
+        let mut reader = Reader::open(&path).expect("open");
+        assert_eq!(reader.frames(), 3);
+        let mut out = [0.0_f32; 4];
+        assert_eq!(reader.read_frames(1, &mut out), 2);
+        assert!(out[0].abs() < 1e-6 && out[1].abs() < 1e-6);
+
+        let junk = t.path().join("junk.wav");
+        std::fs::write(&junk, b"not a wav file at all").expect("write");
+        assert!(Reader::open(&junk).is_err());
+        assert!(Reader::open(&t.path().join("missing.wav")).is_err());
     }
 }
