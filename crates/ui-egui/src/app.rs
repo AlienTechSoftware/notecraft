@@ -12406,12 +12406,15 @@ impl NoteCraftApp {
         let at = caret.block;
         let Some(block) = ed.blocks.get_mut(at) else { return false };
         let Some(last) = pageedit::paste_cells(block, caret, cells) else { return false };
-        // Words put in a cell a merged one covers would not be seen, so that one is split first.
+        // Words put in a cell a merged one covers would not be seen, so that one is split first. One
+        // that only gets words in the cell that shows stays as it is.
         let first = caret.cell.unwrap_or_default();
-        let merged: Vec<(usize, usize)> = (ed.columns.spans(at).iter())
-            .filter(|((r, c), (h, w))| *r <= last.0 && r + h > first.0 && *c <= last.1 && c + w > first.1)
-            .map(|(cell, _)| *cell)
-            .collect();
+        let hides = |(r, c): (usize, usize), (h, w): (usize, usize)| {
+            let (top, left) = (r.max(first.0), c.max(first.1));
+            let (bottom, right) = ((r + h - 1).min(last.0), (c + w - 1).min(last.1));
+            top <= bottom && left <= right && (top, left, bottom, right) != (r, c, r, c)
+        };
+        let merged: Vec<(usize, usize)> = (ed.columns.spans(at).iter()).filter(|(cell, size)| hides(*cell, *size)).map(|(cell, _)| *cell).collect();
         for cell in &merged {
             ed.columns.split(at, *cell);
         }

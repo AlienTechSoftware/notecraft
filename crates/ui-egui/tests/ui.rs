@@ -34280,6 +34280,19 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
         assert!(!merged(&mut h), "the paste splits it");
         ctrl(&mut h, "Z");
         assert!(merged(&mut h), "one Undo merges it again");
+
+        // One cell over picked cells that begin with the merged one goes in the cell that shows, and
+        // hides nothing: the cells stay merged.
+        board.set_html("<table><tr><td>!</td></tr></table>", "!").expect("one cell");
+        let to = cell(&h, "three");
+        for (method, y) in [("ui.press", y), ("ui.move", to.y), ("ui.release", to.y)] {
+            ask(&mut h, method, json!({"x": left.x, "y": y})).expect(method);
+            pump(&mut h);
+        }
+        settle(&mut h);
+        ctrl(&mut h, "V");
+        assert_eq!(tables(&h, PageFormat::Html), [[["Alpha", "Beta"], ["!", ""], ["three", "four"]]]);
+        assert!(merged(&mut h), "still one cell");
     }
 
     /// The menu lies over the table, and a click in it often moves the pointer a little. It must not
