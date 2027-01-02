@@ -2012,7 +2012,7 @@ fn show_ink_placed(
                 continue;
             }
             let Some(block) = blocks.get(index) else { continue };
-            crate::preview::make_room(&mut child, justified, index, first, zoom);
+            crate::preview::make_room(&mut child, blocks, justified, index, first, zoom);
             // The block header belongs to the box's frame: only the box's first block draws one, above
             // the frame, whatever the block is (a table included). Block content draws none (see `pageedit`).
             if box_first == Some(index) {

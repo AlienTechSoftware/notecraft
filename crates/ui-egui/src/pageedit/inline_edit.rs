@@ -352,6 +352,8 @@ impl InlineEdit {
             self.text = old;
             return self.spans.clone();
         }
+        // The run the last words of a line stood in, for what is typed once they are all deleted.
+        let emptied = text.is_empty().then(|| super::last_typing_run(&self.spans).cloned()).flatten();
         let old_chars: Vec<char> = old.chars().collect();
         let new_chars: Vec<char> = text.chars().collect();
         let prefix = old_chars.iter().zip(&new_chars).take_while(|(a, b)| a == b).count();
@@ -556,6 +558,9 @@ impl InlineEdit {
         if closed_at_end {
             self.trailing_style = Some(Span { text: String::new(), ..donor.unwrap_or_default() });
         }
+        if let Some(run) = emptied {
+            self.take_typing_style(&run);
+        }
         self.spans.clone()
     }
 
@@ -719,6 +724,10 @@ impl InlineEdit {
         } else {
             take_spans(&self.spans, lo..hi)
         };
+        // An empty line shows what its first letter will be.
+        if let Some(style) = self.empty_line_style() {
+            return Some(FontSelection::from_spans(&[Span { text: "x".into(), ..style.clone() }]));
+        }
         let spans: Vec<Span> = spans.into_iter().filter(|s| !s.text.is_empty() && s.image.is_none()).collect();
         (!spans.is_empty()).then(|| FontSelection::from_spans(&spans))
     }
