@@ -1453,8 +1453,8 @@ pub fn clear_room(ctx: &egui::Context) {
 /// Gets ready to draw the block at `index` of a column whose first block is `first`: leaves the
 /// room the page gave it above (its own space before and the space after the block above,
 /// when that one is in this column) and tells the block how tall its lines must be at least
-/// (issue #275), and a line with no words which text it continues. Every loop that draws a page's blocks calls this, so editing, reading and the
-/// pen view lay a paragraph out the same.
+/// (issue #275), and a line with no words which text it continues. Every loop that draws a page's
+/// blocks calls this, so editing, reading and the pen view lay a paragraph out the same.
 pub fn make_room(ui: &mut Ui, blocks: &[Block], justified: &Justified, index: usize, first: usize, zoom: f32) {
     let own = justified.spacing_of(index).unwrap_or_default();
     let above = if index > first { justified.spacing_of(index - 1).map_or(0, |s| s.after) } else { 0 };
@@ -1613,20 +1613,52 @@ pub(crate) fn first_letter(
     ui.fonts_mut(|f| f.layout_job(job))
 }
 
-/// How tall block `i` is drawn when it is read, kept for a line with a formula: its drawing is taller
-/// than its source, which is what the line shows while it is written in.
-fn formula_height_id(i: usize) -> egui::Id {
-    egui::Id::new(("formula-line-height", i))
+/// How tall a line with a formula is drawn when it is read, and all that height comes from.
+#[derive(Clone, PartialEq)]
+struct FormulaLine {
+    block: Block,
+    width: f32,
+    zoom: f32,
+    page: Option<Dir>,
+    floor: f32,
+    styles: notecraft_model::StyleSet,
 }
 
-/// The room a line with a formula in it needs above and below its source, `height` tall, to be as
-/// tall as its drawing. Less than none where the source is the taller, as zoomed in it can be.
-pub(crate) fn room_for_formula(ctx: &egui::Context, i: usize, block: &Block, height: f32) -> f32 {
-    let (Block::Paragraph(spans, _) | Block::Item { spans, .. } | Block::Heading { spans, .. } | Block::Quote(spans, _)) = block else { return 0.0 };
-    if !spans.iter().any(|s| s.math) {
-        return 0.0;
+fn formula_line_id(i: usize) -> egui::Id {
+    egui::Id::new(("formula-line", i))
+}
+
+/// Whether a block is a line of words with a formula among them.
+pub(crate) fn has_formula(block: &Block) -> bool {
+    matches!(block, Block::Paragraph(spans, _) | Block::Item { spans, .. } | Block::Heading { spans, .. } | Block::Quote(spans, _) if spans.iter().any(|s| s.math))
+}
+
+/// How tall the words of line `i`, which has a formula in them, are drawn when they are read: taller
+/// or lower than their source, which is what the line shows while it is written in. A line not drawn
+/// yet as it now is, after a change to its words or to the zoom, is measured without being shown.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn formula_line_height(
+    ui: &mut Ui,
+    block: &Block,
+    i: usize,
+    page_dir: &Path,
+    tokens: &Tokens,
+    page: Option<Dir>,
+    zoom: f32,
+    floor: f32,
+) -> f32 {
+    let now = FormulaLine { block: block.clone(), width: ui.available_width(), zoom, page, floor, styles: active_styles(ui.ctx()) };
+    let drawn =
+        |ui: &Ui| ui.data(|d| d.get_temp::<(FormulaLine, f32)>(formula_line_id(i))).filter(|(line, _)| *line == now).map(|(_, height)| height);
+    if let Some(height) = drawn(ui) {
+        return height;
     }
-    ctx.data(|d| d.get_temp::<f32>(formula_height_id(i))).map_or(0.0, |drawn| (drawn - height) / 2.0)
+    let space = egui::UiBuilder::new().id_salt(("formula-line-measure", i)).max_rect(ui.available_rect_before_wrap()).invisible();
+    let mut unseen = ui.new_child(space);
+    unseen.ctx().data_mut(|d| d.insert_temp(line_floor_id(), floor));
+    let id = unseen.id();
+    draw_block(&mut unseen, block, i, page_dir, tokens, false, page, None, None, id, zoom, false, [None, None]);
+    drawn(ui).unwrap_or(0.0)
 }
 
 /// A line with no words in it. Still a line the writer can click into, and as tall as the one it
@@ -1651,9 +1683,12 @@ pub(crate) fn item_lead(ui: &mut Ui, block: &Block, continued: Option<&Span>, li
     None
 }
 
+/// The room around a quote's words, with its bar in it.
+pub(crate) const QUOTE_MARGIN: egui::Margin = egui::Margin { left: 12, right: 4, top: 2, bottom: 2 };
+
 /// A quote's words, drawn by `words` beside its bar.
 pub(crate) fn beside_quote_bar<R>(ui: &mut Ui, tokens: &Tokens, words: impl FnOnce(&mut Ui) -> R) -> R {
-    let margin = egui::Margin { left: 12, right: 4, top: 2, bottom: 2 };
+    let margin = QUOTE_MARGIN;
     let draw = |ui: &mut Ui| {
         let rect = ui.available_rect_before_wrap();
         ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
@@ -1684,6 +1719,7 @@ fn draw_block(
         return draw_block(ui, &picture, i, page_dir, tokens, live, page, justified, selected, id, zoom, interactive, word_hit);
     }
     let start = ui.cursor().min;
+    let width = ui.available_width();
     let (above, below) = room_around(block, zoom);
     ui.add_space(above);
     // The least height of a line this block was given, left for it by `make_room`.
@@ -1902,11 +1938,9 @@ fn draw_block(
             }
         }
     }
-    if let Some(words) = &words
-        && let Block::Paragraph(spans, _) | Block::Item { spans, .. } | Block::Heading { spans, .. } | Block::Quote(spans, _) = block
-        && spans.iter().any(|s| s.math)
-    {
-        ui.data_mut(|d| d.insert_temp(formula_height_id(i), words.bounds.height()));
+    if let Some(words) = words.as_ref().filter(|_| has_formula(block)) {
+        let line = FormulaLine { block: block.clone(), width, zoom, page, floor, styles };
+        ui.data_mut(|d| d.insert_temp(formula_line_id(i), (line, words.bounds.height())));
     }
     // Room of nothing still takes the item spacing into the block, which a list item leaves out.
     if below > 0.0 {

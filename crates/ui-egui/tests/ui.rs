@@ -34614,6 +34614,105 @@ fn an_empty_line_is_as_tall_as_the_text_it_continues() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// Issue #1381: a line whose words are deleted keeps their font and height after the caret has left it,
+/// also with no line above it to take them from, and the page's file says nothing of it.
+#[test]
+fn a_line_emptied_keeps_its_height_once_the_caret_has_left_it() {
+    let (_t, app, s) = sample_app("ui-line-emptied");
+    let large = "<span style=\"font-family:Noto Sans;font-size:20pt\">x</span>";
+    for page in [&s.html_page, &s.md_page] {
+        let body = if page == &s.html_page { format!("<p>{large}</p><p>next</p><p>L00 last</p>") } else { format!("{large}\n\nnext\n\nL00 last\n") };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+    }
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    for page in [&s.html_page, &s.md_page] {
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+        let before = last(&h);
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 1})).expect("caret");
+        settle(&mut h);
+        for (what, request, params) in [
+            ("once it is empty", "ui.key", json!({"key": "Backspace"})),
+            ("once the caret leaves", "ui.key", json!({"key": "ArrowDown"})),
+            ("once it is back", "ui.key", json!({"key": "ArrowUp"})),
+            ("once the caret leaves again", "ui.key", json!({"key": "ArrowDown"})),
+        ] {
+            ask(&mut h, request, params).expect(what);
+            settle(&mut h);
+            assert!((last(&h) - before).abs() < 0.05, "the line below moves by {} {what}", last(&h) - before);
+        }
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+        settle(&mut h);
+        let body = notecraft_store::page::load_page(page).expect("the page").body;
+        assert!(!body.contains("Noto Sans"), "{body}");
+        ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("back");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "y"})).expect("a letter");
+        settle(&mut h);
+        assert!((last(&h) - before).abs() < 0.05, "the line below moves by {} with a letter", last(&h) - before);
+        let first = format!("{:?}", h.state().editor_blocks()[0]);
+        assert!(first.contains("font_size: Some(20)") && first.contains("Noto Sans"), "{first}");
+    }
+}
+
+/// Issue #1381: a line with a formula that wraps is as tall with the caret in it as without, wherever its
+/// rows end: its source is measured in the room its words have, beside a bullet or a quote's bar.
+#[test]
+fn a_formula_in_a_line_that_wraps_moves_nothing_when_the_caret_arrives() {
+    let (_t, app, s) = sample_app("ui-formula-wraps");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    let mut wrong = Vec::new();
+    for lead in ["", "- ", "1. ", "- [ ] ", "> ", "#important "] {
+        for extra in 0..24 {
+            let words = format!("{}{} $\\frac{{a}}{{b}}$ and the rest of the line", "some words ".repeat(12), "i".repeat(extra * 3));
+            notecraft_store::page::save_body(&s.md_page, &format!("{lead}{words}\n\nL00 last\n")).expect("fixture");
+            h.state_mut().open_path(&s.html_page.to_string_lossy());
+            settle(&mut h);
+            h.state_mut().open_path(&s.md_page.to_string_lossy());
+            settle(&mut h);
+            let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+            let read = last(&h);
+            ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+            settle(&mut h);
+            let by = last(&h) - read;
+            if by.abs() > 0.05 {
+                wrong.push(format!("{lead:?} and {extra}: {by}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Issue #1381: the zoom changed while the caret is in a line with a formula: the line has the height it
+/// will be read at, so nothing moves when the caret leaves it.
+#[test]
+fn a_formula_line_follows_the_zoom_while_it_is_written_in() {
+    let (_t, app, s) = sample_app("ui-formula-zoom");
+    let formula = "$\\frac{\\frac{a}{b}}{\\frac{c}{d}}$";
+    notecraft_store::page::save_body(&s.md_page, &format!("words {formula}\n\nnext\n\nL00 last\n")).expect("fixture");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let last = |h: &Harness<'_, NoteCraftApp>| h.get_by_label_contains("L00").rect().top();
+    h.get_by_label("View").click();
+    settle(&mut h);
+    for zoom in [150, 80, 200, 100] {
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 0})).expect("caret");
+        settle(&mut h);
+        while h.state().zoom_percent() != zoom {
+            let button = if h.state().zoom_percent() < zoom { "Zoom In" } else { "Zoom Out" };
+            h.get_by_label(button).click();
+            settle(&mut h);
+        }
+        settle(&mut h);
+        let written = last(&h);
+        ask(&mut h, "ui.caret", json!({"block": 1, "at": 0})).expect("the next line");
+        settle(&mut h);
+        assert!((last(&h) - written).abs() < 0.05, "the line below moves by {} at {zoom}%", last(&h) - written);
+    }
+}
+
 /// Issue #1381: a list begun on an empty line that goes on in a large font has large bullets from the
 /// first, before there is a word in it.
 #[test]

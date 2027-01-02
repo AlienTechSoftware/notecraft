@@ -285,6 +285,7 @@ impl InlineEdit {
         let fallback = [Span { text: block_text(block), ..Default::default() }];
         let mut result = Self::from_spans(spans_of(block).unwrap_or(&fallback));
         result.caret = caret;
+        let emptied = super::emptied_run(block).cloned();
         if caret {
             // The tag marker is drawn as a mark beside the line, not as words.
             let whole = spans_to_editor(&result.spans);
@@ -294,6 +295,10 @@ impl InlineEdit {
             result.spans = take_spans(&result.spans, prefix..usize::MAX);
             result.text = visible_text(&result.spans);
             result.literal = vec![true; result.text.chars().count()];
+            if let Some(run) = emptied.filter(|_| result.text.is_empty()) {
+                result.take_typing_style(&run);
+                result.spans = vec![run];
+            }
         }
         result
     }
@@ -560,6 +565,9 @@ impl InlineEdit {
         }
         if let Some(run) = emptied {
             self.take_typing_style(&run);
+            // An empty run keeps that format in the line once the caret has left it. It is never written
+            // to the page's file (see `boxes::write`).
+            self.spans = self.trailing_style.iter().filter(|style| !plain(style)).cloned().collect();
         }
         self.spans.clone()
     }

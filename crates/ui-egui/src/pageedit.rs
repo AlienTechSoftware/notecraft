@@ -3661,13 +3661,18 @@ pub fn show_blocks(
             // The same room round the words as when the block is read, so that nothing moves when the
             // caret arrives (issue #1381). Code and equations have theirs in their object box.
             let (above, below) = preview::room_around(&block, zoom);
-            let source = layouter(ui, &c.text, ui.available_width()).size().y;
-            let formula = preview::room_for_formula(ui.ctx(), i, &block, source);
-            let (above, below) = (above + formula, below + formula);
-            ui.add_space(above);
             // What its first letter will be, if the line is empty: the caret knows it once something was typed.
             let left = preview::take_continued_run(ui.ctx());
             let continued = c.inline.as_ref().and_then(InlineEdit::empty_line_style).cloned().or(left);
+            let room = words_width(ui, &block, i, continued.as_ref(), row, t, zoom);
+            let source = layouter(ui, &c.text, room).size().y;
+            let formula = if preview::has_formula(&block) {
+                (preview::formula_line_height(ui, &block, i, page_dir, t, page, zoom, floor) - source) / 2.0
+            } else {
+                0.0
+            };
+            let (above, below) = (above + formula, below + formula);
+            ui.add_space(above);
             let quote = matches!(block, Block::Quote(..));
             // A line with right-to-left text in it is written in by NoteCraft's own caret;
             // everything else stays with egui's text box, which does it well.
@@ -5796,6 +5801,9 @@ fn empty_line_typing(blocks: &[Block], at: usize) -> Option<InlineEdit> {
     if !inline.text().is_empty() {
         return None;
     }
+    if inline.empty_line_style().is_some() {
+        return Some(inline);
+    }
     inline.take_typing_style(&continued_run(blocks, at)?);
     Some(inline)
 }
@@ -5804,6 +5812,9 @@ fn empty_line_typing(blocks: &[Block], at: usize) -> Option<InlineEdit> {
 /// line is as tall as that letter will make it, so the page asks for it too.
 pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
     let block = blocks.get(at)?;
+    if let Some(run) = emptied_run(block) {
+        return Some(run.clone());
+    }
     for before in blocks[..at].iter().rev() {
         let continues = match (block, before) {
             (Block::Paragraph(..), Block::Paragraph(..) | Block::Heading { .. } | Block::Quote(..) | Block::Item { .. })
@@ -5818,6 +5829,9 @@ pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
         }
         // Empty lines one after the other are passed over without a copy of each.
         if preview::is_blank(before) && !matches!(before, Block::Heading { .. }) {
+            if let Some(run) = emptied_run(before) {
+                return Some(run.clone());
+            }
             continue;
         }
         let previous = InlineEdit::new(before, true);
@@ -5829,6 +5843,11 @@ pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
         }
     }
     None
+}
+
+/// The empty run a line keeps when all its words are deleted, for the format they had.
+fn emptied_run(block: &Block) -> Option<&Span> {
+    spans_of(block)?.last().filter(|span| span.text.is_empty() && span.image.is_none() && !span.math)
 }
 
 fn last_typing_run(spans: &[Span]) -> Option<&Span> {
@@ -6479,6 +6498,29 @@ fn lead_width(block: &Block) -> f32 {
         Block::Quote(_, _) => 18.0,
         _ => 0.0,
     }
+}
+
+/// The room across for a line's words, once what goes in front of them (`lead`) and a quote's margins
+/// are taken off. What is in front is measured without being shown, when it changes.
+fn words_width(ui: &mut Ui, block: &Block, i: usize, continued: Option<&Span>, row: egui::Layout, t: &Tokens, zoom: f32) -> f32 {
+    let across = ui.available_width();
+    if matches!(block, Block::Quote(..)) {
+        return across - preview::QUOTE_MARGIN.sum().x;
+    }
+    if !preview::has_formula(block) || (!matches!(block, Block::Item { .. }) && tag_of(block).0.is_none()) {
+        return across;
+    }
+    let id = egui::Id::new(("words-width", i));
+    let now = (block.clone(), across, zoom);
+    if let Some((_, width)) = ui.data(|d| d.get_temp::<((Block, f32, f32), f32)>(id)).filter(|(then, _)| *then == now) {
+        return width;
+    }
+    let space = egui::UiBuilder::new().id_salt(("words-width", i)).max_rect(ui.available_rect_before_wrap()).layout(row).invisible();
+    let mut unseen = ui.new_child(space);
+    lead(&mut unseen, block, continued, t, zoom);
+    let width = unseen.available_width();
+    ui.data_mut(|d| d.insert_temp(id, (now, width)));
+    width
 }
 
 /// What goes in front of a block's words while it is written in, as when it is read: a list item's
