@@ -745,7 +745,8 @@ impl InlineEdit {
     pub(super) fn visible_pos_of_source(&self, source_pos: usize) -> usize {
         let mut source = 0usize;
         let mut visible = 0usize;
-        for span in &self.spans {
+        // An empty run is not in `block_text`, so it takes no place in the source.
+        for span in self.spans.iter().filter(|span| !super::is_empty_run(span)) {
             let ser = spans_to_editor(std::slice::from_ref(span));
             let ser_len = ser.chars().count();
             let vis_len = visible_len(span);
@@ -779,7 +780,8 @@ impl InlineEdit {
     pub(super) fn source_pos_of_visible(&self, visible_pos: usize) -> usize {
         let mut source = 0usize;
         let mut visible = 0usize;
-        for span in &self.spans {
+        // An empty run is not in `block_text`, so it takes no place in the source.
+        for span in self.spans.iter().filter(|span| !super::is_empty_run(span)) {
             let ser = spans_to_editor(std::slice::from_ref(span));
             let ser_len = ser.chars().count();
             let vis_len = visible_len(span);

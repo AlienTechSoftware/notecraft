@@ -8888,6 +8888,29 @@ code
         assert!(matches!(boxed.as_slice(), [Block::Paragraph(..), Block::Item { task: Some(false), .. }]), "{boxed:?}");
     }
 
+    /// Words joined onto a line that was emptied and keeps its format are copied with the lines
+    /// around them, in whole or in part.
+    #[test]
+    fn words_after_an_empty_run_are_copied_across_lines() {
+        let emptied = Block::Paragraph(vec![Span { font_size: Some(20), ..Default::default() }], Vec::new());
+        let word = notecraft_formats::markdown::parse("word\n").remove(0);
+        let mut blocks = vec![notecraft_formats::markdown::parse("before\n").remove(0), emptied, word];
+        let mut caret =
+            Some(Caret { block: 2, text: "word".into(), focus: false, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+        apply(Action::JoinBack(2), &mut blocks, &mut caret, &mut Changed::default());
+        blocks.push(notecraft_formats::markdown::parse("after\n").remove(0));
+        assert_eq!(blocks.len(), 3, "the word is on the emptied line: {blocks:?}");
+        let copied = |from: (usize, usize), to: (usize, usize)| -> Vec<String> {
+            copied_span(&blocks, Across { from, to }).expect("a copy").iter().map(block_text).collect()
+        };
+        assert_eq!(copied((0, 0), (2, 5)), ["before", "word", "after"]);
+        assert_eq!(copied((0, 3), (1, 2)), ["ore", "wo"]);
+        assert_eq!(copied((1, 2), (2, 2)), ["rd", "af"]);
+        // And the other way, from what is seen to the text as written.
+        let edit = InlineEdit::new(&blocks[1], false);
+        assert_eq!((0..=4).map(|at| edit.source_pos_of_visible(at)).collect::<Vec<_>>(), [0, 1, 2, 3, 4]);
+    }
+
     #[test]
     fn forgotten_copied_blocks_are_read_as_clipboard_text_again() {
         // A drawing copied from a page: its ink data is in the blocks, not in the Markdown that
