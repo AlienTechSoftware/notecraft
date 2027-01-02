@@ -28998,6 +28998,7 @@ mod band_title_tests {
                 read_only: false,
                 updated: None,
                 protected: None,
+                unreadable: false,
             },
             children,
         }

@@ -30,6 +30,12 @@ pub struct NodeInfo {
     /// For a section with a password, whether it is locked or open (issue #523). `None` for
     /// everything else.
     pub protected: Option<crate::protect::State>,
+    /// For a page, whether its content file is there but could not be read as text, so
+    /// nothing in its head (title, id, order) is known. The title then names the folder
+    /// and says so, and the order sorts the page last. Reordering skips such a page
+    /// rather than failing part way through its siblings. Always false for a notebook,
+    /// group or section.
+    pub unreadable: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,7 +106,26 @@ pub fn page_file(dir: &Path) -> Option<(PageFormat, PathBuf)> {
 
 pub fn read_node(dir: &Path) -> Option<NodeInfo> {
     if let Some((format, file)) = page_file(dir) {
-        let text = page_head(format, &file);
+        let Some(text) = page_head(format, &file) else {
+            // The page is there but its head cannot be read (not UTF-8, or no
+            // permission). Listing it as an untitled page with order 0 would hide
+            // that and break a reorder of its siblings part way through, so it is
+            // marked instead and sorts last.
+            log::warn!("page not readable: {} could not be read", file.display());
+            let folder = folder_name(dir);
+            return Some(NodeInfo {
+                kind: NodeKind::Page,
+                title: if folder.is_empty() { "Unreadable page".to_string() } else { format!("{folder} (unreadable)") },
+                color: None,
+                format: Some(format),
+                id: String::new(),
+                order: u32::MAX,
+                read_only: false,
+                updated: None,
+                protected: None,
+                unreadable: true,
+            });
+        };
         let (front, _) = match format {
             PageFormat::Html => Default::default(),
             PageFormat::Cmgfm => frontmatter::split_front(&text),
@@ -123,6 +148,7 @@ pub fn read_node(dir: &Path) -> Option<NodeInfo> {
             read_only: crate::page::read_only_in(format, &text),
             updated: value("updated").map(|v| v.trim().to_string()).filter(|v| !v.is_empty()),
             protected: None,
+            unreadable: false,
         });
     }
     let text = fs::read_to_string(dir.join("_node.toml")).ok()?;
@@ -137,26 +163,27 @@ pub fn read_node(dir: &Path) -> Option<NodeInfo> {
         read_only: false,
         updated: None,
         protected: crate::protect::state_in(dir, &map),
+        unreadable: false,
     })
 }
 
 /// The start of a page's file, up to the end of its head: all that the tree shows of a page is
-/// there, and a page can be megabytes long. Empty when the file cannot be read or its head is not
-/// text.
-fn page_head(format: PageFormat, file: &Path) -> String {
+/// there, and a page can be megabytes long. `None` when the file cannot be read or its head is
+/// not text.
+fn page_head(format: PageFormat, file: &Path) -> Option<String> {
     use std::io::Read;
     const FIRST: usize = 4 * 1024;
-    let Ok(mut open) = fs::File::open(file) else { return String::new() };
+    let mut open = fs::File::open(file).ok()?;
     let (mut bytes, mut want) = (Vec::with_capacity(FIRST), FIRST);
     loop {
-        let Ok(got) = open.by_ref().take(want as u64).read_to_end(&mut bytes) else { return String::new() };
+        let got = open.by_ref().take(want as u64).read_to_end(&mut bytes).ok()?;
         let end = match format {
             PageFormat::Html => html::head_end(&bytes),
             PageFormat::Cmgfm => frontmatter::front_end(&bytes),
         };
         if end.is_some() || got < want {
             bytes.truncate(end.unwrap_or(bytes.len()));
-            return String::from_utf8(bytes).unwrap_or_default();
+            return String::from_utf8(bytes).ok();
         }
         want = bytes.len();
     }
@@ -238,18 +265,38 @@ pub(crate) fn whole_listing(mut read: impl FnMut() -> std::io::Result<Vec<PathBu
     Ok(last)
 }
 
+/// How deep the tree walk goes. Real notebooks nest pages a handful of levels; the cap
+/// is a backstop so a folder layout that links back into itself, or nests without end,
+/// cannot recurse until the process aborts. It matches the export walk's cap.
+const MAX_DEPTH: usize = 64;
+
 pub fn load_tree(dir: &Path) -> Option<Node> {
-    load_node(dir.to_path_buf(), read_node(dir), &Seen::default())
+    load_node(dir.to_path_buf(), read_node(dir), &Seen::default(), &[], 0)
 }
 
-/// The node at `path`, already read, with everything below it.
-fn load_node(path: PathBuf, info: Option<NodeInfo>, seen: &Seen) -> Option<Node> {
+/// The node at `path`, already read, with everything below it. A folder linked into a notebook
+/// is followed, as before; only a link that loops back to a folder above it is cut, so a linked
+/// section elsewhere still loads. Ancestors are compared by canonical path, which resolves
+/// links and junctions alike.
+fn load_node(path: PathBuf, info: Option<NodeInfo>, seen: &Seen, ancestors: &[PathBuf], depth: usize) -> Option<Node> {
+    if depth > MAX_DEPTH {
+        log::warn!("folder not listed: {} is nested more than {MAX_DEPTH} levels deep", path.display());
+        return None;
+    }
+    let real = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    if ancestors.contains(&real) {
+        log::warn!("folder not listed: {} links back to a folder above it", path.display());
+        return None;
+    }
     let Some(info) = info else {
         // A folder with no node file is not listed. Say so, so that a folder which should show does not vanish silently.
         log::warn!("folder not listed: {} has no node file", path.display());
         return None;
     };
-    let children = parallel::map(listed(&path, seen), 8, |(child, info)| load_node(child, info, seen)).into_iter().flatten().collect();
+    let mut below = ancestors.to_vec();
+    below.push(real);
+    let children =
+        parallel::map(listed(&path, seen), 8, |(child, info)| load_node(child, info, seen, &below, depth + 1)).into_iter().flatten().collect();
     Some(Node { path, info, children })
 }
 
@@ -290,7 +337,7 @@ fn with_known(nodes: Vec<(PathBuf, Option<NodeInfo>)>, known: Vec<Node>, seen: &
             if known.is_some() {
                 seen.left(path.clone());
             }
-            load_node(path, info, seen)
+            load_node(path, info, seen, &[], 0)
         }
     };
     parallel::map(paired, 8, node).into_iter().flatten().collect()
@@ -502,7 +549,7 @@ fn add_new(node: &mut Node, names: Vec<OsString>, seen: &Seen) {
             return None;
         }
         seen.look(&path);
-        path.is_dir().then(|| read_node(&path)).flatten().and_then(|info| load_node(path, Some(info), seen))
+        path.is_dir().then(|| read_node(&path)).flatten().and_then(|info| load_node(path, Some(info), seen, &[], 0))
     };
     let added: Vec<Node> = parallel::map(names, 1, load).into_iter().flatten().collect();
     node.children.extend(added);
@@ -742,5 +789,59 @@ mod tests {
         let mut branches = Vec::new();
         tree.branches(&mut branches);
         assert_eq!(branches.len(), 11);
+    }
+
+    /// A link inside a section that points back at the notebook must not recurse
+    /// without end, and a folder linked in from elsewhere must still load.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_loop_is_cut_and_a_linked_folder_still_loads() {
+        let t = TempDir::new("tree-loop");
+        let s = Settings::at(t.path().join("s.toml"));
+        let nb = ops::create_notebook(t.path(), "Book", None, &s).expect("notebook");
+        let sec = ops::create_node(&nb, "Section", NodeKind::Section, None, &s).expect("section");
+        let elsewhere = ops::create_notebook(t.path(), "Elsewhere", None, &s).expect("elsewhere");
+        let far = ops::create_node(&elsewhere, "Far section", NodeKind::Section, None, &s).expect("far section");
+        ops::create_node(&far, "Far page", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("far page");
+        std::os::unix::fs::symlink(&nb, sec.join("loop")).expect("loop link");
+        std::os::unix::fs::symlink(&far, sec.join("linked")).expect("linked folder");
+
+        let tree = load_tree(&nb).expect("tree");
+        assert_eq!(tree.children.len(), 1, "only the section is listed");
+        let section = &tree.children[0];
+        assert!(section.children.iter().all(|c| !c.path.ends_with("loop")), "the loop link is cut");
+        let linked = section.children.iter().find(|c| c.path.ends_with("linked")).expect("the linked folder loads");
+        assert_eq!(linked.info.title, "Far section");
+        assert_eq!(linked.children.len(), 1, "the linked folder brings its page");
+        assert_eq!(linked.children[0].info.title, "Far page");
+    }
+
+    /// A page whose content file is not readable text is marked and named for its
+    /// folder, sorts after its siblings, and is skipped by a reorder instead of
+    /// failing it part way through.
+    #[test]
+    fn an_unreadable_page_is_marked_and_skipped_by_reorder() {
+        let t = TempDir::new("tree-unreadable");
+        let s = Settings::at(t.path().join("s.toml"));
+        let nb = ops::create_notebook(t.path(), "Book", None, &s).expect("notebook");
+        let sec = ops::create_node(&nb, "Section", NodeKind::Section, None, &s).expect("section");
+        let broken = ops::create_node(&sec, "Real title", NodeKind::Page, Some(PageFormat::Html), &s).expect("broken page");
+        let good = ops::create_node(&sec, "Good page", NodeKind::Page, Some(PageFormat::Html), &s).expect("good page");
+        let bytes: &[u8] = b"<html><head><title>Real \xff title</title></head><body>Words</body></html>";
+        fs::write(broken.join("index.html"), bytes).expect("write unreadable page");
+
+        let info = read_node(&broken).expect("broken page info");
+        assert!(info.unreadable, "the page is marked unreadable");
+        assert_ne!(info.title, UNTITLED_PAGE, "it is not shown as an untitled page");
+        assert!(info.title.ends_with("(unreadable)"), "the title says so: {}", info.title);
+
+        let tree = load_tree(&nb).expect("tree");
+        let pages = &tree.children[0].children;
+        assert_eq!(pages.len(), 2, "both pages are listed");
+        assert_eq!(pages[1].path, broken, "the unreadable page sorts last");
+
+        ops::renumber_children(&sec).expect("reorder skips the unreadable page");
+        assert_eq!(fs::read(broken.join("index.html")).expect("bytes kept"), bytes, "its file is untouched");
+        assert!(!read_node(&good).expect("good page info").unreadable);
     }
 }
