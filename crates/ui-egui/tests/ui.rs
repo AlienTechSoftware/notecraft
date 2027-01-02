@@ -34161,6 +34161,7 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
             for (text, want) in [
                 ("1\t2\n", vec![vec!["Alpha", "Beta"], vec!["1", "2"], rest.to_vec()]),
                 ("\"two\nlines\"\t2\r\n3\t\"a \"\"b\"\"\tc\"\r\n", vec![vec!["Alpha", "Beta"], vec!["two\nlines", "2"], vec!["3", "a \"b\" c"]]),
+                ("1\t\n\t2\n", vec![vec!["Alpha", "Beta"], vec!["1", ""], vec!["", "2"]]),
                 ("\"a\" b\t2", vec![vec!["Alpha", "Beta"], vec!["\"a\" b", "2"], rest.to_vec()]),
                 ("if a {\n\tb\n}", vec![vec!["Alpha", "Beta"], vec!["if a {\n b\n}one", "two"], rest.to_vec()]),
             ] {
@@ -34208,6 +34209,22 @@ mod a_right_click_in_a_table_offers_the_table_tab_s_actions {
             ctrl(&mut h, "V");
             assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["", "two"], ["three", "four"]]], "{format:?}: in place of the words");
             assert_eq!(h.state().editor_blocks().len(), blocks, "{format:?}");
+            ctrl(&mut h, "Z");
+            assert_eq!(tables(&h, format), start, "{format:?}");
+
+            // The words typed just before are another step, for Undo to leave alone.
+            let at = cell(&h, "two");
+            click(&mut h, at, "left");
+            ask(&mut h, "ui.key", json!({"key": "End"})).expect("End");
+            settle(&mut h);
+            ask(&mut h, "ui.text", json!({"text": "!"})).expect("type");
+            pump(&mut h);
+            ask(&mut h, "ui.key", json!({"key": "A", "ctrl": true})).expect("select");
+            pump(&mut h);
+            ctrl(&mut h, "V");
+            assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["one", ""], ["three", "four"]]], "{format:?}");
+            ctrl(&mut h, "Z");
+            assert_eq!(tables(&h, format), [[["Alpha", "Beta"], ["one", "two!"], ["three", "four"]]], "{format:?}: one Undo");
         }
     }
 

@@ -12371,6 +12371,10 @@ impl NoteCraftApp {
             if cells[0][0].iter().all(|span| span.text.is_empty() && span.image.is_none()) {
                 if ed.caret.as_ref().is_some_and(|c| c.selection.0 != c.selection.1) {
                     self.insert_in_page("");
+                    // A step of its own, not part of the typing just before it.
+                    if let Some(ed) = self.editor.as_mut() {
+                        Self::remember_edit(ed);
+                    }
                 }
                 return true;
             }

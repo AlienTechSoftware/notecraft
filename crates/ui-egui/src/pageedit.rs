@@ -5039,7 +5039,7 @@ pub fn blocks_for_a_cell(text: &str) -> Vec<Block> {
 
 /// The cells in `text` as a spreadsheet writes them: a tab between two cells, a line for a row, and
 /// quotes round a cell that has a tab or a line break in it, with its own quotes doubled. None when
-/// no row has words in two cells.
+/// the tabs only indent the lines.
 fn cells_in_text(text: &str) -> Option<Vec<Vec<String>>> {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
     if text.trim_end_matches('\n').contains('\n')
@@ -5066,7 +5066,13 @@ fn cells_in_text(text: &str) -> Option<Vec<Vec<String>>> {
         }
         rest = after.get(1..).unwrap_or_default();
     }
-    rows.iter().any(|row| row.iter().filter(|cell| !cell.is_empty()).count() > 1).then_some(rows)
+    let filled = |row: &Vec<String>| row.iter().filter(|cell| !cell.is_empty()).count();
+    // A spreadsheet gives every row the same number of cells, so few of them may have words. Lines
+    // indented with tabs are not all as long.
+    let width = rows.first().map_or(0, Vec::len);
+    let columns = (0..width).filter(|&c| rows.iter().any(|row| row.get(c).is_some_and(|cell| !cell.is_empty()))).count();
+    let even = columns > 1 && rows.iter().all(|row| row.len() == width);
+    (even || rows.iter().any(|row| filled(row) > 1)).then_some(rows)
 }
 
 /// The cell in quotes that `text` starts with, without them, and what comes after it. None when the
