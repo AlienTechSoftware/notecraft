@@ -5824,15 +5824,7 @@ pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
         return Some(run.clone());
     }
     for before in blocks[..at].iter().rev() {
-        let continues = match (block, before) {
-            (Block::Paragraph(..), Block::Paragraph(..) | Block::Heading { .. } | Block::Quote(..) | Block::Item { .. })
-            | (Block::Quote(..), Block::Quote(..)) => true,
-            (Block::Item { ordered, depth, task, .. }, Block::Item { ordered: prev, depth: prev_depth, task: prev_task, .. }) => {
-                ordered == prev && depth == prev_depth && task.is_some() == prev_task.is_some()
-            }
-            _ => false,
-        };
-        if !continues {
+        if !continues(block, before) {
             break;
         }
         // Empty lines one after the other are passed over without a copy of each.
@@ -5851,6 +5843,29 @@ pub(crate) fn continued_run(blocks: &[Block], at: usize) -> Option<Span> {
         }
     }
     None
+}
+
+/// Whether the first letter of the empty line `block` goes on in the format of `before`, above it.
+fn continues(block: &Block, before: &Block) -> bool {
+    match (block, before) {
+        (Block::Paragraph(..), Block::Paragraph(..) | Block::Heading { .. } | Block::Quote(..) | Block::Item { .. })
+        | (Block::Quote(..), Block::Quote(..)) => true,
+        (Block::Item { ordered, depth, task, .. }, Block::Item { ordered: prev, depth: prev_depth, task: prev_task, .. }) => {
+            ordered == prev && depth == prev_depth && task.is_some() == prev_task.is_some()
+        }
+        _ => false,
+    }
+}
+
+/// Whether the empty line `at` continues what the line above it does: that one is as empty, of the
+/// same kind, and has no format of its own. The page then need not look further up again.
+pub(crate) fn continues_as_above(blocks: &[Block], at: usize) -> bool {
+    let (Some(block), Some(before)) = (blocks.get(at), at.checked_sub(1).and_then(|above| blocks.get(above))) else { return false };
+    std::mem::discriminant(block) == std::mem::discriminant(before)
+        && continues(block, before)
+        && preview::is_blank(before)
+        && emptied_run(before).is_none()
+        && emptied_run(block).is_none()
 }
 
 /// The empty run a line keeps when all its words are deleted, for the format they had.
@@ -8362,6 +8377,26 @@ A note to self.
         }
     }
 
+    /// Words in the default format, deleted below larger ones: the line stays in the default format.
+    #[test]
+    fn a_plain_line_emptied_does_not_take_the_format_above() {
+        let large = Span { text: "large".into(), font_size: Some(20), ..Default::default() };
+        let mut b = vec![Block::Paragraph(vec![large.clone()], Vec::new()), Block::Paragraph(parse_inline("x"), Vec::new())];
+        let mut c = Caret { block: 1, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None };
+        c.write(&mut b[1]);
+        assert!(preview::is_blank(&b[1]));
+        assert_eq!(continued_run(&b, 1), Some(Span::default()), "as tall as a line in the default format");
+        // The caret leaves and comes back.
+        let mut c = Caret { block: 1, text: String::new(), focus: true, selection: (1, 1), place: None, cell: None, span: None, inline: None };
+        c.inline = empty_line_typing(&b, 1);
+        c.text = "y".into();
+        c.write(&mut b[1]);
+        assert_eq!(spans_of(&b[1]).expect("words"), &[Span { text: "y".into(), ..Default::default() }]);
+        // A line that never had words goes on in the format above.
+        b[1] = Block::Paragraph(Vec::new(), Vec::new());
+        assert_eq!(continued_run(&b, 1), Some(large));
+    }
+
     #[test]
     fn newly_typed_text_inherits_the_line_end_format() {
         let first = Span {
@@ -8909,6 +8944,37 @@ code
         // And the other way, from what is seen to the text as written.
         let edit = InlineEdit::new(&blocks[1], false);
         assert_eq!((0..=4).map(|at| edit.source_pos_of_visible(at)).collect::<Vec<_>>(), [0, 1, 2, 3, 4]);
+    }
+
+    /// Words that share their marks with their neighbours are copied in whole too: bold words with an
+    /// empty run between them, and bold words of which some have a colour.
+    #[test]
+    fn words_that_share_marks_are_copied_across_lines() {
+        let bold = |text: &str| Span { text: text.into(), bold: true, ..Default::default() };
+        let plain = |text: &str| Span { text: text.into(), ..Default::default() };
+        let red = |span: Span| Span { colour: Some("#ff0000".into()), ..span };
+        let picture = Span { text: "a pan".into(), image: Some("assets/pan.png".into()), ..Default::default() };
+        let code = Span { text: "pan`s".into(), code: true, ..Default::default() };
+        let link = Span { text: "pan".into(), link: Some("https://pan.example".into()), ..Default::default() };
+        let lines = [
+            vec![bold("a"), Span { font_size: Some(20), ..Default::default() }, bold("bc")],
+            vec![bold("a"), red(bold("span")), bold("c")],
+            vec![bold("a "), Span { italic: true, ..bold("b ") }, plain("c")],
+            vec![red(plain("p")), plain(" 2*3 "), bold("*"), red(Span { strike: true, ..plain("s") })],
+            vec![plain("x"), picture, bold("y"), code, link, plain("z")],
+        ];
+        for spans in lines {
+            let line = Block::Paragraph(spans.clone(), Vec::new());
+            let shown = InlineEdit::new(&line, false).text().to_owned();
+            let count = shown.chars().count();
+            let blocks = [Block::Paragraph(vec![plain("before")], Vec::new()), line.clone(), Block::Paragraph(vec![plain("after")], Vec::new())];
+            let copied = |from, to| InlineEdit::new(&copied_span(&blocks, Across { from, to }).expect("a copy")[1], false).text().to_owned();
+            assert_eq!(copied((0, 0), (2, 5)), shown, "{spans:?}");
+            for at in 1..=count {
+                let head: String = shown.chars().take(at).collect();
+                assert_eq!(copied((0, 0), (1, byte_of_caret(&line, at))), head, "the first {at} of {spans:?}");
+            }
+        }
     }
 
     #[test]

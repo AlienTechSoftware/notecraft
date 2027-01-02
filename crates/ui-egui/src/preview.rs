@@ -1439,6 +1439,33 @@ fn continued_run_id() -> egui::Id {
     egui::Id::new("continued-run")
 }
 
+/// The run an empty line continues, kept for the empty line below it in the same pass.
+#[derive(Clone)]
+struct ContinuedLine {
+    pass: u64,
+    /// The page's blocks, by where they are, and the line among them.
+    line: (usize, usize),
+    run: Option<Span>,
+}
+
+/// `pageedit::continued_run` for the line being drawn. In a run of empty lines each takes the answer
+/// of the one above it, or a page of them would be read again from every one (issue #1381).
+fn run_to_continue(ctx: &egui::Context, blocks: &[Block], index: usize) -> Option<Span> {
+    let id = egui::Id::new("continued-run-above");
+    let pass = ctx.cumulative_pass_nr();
+    let line = |index: usize| (blocks.as_ptr() as usize, index);
+    let above = index
+        .checked_sub(1)
+        .filter(|_| crate::pageedit::continues_as_above(blocks, index))
+        .and_then(|above| ctx.data(|d| d.get_temp::<ContinuedLine>(id)).filter(|kept| kept.pass == pass && kept.line == line(above)));
+    let run = match above {
+        Some(kept) => kept.run,
+        None => crate::pageedit::continued_run(blocks, index),
+    };
+    ctx.data_mut(|d| d.insert_temp(id, ContinuedLine { pass, line: line(index), run: run.clone() }));
+    run
+}
+
 /// Takes what `make_room` left of the text the line about to be drawn continues, if it has no words.
 pub(crate) fn take_continued_run(ctx: &egui::Context) -> Option<Span> {
     ctx.data_mut(|d| d.remove_temp::<Option<Span>>(continued_run_id())).flatten()
@@ -1463,7 +1490,7 @@ pub fn make_room(ui: &mut Ui, blocks: &[Block], justified: &Justified, index: us
         ui.add_space(gap * zoom);
     }
     let floor = f32::from(own.line) * zoom;
-    let continued = blocks.get(index).filter(|block| is_blank(block)).and_then(|_| crate::pageedit::continued_run(blocks, index));
+    let continued = blocks.get(index).filter(|block| is_blank(block)).and_then(|_| run_to_continue(ui.ctx(), blocks, index));
     ui.ctx().data_mut(|d| {
         d.insert_temp(line_floor_id(), floor);
         d.insert_temp(continued_run_id(), continued);
@@ -2168,6 +2195,41 @@ pub(crate) fn tag_mark(ui: &mut Ui, tag: notecraft_model::Tag, tokens: &Tokens) 
     let mark = egui::Rect::from_center_size(rect.center(), egui::vec2(17.0, 17.0));
     crate::ribbon::paint_tag(&ui.painter_at(rect), mark, tag, tokens.text, tokens.accent);
     resp.on_hover_text(crate::tl!(tag.label()));
+}
+
+/// Empty lines that follow each other share one answer, and it is the one each would find by itself.
+#[test]
+fn empty_lines_continue_the_same_text_as_when_asked_alone() {
+    let sized = |text: &str, size: u8| Span { text: text.into(), font_size: Some(size), ..Default::default() };
+    let line = |spans: Vec<Span>| Block::Paragraph(spans, Vec::new());
+    let quote = |spans: Vec<Span>| Block::Quote(spans, Vec::new());
+    let blocks = [
+        line(vec![]),
+        line(vec![sized("large", 20)]),
+        line(vec![]),
+        line(vec![]),
+        line(vec![]),
+        line(vec![sized("", 9)]),
+        line(vec![]),
+        line(vec![]),
+        quote(vec![]),
+        quote(vec![]),
+        line(vec![]),
+        line(vec![]),
+        quote(vec![sized("said", 30)]),
+        quote(vec![]),
+        quote(vec![]),
+        line(vec![]),
+        line(vec![Span::default()]),
+        line(vec![]),
+    ];
+    let ctx = egui::Context::default();
+    let mut shared = 0;
+    for index in (0..blocks.len()).filter(|index| is_blank(&blocks[*index])) {
+        shared += usize::from(crate::pageedit::continues_as_above(&blocks, index));
+        assert_eq!(run_to_continue(&ctx, &blocks, index), crate::pageedit::continued_run(&blocks, index), "line {index}");
+    }
+    assert_eq!(shared, 6, "the lines that do not look further up than the one above");
 }
 
 #[cfg(test)]

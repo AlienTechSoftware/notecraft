@@ -121,6 +121,23 @@ fn visible_len(span: &Span) -> usize {
     if span.image.is_some() { 1 } else { span.text.chars().count() }
 }
 
+/// One run as it is written by itself, and where its words start in that.
+fn written(span: &Span) -> (Vec<char>, usize) {
+    let piece: Vec<char> = spans_to_editor(std::slice::from_ref(span)).chars().collect();
+    // Written again with other words, the first difference is where they start. Searching for the words
+    // would find them in the markup: the `p` of `<span>`. Backticks and spaces decide how code is written.
+    let kept = |c: char| span.code && (c == '`' || c == ' ');
+    let other = Span { text: span.text.chars().map(|c| if kept(c) { c } else { '\u{f8ff}' }).collect(), ..span.clone() };
+    let changed = span.text.chars().position(|c| !kept(c));
+    let differs = spans_to_editor(std::slice::from_ref(&other)).chars().zip(&piece).position(|(a, b)| a != *b);
+    let open = match (changed, differs) {
+        (Some(word), Some(at)) => at.saturating_sub(word),
+        // Code of nothing but backticks and spaces is as far from either end.
+        _ => piece.len().saturating_sub(span.text.chars().count()) / 2,
+    };
+    (piece, open)
+}
+
 /// A span that carries no formatting of its own: its words could still be read as Markdown.
 fn plain(span: &Span) -> bool {
     span.image.is_none()
@@ -565,9 +582,10 @@ impl InlineEdit {
         }
         if let Some(run) = emptied {
             self.take_typing_style(&run);
-            // An empty run keeps that format in the line once the caret has left it. It is never written
-            // to the page's file (see `boxes::write`).
-            self.spans = self.trailing_style.iter().filter(|style| !plain(style)).cloned().collect();
+            // An empty run keeps that format in the line once the caret has left it, the default one too:
+            // the line would go on in the format of the line above. It is never written to the page's
+            // file (see `boxes::write`).
+            self.spans = self.trailing_style.iter().cloned().collect();
         }
         self.spans.clone()
     }
@@ -740,64 +758,51 @@ impl InlineEdit {
         (!spans.is_empty()).then(|| FontSelection::from_spans(&spans))
     }
 
+    /// Where each visible character is in `block_text`, in characters: a picture's whole markup, or
+    /// the one character of a word. An empty run is not in `block_text`, so it has no place here.
+    fn places(&self) -> Vec<Range<usize>> {
+        let spans: Vec<Span> = self.spans.iter().filter(|span| !super::is_empty_run(span)).cloned().collect();
+        let source: Vec<char> = spans_to_editor(&spans).chars().collect();
+        let mut places = Vec::with_capacity(self.text.len());
+        let mut at = 0usize;
+        for span in spans {
+            // Neighbours share the marks for bold, italic and strikethrough, so those belong to no run.
+            // What is left of each run is in the line as it is, with marks put in here and there.
+            let own = Span { bold: false, italic: false, strike: false, ..span };
+            let words = visible_len(&own);
+            let (piece, open) = written(&own);
+            let mut first = None;
+            for (i, c) in piece.iter().enumerate() {
+                while source.get(at).is_some_and(|s| s != c) {
+                    at += 1;
+                }
+                if own.image.is_some() {
+                    first.get_or_insert(at);
+                } else if (open..open + words).contains(&i) {
+                    places.push(at..at + 1);
+                }
+                at += 1;
+            }
+            if let Some(first) = first {
+                places.push(first..at);
+            }
+        }
+        places
+    }
+
     /// The visible character position of a serialized-source character position, for the
     /// across-block selection that still counts bytes of `block_text`.
     pub(super) fn visible_pos_of_source(&self, source_pos: usize) -> usize {
-        let mut source = 0usize;
-        let mut visible = 0usize;
-        // An empty run is not in `block_text`, so it takes no place in the source.
-        for span in self.spans.iter().filter(|span| !super::is_empty_run(span)) {
-            let ser = spans_to_editor(std::slice::from_ref(span));
-            let ser_len = ser.chars().count();
-            let vis_len = visible_len(span);
-            if span.image.is_some() {
-                if source_pos <= source {
-                    return visible;
-                }
-                if source_pos >= source + ser_len {
-                    source += ser_len;
-                    visible += vis_len;
-                    continue;
-                }
-                return visible + usize::from(source_pos > source);
-            }
-            // The text sits inside the marks; positions inside the marks clamp to the edge.
-            let open = ser.find(&span.text).map(|byte| ser[..byte].chars().count()).unwrap_or(0);
-            let text_len = span.text.chars().count();
-            if source_pos < source + open {
-                return visible;
-            }
-            if source_pos <= source + open + text_len {
-                return visible + (source_pos - source - open).min(text_len);
-            }
-            source += ser_len;
-            visible += vis_len;
-        }
-        visible
+        self.places().partition_point(|place| place.start < source_pos)
     }
 
     /// The serialized-source character position of a visible character position.
     pub(super) fn source_pos_of_visible(&self, visible_pos: usize) -> usize {
-        let mut source = 0usize;
-        let mut visible = 0usize;
-        // An empty run is not in `block_text`, so it takes no place in the source.
-        for span in self.spans.iter().filter(|span| !super::is_empty_run(span)) {
-            let ser = spans_to_editor(std::slice::from_ref(span));
-            let ser_len = ser.chars().count();
-            let vis_len = visible_len(span);
-            if visible_pos <= visible + vis_len || visible + vis_len >= self.text.chars().count() {
-                if span.image.is_some() {
-                    return source + if visible_pos > visible { ser_len } else { 0 };
-                }
-                let open = ser.find(&span.text).map(|byte| ser[..byte].chars().count()).unwrap_or(0);
-                let text_len = span.text.chars().count();
-                let inside = (visible_pos - visible).min(text_len);
-                return source + open + inside;
-            }
-            source += ser_len;
-            visible += vis_len;
+        let places = self.places();
+        match visible_pos.min(places.len()).checked_sub(1) {
+            Some(before) => places[before].end,
+            None => places.first().map_or(0, |place| place.start),
         }
-        source
     }
 
     /// The spans covering a visible range, for the clipboard.
