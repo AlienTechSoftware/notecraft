@@ -131,6 +131,13 @@ pub fn find(id: &str) -> Option<&'static Sticker> {
     ALL.iter().find(|s| s.id == id)
 }
 
+/// The words for a catalog id held in `ALL` or `COLLECTIONS` (a sticker label or a tab name).
+/// These ids come from the table, not a literal, so the i18n audit cannot check them one by one;
+/// the catalog tests cover every one in every language.
+pub fn text(id: &str) -> &'static str {
+    crate::i18n::t_id(id)
+}
+
 /// How wide a sticker is put on the page, in points: big enough to see, small enough to sit
 /// beside the words. It can be resized like any picture.
 pub const WIDTH: f32 = 96.0;
