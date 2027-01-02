@@ -836,7 +836,10 @@ browser build has not been tried on a physical phone.
   columns can be added either side of the caret and taken out, and the heading row and the
   last column stay. A drag across cells picks the block between them, which Delete empties
   and the tab's Select Table, Select Rows and Select Columns pick the same way; deleting
-  rows or columns with a block picked takes all of them. A right click in a cell, or Shift+F10,
+  rows or columns with a block picked takes all of them. Copy and Cut take the block as cells, for
+  a table here or in a spreadsheet, and Paste puts cells into the caret's cell and the ones after
+  it, adding the rows and columns that are missing (issue #1379); the alignment, the shading and
+  the merging of the cells are not copied. A right click in a cell, or Shift+F10,
   has the same actions in a Table submenu: insert, select, delete, merge and split, and the
   borders and the alignment under Properties; shading and sorting are on the tab only (issue
   #1355). A table is drawn with lines round
