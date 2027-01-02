@@ -2586,3 +2586,87 @@
 @id	ui.crop_no_original	मूल चित्र उपलब्ध नहीं है।
 @id	ui.crop_restored	मूल चित्र बहाल किया गया
 @id	ui.crop_done	चित्र क्रॉप किया गया
+@id	ui.sticker_hot_beverage	गर्म पेय
+@id	ui.sticker_pizza	पिज़्ज़ा
+@id	ui.sticker_red_apple	लाल सेब
+@id	ui.sticker_shopping_cart	शॉपिंग कार्ट
+@id	ui.sticker_alarm_clock	अलार्म घड़ी
+@id	ui.sticker_umbrella	छाता
+@id	ui.sticker_wrapped_gift	लिपटा हुआ उपहार
+@id	ui.sticker_birthday_cake	जन्मदिन का केक
+@id	ui.sticker_key	चाबी
+@id	ui.sticker_shopping_bags	शॉपिंग बैग
+@id	ui.sticker_briefcase	ब्रीफ़केस
+@id	ui.sticker_bar_chart	बार चार्ट
+@id	ui.sticker_calendar	कैलेंडर
+@id	ui.sticker_memo	नोट
+@id	ui.sticker_handshake	हाथ मिलाना
+@id	ui.sticker_money_bag	पैसों की थैली
+@id	ui.sticker_office_building	ऑफ़िस बिल्डिंग
+@id	ui.sticker_laptop	लैपटॉप
+@id	ui.sticker_pushpin	पिन
+@id	ui.sticker_chart_increasing	बढ़ता चार्ट
+@id	ui.sticker_stock	शेयर
+@id	ui.sticker_bitcoin	बिटकॉइन
+@id	ui.sticker_bull_market	तेजी का बाज़ार
+@id	ui.sticker_bear_market	मंदी का बाज़ार
+@id	ui.sticker_red_trend_down	गिरता रुझान
+@id	ui.sticker_books	किताबें
+@id	ui.sticker_pencil	पेंसिल
+@id	ui.sticker_graduation_cap	स्नातक टोपी
+@id	ui.sticker_abacus	अबेकस
+@id	ui.sticker_globe_showing_europe_africa	ग्लोब
+@id	ui.sticker_backpack	बैकपैक
+@id	ui.sticker_triangular_ruler	त्रिकोणीय स्केल
+@id	ui.sticker_test_tube	टेस्ट ट्यूब
+@id	ui.sticker_microscope	माइक्रोस्कोप
+@id	ui.sticker_open_book	खुली किताब
+@id	ui.sticker_teddy_bear	टेडी बियर
+@id	ui.sticker_rocket	रॉकेट
+@id	ui.sticker_balloon	गुब्बारा
+@id	ui.sticker_kite	पतंग
+@id	ui.sticker_unicorn	यूनिकॉर्न
+@id	ui.sticker_robot	रोबोट
+@id	ui.sticker_puzzle_piece	पज़ल का टुकड़ा
+@id	ui.sticker_ice_cream	आइसक्रीम
+@id	ui.sticker_soccer_ball	फ़ुटबॉल
+@id	ui.sticker_party_popper	पार्टी पॉपर
+@id	ui.sticker_house	घर
+@id	ui.sticker_couch_and_lamp	सोफ़ा और लैंप
+@id	ui.sticker_potted_plant	गमले का पौधा
+@id	ui.sticker_bed	बिस्तर
+@id	ui.sticker_door	दरवाज़ा
+@id	ui.sticker_bathtub	बाथटब
+@id	ui.sticker_teapot	चायदानी
+@id	ui.sticker_shower	शावर
+@id	ui.sticker_framed_picture	फ़्रेम वाली तस्वीर
+@id	ui.sticker_cooking	खाना पकाना
+@id	ui.sticker_mobile_phone	मोबाइल फ़ोन
+@id	ui.sticker_desktop_computer	डेस्कटॉप कंप्यूटर
+@id	ui.sticker_satellite	उपग्रह
+@id	ui.sticker_floppy_disk	फ़्लॉपी डिस्क
+@id	ui.sticker_battery	बैटरी
+@id	ui.sticker_electric_plug	बिजली का प्लग
+@id	ui.sticker_satellite_antenna	सैटेलाइट एंटीना
+@id	ui.sticker_gear	गियर
+@id	ui.sticker_keyboard	कीबोर्ड
+@id	ui.sticker_optical_disk	ऑप्टिकल डिस्क
+@id	ui.sticker_server	सर्वर
+@id	ui.sticker_cloud	बादल
+@id	ui.sticker_mcp	MCP
+@id	ui.sticker_llm	LLM
+@id	ui.sticker_rag	RAG
+@id	ui.sticker_safe	सुरक्षित
+@id	ui.sticker_bug_fix	बग सुधार
+@id	ui.sticker_aws	AWS
+@id	ui.sticker_azure	Azure
+@id	ui.sticker_chatgpt	ChatGPT
+@id	ui.sticker_claude	Claude
+@id	ui.sticker_tab_shapes	आकार
+@id	ui.sticker_tab_everyday	रोज़मर्रा
+@id	ui.sticker_tab_business	व्यापार
+@id	ui.sticker_tab_school	स्कूल
+@id	ui.sticker_tab_kids	बच्चे
+@id	ui.sticker_tab_home	घर
+@id	ui.sticker_tab_tech	तकनीक
+@id	ui.sticker_tab_brands	ब्रांड

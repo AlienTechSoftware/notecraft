@@ -2645,3 +2645,87 @@
 @id	ui.display_name	Display name:
 @id	ui.remove_tag	Remove tag
 @id	ui.undefined	Undefined
+@id	ui.sticker_hot_beverage	Hot beverage sticker
+@id	ui.sticker_pizza	Pizza sticker
+@id	ui.sticker_red_apple	Red apple sticker
+@id	ui.sticker_shopping_cart	Shopping cart sticker
+@id	ui.sticker_alarm_clock	Alarm clock sticker
+@id	ui.sticker_umbrella	Umbrella sticker
+@id	ui.sticker_wrapped_gift	Wrapped gift sticker
+@id	ui.sticker_birthday_cake	Birthday cake sticker
+@id	ui.sticker_key	Key sticker
+@id	ui.sticker_shopping_bags	Shopping bags sticker
+@id	ui.sticker_briefcase	Briefcase sticker
+@id	ui.sticker_bar_chart	Bar chart sticker
+@id	ui.sticker_calendar	Calendar sticker
+@id	ui.sticker_memo	Memo sticker
+@id	ui.sticker_handshake	Handshake sticker
+@id	ui.sticker_money_bag	Money bag sticker
+@id	ui.sticker_office_building	Office building sticker
+@id	ui.sticker_laptop	Laptop sticker
+@id	ui.sticker_pushpin	Pushpin sticker
+@id	ui.sticker_chart_increasing	Chart increasing sticker
+@id	ui.sticker_stock	Stock sticker
+@id	ui.sticker_bitcoin	Bitcoin sticker
+@id	ui.sticker_bull_market	Bull market sticker
+@id	ui.sticker_bear_market	Bear market sticker
+@id	ui.sticker_red_trend_down	Red trend down sticker
+@id	ui.sticker_books	Books sticker
+@id	ui.sticker_pencil	Pencil sticker
+@id	ui.sticker_graduation_cap	Graduation cap sticker
+@id	ui.sticker_abacus	Abacus sticker
+@id	ui.sticker_globe_showing_europe_africa	Globe sticker
+@id	ui.sticker_backpack	Backpack sticker
+@id	ui.sticker_triangular_ruler	Triangular ruler sticker
+@id	ui.sticker_test_tube	Test tube sticker
+@id	ui.sticker_microscope	Microscope sticker
+@id	ui.sticker_open_book	Open book sticker
+@id	ui.sticker_teddy_bear	Teddy bear sticker
+@id	ui.sticker_rocket	Rocket sticker
+@id	ui.sticker_balloon	Balloon sticker
+@id	ui.sticker_kite	Kite sticker
+@id	ui.sticker_unicorn	Unicorn sticker
+@id	ui.sticker_robot	Robot sticker
+@id	ui.sticker_puzzle_piece	Puzzle piece sticker
+@id	ui.sticker_ice_cream	Ice cream sticker
+@id	ui.sticker_soccer_ball	Soccer ball sticker
+@id	ui.sticker_party_popper	Party popper sticker
+@id	ui.sticker_house	House sticker
+@id	ui.sticker_couch_and_lamp	Couch and lamp sticker
+@id	ui.sticker_potted_plant	Potted plant sticker
+@id	ui.sticker_bed	Bed sticker
+@id	ui.sticker_door	Door sticker
+@id	ui.sticker_bathtub	Bathtub sticker
+@id	ui.sticker_teapot	Teapot sticker
+@id	ui.sticker_shower	Shower sticker
+@id	ui.sticker_framed_picture	Framed picture sticker
+@id	ui.sticker_cooking	Cooking sticker
+@id	ui.sticker_mobile_phone	Mobile phone sticker
+@id	ui.sticker_desktop_computer	Desktop computer sticker
+@id	ui.sticker_satellite	Satellite sticker
+@id	ui.sticker_floppy_disk	Floppy disk sticker
+@id	ui.sticker_battery	Battery sticker
+@id	ui.sticker_electric_plug	Electric plug sticker
+@id	ui.sticker_satellite_antenna	Satellite antenna sticker
+@id	ui.sticker_gear	Gear sticker
+@id	ui.sticker_keyboard	Keyboard sticker
+@id	ui.sticker_optical_disk	Optical disk sticker
+@id	ui.sticker_server	Server sticker
+@id	ui.sticker_cloud	Cloud sticker
+@id	ui.sticker_mcp	MCP sticker
+@id	ui.sticker_llm	LLM sticker
+@id	ui.sticker_rag	RAG sticker
+@id	ui.sticker_safe	Safe sticker
+@id	ui.sticker_bug_fix	Bug fix sticker
+@id	ui.sticker_aws	AWS sticker
+@id	ui.sticker_azure	Azure sticker
+@id	ui.sticker_chatgpt	ChatGPT sticker
+@id	ui.sticker_claude	Claude sticker
+@id	ui.sticker_tab_shapes	Shapes
+@id	ui.sticker_tab_everyday	Everyday
+@id	ui.sticker_tab_business	Business
+@id	ui.sticker_tab_school	School
+@id	ui.sticker_tab_kids	Kids
+@id	ui.sticker_tab_home	Home
+@id	ui.sticker_tab_tech	Tech
+@id	ui.sticker_tab_brands	Brands

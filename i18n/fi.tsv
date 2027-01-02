@@ -2606,3 +2606,87 @@
 @id	ui.style_citation	Viite
 @id	ui.style_normal	Normaali
 @id	ui.style_numbered_code	Koodi rivinumeroineen
+@id	ui.sticker_hot_beverage	Kuuma juoma
+@id	ui.sticker_pizza	Pizza
+@id	ui.sticker_red_apple	Punainen omena
+@id	ui.sticker_shopping_cart	Ostoskärry
+@id	ui.sticker_alarm_clock	Herätyskello
+@id	ui.sticker_umbrella	Sateenvarjo
+@id	ui.sticker_wrapped_gift	Kääritty lahja
+@id	ui.sticker_birthday_cake	Syntymäpäiväkakku
+@id	ui.sticker_key	Avain
+@id	ui.sticker_shopping_bags	Ostoskassit
+@id	ui.sticker_briefcase	Salkku
+@id	ui.sticker_bar_chart	Pylväsdiagrammi
+@id	ui.sticker_calendar	Kalenteri
+@id	ui.sticker_memo	Muistio
+@id	ui.sticker_handshake	Kättely
+@id	ui.sticker_money_bag	Rahapussi
+@id	ui.sticker_office_building	Toimistorakennus
+@id	ui.sticker_laptop	Kannettava tietokone
+@id	ui.sticker_pushpin	Nastat
+@id	ui.sticker_chart_increasing	Nouseva kaavio
+@id	ui.sticker_stock	Osakkeet
+@id	ui.sticker_bitcoin	Bitcoin
+@id	ui.sticker_bull_market	Härkämarkkinat
+@id	ui.sticker_bear_market	Karhumarkkinat
+@id	ui.sticker_red_trend_down	Laskeva trendi
+@id	ui.sticker_books	Kirjat
+@id	ui.sticker_pencil	Lyijykynä
+@id	ui.sticker_graduation_cap	Ylioppilaslakki
+@id	ui.sticker_abacus	Laskutaulu
+@id	ui.sticker_globe_showing_europe_africa	Maapallo
+@id	ui.sticker_backpack	Reppu
+@id	ui.sticker_triangular_ruler	Piirtokolmio
+@id	ui.sticker_test_tube	Koeputki
+@id	ui.sticker_microscope	Mikroskooppi
+@id	ui.sticker_open_book	Avoin kirja
+@id	ui.sticker_teddy_bear	Nallekarhu
+@id	ui.sticker_rocket	Raketti
+@id	ui.sticker_balloon	Ilmapallo
+@id	ui.sticker_kite	Leija
+@id	ui.sticker_unicorn	Yksisarvinen
+@id	ui.sticker_robot	Robotti
+@id	ui.sticker_puzzle_piece	Palapelin pala
+@id	ui.sticker_ice_cream	Jäätelö
+@id	ui.sticker_soccer_ball	Jalkapallo
+@id	ui.sticker_party_popper	Konfetti
+@id	ui.sticker_house	Talo
+@id	ui.sticker_couch_and_lamp	Sohva ja lamppu
+@id	ui.sticker_potted_plant	Ruukkukasvi
+@id	ui.sticker_bed	Sänky
+@id	ui.sticker_door	Ovi
+@id	ui.sticker_bathtub	Kylpyamme
+@id	ui.sticker_teapot	Teekannu
+@id	ui.sticker_shower	Suihku
+@id	ui.sticker_framed_picture	Kehystetty kuva
+@id	ui.sticker_cooking	Ruoanlaitto
+@id	ui.sticker_mobile_phone	Matkapuhelin
+@id	ui.sticker_desktop_computer	Pöytätietokone
+@id	ui.sticker_satellite	Satelliitti
+@id	ui.sticker_floppy_disk	Levyke
+@id	ui.sticker_battery	Paristo
+@id	ui.sticker_electric_plug	Pistoke
+@id	ui.sticker_satellite_antenna	Satelliittiantenni
+@id	ui.sticker_gear	Hammaspyörä
+@id	ui.sticker_keyboard	Näppäimistö
+@id	ui.sticker_optical_disk	Optinen levy
+@id	ui.sticker_server	Palvelin
+@id	ui.sticker_cloud	Pilvi
+@id	ui.sticker_mcp	MCP
+@id	ui.sticker_llm	LLM
+@id	ui.sticker_rag	RAG
+@id	ui.sticker_safe	Turvallinen
+@id	ui.sticker_bug_fix	Virheen korjaus
+@id	ui.sticker_aws	AWS
+@id	ui.sticker_azure	Azure
+@id	ui.sticker_chatgpt	ChatGPT
+@id	ui.sticker_claude	Claude
+@id	ui.sticker_tab_shapes	Muodot
+@id	ui.sticker_tab_everyday	Arki
+@id	ui.sticker_tab_business	Liiketoiminta
+@id	ui.sticker_tab_school	Koulu
+@id	ui.sticker_tab_kids	Lapset
+@id	ui.sticker_tab_home	Koti
+@id	ui.sticker_tab_tech	Teknologia
+@id	ui.sticker_tab_brands	Brändit

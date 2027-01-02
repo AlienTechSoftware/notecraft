@@ -2586,3 +2586,87 @@
 @id	ui.crop_no_original	Özgün resme ulaşılamıyor.
 @id	ui.crop_restored	Özgün resim geri yüklendi
 @id	ui.crop_done	Resim kırpıldı
+@id	ui.sticker_hot_beverage	Sıcak içecek
+@id	ui.sticker_pizza	Pizza
+@id	ui.sticker_red_apple	Kırmızı elma
+@id	ui.sticker_shopping_cart	Alışveriş sepeti
+@id	ui.sticker_alarm_clock	Çalar saat
+@id	ui.sticker_umbrella	Şemsiye
+@id	ui.sticker_wrapped_gift	Paketli hediye
+@id	ui.sticker_birthday_cake	Doğum günü pastası
+@id	ui.sticker_key	Anahtar
+@id	ui.sticker_shopping_bags	Alışveriş torbaları
+@id	ui.sticker_briefcase	Evrak çantası
+@id	ui.sticker_bar_chart	Çubuk grafik
+@id	ui.sticker_calendar	Takvim
+@id	ui.sticker_memo	Not
+@id	ui.sticker_handshake	El sıkışma
+@id	ui.sticker_money_bag	Para torbası
+@id	ui.sticker_office_building	Ofis binası
+@id	ui.sticker_laptop	Dizüstü bilgisayar
+@id	ui.sticker_pushpin	Raptiye
+@id	ui.sticker_chart_increasing	Yükselen grafik
+@id	ui.sticker_stock	Hisse senetleri
+@id	ui.sticker_bitcoin	Bitcoin
+@id	ui.sticker_bull_market	Boğa piyasası
+@id	ui.sticker_bear_market	Ayı piyasası
+@id	ui.sticker_red_trend_down	Düşen eğilim
+@id	ui.sticker_books	Kitaplar
+@id	ui.sticker_pencil	Kurşun kalem
+@id	ui.sticker_graduation_cap	Mezuniyet şapkası
+@id	ui.sticker_abacus	Abaküs
+@id	ui.sticker_globe_showing_europe_africa	Dünya küresi
+@id	ui.sticker_backpack	Sırt çantası
+@id	ui.sticker_triangular_ruler	Gönye
+@id	ui.sticker_test_tube	Deney tüpü
+@id	ui.sticker_microscope	Mikroskop
+@id	ui.sticker_open_book	Açık kitap
+@id	ui.sticker_teddy_bear	Oyuncak ayı
+@id	ui.sticker_rocket	Roket
+@id	ui.sticker_balloon	Balon
+@id	ui.sticker_kite	Uçurtma
+@id	ui.sticker_unicorn	Tek boynuzlu at
+@id	ui.sticker_robot	Robot
+@id	ui.sticker_puzzle_piece	Yapboz parçası
+@id	ui.sticker_ice_cream	Dondurma
+@id	ui.sticker_soccer_ball	Futbol topu
+@id	ui.sticker_party_popper	Konfeti
+@id	ui.sticker_house	Ev
+@id	ui.sticker_couch_and_lamp	Kanepe ve lamba
+@id	ui.sticker_potted_plant	Saksı bitkisi
+@id	ui.sticker_bed	Yatak
+@id	ui.sticker_door	Kapı
+@id	ui.sticker_bathtub	Küvet
+@id	ui.sticker_teapot	Demlik
+@id	ui.sticker_shower	Duş
+@id	ui.sticker_framed_picture	Çerçeveli resim
+@id	ui.sticker_cooking	Yemek pişirme
+@id	ui.sticker_mobile_phone	Cep telefonu
+@id	ui.sticker_desktop_computer	Masaüstü bilgisayar
+@id	ui.sticker_satellite	Uydu
+@id	ui.sticker_floppy_disk	Disket
+@id	ui.sticker_battery	Pil
+@id	ui.sticker_electric_plug	Priz
+@id	ui.sticker_satellite_antenna	Uydu anteni
+@id	ui.sticker_gear	Dişli
+@id	ui.sticker_keyboard	Klavye
+@id	ui.sticker_optical_disk	Optik disk
+@id	ui.sticker_server	Sunucu
+@id	ui.sticker_cloud	Bulut
+@id	ui.sticker_mcp	MCP
+@id	ui.sticker_llm	LLM
+@id	ui.sticker_rag	RAG
+@id	ui.sticker_safe	Güvenli
+@id	ui.sticker_bug_fix	Hata düzeltme
+@id	ui.sticker_aws	AWS
+@id	ui.sticker_azure	Azure
+@id	ui.sticker_chatgpt	ChatGPT
+@id	ui.sticker_claude	Claude
+@id	ui.sticker_tab_shapes	Şekiller
+@id	ui.sticker_tab_everyday	Günlük
+@id	ui.sticker_tab_business	İş
+@id	ui.sticker_tab_school	Okul
+@id	ui.sticker_tab_kids	Çocuklar
+@id	ui.sticker_tab_home	Ev
+@id	ui.sticker_tab_tech	Teknoloji
+@id	ui.sticker_tab_brands	Markalar

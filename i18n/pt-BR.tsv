@@ -2645,3 +2645,87 @@
 @id	ui.display_name	Display name:
 @id	ui.remove_tag	Remove tag
 @id	ui.undefined	Undefined
+@id	ui.sticker_hot_beverage	Bebida quente
+@id	ui.sticker_pizza	Pizza
+@id	ui.sticker_red_apple	Maçã vermelha
+@id	ui.sticker_shopping_cart	Carrinho de compras
+@id	ui.sticker_alarm_clock	Despertador
+@id	ui.sticker_umbrella	Guarda-chuva
+@id	ui.sticker_wrapped_gift	Presente embrulhado
+@id	ui.sticker_birthday_cake	Bolo de aniversário
+@id	ui.sticker_key	Chave
+@id	ui.sticker_shopping_bags	Sacolas de compras
+@id	ui.sticker_briefcase	Maleta
+@id	ui.sticker_bar_chart	Gráfico de barras
+@id	ui.sticker_calendar	Calendário
+@id	ui.sticker_memo	Bloco de notas
+@id	ui.sticker_handshake	Aperto de mão
+@id	ui.sticker_money_bag	Saco de dinheiro
+@id	ui.sticker_office_building	Prédio de escritórios
+@id	ui.sticker_laptop	Notebook
+@id	ui.sticker_pushpin	Percevejo
+@id	ui.sticker_chart_increasing	Gráfico em alta
+@id	ui.sticker_stock	Ações
+@id	ui.sticker_bitcoin	Bitcoin
+@id	ui.sticker_bull_market	Mercado em alta
+@id	ui.sticker_bear_market	Mercado em baixa
+@id	ui.sticker_red_trend_down	Tendência de queda
+@id	ui.sticker_books	Livros
+@id	ui.sticker_pencil	Lápis
+@id	ui.sticker_graduation_cap	Capelo
+@id	ui.sticker_abacus	Ábaco
+@id	ui.sticker_globe_showing_europe_africa	Globo
+@id	ui.sticker_backpack	Mochila
+@id	ui.sticker_triangular_ruler	Esquadro
+@id	ui.sticker_test_tube	Tubo de ensaio
+@id	ui.sticker_microscope	Microscópio
+@id	ui.sticker_open_book	Livro aberto
+@id	ui.sticker_teddy_bear	Ursinho de pelúcia
+@id	ui.sticker_rocket	Foguete
+@id	ui.sticker_balloon	Balão
+@id	ui.sticker_kite	Pipa
+@id	ui.sticker_unicorn	Unicórnio
+@id	ui.sticker_robot	Robô
+@id	ui.sticker_puzzle_piece	Peça de quebra-cabeça
+@id	ui.sticker_ice_cream	Sorvete
+@id	ui.sticker_soccer_ball	Bola de futebol
+@id	ui.sticker_party_popper	Cornetas de festa
+@id	ui.sticker_house	Casa
+@id	ui.sticker_couch_and_lamp	Sofá e abajur
+@id	ui.sticker_potted_plant	Vaso de planta
+@id	ui.sticker_bed	Cama
+@id	ui.sticker_door	Porta
+@id	ui.sticker_bathtub	Banheira
+@id	ui.sticker_teapot	Bule de chá
+@id	ui.sticker_shower	Chuveiro
+@id	ui.sticker_framed_picture	Quadro
+@id	ui.sticker_cooking	Cozinha
+@id	ui.sticker_mobile_phone	Celular
+@id	ui.sticker_desktop_computer	Computador de mesa
+@id	ui.sticker_satellite	Satélite
+@id	ui.sticker_floppy_disk	Disquete
+@id	ui.sticker_battery	Bateria
+@id	ui.sticker_electric_plug	Tomada
+@id	ui.sticker_satellite_antenna	Antena parabólica
+@id	ui.sticker_gear	Engrenagem
+@id	ui.sticker_keyboard	Teclado
+@id	ui.sticker_optical_disk	Disco óptico
+@id	ui.sticker_server	Servidor
+@id	ui.sticker_cloud	Nuvem
+@id	ui.sticker_mcp	MCP
+@id	ui.sticker_llm	LLM
+@id	ui.sticker_rag	RAG
+@id	ui.sticker_safe	Seguro
+@id	ui.sticker_bug_fix	Correção de bug
+@id	ui.sticker_aws	AWS
+@id	ui.sticker_azure	Azure
+@id	ui.sticker_chatgpt	ChatGPT
+@id	ui.sticker_claude	Claude
+@id	ui.sticker_tab_shapes	Formas
+@id	ui.sticker_tab_everyday	Dia a dia
+@id	ui.sticker_tab_business	Negócios
+@id	ui.sticker_tab_school	Escola
+@id	ui.sticker_tab_kids	Crianças
+@id	ui.sticker_tab_home	Casa
+@id	ui.sticker_tab_tech	Tecnologia
+@id	ui.sticker_tab_brands	Marcas

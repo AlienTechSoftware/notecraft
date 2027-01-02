@@ -2645,3 +2645,87 @@
 @id	ui.display_name	Display name:
 @id	ui.remove_tag	Remove tag
 @id	ui.undefined	Undefined
+@id	ui.sticker_hot_beverage	Forró ital
+@id	ui.sticker_pizza	Pizza
+@id	ui.sticker_red_apple	Piros alma
+@id	ui.sticker_shopping_cart	Bevásárlókocsi
+@id	ui.sticker_alarm_clock	Ébresztőóra
+@id	ui.sticker_umbrella	Esernyő
+@id	ui.sticker_wrapped_gift	Csomagolt ajándék
+@id	ui.sticker_birthday_cake	Születésnapi torta
+@id	ui.sticker_key	Kulcs
+@id	ui.sticker_shopping_bags	Bevásárlótáskák
+@id	ui.sticker_briefcase	Aktatáska
+@id	ui.sticker_bar_chart	Oszlopdiagram
+@id	ui.sticker_calendar	Naptár
+@id	ui.sticker_memo	Jegyzet
+@id	ui.sticker_handshake	Kézfogás
+@id	ui.sticker_money_bag	Pénzeszsák
+@id	ui.sticker_office_building	Irodaépület
+@id	ui.sticker_laptop	Laptop
+@id	ui.sticker_pushpin	Gombostű
+@id	ui.sticker_chart_increasing	Emelkedő diagram
+@id	ui.sticker_stock	Részvények
+@id	ui.sticker_bitcoin	Bitcoin
+@id	ui.sticker_bull_market	Bikapiac
+@id	ui.sticker_bear_market	Medvepiac
+@id	ui.sticker_red_trend_down	Csökkenő trend
+@id	ui.sticker_books	Könyvek
+@id	ui.sticker_pencil	Ceruza
+@id	ui.sticker_graduation_cap	Diplomasapka
+@id	ui.sticker_abacus	Számoló
+@id	ui.sticker_globe_showing_europe_africa	Földgömb
+@id	ui.sticker_backpack	Hátizsák
+@id	ui.sticker_triangular_ruler	Vonalzó
+@id	ui.sticker_test_tube	Kémcső
+@id	ui.sticker_microscope	Mikroszkóp
+@id	ui.sticker_open_book	Nyitott könyv
+@id	ui.sticker_teddy_bear	Mackó
+@id	ui.sticker_rocket	Rakéta
+@id	ui.sticker_balloon	Lufi
+@id	ui.sticker_kite	Sárkány
+@id	ui.sticker_unicorn	Egyszarvú
+@id	ui.sticker_robot	Robot
+@id	ui.sticker_puzzle_piece	Puzzle-darab
+@id	ui.sticker_ice_cream	Fagylalt
+@id	ui.sticker_soccer_ball	Focilabda
+@id	ui.sticker_party_popper	Konfetti
+@id	ui.sticker_house	Ház
+@id	ui.sticker_couch_and_lamp	Kanapé és lámpa
+@id	ui.sticker_potted_plant	Cserepes növény
+@id	ui.sticker_bed	Ágy
+@id	ui.sticker_door	Ajtó
+@id	ui.sticker_bathtub	Fürdőkád
+@id	ui.sticker_teapot	Teáskanna
+@id	ui.sticker_shower	Zuhany
+@id	ui.sticker_framed_picture	Keretezett kép
+@id	ui.sticker_cooking	Főzés
+@id	ui.sticker_mobile_phone	Mobiltelefon
+@id	ui.sticker_desktop_computer	Asztali számítógép
+@id	ui.sticker_satellite	Műhold
+@id	ui.sticker_floppy_disk	Hajlékonylemez
+@id	ui.sticker_battery	Elem
+@id	ui.sticker_electric_plug	Villásdugó
+@id	ui.sticker_satellite_antenna	Műholdantenna
+@id	ui.sticker_gear	Fogaskerék
+@id	ui.sticker_keyboard	Billentyűzet
+@id	ui.sticker_optical_disk	Optikai lemez
+@id	ui.sticker_server	Szerver
+@id	ui.sticker_cloud	Felhő
+@id	ui.sticker_mcp	MCP
+@id	ui.sticker_llm	LLM
+@id	ui.sticker_rag	RAG
+@id	ui.sticker_safe	Biztonságos
+@id	ui.sticker_bug_fix	Hibajavítás
+@id	ui.sticker_aws	AWS
+@id	ui.sticker_azure	Azure
+@id	ui.sticker_chatgpt	ChatGPT
+@id	ui.sticker_claude	Claude
+@id	ui.sticker_tab_shapes	Alakzatok
+@id	ui.sticker_tab_everyday	Mindennapi
+@id	ui.sticker_tab_business	Üzlet
+@id	ui.sticker_tab_school	Iskola
+@id	ui.sticker_tab_kids	Gyerekek
+@id	ui.sticker_tab_home	Otthon
+@id	ui.sticker_tab_tech	Technológia
+@id	ui.sticker_tab_brands	Márkák
